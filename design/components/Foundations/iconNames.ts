@@ -85,7 +85,12 @@ type UiIcon =
   | 'finger-print'
   | 'shield-outline'
   | 'lock-closed'
-  | 'happy-outline';
+  | 'happy-outline'
+  // Phase 6 health profile and welcome.
+  | 'create-outline'
+  | 'trash-outline'
+  | 'arrow-forward'
+  | 'body-outline';
 
 export type IconName = StatusIcon | UiIcon;
 
