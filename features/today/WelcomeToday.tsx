@@ -93,12 +93,13 @@ function WelcomeHero({ onGetStarted }: { onGetStarted: () => void }) {
         accessibilityRole="button"
         accessibilityLabel={t('s05.getStarted')}
         onPress={onGetStarted}
-        style={({ pressed }) => [styles.pill, { backgroundColor: c.bg.surface }, pressed && styles.dim]}
+        // White on the hero in both themes, as designed.
+        style={({ pressed }) => [styles.pill, { backgroundColor: c.text.inverse }, pressed && styles.dim]}
       >
-        <Text variant="bodyStrong" style={{ color: c.action.blue }}>
+        <Text variant="bodyStrong" style={{ color: c.hero.from }}>
           {t('s05.getStarted')}
         </Text>
-        <Icon name="arrow-forward" size="md" color={c.action.blue} />
+        <Icon name="arrow-forward" size="md" color={c.hero.from} />
       </Pressable>
     </View>
   );
