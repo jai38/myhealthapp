@@ -1,0 +1,226 @@
+// S05 Welcome / first-time Today (LOCKED 2026-11-16; designes/design/screens.md). Phase 6 task 10.
+// A view: HomeScreen owns the sheet, the upload and the add-medication flows.
+//
+// R5: Add Appointment and Add Reading (tiles and Get Started choices) are hidden until their
+// phases, and search and the bell stay hidden. The profile card hides when the profile is
+// complete, and opens only the missing items.
+import React from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { BottomSheet } from '../../design/components/Containers/BottomSheet';
+import { GlassCard, GradientFill, ProgressRing, QuickActionTile } from '../../design/components/Glass';
+import { heroEndColor } from '../../design/components/Glass/HeroCard';
+import { Icon } from '../../design/components/Foundations/Icon';
+import type { IconName } from '../../design/components/Foundations/iconNames';
+import { Text } from '../../design/components/Foundations/Text';
+import { darkHeroEdge, layout, radius, size, space } from '../../design/tokens';
+import { useTheme } from '../../design/theme';
+import { t } from '../../design/strings';
+import type { ProfileCardModel } from '../healthProfile/healthProfileModel';
+import { LinkButton } from '../signin/SigninParts';
+
+export interface WelcomeTodayProps {
+  firstName: string | null;
+  /** The "Complete your health profile" card, or null when complete (or not loaded). */
+  profileCard: ProfileCardModel | null;
+  onOpenProfileCard: () => void;
+  onGetStarted: () => void;
+  onUpload: () => void;
+  onAddMedication: () => void;
+  uploadDisabled?: boolean;
+}
+
+export function WelcomeToday({
+  firstName,
+  profileCard,
+  onOpenProfileCard,
+  onGetStarted,
+  onUpload,
+  onAddMedication,
+  uploadDisabled = false,
+}: WelcomeTodayProps) {
+  const { color: c } = useTheme();
+  return (
+    <View style={styles.page} testID="s05">
+      <View style={styles.greeting} testID="s05-greeting">
+        <Text variant="title1" accessibilityRole="header" style={{ color: c.text.primary }}>
+          {firstName ? t('s05.welcome', { name: firstName }) : t('s05.welcomeNoName')}
+        </Text>
+        <Text variant="callout" style={{ color: c.text.secondary }}>
+          {t('s05.subtitle')}
+        </Text>
+      </View>
+
+      <WelcomeHero onGetStarted={onGetStarted} />
+
+      <View style={styles.section}>
+        <Text variant="title3" accessibilityRole="header" style={{ color: c.text.primary }}>
+          {t('today.quickActions')}
+        </Text>
+        <View style={styles.tiles}>
+          <QuickActionTile testID="s05-upload" label={t('today.uploadRecord')} icon="cloud-upload-outline" onPress={onUpload} disabled={uploadDisabled} />
+          <QuickActionTile testID="s05-add-medication" label={t('today.addMedication')} icon="add-circle-outline" tone="teal" onPress={onAddMedication} />
+        </View>
+      </View>
+
+      {profileCard ? <ProfileCompletionCard model={profileCard} onPress={onOpenProfileCard} /> : null}
+    </View>
+  );
+}
+
+function WelcomeHero({ onGetStarted }: { onGetStarted: () => void }) {
+  const { name, color: c, shadow } = useTheme();
+  return (
+    <View testID="s05-hero" style={[styles.hero, shadow.hero, { borderColor: name === 'dark' ? darkHeroEdge : c.hero.border }]}>
+      <GradientFill
+        direction="diagonal"
+        stops={[
+          { offset: 0, color: c.hero.from },
+          { offset: 0.55, color: c.hero.mid },
+          { offset: 1, color: heroEndColor(c.hero.mid, c.hero.to) },
+        ]}
+      />
+      <Text variant="overline" style={{ color: c.text.inverse }}>
+        {t('s05.overline')}
+      </Text>
+      <Text variant="title1" style={{ color: c.text.inverse }}>
+        {t('s05.heroTitle')}
+      </Text>
+      <Text variant="callout" style={{ color: c.text.inverse }}>
+        {t('s05.heroBody')}
+      </Text>
+      <Pressable
+        testID="s05-get-started"
+        accessibilityRole="button"
+        accessibilityLabel={t('s05.getStarted')}
+        onPress={onGetStarted}
+        style={({ pressed }) => [styles.pill, { backgroundColor: c.bg.surface }, pressed && styles.dim]}
+      >
+        <Text variant="bodyStrong" style={{ color: c.action.blue }}>
+          {t('s05.getStarted')}
+        </Text>
+        <Icon name="arrow-forward" size="md" color={c.action.blue} />
+      </Pressable>
+    </View>
+  );
+}
+
+/** "Complete your health profile": S05 below Quick Actions, S06 below today's medicines. */
+export function ProfileCompletionCard({ model, onPress }: { model: ProfileCardModel; onPress: () => void }) {
+  const { color: c } = useTheme();
+  const left = model.left === 1 ? t('s05.profileLeftOne') : t('s05.profileLeft', { count: model.left });
+  return (
+    <Pressable
+      testID="profile-card"
+      accessibilityRole="button"
+      accessibilityLabel={`${t('s05.profileTitle')}. ${t('s05.profileRingA11y', { done: model.done, total: model.total })}. ${left}`}
+      onPress={onPress}
+      style={({ pressed }) => pressed && styles.dim}
+    >
+      <GlassCard style={styles.cardRow}>
+        <View style={styles.ring}>
+          <ProgressRing progress={model.done / model.total} size={56} stroke={6} color={c.brand.teal} trackColor={c.bg.divider} />
+          <View style={styles.ringLabel} pointerEvents="none">
+            <Text variant="chip" tabular style={{ color: c.text.primary }}>
+              {t('s05.profileRing', { done: model.done, total: model.total })}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.cardWords}>
+          <Text variant="bodyStrong" style={{ color: c.text.primary }}>
+            {t('s05.profileTitle')}
+          </Text>
+          <Text variant="caption" tabular style={{ color: c.text.secondary }} testID="profile-card-left">
+            {left}
+          </Text>
+        </View>
+        <Icon name="chevron-forward" size="md" color={c.text.tertiary} />
+      </GlassCard>
+    </Pressable>
+  );
+}
+
+export interface GetStartedSheetProps {
+  visible: boolean;
+  onClose: () => void;
+  onRecord: () => void;
+  onMedication: () => void;
+}
+
+/** "What would you like to add first?": Health Record and Medication; Reading and Appointment hidden (R5). */
+export function GetStartedSheet({ visible, onClose, onRecord, onMedication }: GetStartedSheetProps) {
+  const { color: c } = useTheme();
+  const option = (testID: string, icon: IconName, tone: 'blue' | 'teal', title: string, detail: string, onPress: () => void) => (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}. ${detail}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.option, { backgroundColor: c.bg.surface, borderColor: c.bg.divider }, pressed && styles.dim]}
+    >
+      <View style={[styles.optionIcon, { backgroundColor: tone === 'teal' ? c.bg.tintTeal : c.bg.tintBlue }]}>
+        <Icon name={icon} size="md" color={tone === 'teal' ? c.text.teal : c.action.blue} />
+      </View>
+      <View style={styles.cardWords}>
+        <Text variant="bodyStrong" style={{ color: c.text.primary }}>
+          {title}
+        </Text>
+        <Text variant="caption" style={{ color: c.text.secondary }}>
+          {detail}
+        </Text>
+      </View>
+      <Icon name="chevron-forward" size="md" color={c.text.tertiary} />
+    </Pressable>
+  );
+  return (
+    <BottomSheet visible={visible} onClose={onClose} title={t('s05.sheetTitle')} testID="s05-sheet">
+      <View style={styles.sheet}>
+        <Text variant="body" style={{ color: c.text.secondary }}>
+          {t('s05.sheetBody')}
+        </Text>
+        {option('s05-sheet-record', 'document-text-outline', 'blue', t('s05.optRecord'), t('s05.optRecordBody'), onRecord)}
+        {option('s05-sheet-medication', 'add-circle-outline', 'teal', t('s05.optMedication'), t('s05.optMedicationBody'), onMedication)}
+        <LinkButton testID="s05-sheet-later" label={t('s05.later')} tone="secondary" onPress={onClose} />
+      </View>
+    </BottomSheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { gap: space.xl },
+  greeting: { gap: space.xxs },
+  hero: {
+    borderRadius: radius.hero,
+    borderWidth: 1,
+    padding: layout.heroPadding,
+    overflow: 'hidden',
+    gap: space.sm,
+  },
+  pill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    minHeight: size.touchMin,
+    paddingHorizontal: space.xl,
+    borderRadius: radius.full,
+    marginTop: space.sm,
+  },
+  section: { gap: space.md },
+  tiles: { flexDirection: 'row', gap: space.md },
+  cardRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  ring: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
+  ringLabel: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+  cardWords: { flex: 1, gap: 2 },
+  sheet: { gap: space.md, paddingVertical: space.sm },
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    padding: space.md,
+    borderRadius: radius.input,
+    borderWidth: 1,
+    minHeight: size.touchMin,
+  },
+  optionIcon: { width: 40, height: 40, borderRadius: radius.iconChip, alignItems: 'center', justifyContent: 'center' },
+  dim: { opacity: 0.7 },
+});

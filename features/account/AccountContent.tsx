@@ -10,6 +10,9 @@ import { LegalTermsModal } from '../legal/LegalTermsModal';
 import { GuestProfileCard, SignedInProfileCard } from './AccountProfileCard';
 import { PrivacySection, SecuritySection } from './AccountInfoSections';
 import { SignOutSection } from './AccountSignOutSection';
+import { HealthProfileSection } from './HealthProfileSection';
+import { useHealthProfile } from '../healthProfile/useHealthProfile';
+import { useRouter } from 'expo-router';
 import { useTabBarClearance } from '../../design/components/Navigation/TabBarClearance';
 
 export interface AccountContentProps {
@@ -21,6 +24,9 @@ export interface AccountContentProps {
 
 export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSignedOut }) => {
   const clearance = useTabBarClearance();
+  const router = useRouter();
+  // Phase 6 (dev switch): the health details, the same as S04.
+  const health = useHealthProfile();
   const [session, setSession] = useState<UserSession | null>(authService.getSession());
   const [authModalVisible, setAuthModalVisible] = useState<boolean>(false);
   const [legalModalVisible, setLegalModalVisible] = useState<boolean>(false);
@@ -87,6 +93,18 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
                 email={session.email ?? session.phone ?? ''}
               />
             </View>
+
+            {health.enabled ? (
+              <HealthProfileSection
+                profile={health.profile}
+                loading={health.loading}
+                failed={health.failed}
+                onEdit={() => {
+                  router.push('/health-profile?mode=edit');
+                }}
+                onRetry={health.reload}
+              />
+            ) : null}
 
             <SecuritySection timezone={detectedTimezone} />
 
