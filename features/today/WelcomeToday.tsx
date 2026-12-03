@@ -14,6 +14,7 @@ import type { IconName } from '../../design/components/Foundations/iconNames';
 import { Text } from '../../design/components/Foundations/Text';
 import { darkHeroEdge, layout, radius, size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
+import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
 import { t } from '../../design/strings';
 import type { ProfileCardModel } from '../healthProfile/healthProfileModel';
 import { LinkButton } from '../signin/SigninParts';
@@ -39,6 +40,8 @@ export function WelcomeToday({
   uploadDisabled = false,
 }: WelcomeTodayProps) {
   const { color: c } = useTheme();
+  // At large text, one tile per row so each label keeps one line (as on the day view).
+  const stacked = useFontScale() > STACK_AT_FONT_SCALE;
   return (
     <View style={styles.page} testID="s05">
       <View style={styles.greeting} testID="s05-greeting">
@@ -56,7 +59,7 @@ export function WelcomeToday({
         <Text variant="title3" accessibilityRole="header" style={{ color: c.text.primary }}>
           {t('today.quickActions')}
         </Text>
-        <View style={styles.tiles}>
+        <View style={[styles.tiles, stacked && styles.tilesStacked]}>
           <QuickActionTile testID="s05-upload" label={t('today.uploadRecord')} icon="cloud-upload-outline" onPress={onUpload} disabled={uploadDisabled} />
           <QuickActionTile testID="s05-add-medication" label={t('today.addMedication')} icon="add-circle-outline" tone="teal" onPress={onAddMedication} />
         </View>
@@ -208,6 +211,7 @@ const styles = StyleSheet.create({
   },
   section: { gap: space.md },
   tiles: { flexDirection: 'row', gap: space.md },
+  tilesStacked: { flexDirection: 'column' },
   cardRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   ring: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
   ringLabel: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
