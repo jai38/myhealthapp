@@ -43,7 +43,7 @@ export interface RecordsApi {
   /** Soft delete; Undo within 5 seconds restores it (R-DOC-02 §8). */
   deleteRecord(id: string): Promise<void>;
   restoreRecord(id: string): Promise<void>;
-  /** A short-lived (≤ 15 min) link to one page of the original (rules 5–6). */
+  /** A short-lived link to one page of the original: 5 minutes (Phase 8 C4; rule 6 caps it at 15). */
   originalUrl(id: string, page: number): Promise<string>;
   /** S-RX-02: one idempotent staged upload per clientUploadId (a retry or double tap makes no second one). */
   startStagedUpload(clientUploadId: string, pages: StagedPageInput[]): Promise<PageUploadIntent>;
@@ -71,7 +71,7 @@ export function createRecordsApi(client: ApiClient = api): RecordsApi {
     async originalUrl(id, page) {
       const r = await data(
         client.get(`/records/documents/${enc(id)}/original?page=${page}`),
-        z.object({ signedUrl: z.string().min(1), expiresInSeconds: z.number().int().positive().max(900) }),
+        z.object({ signedUrl: z.string().min(1), expiresInSeconds: z.number().int().positive().max(300) }),
       );
       return r.signedUrl;
     },

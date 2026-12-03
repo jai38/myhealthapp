@@ -1189,7 +1189,7 @@ export const en = {
   'records.review.title': 'Records to Review',
   'records.review.one': '1 document requires verification',
   'records.review.many': '{count} documents require verification',
-  'records.mayBeStale': ' · may not be up to date',
+  'records.mayBeStale': '· may not be up to date',
   'records.marker.UPDATED_COPY': 'Updated copy',
   'records.marker.LINKED': 'Linked',
   'records.addRecord': 'Add Record',

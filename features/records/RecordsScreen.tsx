@@ -8,9 +8,22 @@ import { parseRecordsView } from '../shell/tabs';
 import type { RecordsView } from '../shell/tabs';
 import TimelineView from './TimelineView';
 import ReportsView from './ReportsView';
+import { isRecordsLibraryEnabled } from '../../services/config/recordsLibrary';
+import { RecordsHomeScreen } from '../recordsLibrary/RecordsContainers';
+import { useRecordsNav } from '../recordsLibrary/useRecordsNav';
+
+// Phase 8: behind the dev switch, the Records tab opens R-00 Records home instead.
+export default function RecordsScreen() {
+  return isRecordsLibraryEnabled() ? <RecordsHomeTab /> : <RecordsTimelineAndReports />;
+}
+
+function RecordsHomeTab() {
+  const nav = useRecordsNav();
+  return <RecordsHomeScreen nav={nav} />;
+}
 
 // One tab for the timeline and the reports. The existing screens render unchanged below the switch.
-export default function RecordsScreen() {
+function RecordsTimelineAndReports() {
   const { view } = useLocalSearchParams<{ view?: string }>();
   const [selected, setSelected] = useState<RecordsView>(parseRecordsView(view));
 

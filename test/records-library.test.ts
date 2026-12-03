@@ -205,8 +205,8 @@ describe('records API client (draft shapes, issue #15)', () => {
     await expect(api.summary()).rejects.toMatchObject({ code: 'SCHEMA_VALIDATION_ERROR' });
   });
 
-  it('refuses an original link that lasts more than 15 minutes', async () => {
-    const { api } = setup(() => ({ body: { data: { signedUrl: 'https://files.test/x', expiresInSeconds: 3600 } } }));
+  it('refuses an original link that lasts more than 5 minutes (C4)', async () => {
+    const { api } = setup(() => ({ body: { data: { signedUrl: 'https://files.test/x', expiresInSeconds: 301 } } }));
     await expect(api.originalUrl('d1', 1)).rejects.toMatchObject({ code: 'SCHEMA_VALIDATION_ERROR' });
   });
 

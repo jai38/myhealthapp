@@ -121,6 +121,8 @@ export const RecordDetailSchema = DocumentRowSchema.extend({
   groups: z.array(RecordGroupSchema),
   linked: z.array(DocumentRowSchema),
   earlierCopies: z.number().int().nonnegative(),
+  /** Medicine courses started from this record; the delete sheet says they keep running. */
+  trackedMedicines: z.number().int().nonnegative(),
   history: z.array(HistoryEventSchema),
 });
 export type RecordDetail = z.infer<typeof RecordDetailSchema>;

@@ -234,5 +234,5 @@ export function documentsCountText(count: number): string {
 /** S06 v1.1: "3 documents require verification", "· may not be up to date" when offline. */
 export function reviewRowSubtitle(count: number, stale: boolean): string {
   const base = count === 1 ? t('records.review.one') : t('records.review.many', { count });
-  return stale ? `${base}${t('records.mayBeStale')}` : base;
+  return stale ? `${base} ${t('records.mayBeStale')}` : base;
 }
