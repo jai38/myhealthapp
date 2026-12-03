@@ -46,7 +46,8 @@ export interface RecordsApi {
   /** A short-lived link to one page of the original: 5 minutes (Phase 8 C4; rule 6 caps it at 15). */
   originalUrl(id: string, page: number): Promise<string>;
   /** S-RX-02: one idempotent staged upload per clientUploadId (a retry or double tap makes no second one). */
-  startStagedUpload(clientUploadId: string, pages: StagedPageInput[]): Promise<PageUploadIntent>;
+  /** Phase 8 C1: the untouched originals plus the app-made PDF reading copy. */
+  startStagedUpload(clientUploadId: string, originals: StagedPageInput[], readingCopy: StagedPageInput): Promise<PageUploadIntent>;
   completeStagedUpload(stagedUploadId: string, edits: PageEdit[]): Promise<StagedUpload>;
   /** Stop, discard or "View Saved Record": removes everything sent. */
   cancelStagedUpload(stagedUploadId: string): Promise<void>;
@@ -75,8 +76,8 @@ export function createRecordsApi(client: ApiClient = api): RecordsApi {
       );
       return r.signedUrl;
     },
-    startStagedUpload: (clientUploadId, pages) =>
-      data(client.post('/records/staged-uploads', { clientUploadId, pages }), PageUploadIntentSchema),
+    startStagedUpload: (clientUploadId, originals, readingCopy) =>
+      data(client.post('/records/staged-uploads', { clientUploadId, originals, readingCopy }), PageUploadIntentSchema),
     completeStagedUpload: (id, edits) =>
       data(client.post(`/records/staged-uploads/${enc(id)}/complete`, { edits }), StagedUploadSchema),
     async cancelStagedUpload(id) {

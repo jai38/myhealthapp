@@ -1300,6 +1300,7 @@ export const en = {
   'srx01.pdfPages': 'PDF · {count} pages',
   'srx01.pdfPageOne': 'PDF · 1 page',
   'srx01.pdfAsIs': 'A PDF is added as it is.',
+  'srx01.pdfWithPhotos': 'A PDF is its own record. Remove the photos first, or add the PDF as a new record.',
   'srx01.addPage': 'Add Page',
   'srx01.pageA11y': 'Page {page} of {total}, from {source}',
   'srx01.source.camera': 'camera',
@@ -1367,6 +1368,7 @@ export const en = {
   'srx02.cancel': 'Cancel',
   'srx02.pdfPage': 'PDF page {page}',
   'srx02.uploaded': 'Uploaded. Reading and saving arrive with the next update.',
+  'srx02.done': 'Done',
 
   'profile.versionUnknown': 'Unknown',
 } as const;

@@ -148,7 +148,10 @@ export type StagedUpload = z.infer<typeof StagedUploadSchema>;
 
 export const PageUploadIntentSchema = z.object({
   stagedUploadId: z.string().min(1),
+  /** One URL per original, in the order sent. */
   pages: z.array(z.object({ index: z.number().int().nonnegative(), uploadSignedUrl: z.string().min(1) })),
+  /** Phase 8 C1: the app-made PDF reading copy. */
+  readingCopyUploadUrl: z.string().min(1),
   expiresInSeconds: z.number().int().positive(),
 });
 export type PageUploadIntent = z.infer<typeof PageUploadIntentSchema>;
