@@ -36,6 +36,9 @@ import {
 } from './todayView';
 import type { DayPart } from './todayView';
 import { TodayNewUser } from './TodayStates';
+import { GetStartedSheet, ProfileCompletionCard, WelcomeToday } from './WelcomeToday';
+import { useHealthProfile } from '../healthProfile/useHealthProfile';
+import { firstName, profileCard } from '../healthProfile/healthProfileModel';
 import { DoseUpdateSheet } from './DoseUpdateSheet';
 import { canOpenDoseUpdate } from './doseUpdate';
 import type { DoseUpdateRequest } from './doseUpdate';
@@ -60,6 +63,9 @@ export default function HomeScreen() {
   const [menuFor, setMenuFor] = useState<TodayDose | null>(null);
   const [updating, setUpdating] = useState<TodayDose | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [getStartedOpen, setGetStartedOpen] = useState(false);
+  // Phase 6 (dev switch): S05 replaces the first-run card, and the profile card shows until complete.
+  const health = useHealthProfile();
 
   const {
     screenState,
@@ -197,6 +203,9 @@ export default function HomeScreen() {
     });
 
   const showDay = screenState === 'due' || screenState === 'allDone' || screenState === 'nothingDue';
+  const card = health.enabled ? profileCard(health.profile?.completeness) : null;
+  const openProfileCard = () => router.push('/health-profile?mode=missing');
+  const welcome = health.enabled && screenState === 'newUser';
 
   return (
     <Screen
@@ -212,7 +221,7 @@ export default function HomeScreen() {
       }
     >
       <View style={styles.page}>
-        <TodayGreetingV4 text={t(greeting.key, greeting.params)} />
+        {welcome ? null : <TodayGreetingV4 text={t(greeting.key, greeting.params)} />}
 
         {/* Offline: the app's offline banner says so; Today adds when its data is from. */}
         {isOffline && lastUpdatedAt !== null ? (
@@ -229,7 +238,19 @@ export default function HomeScreen() {
 
         {screenState === 'loading' ? <TodaySkeleton /> : null}
 
-        {screenState === 'newUser' ? <TodayNewUser onScan={openUpload} onAddManual={openManualAdd} /> : null}
+        {welcome ? (
+          <WelcomeToday
+            firstName={firstName(session?.fullName)}
+            profileCard={card}
+            onOpenProfileCard={openProfileCard}
+            onGetStarted={() => setGetStartedOpen(true)}
+            onUpload={openUpload}
+            onAddMedication={openManualAdd}
+            uploadDisabled={isProcessing}
+          />
+        ) : screenState === 'newUser' ? (
+          <TodayNewUser onScan={openUpload} onAddManual={openManualAdd} />
+        ) : null}
 
         {showDay ? (
           <>
@@ -253,6 +274,8 @@ export default function HomeScreen() {
               <TodayAsNeeded medications={asNeeded} onTookDose={(med) => void handleRecordAsNeededDose(med)} />
             ) : null}
             <TodayQuickActionsV4 onUpload={openUpload} onAdd={openManualAdd} disabled={isProcessing} />
+            {/* S05 decision: once doses exist, the profile card sits below today's medicines. */}
+            {card ? <ProfileCompletionCard model={card} onPress={openProfileCard} /> : null}
           </>
         ) : null}
       </View>
@@ -298,6 +321,19 @@ export default function HomeScreen() {
         onClose={() => setUpdating(null)}
         onSave={saveUpdate}
         initialDraft={previewSheet && updating?.dose.id === previewSheet.doseId ? previewSheet.draft : undefined}
+      />
+
+      <GetStartedSheet
+        visible={getStartedOpen}
+        onClose={() => setGetStartedOpen(false)}
+        onRecord={() => {
+          setGetStartedOpen(false);
+          openUpload();
+        }}
+        onMedication={() => {
+          setGetStartedOpen(false);
+          openManualAdd();
+        }}
       />
 
       <DocumentPickerModal

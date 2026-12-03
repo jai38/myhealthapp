@@ -1,5 +1,5 @@
 // Phase 5 sign-in flow, as a pure reducer (screens.md Flow 1 and Flow 3, api.md "Phone sign-in").
-//   New user:            S01 → S02 → S03 → (under 18: A04, stop) → A01 offer → A02 show → done
+//   New user:            S01 → S02 → S03 → (under 18: A04, stop) → [S04, Phase 6 switch] → A01 offer → A02 show → done
 //   Same phone, known:   S01 → S02 → done (or S03 if the profile isn't finished)
 //   New phone:           S01 → S02 → A03 check → A02 enter → done (A02 show if the code was used up)
 //                        S02 → A03 records hidden (no recovery code, unused 90+ days)
@@ -9,6 +9,7 @@ export type SigninStep =
   | 'S01'
   | 'S02'
   | 'S03'
+  | 'S04'
   | 'A04'
   | 'A01_OFFER'
   | 'A02_SHOW'
@@ -59,7 +60,9 @@ export type SigninEvent =
   | { type: 'BACK' }
   | { type: 'UNDER_18' }
   | { type: 'CHECK_DOB' }
-  | { type: 'ACCOUNT_SAVED' }
+  /** healthProfile: the Phase 6 dev switch is on, so a new account goes to S04 next. */
+  | { type: 'ACCOUNT_SAVED'; healthProfile?: boolean }
+  | { type: 'HEALTH_PROFILE_DONE' }
   | { type: 'APP_LOCK_DECIDED' }
   | { type: 'RECOVERY_CODE_SAVED' }
   | { type: 'RESTART' };
@@ -107,8 +110,11 @@ export function signinReducer(state: SigninState, e: SigninEvent): SigninState {
       return state.step === 'A04' ? { ...state, step: 'S03' } : state;
     case 'ACCOUNT_SAVED':
       if (state.step !== 'S03') return state;
-      if (state.isNewUser) return { ...state, step: 'A01_OFFER' };
+      if (state.isNewUser) return { ...state, step: e.healthProfile ? 'S04' : 'A01_OFFER' };
       return state.recoveryCodeUsed ? { ...state, step: 'A02_SHOW' } : { ...state, step: 'DONE' };
+    case 'HEALTH_PROFILE_DONE':
+      // Continue or Skip on S04: the app lock offer follows, as for any new account.
+      return state.step === 'S04' ? { ...state, step: 'A01_OFFER' } : state;
     case 'APP_LOCK_DECIDED':
       return state.step === 'A01_OFFER' ? { ...state, step: 'A02_SHOW' } : state;
     case 'RECOVERY_CODE_SAVED':

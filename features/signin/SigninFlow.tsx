@@ -36,6 +36,9 @@ import type { S02Status } from './S02Code';
 import { S03CreateAccount } from './S03CreateAccount';
 import type { S03Status } from './S03CreateAccount';
 import { A01Offer, A02Enter, A02Show, A03Check, A03Hidden, A04Under18 } from './SecurityScreens';
+import { HealthProfileFlow } from '../healthProfile/HealthProfileFlow';
+import { isHealthProfileEnabled } from '../../services/config/healthProfile';
+import type { HealthProfileStore } from '../../services/profile/health-profile-service';
 
 export interface SigninDeps {
   client: typeof phoneAuthClient;
@@ -48,6 +51,8 @@ export interface SigninDeps {
   now: () => number;
   /** How often S02 asks whether the code was delivered (the late "no WhatsApp"). */
   pollMs: number;
+  /** Phase 6: S04 after S03 for a new account, behind its own dev switch. */
+  healthProfile?: { enabled: boolean; store?: HealthProfileStore };
 }
 
 const defaultDeps: SigninDeps = {
@@ -60,6 +65,7 @@ const defaultDeps: SigninDeps = {
   setAppLock,
   now: () => Date.now(),
   pollMs: 5000,
+  healthProfile: { enabled: isHealthProfileEnabled() },
 };
 
 function deviceInfo(installId: string): DeviceInfo {
@@ -285,7 +291,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit }: SigninFl
       await d.client.saveAccount(token, accountBody(form));
       await d.auth.markProfileComplete(form.fullName.trim());
       setS03('idle');
-      dispatch({ type: 'ACCOUNT_SAVED' });
+      dispatch({ type: 'ACCOUNT_SAVED', healthProfile: Boolean(d.healthProfile?.enabled) });
     } catch (e) {
       if (e instanceof PhoneAuthError && e.code === 'UNDER_18') {
         setForm(EMPTY_S03);
@@ -391,6 +397,14 @@ export function SigninFlow({ deps: overrides, resume = false, onExit }: SigninFl
           today={todayParts(deps.now())}
           dobOpen={dobOpen}
           onDobOpenChange={setDobOpen}
+        />
+      );
+    case 'S04':
+      return (
+        <HealthProfileFlow
+          mode="onboarding"
+          store={deps.healthProfile?.store}
+          onDone={() => dispatch({ type: 'HEALTH_PROFILE_DONE' })}
         />
       );
     case 'A04':

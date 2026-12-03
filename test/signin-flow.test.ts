@@ -18,6 +18,15 @@ describe('sign-in flow', () => {
     expect(run([{ type: 'RECOVERY_CODE_SAVED' }], s).step).toBe('DONE');
   });
 
+  it('Phase 6 switch on: a new account goes S03 → S04 → A01; a returning one skips S04', () => {
+    const s = run([sent, { type: 'SIGNED_IN', isNewUser: true, profileComplete: false }, { type: 'ACCOUNT_SAVED', healthProfile: true }]);
+    expect(s.step).toBe('S04');
+    expect(run([{ type: 'APP_LOCK_DECIDED' }], s).step).toBe('S04');
+    expect(run([{ type: 'HEALTH_PROFILE_DONE' }], s).step).toBe('A01_OFFER');
+    const back = run([sent, { type: 'SIGNED_IN', isNewUser: false, profileComplete: false }, { type: 'ACCOUNT_SAVED', healthProfile: true }]);
+    expect(back.step).toBe('DONE');
+  });
+
   it('under 18 on S03 goes to A04 and stops; Check Date of Birth returns to S03', () => {
     const s = run([sent, { type: 'SIGNED_IN', isNewUser: true, profileComplete: false }, { type: 'UNDER_18' }]);
     expect(s.step).toBe('A04');

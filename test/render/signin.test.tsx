@@ -108,6 +108,31 @@ describe('S02', () => {
   });
 });
 
+describe('Phase 6 switch on: S03 → S04 → A01', () => {
+  it('a new account fills or skips its health profile before the app lock offer', async () => {
+    const { createHealthProfileStore } = await import('../../services/profile/health-profile-service');
+    const profile = { heightCm: null, heightUnit: null, weightKg: null, weightUnit: null, bloodGroup: null, allergyStatus: null, allergies: [], completeness: { done: 4, total: 8, missing: ['height', 'weight', 'bloodGroup', 'allergies'] } };
+    const api = { get: vi.fn(async () => profile), save: vi.fn(async (p: object) => ({ ...profile, ...p })), suggestions: vi.fn(async () => []), addAllergy: vi.fn(), updateAllergy: vi.fn(), deleteAllergy: vi.fn() };
+    const { deps } = makeDeps();
+    deps.healthProfile = { enabled: true, store: createHealthProfileStore(api as never) };
+    await toS02(deps);
+    await fireEvent.press(screen.getByTestId('s02-paste'));
+    await screen.findByTestId('s03', {}, { timeout: 3000 });
+    await fireEvent.changeText(screen.getByTestId('s03-name'), 'Asha Test');
+    await fireEvent.press(screen.getByTestId('s03-dob'));
+    await fireEvent.press(screen.getByTestId('s03-dob-sheet-confirm'));
+    await fireEvent.press(screen.getByTestId('s03-gender-FEMALE'));
+    await fireEvent.press(screen.getByTestId('s03-consent'));
+    await fireEvent.press(screen.getByTestId('s03-continue'));
+    await screen.findByTestId('s04');
+    expect(screen.queryByTestId('a01-offer')).toBeNull();
+    await fireEvent.press(screen.getByTestId('s04-blood-AB_NEG'));
+    await fireEvent.press(screen.getByTestId('s04-skip'));
+    await screen.findByTestId('a01-offer');
+    expect(api.save).toHaveBeenCalledWith({ bloodGroup: 'AB_NEG' });
+  });
+});
+
 describe('new user: S03 → A01 → A02', () => {
   it('saves the account, offers app lock and shows the recovery code once', async () => {
     const { deps, client, auth } = makeDeps();
