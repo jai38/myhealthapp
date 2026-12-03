@@ -1199,12 +1199,7 @@ export const en = {
 
   'r00.title': 'Records',
   'r00.search': 'Search documents',
-  'r00.timeline': 'Medical Timeline',
   'r00.documents': 'Documents',
-  'r00.conditions': 'Medical Conditions',
-  'r00.measurements': 'Health Measurements',
-  'r00.comingSoon': 'Coming soon',
-  'r00.comingSoonA11y': '{name}, coming soon, dimmed',
   'r00.recent': 'Recently added',
   'r00.seeAll': 'See All Documents',
   'r00.emptyTitle': 'Your records will appear here.',

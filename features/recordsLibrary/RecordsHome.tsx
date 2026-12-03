@@ -51,7 +51,7 @@ export function RecordsHome({ summary, failed, offline, onRetry, onOpenDocuments
       <ScrollView contentContainerStyle={recordsStyles.page}>
         {offline ? <OfflineLine testID="r00-offline" text={t('records.offline')} /> : null}
         <RowsCard testID="r00-sections">
-          <SectionRow testID="r00-timeline" icon="time-outline" title={t('r00.timeline')} />
+          {/* Only rows with a working destination (owner, 29 Nov 2026): others are added when built. */}
           <SectionRow
             testID="r00-documents"
             icon="document-text-outline"
@@ -60,8 +60,6 @@ export function RecordsHome({ summary, failed, offline, onRetry, onOpenDocuments
             loading={loading}
             onPress={onOpenDocuments}
           />
-          <SectionRow testID="r00-conditions" icon="pulse-outline" title={t('r00.conditions')} />
-          <SectionRow testID="r00-measurements" icon="body-outline" title={t('r00.measurements')} />
         </RowsCard>
 
         {failed ? (
@@ -127,28 +125,23 @@ function SectionRow({
   title: string;
   summary?: string | null;
   loading?: boolean;
-  /** Absent: not built yet, "Coming soon", not tappable (R00-OD-1). */
-  onPress?: () => void;
+  /** Every row opens a working screen: no placeholder rows (owner, 29 Nov 2026). */
+  onPress: () => void;
   testID: string;
 }) {
   const { color: c } = useTheme();
-  const live = Boolean(onPress);
-  const line = live ? summary : t('r00.comingSoon');
+  const line = summary;
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={live ? `${title}${line ? `, ${line}` : ''}` : t('r00.comingSoonA11y', { name: title })}
-      accessibilityState={{ disabled: !live }}
-      disabled={!live}
+      accessibilityLabel={`${title}${line ? `, ${line}` : ''}`}
       onPress={onPress}
       style={({ pressed }) => [styles.section, pressed && styles.dim]}
     >
-      <View style={!live && styles.soon}>
-        <TypeTile icon={icon} />
-      </View>
+      <TypeTile icon={icon} />
       <View style={styles.words}>
-        <Text variant="bodyStrong" style={{ color: live ? c.text.primary : c.text.secondary }}>
+        <Text variant="bodyStrong" style={{ color: c.text.primary }}>
           {title}
         </Text>
         {loading ? (
@@ -159,7 +152,7 @@ function SectionRow({
           </Text>
         ) : null}
       </View>
-      {live ? <Icon name="chevron-forward" size="md" color={c.text.tertiary} /> : null}
+      <Icon name="chevron-forward" size="md" color={c.text.tertiary} />
     </Pressable>
   );
 }
@@ -168,7 +161,6 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   section: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 68, paddingHorizontal: space.md, paddingVertical: space.sm },
   words: { flex: 1, gap: 2 },
-  soon: { opacity: 0.6 },
   skeletons: { gap: space.sm },
   seeAll: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: size.touchMin, alignSelf: 'flex-start' },
   dim: { opacity: 0.7 },

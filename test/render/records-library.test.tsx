@@ -3,7 +3,7 @@
 // and the S06 v1.1 "Records to Review" row. Synthetic data only ("Testlab", "Testmed A 500 mg").
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { t } from '../../design/strings';
 import { DocumentsScreen, RecordDetailScreen, RecordsHomeScreen, type RecordsNav } from '../../features/recordsLibrary/RecordsContainers';
 import { RecordsToReviewRow } from '../../features/recordsLibrary/RecordsToReview';
@@ -16,15 +16,29 @@ const nav = (): RecordsNav & { [k: string]: ReturnType<typeof vi.fn> } =>
   ({ openDocuments: vi.fn(), openRecord: vi.fn(), addRecord: vi.fn(), back: vi.fn() }) as never;
 
 describe('R-00 Records home', () => {
-  it('shows Documents with its count, the three most recent and dimmed sections for later', async () => {
+  it('shows Documents with its count and the three most recent', async () => {
     const n = nav();
     await render(<RecordsHomeScreen nav={n} api={fixtureRecordsApi()} />);
     await screen.findByTestId('r00-recent');
     expect(screen.getByTestId('r00-documents')).toHaveTextContent(/7 documents/);
     expect(screen.getByTestId('r00-recent-rx1')).toBeTruthy();
-    expect(screen.getByTestId('r00-conditions').props.accessibilityLabel).toMatch(/coming soon/);
     await fireEvent.press(screen.getByTestId('r00-documents'));
     expect(n.openDocuments).toHaveBeenCalled();
+  });
+
+  it('renders only rows with a working destination: no placeholder sections (owner, 29 Nov)', async () => {
+    const n = nav();
+    await render(<RecordsHomeScreen nav={n} api={fixtureRecordsApi()} />);
+    await screen.findByTestId('r00-recent');
+    const sections = screen.getByTestId('r00-sections');
+    const rows = within(sections).getAllByRole('button');
+    expect(rows.map((r) => r.props.testID)).toEqual(['r00-documents']);
+    for (const row of rows) {
+      expect(row.props.accessibilityState?.disabled).not.toBe(true);
+      expect(typeof row.props.onPress).toBe('function');
+    }
+    expect(screen.queryByText(/Coming soon/i)).toBeNull();
+    for (const gone of ['Medical Timeline', 'Medical Conditions', 'Health Measurements']) expect(screen.queryByText(gone)).toBeNull();
   });
 
   it('shows the empty card with no recent list', async () => {
