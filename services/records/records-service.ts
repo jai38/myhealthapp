@@ -20,7 +20,7 @@ import {
   type StagedUpload,
 } from './records-types';
 
-async function data<S extends z.ZodTypeAny>(reply: Promise<unknown>, schema: S): Promise<z.output<S>> {
+export async function data<S extends z.ZodTypeAny>(reply: Promise<unknown>, schema: S): Promise<z.output<S>> {
   const parsed = z.object({ data: schema }).safeParse(await reply);
   if (!parsed.success) throw new ApiError(422, 'SCHEMA_VALIDATION_ERROR', 'API response did not match expected schema');
   return parsed.data.data as z.output<S>;
