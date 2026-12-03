@@ -40,6 +40,7 @@ import { GetStartedSheet, ProfileCompletionCard, WelcomeToday } from './WelcomeT
 import { useHealthProfile } from '../healthProfile/useHealthProfile';
 import { firstName, profileCard } from '../healthProfile/healthProfileModel';
 import { DoseUpdateSheet } from './DoseUpdateSheet';
+import { RecordsToReviewRow, usePendingRecords } from '../recordsLibrary/RecordsToReview';
 import { canOpenDoseUpdate } from './doseUpdate';
 import type { DoseUpdateRequest } from './doseUpdate';
 import type { DoseLog } from '../../services/medications/medication-service';
@@ -143,7 +144,16 @@ export default function HomeScreen() {
     saved: savedNotice ?? confirmationNotice ?? actionNotice,
   });
 
-  const openUpload = () => setIsPickerVisible(true);
+  // Phase 8 (dev switch): Upload Record opens S-RX-01, the one entry for every upload.
+  const pending = usePendingRecords();
+  const openUpload = () => (pending.enabled ? router.push('/add-record') : setIsPickerVisible(true));
+  const reviewRow = (
+    <RecordsToReviewRow
+      count={pending.count}
+      stale={pending.stale}
+      onPress={() => router.push({ pathname: '/documents', params: { filter: 'pending' } })}
+    />
+  );
   const openManualAdd = () => setIsManualAddVisible(true);
   const openMedicine = (item: TodayDose) =>
     router.push(medicineOpenTarget(item.dose.medicationId, Date.now().toString()));
@@ -247,6 +257,7 @@ export default function HomeScreen() {
             onUpload={openUpload}
             onAddMedication={openManualAdd}
             uploadDisabled={isProcessing}
+            reviewRow={reviewRow}
           />
         ) : screenState === 'newUser' ? (
           <TodayNewUser onScan={openUpload} onAddManual={openManualAdd} />
@@ -255,6 +266,7 @@ export default function HomeScreen() {
         {showDay ? (
           <>
             <TodayHero model={hero} />
+            {reviewRow}
             {todayGroups(items).map((group) => (
               <TodayGroupCard
                 key={group.part}

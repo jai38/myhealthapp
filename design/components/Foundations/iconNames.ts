@@ -90,7 +90,26 @@ type UiIcon =
   | 'create-outline'
   | 'trash-outline'
   | 'arrow-forward'
-  | 'body-outline';
+  | 'body-outline'
+  // Phase 8 records library and capture.
+  | 'flask-outline'
+  | 'chatbubbles-outline'
+  | 'bed-outline'
+  | 'shield-checkmark-outline'
+  | 'receipt-outline'
+  | 'folder-outline'
+  | 'checkmark-circle'
+  | 'contrast-outline'
+  | 'ellipse-outline'
+  | 'images-outline'
+  | 'document-attach-outline'
+  | 'time-outline'
+  | 'link-outline'
+  | 'refresh-outline'
+  | 'crop-outline'
+  | 'arrow-back-outline'
+  | 'pulse-outline'
+  | 'git-branch-outline';
 
 export type IconName = StatusIcon | UiIcon;
 

@@ -28,6 +28,8 @@ export interface WelcomeTodayProps {
   onUpload: () => void;
   onAddMedication: () => void;
   uploadDisabled?: boolean;
+  /** S05 v1.1: the "Records to Review" row under the hero, when anything is pending. */
+  reviewRow?: React.ReactNode;
 }
 
 export function WelcomeToday({
@@ -38,6 +40,7 @@ export function WelcomeToday({
   onUpload,
   onAddMedication,
   uploadDisabled = false,
+  reviewRow,
 }: WelcomeTodayProps) {
   const { color: c } = useTheme();
   // At large text, one tile per row so each label keeps one line (as on the day view).
@@ -54,6 +57,7 @@ export function WelcomeToday({
       </View>
 
       <WelcomeHero onGetStarted={onGetStarted} />
+      {reviewRow}
 
       <View style={styles.section}>
         <Text variant="title3" accessibilityRole="header" style={{ color: c.text.primary }}>

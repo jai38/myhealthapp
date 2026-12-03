@@ -145,6 +145,9 @@ function RootLayoutContent() {
                 >
                   <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                   <Stack.Screen name="health-profile" options={{ headerShown: false }} />
+                  <Stack.Screen name="documents/index" options={{ headerShown: false }} />
+                  <Stack.Screen name="documents/[id]" options={{ headerShown: false }} />
+                  <Stack.Screen name="add-record" options={{ headerShown: false }} />
                 </Stack>
               </AppLockGate>
             </ErrorBoundary>
