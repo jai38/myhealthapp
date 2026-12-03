@@ -111,7 +111,7 @@ export function AddHealthRecord(p: AddHealthRecordProps) {
                   accessibilityState={{ disabled: !canAddPhotos(p.selection) }}
                   disabled={!canAddPhotos(p.selection)}
                   onPress={p.onOpenAddSheet}
-                  style={({ pressed }) => [styles.thumb, styles.addTile, { borderColor: c.bg.divider }, (pressed || !canAddPhotos(p.selection)) && styles.dim]}
+                  style={({ pressed }) => [styles.addTile, { borderColor: c.bg.divider }, (pressed || !canAddPhotos(p.selection)) && styles.dim]}
                 >
                   <Icon name="add" size="md" color={c.text.link} />
                   <Text variant="caption" style={{ color: c.text.link }}>
@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
   strip: { gap: space.sm, paddingVertical: space.xs },
   thumb: { width: 88, height: 116, borderRadius: radius.input, borderWidth: 1, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   image: { width: '100%', height: '100%' },
-  addTile: { borderStyle: 'dashed', gap: space.xxs },
+  addTile: { height: 116, minWidth: 88, borderRadius: radius.input, borderWidth: 1, borderStyle: 'dashed', gap: space.xxs, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.md },
   number: { position: 'absolute', left: 4, bottom: 4, flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 4, borderRadius: radius.sm },
   remove: { position: 'absolute', top: 4, right: 4, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   link: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: size.touchMin, alignSelf: 'flex-start' },

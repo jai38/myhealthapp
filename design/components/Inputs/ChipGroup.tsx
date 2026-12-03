@@ -60,7 +60,7 @@ export function ChipGroup({
               style={[styles.chip, { backgroundColor: c.bg }]}
             >
               {isSelected ? <Icon name={choiceCheckIcon} size="sm" color={c.icon} /> : null}
-              <Text variant="callout" style={{ color: c.fg }}>
+              <Text variant="callout" style={[styles.label, { color: c.fg }]}>
                 {option.label}
               </Text>
             </Pressable>
@@ -83,6 +83,10 @@ const styles = StyleSheet.create({
     gap: space.xs,
     minHeight: choiceLayout.minHeight,
     paddingHorizontal: space.lg,
+    paddingVertical: space.xs,
     borderRadius: radius.full,
+    maxWidth: '100%',
   },
+  // A long label wraps inside its chip instead of running past the screen edge.
+  label: { flexShrink: 1 },
 });

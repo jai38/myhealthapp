@@ -10,7 +10,6 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
-import { SegmentedControl } from '../../design/components/Containers/SegmentedControl';
 import { ChipGroup } from '../../design/components/Inputs/ChipGroup';
 import { Icon } from '../../design/components/Foundations/Icon';
 import { Text } from '../../design/components/Foundations/Text';
@@ -115,15 +114,16 @@ export function DocumentsList(p: DocumentsListProps) {
         {/* Search covers All, whatever the filter (§7), so the filter steps aside while searching. */}
         {!searching ? (
           <View style={styles.wrapControl}>
-            <SegmentedControl<PrimaryFilter>
+            <WrapSegments<PrimaryFilter>
               testID="rdoc-filter-primary"
+              idPrefix="rdoc-filter"
+              value={p.filter}
+              onChange={p.onFilterChange}
               options={[
                 { value: 'all', label: t('rdoc.filterAll') },
                 { value: 'pending', label: pendingLabel },
                 { value: 'verified', label: t('rdoc.filterVerified') },
               ]}
-              value={p.filter}
-              onChange={p.onFilterChange}
             />
           </View>
         ) : null}
@@ -194,6 +194,48 @@ export function DocumentsList(p: DocumentsListProps) {
   );
 }
 
+/**
+ * A segmented choice whose segments size to their labels and move to a second line when they
+ * don't fit: the approved names stay whole at 360 and at the largest text size, never cut with "…".
+ */
+function WrapSegments<T extends string>({
+  value,
+  onChange,
+  options,
+  testID,
+  idPrefix,
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  options: { value: T; label: string }[];
+  testID: string;
+  idPrefix: string;
+}) {
+  const { color: c, shadow } = useTheme();
+  return (
+    <View testID={testID} accessibilityRole="radiogroup" style={[styles.segments, { backgroundColor: c.bg.divider }]}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            testID={`${idPrefix}-${o.value}`}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: on, checked: on }}
+            accessibilityLabel={o.label}
+            onPress={() => onChange(o.value)}
+            style={[styles.segment, on && [{ backgroundColor: c.bg.surface }, shadow.card]]}
+          >
+            <Text variant="callout" tabular style={[styles.segmentText, { color: on ? c.text.primary : c.text.secondary, fontWeight: on ? '600' : '400' }]}>
+              {o.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 function Empty(p: DocumentsListProps & { searching: boolean; q: string; filtered: boolean }) {
   if (p.searching) {
     if (!p.q) return null;
@@ -237,8 +279,9 @@ function FilterSheet(p: DocumentsListProps) {
         <Text variant="caption" style={{ color: c.text.secondary }}>
           {t('rdoc.sort')}
         </Text>
-        <SegmentedControl<DocumentSort>
+        <WrapSegments<DocumentSort>
           testID="rdoc-sheet-sort"
+          idPrefix="rdoc-sheet-sort"
           options={[
             { value: 'documentDate', label: t('rdoc.sortDate') },
             { value: 'addedAt', label: t('rdoc.sortAdded') },
@@ -265,7 +308,10 @@ const styles = StyleSheet.create({
   reset: { minHeight: size.touchMin, justifyContent: 'center', paddingHorizontal: space.sm },
   skeletons: { gap: space.sm },
   searchBar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.sm },
-  searchInput: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: radius.input, paddingHorizontal: space.md, fontSize: 17 },
+  segments: { flexDirection: 'row', flexWrap: 'wrap', padding: 3, borderRadius: radius.input, gap: 2 },
+  segment: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', maxWidth: '100%', minHeight: size.touchMin, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xs, paddingVertical: space.xs, borderRadius: radius.full },
+  segmentText: { textAlign: 'center' },
+  searchInput: { flex: 1, minWidth: 0, minHeight: 48, borderWidth: 1, borderRadius: radius.input, paddingHorizontal: space.md, fontSize: 17 },
   sheet: { gap: space.md, paddingVertical: space.sm },
   sheetReset: { minHeight: size.touchMin, alignItems: 'center', justifyContent: 'center' },
   dim: { opacity: 0.7 },
