@@ -116,6 +116,9 @@ Spec: `specs/M01-v1.1-medications-tab.md`. Tabs Scheduled · Paused (only when a
 ### M03 · Schedule a Medicine or Supplement — LOCKED 2026-12-04 (spec and design approved, with the reaction tick; canvas boards M03 and M03 States)
 Spec: `specs/M03-schedule-medicine-or-supplement.md`. Three pages (Medicine · Schedule · Review); required: type, name, amount, how often, times, start, end; times empty, reminders off; Every few hours; special instructions on page 2; duplicate check and optional Additional details (prescribing details, purpose, route, system of medicine, notes) on Review.
 
+### M04 · Record a Medicine Taken — SPEC REVIEW 2026-12-04
+Spec: `specs/M04-record-a-medicine-taken.md`. One screen: Medicine/Supplement*, Name*, How long* (Once · A few days · A longer period), When* (approximate dates allowed, never future); optional strength, amount, taken for, More details. Same-name info line; link to a prescription only within its course dates; saved to History · Medicines taken; never on Today.
+
 ### M02 · Medication Details — LOCKED 2026-11-24 (v1.0 as revised by v1.1; where they differ, v1.1 wins)
 Opens when a medicine row is tapped (Today, Medications). Canvas boards "M02 · Medication Details" (props: theme, state, viewport full/phone) and "M02 · States". Built only from fields in `api.md` `MedicationDetail` (no invented data); quantity per dose isn't stored, so the dose line is strength · form · route.
 - States: `active` (prescribed), `manual` (added by you), `paused`, `stopped`, `inactive` (from an older prescription).
