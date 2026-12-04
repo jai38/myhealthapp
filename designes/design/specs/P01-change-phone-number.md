@@ -1,0 +1,73 @@
+# P01 · Change phone number — screen specification
+
+**Status:** REVIEW (spec only; no visual design) · **Date:** 2026-12-04 · **Flow:** Profile → Change phone number. Phase 6 task 12.
+**Owner decisions in this session (2026-12-04):** verify the **old number** first; if it’s not available, verify with a **verified email**; no old number and no verified email → **can’t change**; **email support, strict policy** (support cannot change a number without proof). PROPOSED improvements awaiting approval are marked.
+**Sources (APPROVED):** locked S01 (number entry, no-WhatsApp state), S02 (6-digit code, resend, expiry), A01 (app lock), A02 (recovery code entry), D-RX-1; backend (lead, 2026-12-04): code to the new number, confirm with code + recovery code; errors SAME_NUMBER, WRONG_CODE, WRONG_RECOVERY_CODE, LOCKED, PHONE_IN_USE, CODE_EXPIRED; rule 8 (no health data in logs or messages).
+**Labels:** APPROVED · PROPOSED · OPEN · **BACKEND CHANGE** (not in today’s API).
+
+## 1. Flow
+```
+Profile → Change phone number
+ → C0 Face ID / app lock                                   (PROPOSED)
+ → C1 Verify your current number: "+91 ••••• 43210" · Send Code → 6-digit code
+      └ "Don’t have this number?" → C1b Other ways to verify
+           ├ Send a code to s••••@gmail.com (verified email) → 6-digit code   (BACKEND CHANGE)
+           ├ Use your recovery code (A02 entry)                (PROPOSED)
+           └ none available → C1c Can’t change (Contact Support)
+ → C2 New number · Send Code → 6-digit code on WhatsApp
+ → C3 Confirm: "Change your number to +91 98••• ••210? Other phones will be signed out."
+ → C4 Done
+```
+
+## 2. Screens
+| ID | Screen | Content |
+|---|---|---|
+| C0 | Device check | System Face ID / app lock prompt (A01). Cancel → back to Profile |
+| C1 | Verify your current number | Title "Verify your current number"; masked number shown (not typed, PROPOSED); **Send Code**; then 6 boxes, resend timer, "Code sent on WhatsApp to +91 ••••• 43210"; link **Don’t have this number?** under the boxes. **BACKEND CHANGE:** code to the old number |
+| C1b | Other ways to verify | "Prove it’s you another way." Option rows, only those available: **Send a code to s••••@gmail.com** (verified email only; masked, not typed, PROPOSED) · **Use your recovery code** (PROPOSED). Email → 6-digit code page ("Code sent to s••••@gmail.com", resend) |
+| C1c | Can’t change your number | "We can’t change your number without your current number, a verified email or your recovery code. Your account and records are safe." · **Contact Support** (email) · **Back to Profile** |
+| C2 | Your new number | S01 pattern: +91 field, no-WhatsApp state; **Send Code**; then S02 6-digit code page for the new number |
+| C3 | Confirm | Summary; "Other phones will be signed out"; **Change Number** · **Cancel** |
+| C4 | Done | "Your number is now +91 98••• ••210. Other phones have been signed out." · **Done** |
+
+## 3. Contact Support (APPROVED: email, strict)
+Opens the phone’s email app: To = support address; Subject "Help changing my phone number"; Body = account reference (e.g. AYR-7K2Q) only — no phone number, no health data. Screen text: "Our team will reply by email. For your safety, we can’t change your number without proof it’s you." Support can explain options and help add a backup; it **cannot** change the number without proof.
+
+## 4. Errors (calm, non-revealing)
+| Code | Where | Message |
+|---|---|---|
+| SAME_NUMBER | C2 | "That’s already your number." |
+| PHONE_IN_USE | C2 | "This number can’t be used. Try another number." (never says it belongs to an account) |
+| WRONG_CODE | any code page | "That code isn’t right. Check and try again." |
+| CODE_EXPIRED | any code page | "This code has expired." · **Send a New Code** |
+| WRONG_RECOVERY_CODE | recovery code | "That recovery code isn’t right." |
+| LOCKED | any | "Too many tries. Try again in 30 minutes." |
+| No internet | any | S01/S02 offline pattern |
+
+## 5. After the change (PROPOSED + BACKEND CHANGE)
+All other phones signed out; alert sent to the **old number** (if reachable) and **verified email**: "Your Ayoreni number was changed. If this wasn’t you, contact support." No health data in any message.
+
+## 6. Related (PROPOSED)
+- Profile → **Verify your email** (code to the email), so the email path works when needed. Also offered after the recovery code at sign-up (a change to locked A02/S03 — separate small spec if approved).
+
+## 7. Acceptance tests
+| ID | Given / when | Then |
+|---|---|---|
+| AT-P01-01 | Old number available | Code to old number → new number → code → confirm → done |
+| AT-P01-02 | "Don’t have this number?", verified email | Email code → new number flow |
+| AT-P01-03 | Email not verified, no recovery code | C1c; no way to change; Contact Support |
+| AT-P01-04 | New number = current | SAME_NUMBER message |
+| AT-P01-05 | New number in use | Non-revealing message |
+| AT-P01-06 | 5 wrong codes | LOCKED message |
+| AT-P01-07 | Change complete | Other phones signed out; alerts sent; no health data |
+| AT-P01-08 | Contact Support | Email with account reference only |
+| AT-P01-09 | Largest text, light and dark, screen reader | Nothing clipped; codes announced per box |
+
+## 8. Decisions for you (OPEN)
+| ID | Decision | Recommendation |
+|---|---|---|
+| P01-OD-1 | Show masked current number / email instead of typing them | Yes |
+| P01-OD-2 | Recovery code as an alternative to email | Yes (it already exists for every account) |
+| P01-OD-3 | Face ID / app lock first | Yes |
+| P01-OD-4 | Confirm step and alerts after the change | Yes |
+| P01-OD-5 | "Verify your email" in Profile | Yes (needed for the email path) |

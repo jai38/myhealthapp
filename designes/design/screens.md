@@ -238,3 +238,8 @@ Spec: `specs/R-DOC-01-documents-list.md`. Primary filters All | Pending Verifica
 
 ### R-DOC-02 · Record detail — SPEC APPROVED 2026-11-24 · design APPROVED 2026-11-24 · LOCKED (canvas boards RD02 and RD02 States)
 Spec: `specs/R-DOC-02-record-detail.md`. Original strip, status card with Continue Verification and Remind Me to Finish, content in each type's 3C groups, medicines and tracking states, linked records, copies and history, edit (reopens verification), change type, delete, restricted view, states. Approving it leads to its visual design.
+
+## Profile
+
+### P01 · Change phone number — SPEC REVIEW 2026-12-04
+Spec: `specs/P01-change-phone-number.md`. Owner decisions: verify the old number first; else a verified email; neither → can't change; email support, strict policy. Proposed: masked number/email (not typed), recovery code as an alternative, Face ID first, confirm step, alerts after the change, "Verify your email" in Profile. Needs backend changes (old-number code, email verification, alerts).
