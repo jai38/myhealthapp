@@ -1,6 +1,6 @@
 # P01 · Change phone number — screen specification
 
-**Status:** APPROVED 2026-12-04 (owner: "approve P01 with recommendations … recovery code first"; P01-OD-1–5 accepted; recovery code is the first fallback, verified email second) · design REVIEW · **Date:** 2026-12-04 · **Flow:** Profile → Change phone number. Phase 6 task 12.
+**Status:** APPROVED 2026-12-04 · **v1.1 2026-12-04 (owner: recovery code is the only fallback — email removed; see P02)** · (owner: "approve P01 with recommendations … recovery code first"; P01-OD-1–5 accepted; recovery code is the first fallback, verified email second) · design REVIEW · **Date:** 2026-12-04 · **Flow:** Profile → Change phone number. Phase 6 task 12.
 **Owner decisions in this session (2026-12-04):** verify the **old number** first; if it’s not available, verify with a **verified email**; no old number and no verified email → **can’t change**; **email support, strict policy** (support cannot change a number without proof). PROPOSED improvements awaiting approval are marked.
 **Sources (APPROVED):** locked S01 (number entry, no-WhatsApp state), S02 (6-digit code, resend, expiry), A01 (app lock), A02 (recovery code entry), D-RX-1; backend (lead, 2026-12-04): code to the new number, confirm with code + recovery code; errors SAME_NUMBER, WRONG_CODE, WRONG_RECOVERY_CODE, LOCKED, PHONE_IN_USE, CODE_EXPIRED; rule 8 (no health data in logs or messages).
 **Labels:** APPROVED · PROPOSED · OPEN · **BACKEND CHANGE** (not in today’s API).
@@ -71,3 +71,7 @@ All other phones signed out; alert sent to the **old number** (if reachable) and
 | P01-OD-3 | Face ID / app lock first | Yes |
 | P01-OD-4 | Confirm step and alerts after the change | Yes |
 | P01-OD-5 | "Verify your email" in Profile | Yes (needed for the email path) |
+
+
+## v1.1 change (2026-12-04, owner)
+**Recovery code is the only fallback** when the current number isn’t available. The verified-email option, its masking rule and the "Verify your email" dependency are **removed** from this flow. C1b shows only **Use your recovery code**. C1c text: "We can’t change your number without your current number or your recovery code." Where this file still mentions email as a fallback, v1.1 wins.

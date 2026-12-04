@@ -241,5 +241,8 @@ Spec: `specs/R-DOC-02-record-detail.md`. Original strip, status card with Contin
 
 ## Profile
 
-### P01 · Change phone number — SPEC APPROVED 2026-12-04 (recovery code first, then verified email) · design REVIEW
+### P01 · Change phone number — SPEC APPROVED 2026-12-04 · v1.1 recovery code only (email removed) · design REVIEW
 Spec: `specs/P01-change-phone-number.md`. Owner decisions: verify the old number first; else a verified email; neither → can't change; email support, strict policy. Proposed: masked number/email (not typed), recovery code as an alternative, Face ID first, confirm step, alerts after the change, "Verify your email" in Profile. Needs backend changes (old-number code, email verification, alerts).
+
+### P02 · Recover your account (lost phone and number) — SPEC APPROVED 2026-12-04 · design REVIEW
+Spec: `specs/P02-recover-account-new-number.md`. S01 old number → S02 + one small "Recover your account" link (S02 v1.2) → recovery code → new number + code → confirm → done. Recovery code is the only way; no other sign-in screen mentions recovery. A02 subtitle updated to say the code is the only way to recover the account.
