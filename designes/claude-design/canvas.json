@@ -510,6 +510,13 @@
       "w": 1382,
       "h": 2064,
       "title": "Preview · Optional “Medicine system” (for discussion, not a spec)"
+    },
+    "MSysNoStates.dc.html": {
+      "x": 1502,
+      "y": 82888,
+      "w": 1382,
+      "h": 2064,
+      "title": "Preview · Schedule form WITHOUT Medicine system"
     }
   },
   "createdOnFiles": {
@@ -751,9 +758,9 @@
     "t32": {
       "x": 0,
       "y": 82628,
-      "text": "Preview for discussion · Optional “Medicine system” field in Schedule a Medicine (example: homeopathic medicine)",
+      "text": "Preview for discussion · Schedule a Medicine form — left: WITH optional Medicine system · right: WITHOUT it",
       "kind": "title1",
-      "maxW": 1382
+      "maxW": 2884
     }
   },
   "order": [
@@ -828,7 +835,8 @@
     "M01States.dc.html",
     "M01v11Medications.dc.html",
     "M01v11States.dc.html",
-    "MSysStates.dc.html"
+    "MSysStates.dc.html",
+    "MSysNoStates.dc.html"
   ],
   "pages": [
     {
