@@ -476,20 +476,6 @@
       "h": 2064,
       "title": "M02 v1.1 · Start Taking, setup and stop sheets (light / dark)"
     },
-    "M01Medications.dc.html": {
-      "x": 0,
-      "y": 77520,
-      "w": 402,
-      "h": 874,
-      "title": "M01 · Medications list"
-    },
-    "M01States.dc.html": {
-      "x": 482,
-      "y": 77520,
-      "w": 3150,
-      "h": 2064,
-      "title": "M01 · Medications list states (light / dark)"
-    },
     "M01v11Medications.dc.html": {
       "x": 0,
       "y": 80204,
@@ -741,17 +727,10 @@
       "kind": "title1",
       "maxW": 2748
     },
-    "t30": {
-      "x": 0,
-      "y": 77260,
-      "text": "Medications · M01 v1.0 Medications list · SUPERSEDED by M01 v1.1 below",
-      "kind": "title1",
-      "maxW": 3632
-    },
     "t31": {
       "x": 0,
       "y": 79944,
-      "text": "Medications · M01 v1.1 Medications tab (Scheduled · Paused · History) · spec APPROVED, design IN REVIEW · replaces the M01 v1.0 row above",
+      "text": "Medications · M01 v1.1 Medications tab (Scheduled · Paused · History) · spec APPROVED · design APPROVED 2026-12-04 · LOCKED",
       "kind": "title1",
       "maxW": 3632
     },
@@ -831,8 +810,6 @@
     "M02v11Details.dc.html",
     "M02v11States.dc.html",
     "M02v11Sheets.dc.html",
-    "M01Medications.dc.html",
-    "M01States.dc.html",
     "M01v11Medications.dc.html",
     "M01v11States.dc.html",
     "M03Schedule.dc.html",

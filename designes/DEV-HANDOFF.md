@@ -30,6 +30,7 @@ Paste this at the start of a development session.
 | S07 Dose update sheet + Mark as Taken toast | Locked 2026-11-19 | ask, taken, other, skipped |
 | S01/S02 WhatsApp update (copy, Paste, no-WhatsApp state) | Locked 2026-11-21 | S01 +nowhatsapp, S02 +nowhatsapp |
 | A01 App lock · A02 Recovery code · A03 New-device check · A04 Under 18 | Locked 2026-11-21 | see `screens.md` Flow 3 |
+| M01 v1.1 Medications tab (Scheduled · Paused · History) | Locked 2026-12-04 (spec `designes/design/specs/M01-v1.1-medications-tab.md`) | scheduled, supplements, paused, history, add, nopaused, first |
 | M03 Schedule a Medicine or Supplement | Locked 2026-12-04 (spec `designes/design/specs/M03-schedule-medicine-or-supplement.md`) | empty, filled, schedule, howoften, enddate, review, duplicate, reaction, details, discard |
 | M02 Medication Details | Locked 2026-11-24 (v1.0 as revised by v1.1; spec `designes/design/specs/M02-v1.1-medication-details.md`) | active, manual, paused, stopped, inactive · v1.1: asneeded, reaction, corrected, starttaking, setup, stopsheet |
 | S-RX-01 Add Health Record | Locked 2026-11-22 (spec `designes/design/specs/S-RX-01-add-health-record.md`) | empty, photos, pdf, preparing, cameraoff, fileerror, offline, discard |

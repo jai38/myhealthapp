@@ -107,10 +107,10 @@ Shown when S03's date of birth is under 18 (block at launch, Phase 5 P4, pending
 
 ## Flow 4 · Medications
 
-### M01 · Medications list — v1.0 SUPERSEDED by M01 v1.1 (design never locked)
+### M01 · Medications list — v1.0 SUPERSEDED by M01 v1.1 (design never locked; v1.0 boards removed from the canvas 2026-12-04)
 Spec: `specs/M01-medications-list.md`. Medications tab landing: groups Taking now · As needed · Paused · Not in your daily list · Finished (collapsed); rows open M02; words from ST-01; + Add Medication (Scan a Prescription; Add Manually later). Approving leads to its design.
 
-### M01 v1.1 · Medications tab — SPEC APPROVED 2026-12-04 · design REVIEW
+### M01 v1.1 · Medications tab — LOCKED 2026-12-04 (spec and design approved; canvas boards M01 v1.1 and M01 v1.1 States)
 Spec: `specs/M01-v1.1-medications-tab.md`. Tabs Scheduled · Paused (only when any) · History (Medicines taken · Prescribed, not started; 3 rows + See All); filter All · Medicines · Supplements; + Add: Scan a Prescription · Schedule a Medicine or Supplement · Record a Medicine Taken. Same medicine at different times = separate entries; link to a prescription only within its course dates. ST-01 v1.1 and M02 v1.2 wording updated with it.
 
 ### M03 · Schedule a Medicine or Supplement — LOCKED 2026-12-04 (spec and design approved, with the reaction tick; canvas boards M03 and M03 States)
