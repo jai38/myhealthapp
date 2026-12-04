@@ -41,6 +41,7 @@ A single scrolling screen (it’s short, so no steps). Required fields marked wi
 - Toast: "Cetirizine recorded · last night, 10:30 PM" with **Undo** (5 s).
 - Appears in **History · Medicines taken** under its date group (This week first). Repeated doses of the same medicine group into one row ("Taken 3 times · last night"); tap → M02 with every dose.
 - Never on Today, no reminders, never Missed or Not confirmed, no "take again" prompts, no dosing advice (ST-01).
+- **v1.0.1 (2026-12-04, owner: "add the line"):** every dose created by this form — including each dose from **A few days** — is stored as **recorded by the person**, and as **approximate** where the date or time is approximate, so adherence figures never count it the same as a dose confirmed one at a time (rule 15).
 - Not "Verified" (no document). Linked to a prescription only by the explicit option in §4.1.
 - After the same name is recorded 3 times within 30 days, M02 may offer **"Take it now and then? Mark it as when-needed"** — a suggestion only, never automatic (PROPOSED, OPEN M04-OD-3).
 
