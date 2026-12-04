@@ -22,7 +22,7 @@ Profile → Change phone number
 ## 2. Screens
 | ID | Screen | Content |
 |---|---|---|
-| C0 | Device check | System Face ID / app lock prompt (A01). Cancel → back to Profile |
+| C0 | Device check | The **phone’s own** Face ID / fingerprint / PIN prompt, asked even if Ayoreni’s app lock is off (owner: "agree", 2026-12-04). Cancel → back to Profile. If the phone has no screen lock at all, skip this step and continue (the old-number / recovery-code / email check still applies), with a tip: "Add a screen lock to your phone to keep Ayoreni safer." |
 | C1 | Verify your current number | Title "Verify your current number"; masked number shown (not typed, PROPOSED); **Send Code**; then 6 boxes, resend timer, "Code sent on WhatsApp to +91 ••••• 43210"; link **Don’t have this number?** under the boxes. **BACKEND CHANGE:** code to the old number |
 | C1b | Other ways to verify | "Prove it’s you another way." Option rows, in this order, only those available: **Use your recovery code** (first; 16 characters, A02 entry) · **Send a code to s••••@gmail.com** (verified email only; masked, not typed). Email → 6-digit code page ("Code sent to s••••@gmail.com", resend) |
 | C1c | Can’t change your number | "We can’t change your number without your current number, your recovery code or a verified email. Your account and records are safe." · **Contact Support** (email) · **Back to Profile** |

@@ -89,7 +89,7 @@ States `offer`, `locked`, `failed`.
 - Build: `expo-local-authentication`; use the device's own name for the method where available (Face ID / Touch ID / fingerprint).
 
 ### A02 · Recovery code — LOCKED 2026-11-21
-States `show`, `copied`, `enter`, `wrong`. The code is synthetic in the design (`K7QF-29XD-M4PL-8RWC`): 16 characters, shown in 4 groups.
+States `show`, `copied`, `enter`, `wrong`. The code is synthetic in the design (`K7QF-29XD-M4PN-8RWC`; sample corrected 2026-12-04 with owner approval — the code alphabet has no L, I, O or U, text-only change): 16 characters, shown in 4 groups.
 - Shown once (after A01): key tile; "Save your recovery code" / "If you change phones, this code proves it’s you. We’ll show it only once."; glass code card with "Copy Code"; amber note "Keep it somewhere safe, like your password manager. Ayoreni will never ask for it on a call or chat."; checkbox "I’ve saved my recovery code"; Continue disabled until ticked.
 - Copied: toast "Recovery code copied"; checkbox ticked; Continue enabled.
 - Enter (new device): back button; "Enter your recovery code" / "You’re signing in on a new phone. Enter the code you saved when you set up Ayoreni."; focused field (uppercase, dashes added automatically); hint "16 letters and numbers. Dashes are added for you."; link "I don’t have my code" → A03 records-hidden path if the account qualifies, else support.
