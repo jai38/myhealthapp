@@ -1,6 +1,6 @@
 # M04 · Record a Medicine Taken — screen specification
 
-**Status:** REVIEW (spec only; no visual design) · **Date:** 2026-12-04 · **Flow:** Medications → + Add → Record a Medicine Taken; also **I Took This** on History · Prescribed, not started (pre-filled), and **Log a Dose** on a when-needed medicine’s page (M02).
+**Status:** APPROVED 2026-12-04 (owner: "approve M04 with recommendations"; M04-OD-1–4 as recommended) · design REVIEW · **Date:** 2026-12-04 · **Flow:** Medications → + Add → Record a Medicine Taken; also **I Took This** on History · Prescribed, not started (pre-filled), and **Log a Dose** on a when-needed medicine’s page (M02).
 **Sources (APPROVED):** owner discussions 24 Nov – 4 Dec ("Record a Medicine Taken" name; form fields; one-time, few days and past history in one form; "Taken" never a schedule; same medicine at different times = separate entries; link to a prescription only within its course dates; supplements included; optional System of medicine); M01 v1.1 §5A, §6, §7 (locked); M03 (locked: field patterns, Medicine · Supplement, units, optional details, reaction tick); ST-01 v1.1 (Taken only by explicit action; no Missed / Not confirmed for unscheduled doses); Classification v1.0 ("one-time medicines … remain Quick Add functions"); RX-MAT-09; rules 10–15.
 **Labels:** APPROVED · PROPOSED (needs approval) · OPEN.
 

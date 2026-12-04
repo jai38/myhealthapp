@@ -503,6 +503,20 @@
       "w": 4476,
       "h": 2064,
       "title": "M03 · Schedule form states (light / dark)"
+    },
+    "M04Record.dc.html": {
+      "x": 0,
+      "y": 85572,
+      "w": 402,
+      "h": 874,
+      "title": "M04 · Record a Medicine Taken"
+    },
+    "M04States.dc.html": {
+      "x": 482,
+      "y": 85572,
+      "w": 3592,
+      "h": 2064,
+      "title": "M04 · Record form states (light / dark)"
     }
   },
   "createdOnFiles": {
@@ -740,6 +754,13 @@
       "text": "Medications · M03 Schedule a Medicine or Supplement · spec APPROVED · design APPROVED 2026-12-04 · LOCKED",
       "kind": "title1",
       "maxW": 4958
+    },
+    "t35": {
+      "x": 0,
+      "y": 85312,
+      "text": "Medications · M04 Record a Medicine Taken · spec APPROVED, design IN REVIEW",
+      "kind": "title1",
+      "maxW": 4074
     }
   },
   "order": [
@@ -813,7 +834,9 @@
     "M01v11Medications.dc.html",
     "M01v11States.dc.html",
     "M03Schedule.dc.html",
-    "M03States.dc.html"
+    "M03States.dc.html",
+    "M04Record.dc.html",
+    "M04States.dc.html"
   ],
   "pages": [
     {
