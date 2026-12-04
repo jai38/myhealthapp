@@ -503,6 +503,20 @@
       "w": 3150,
       "h": 2064,
       "title": "M01 v1.1 · Medications tab states (light / dark)"
+    },
+    "M03Schedule.dc.html": {
+      "x": 0,
+      "y": 82888,
+      "w": 402,
+      "h": 874,
+      "title": "M03 · Schedule a Medicine or Supplement"
+    },
+    "M03States.dc.html": {
+      "x": 482,
+      "y": 82888,
+      "w": 4034,
+      "h": 2064,
+      "title": "M03 · Schedule form states (light / dark)"
     }
   },
   "createdOnFiles": {
@@ -740,6 +754,13 @@
       "text": "Medications · M01 v1.1 Medications tab (Scheduled · Paused · History) · spec APPROVED, design IN REVIEW · replaces the M01 v1.0 row above",
       "kind": "title1",
       "maxW": 3632
+    },
+    "t34": {
+      "x": 0,
+      "y": 82628,
+      "text": "Medications · M03 Schedule a Medicine or Supplement · spec APPROVED, design IN REVIEW",
+      "kind": "title1",
+      "maxW": 4516
     }
   },
   "order": [
@@ -813,7 +834,9 @@
     "M01Medications.dc.html",
     "M01States.dc.html",
     "M01v11Medications.dc.html",
-    "M01v11States.dc.html"
+    "M01v11States.dc.html",
+    "M03Schedule.dc.html",
+    "M03States.dc.html"
   ],
   "pages": [
     {

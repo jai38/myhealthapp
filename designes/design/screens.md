@@ -113,7 +113,7 @@ Spec: `specs/M01-medications-list.md`. Medications tab landing: groups Taking no
 ### M01 v1.1 · Medications tab — SPEC APPROVED 2026-12-04 · design REVIEW
 Spec: `specs/M01-v1.1-medications-tab.md`. Tabs Scheduled · Paused (only when any) · History (Medicines taken · Prescribed, not started; 3 rows + See All); filter All · Medicines · Supplements; + Add: Scan a Prescription · Schedule a Medicine or Supplement · Record a Medicine Taken. Same medicine at different times = separate entries; link to a prescription only within its course dates. ST-01 v1.1 and M02 v1.2 wording updated with it.
 
-### M03 · Schedule a Medicine or Supplement — SPEC APPROVED 2026-12-04 · design REVIEW
+### M03 · Schedule a Medicine or Supplement — SPEC APPROVED 2026-12-04 · design REVIEW (canvas boards M03 and M03 States)
 Spec: `specs/M03-schedule-medicine-or-supplement.md`. Three pages (Medicine · Schedule · Review); required: type, name, amount, how often, times, start, end; times empty, reminders off; Every few hours; special instructions on page 2; duplicate check and optional Additional details (prescribing details, purpose, route, system of medicine, notes) on Review.
 
 ### M02 · Medication Details — LOCKED 2026-11-24 (v1.0 as revised by v1.1; where they differ, v1.1 wins)
