@@ -489,6 +489,20 @@
       "w": 3150,
       "h": 2064,
       "title": "M01 · Medications list states (light / dark)"
+    },
+    "M01v11Medications.dc.html": {
+      "x": 0,
+      "y": 80204,
+      "w": 402,
+      "h": 874,
+      "title": "M01 v1.1 · Medications tab"
+    },
+    "M01v11States.dc.html": {
+      "x": 482,
+      "y": 80204,
+      "w": 3150,
+      "h": 2064,
+      "title": "M01 v1.1 · Medications tab states (light / dark)"
     }
   },
   "createdOnFiles": {
@@ -716,7 +730,14 @@
     "t30": {
       "x": 0,
       "y": 77260,
-      "text": "Medications · M01 Medications list · spec APPROVED, design IN REVIEW",
+      "text": "Medications · M01 v1.0 Medications list · SUPERSEDED by M01 v1.1 below",
+      "kind": "title1",
+      "maxW": 3632
+    },
+    "t31": {
+      "x": 0,
+      "y": 79944,
+      "text": "Medications · M01 v1.1 Medications tab (Scheduled · Paused · History) · spec APPROVED, design IN REVIEW · replaces the M01 v1.0 row above",
       "kind": "title1",
       "maxW": 3632
     }
@@ -790,7 +811,9 @@
     "M02v11States.dc.html",
     "M02v11Sheets.dc.html",
     "M01Medications.dc.html",
-    "M01States.dc.html"
+    "M01States.dc.html",
+    "M01v11Medications.dc.html",
+    "M01v11States.dc.html"
   ],
   "pages": [
     {
