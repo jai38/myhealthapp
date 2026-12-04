@@ -14,7 +14,9 @@ S02 (unchanged) + one small text link at the very bottom: "Recover your account"
       └ doesn't match → message (below)
  → R2 New number → Verify → 6-digit WhatsApp code on the new number
  → R3 Confirm: "Move your account to +91 98••• ••210? Other phones will be signed out." · Move Account / Cancel
- → R4 Done: "Your account is now on +91 98••• ••210." → A01 app lock offer → Today (all records)
+ → R4 Done: "Your account is now on +91 98••• ••210."
+ → R5 Save your new recovery code (A02 show: "Your old recovery code no longer works. Save this new one. It’s the only way to recover your account.") — required
+ → A01 app lock offer → Today (all records)
 ```
 If the person still has the old number, entering the S02 code is a normal sign-in; changing number is then P01 from Profile.
 
@@ -52,3 +54,8 @@ If the person still has the old number, entering the S02 code is a normal sign-i
 | AT-P02-06 | After the move | Other phones signed out; alert to the old number |
 | AT-P02-07 | S01/S02 for normal users | Only the one small link added |
 | AT-P02-08 | Largest text, light and dark, screen reader | Link reachable and announced |
+
+## v1.1 (2026-12-04, owner: "… and the new-code step"; lead 12c)
+- **R5 (required):** after the move, the used recovery code stops working; the person must save a **new** one (A02 show screen, Continue enabled only after "I’ve saved my recovery code").
+- Same input helpers as P01 v1.2: Paste, lowercase accepted, "Wrong number? Change it", "Your number hasn’t changed" on exits before Move Account.
+- Backend (lead): recovery token single-use, 10 minutes; identical reply and timing for unknown numbers; lockout per number and per device/IP; atomic move.

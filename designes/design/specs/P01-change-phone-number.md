@@ -75,3 +75,11 @@ All other phones signed out; alert sent to the **old number** (if reachable) and
 
 ## v1.1 change (2026-12-04, owner)
 **Recovery code is the only fallback** when the current number isn’t available. The verified-email option, its masking rule and the "Verify your email" dependency are **removed** from this flow. C1b shows only **Use your recovery code**. C1c text: "We can’t change your number without your current number or your recovery code." Where this file still mentions email as a fallback, v1.1 wins.
+
+## v1.2 changes (2026-12-04, owner: "apply remaining P01 fixes and the new-code step")
+1. **"Don’t have this number?"** is shown on C1 **before** sending the code (directly under Send Code) as well as under the code boxes.
+2. **Step labels** on every page: "Step 1 of 3 · Verify it’s you", "Step 2 of 3 · New number", "Step 3 of 3 · Confirm". Each code page says which number it went to: "Sent to your **current** number +91 ••••• 43210" / "Sent to your **new** number +91 98••• ••210".
+3. **Reassurance:** C1c adds "You can keep using Ayoreni on this phone. Your number hasn’t changed." The LOCKED message adds "Your number hasn’t changed."
+4. **Nothing changes until Change Number** on C3. Leaving and returning within 10 minutes resumes at the same step; after that the flow starts again. Every exit says "Your number hasn’t changed."
+5. **Input helpers:** Paste on every code page; "Wrong number? Change it" on the new-number code page; the recovery code accepts lowercase, and dashes are added automatically (A02).
+6. **New recovery code step:** if the recovery code was used (C1b), after C4 the person must save a **new** recovery code (A02 "show" screen: "Your old recovery code no longer works. Save this new one. It’s the only way to recover your account." · Copy Code · "I’ve saved my recovery code" · Continue). The used code stops working once the change succeeds (lead, 12b/12c).
