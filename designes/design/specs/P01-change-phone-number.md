@@ -31,13 +31,13 @@ Profile → Change phone number
 | C4 | Done | "Your number is now +91 98••• ••210. Other phones have been signed out." · **Done** |
 
 ## 3. Contact Support (APPROVED: email, strict)
-Opens the phone’s email app: To = support address; Subject "Help changing my phone number"; Body = account reference (e.g. AYR-7K2Q) only — no phone number, no health data. Screen text: "Our team will reply by email. For your safety, we can’t change your number without proof it’s you." Support can explain options and help add a backup; it **cannot** change the number without proof.
+Opens the phone’s email app: To = support address; Subject "Help changing my phone number"; Body = account reference (format AYR- + 6 Crockford base32 characters, e.g. AYR-7K2Q9M; generated once per account, never derived from phone, email or ids; also shown in Profile) only — no phone number, no health data. Screen text: "Our team will reply by email. For your safety, we can’t change your number without proof it’s you." Support can explain options and help add a backup; it **cannot** change the number without proof.
 
 ## 4. Errors (calm, non-revealing)
 | Code | Where | Message |
 |---|---|---|
 | SAME_NUMBER | C2 | "That’s already your number." |
-| PHONE_IN_USE | C2 | "This number can’t be used. Try another number." (never says it belongs to an account) |
+| PHONE_IN_USE | C2 | "This number can’t be used. Try another number or contact support." (never says it belongs to an account) |
 | WRONG_CODE | any code page | "That code isn’t right. Check and try again." |
 | CODE_EXPIRED | any code page | "This code has expired." · **Send a New Code** |
 | WRONG_RECOVERY_CODE | recovery code | "That recovery code isn’t right." |
