@@ -241,5 +241,5 @@ Spec: `specs/R-DOC-02-record-detail.md`. Original strip, status card with Contin
 
 ## Profile
 
-### P01 · Change phone number — SPEC REVIEW 2026-12-04
+### P01 · Change phone number — SPEC APPROVED 2026-12-04 (recovery code first, then verified email) · design REVIEW
 Spec: `specs/P01-change-phone-number.md`. Owner decisions: verify the old number first; else a verified email; neither → can't change; email support, strict policy. Proposed: masked number/email (not typed), recovery code as an alternative, Face ID first, confirm step, alerts after the change, "Verify your email" in Profile. Needs backend changes (old-number code, email verification, alerts).

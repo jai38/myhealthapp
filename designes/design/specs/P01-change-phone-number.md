@@ -1,6 +1,6 @@
 # P01 · Change phone number — screen specification
 
-**Status:** REVIEW (spec only; no visual design) · **Date:** 2026-12-04 · **Flow:** Profile → Change phone number. Phase 6 task 12.
+**Status:** APPROVED 2026-12-04 (owner: "approve P01 with recommendations … recovery code first"; P01-OD-1–5 accepted; recovery code is the first fallback, verified email second) · design REVIEW · **Date:** 2026-12-04 · **Flow:** Profile → Change phone number. Phase 6 task 12.
 **Owner decisions in this session (2026-12-04):** verify the **old number** first; if it’s not available, verify with a **verified email**; no old number and no verified email → **can’t change**; **email support, strict policy** (support cannot change a number without proof). PROPOSED improvements awaiting approval are marked.
 **Sources (APPROVED):** locked S01 (number entry, no-WhatsApp state), S02 (6-digit code, resend, expiry), A01 (app lock), A02 (recovery code entry), D-RX-1; backend (lead, 2026-12-04): code to the new number, confirm with code + recovery code; errors SAME_NUMBER, WRONG_CODE, WRONG_RECOVERY_CODE, LOCKED, PHONE_IN_USE, CODE_EXPIRED; rule 8 (no health data in logs or messages).
 **Labels:** APPROVED · PROPOSED · OPEN · **BACKEND CHANGE** (not in today’s API).
@@ -11,8 +11,8 @@ Profile → Change phone number
  → C0 Face ID / app lock                                   (PROPOSED)
  → C1 Verify your current number: "+91 ••••• 43210" · Send Code → 6-digit code
       └ "Don’t have this number?" → C1b Other ways to verify
+           ├ Use your recovery code (A02 entry)                (first; every account has one)
            ├ Send a code to s••••@gmail.com (verified email) → 6-digit code   (BACKEND CHANGE)
-           ├ Use your recovery code (A02 entry)                (PROPOSED)
            └ none available → C1c Can’t change (Contact Support)
  → C2 New number · Send Code → 6-digit code on WhatsApp
  → C3 Confirm: "Change your number to +91 98••• ••210? Other phones will be signed out."
@@ -24,8 +24,8 @@ Profile → Change phone number
 |---|---|---|
 | C0 | Device check | System Face ID / app lock prompt (A01). Cancel → back to Profile |
 | C1 | Verify your current number | Title "Verify your current number"; masked number shown (not typed, PROPOSED); **Send Code**; then 6 boxes, resend timer, "Code sent on WhatsApp to +91 ••••• 43210"; link **Don’t have this number?** under the boxes. **BACKEND CHANGE:** code to the old number |
-| C1b | Other ways to verify | "Prove it’s you another way." Option rows, only those available: **Send a code to s••••@gmail.com** (verified email only; masked, not typed, PROPOSED) · **Use your recovery code** (PROPOSED). Email → 6-digit code page ("Code sent to s••••@gmail.com", resend) |
-| C1c | Can’t change your number | "We can’t change your number without your current number, a verified email or your recovery code. Your account and records are safe." · **Contact Support** (email) · **Back to Profile** |
+| C1b | Other ways to verify | "Prove it’s you another way." Option rows, in this order, only those available: **Use your recovery code** (first; 16 characters, A02 entry) · **Send a code to s••••@gmail.com** (verified email only; masked, not typed). Email → 6-digit code page ("Code sent to s••••@gmail.com", resend) |
+| C1c | Can’t change your number | "We can’t change your number without your current number, your recovery code or a verified email. Your account and records are safe." · **Contact Support** (email) · **Back to Profile** |
 | C2 | Your new number | S01 pattern: +91 field, no-WhatsApp state; **Send Code**; then S02 6-digit code page for the new number |
 | C3 | Confirm | Summary; "Other phones will be signed out"; **Change Number** · **Cancel** |
 | C4 | Done | "Your number is now +91 98••• ••210. Other phones have been signed out." · **Done** |
