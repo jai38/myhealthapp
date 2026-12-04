@@ -1,6 +1,6 @@
 # M03 · Schedule a Medicine or Supplement — screen specification
 
-**Status:** APPROVED 2026-12-04 (owner: "approve Schedule form list", after the demo review; includes the optional System of medicine field and "Every few hours") · design REVIEW (canvas boards M03 and M03 States) · required fields marked with a grey * and "Fields marked * are required."; Next disabled with a line naming what is missing · **Flow:** Medications → + Add → Schedule a Medicine or Supplement.
+**Status:** APPROVED 2026-12-04 (owner: "approve Schedule form list", after the demo review; includes the optional System of medicine field and "Every few hours") · design APPROVED 2026-12-04 ("approve M03 design with the reaction tick") · LOCKED (canvas boards M03 and M03 States) · required fields marked with a grey * and "Fields marked * are required."; Next disabled with a line naming what is missing · **Flow:** Medications → + Add → Schedule a Medicine or Supplement.
 **Sources (APPROVED):** M01 v1.1 §6 (Add choices and helper lines); ST-01 v1.1 (statuses, Due now window, reminders, notifications); S-RX-04 4B rules (dose times start empty, prescribed timing only as a hint, reminders off by default, permission notice, never pre-filled from unverified values, never converted units); M02 v1.1/v1.2 (where details show later); D-RX-1 (fixed "For: You" line); rules 10–15; the owner’s older design (review screen, duplicate check, frequency sheet with examples, end-date sheet, optional detail rows with icons, "Not specified" system default, "Modern Medicine (Allopathy)", Sowa-Rigpa); Calm Glass UI v4.
 **Labels:** APPROVED · OPEN.
 
@@ -69,5 +69,5 @@ Page 1 empty · Page 1 filled · Page 2 every day · How often sheet (every few 
 ## 8. Open items
 | ID | Question | Recommendation |
 |---|---|---|
-| M03-OD-1 | Reaction on record for a self-added medicine | Show the warning; allow saving after "I’ve checked with my doctor" (the person is already taking it); clinical review to confirm |
+| M03-OD-1 | Reaction on record for a self-added medicine | **DECIDED 2026-12-04:** amber warning (Suspected/Confirmed, View Reaction) + unticked checkbox "I’ve checked with my doctor or pharmacist"; Confirm & Add disabled until ticked; ⚠ marker kept on the medicine (RX-MAT-09: no ordinary bypass). Clinical review may refine |
 | M03-OD-2 | Phase 2 | Stock & refill; tailored forms per medicine system; tapering; reminder sound settings (in Settings) |

@@ -514,7 +514,7 @@
     "M03States.dc.html": {
       "x": 482,
       "y": 82888,
-      "w": 4034,
+      "w": 4476,
       "h": 2064,
       "title": "M03 · Schedule form states (light / dark)"
     }
@@ -758,9 +758,9 @@
     "t34": {
       "x": 0,
       "y": 82628,
-      "text": "Medications · M03 Schedule a Medicine or Supplement · spec APPROVED, design IN REVIEW",
+      "text": "Medications · M03 Schedule a Medicine or Supplement · spec APPROVED · design APPROVED 2026-12-04 · LOCKED",
       "kind": "title1",
-      "maxW": 4516
+      "maxW": 4958
     }
   },
   "order": [
