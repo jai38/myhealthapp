@@ -107,8 +107,11 @@ Shown when S03's date of birth is under 18 (block at launch, Phase 5 P4, pending
 
 ## Flow 4 · Medications
 
-### M01 · Medications list — SPEC APPROVED 2026-11-24 · design REVIEW (canvas boards M01 and M01 States)
+### M01 · Medications list — v1.0 SUPERSEDED by M01 v1.1 (design never locked)
 Spec: `specs/M01-medications-list.md`. Medications tab landing: groups Taking now · As needed · Paused · Not in your daily list · Finished (collapsed); rows open M02; words from ST-01; + Add Medication (Scan a Prescription; Add Manually later). Approving leads to its design.
+
+### M01 v1.1 · Medications tab — SPEC APPROVED 2026-12-04 · design REVIEW
+Spec: `specs/M01-v1.1-medications-tab.md`. Tabs Scheduled · Paused (only when any) · History (Medicines taken · Prescribed, not started; 3 rows + See All); filter All · Medicines · Supplements; + Add: Scan a Prescription · Schedule a Medicine or Supplement · Record a Medicine Taken. Same medicine at different times = separate entries; link to a prescription only within its course dates. ST-01 v1.1 and M02 v1.2 wording updated with it.
 
 ### M02 · Medication Details — LOCKED 2026-11-24 (v1.0 as revised by v1.1; where they differ, v1.1 wins)
 Opens when a medicine row is tapped (Today, Medications). Canvas boards "M02 · Medication Details" (props: theme, state, viewport full/phone) and "M02 · States". Built only from fields in `api.md` `MedicationDetail` (no invented data); quantity per dose isn't stored, so the dose line is strength · form · route.
