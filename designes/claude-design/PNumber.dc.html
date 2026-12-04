@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>P01 P02 Change number and recovery</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.pc{--bg:#F7FAFC;--card:rgba(255,255,255,.72);--bd:rgba(255,255,255,.95);--hair:#E7EEF5;--sh:0 8px 24px rgba(20,60,120,.08);
+--t1:#0F172A;--t2:#5B6B7F;--t3:#647387;--act:#0062DB;--err:#D0101F;--errb:rgba(208,16,31,.10);--field:#FFFFFF;--fbd:#D9E3EE;--off:#EBEFF4;--offt:#5B6B7F;
+--btint:#E4F0FC;--ttint:#E6F8F3;--tl:#007358;--ok:#097539;--okb:#E3F5EA;--info:#0060D6;--infob:#E4F0FC;--amb:#9A5B00;--ambb:#FFF1DB;
+--m1:rgba(0,128,252,.16);--m2:rgba(0,198,156,.20);--home:#0F172A;
+width:402px;height:874px;background:var(--bg);overflow:hidden;position:relative;font-family:'Plus Jakarta Sans',sans-serif;color:var(--t1);-webkit-font-smoothing:antialiased}
+.pc.dark{--bg:#07111F;--card:rgba(16,37,58,.72);--bd:rgba(46,144,255,.16);--hair:rgba(46,144,255,.16);--sh:0 8px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05);
+--t1:#F7FAFF;--t2:#B7C4D6;--t3:#8EA0B5;--act:#2E90FF;--err:#FF6B76;--errb:rgba(255,107,118,.14);--field:rgba(7,17,31,.55);--fbd:rgba(183,196,214,.22);--off:rgba(255,255,255,.08);--offt:#B7C4D6;
+--btint:rgba(46,144,255,.16);--ttint:rgba(32,215,197,.12);--tl:#20D7C5;--ok:#5FD38D;--okb:rgba(95,211,141,.14);--info:#7DB8FF;--infob:rgba(46,144,255,.14);--amb:#F5B84A;--ambb:rgba(245,184,74,.14);
+--m1:rgba(46,144,255,.20);--m2:rgba(32,215,197,.13);--home:#F7FAFF}
+.pc *{box-sizing:border-box;margin:0}
+.pc .mesh{position:absolute;border-radius:50%;filter:blur(48px)}
+.pc .sbar{position:absolute;top:0;left:0;width:402px;height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 44px;font:600 17px -apple-system,sans-serif;color:var(--t1);z-index:5}
+.pc .island{position:absolute;left:138px;top:11px;width:126px;height:37px;border-radius:20px;background:#000}
+.pc .sic{display:flex;gap:6px;align-items:center}
+.pc .top{position:absolute;top:58px;left:20px;width:362px;display:flex;align-items:center;justify-content:space-between;height:44px}
+.pc .back{width:44px;height:44px;padding:0;border-radius:50%;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(20px);display:flex;align-items:center;justify-content:center;color:var(--t1);cursor:pointer}
+.pc .mini{display:flex;align-items:center;gap:7px;font-weight:700;letter-spacing:.22em;font-size:12px;color:var(--t2)}
+.pc .mini img{width:30px}
+.pc .main{position:absolute;top:122px;left:20px;width:362px}
+.pc .ic{width:56px;height:56px;border-radius:18px;background:linear-gradient(135deg,#0058E6,#0068EE 60%,#00B894 140%);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 22px rgba(0,96,252,.26);margin-bottom:18px;color:#fff}
+.pc.dark .ic{box-shadow:0 0 0 1px rgba(108,231,216,.18),0 10px 22px rgba(0,96,252,.2)}
+.pc h1{font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.025em}
+.pc .sub{font-size:16px;line-height:23px;color:var(--t2);margin-top:8px;letter-spacing:-.005em}
+.pc .card{margin-top:20px;border-radius:22px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(24px);padding:6px 16px}
+.pc:not(.dark) .card{outline:1px solid var(--hair);outline-offset:-1px}
+.pc .row{display:flex;gap:12px;align-items:center;min-height:64px;padding:10px 0}
+.pc .row+.row{border-top:1px solid var(--hair)}
+.pc .mi{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.pc .mb{background:var(--btint);color:var(--act)}.pc .ms{background:var(--ttint);color:var(--tl)}
+.pc .rx{flex:1;min-width:0}.pc .rt{font-size:17px;font-weight:600;line-height:22px;letter-spacing:-.015em}.pc .rs{font-size:14px;line-height:20px;color:var(--t2);margin-top:1px}
+.pc .chev{color:var(--t3);flex:none}
+.pc .tog{width:51px;height:31px;border-radius:999px;background:var(--act);position:relative;flex:none}
+.pc .tog:after{content:"";position:absolute;right:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.pc .note{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:14px;font-size:14px;line-height:20px}
+.pc .note svg{flex:none;margin-top:2px}.pc .note b{display:block;font-size:15px;font-weight:600;color:var(--t1);margin-bottom:2px}
+.pc .n-info{background:var(--infob);color:var(--info)}.pc .n-err{background:var(--errb);color:var(--err)}.pc .n-amb{background:var(--ambb);color:var(--amb)}.pc .n-ok{background:var(--okb);color:var(--ok)}
+.pc .cta{position:absolute;left:20px;width:362px;bottom:40px;display:flex;flex-direction:column;gap:4px}
+.pc .btn{width:100%;border:0;padding:0;font-family:inherit;cursor:pointer;height:52px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:17px;font-weight:600;letter-spacing:-.01em;background:linear-gradient(180deg,#006AE6,#0058E8);color:#fff;box-shadow:0 8px 18px rgba(0,96,252,.32)}
+.pc.dark .btn{box-shadow:none}
+.pc .btn.off{background:var(--off);color:var(--offt);box-shadow:none}
+.pc .btn2{width:100%;border:0;background:none;font-family:inherit;cursor:pointer;height:48px;border-radius:999px;font-size:17px;font-weight:600;color:var(--act);letter-spacing:-.01em}
+.pc .home{position:absolute;bottom:8px;left:134px;width:134px;height:5px;border-radius:3px;background:var(--home);z-index:9}
+.pc .ck{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:20px;color:var(--t1);margin-top:16px;padding:0 4px}
+.pc .bx{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--t3);flex:none;display:flex;align-items:center;justify-content:center;color:#fff}
+.pc .bx svg{display:none}.pc .ck.on .bx{background:var(--act);border-color:var(--act)}.pc .ck.on .bx svg{display:block}
+.pc .toast{position:absolute;left:16px;width:370px;bottom:156px;z-index:22;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:rgba(15,23,42,.92);color:#fff;backdrop-filter:blur(20px);box-shadow:0 12px 28px rgba(0,0,0,.25);font-size:15px}
+.pc.dark .toast{background:rgba(247,250,255,.94);color:#0F172A}
+.pc .toast .tk{width:28px;height:28px;border-radius:50%;background:#16A34A;display:flex;align-items:center;justify-content:center;flex:none;color:#fff}
+
+.pc{--tk:#097539;--tkb:#E3F5EA;--upb:#EEF2F7;--up:#5B6B7F}
+.pc.dark{--tk:#5FD38D;--tkb:rgba(95,211,141,.14);--upb:rgba(255,255,255,.07);--up:#B7C4D6}
+.pc .top .ttl{font-size:17px;font-weight:600;letter-spacing:-.015em}
+.pc .orig{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--bd);background:var(--card);box-shadow:var(--sh);color:var(--act);font-family:inherit;font-size:14px;font-weight:600}
+.pc .scroll{position:absolute;top:110px;left:0;right:0;bottom:0;overflow:hidden;padding:0 20px}
+.pc .prog{border-radius:18px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);padding:12px 14px}
+.pc .prog p{font-size:14px;font-weight:600}.pc .prog p span{color:var(--amb)}
+.pc .pbar{height:6px;border-radius:3px;background:var(--off);margin-top:9px;overflow:hidden}.pc .pbar i{display:block;height:100%;width:44%;border-radius:3px;background:linear-gradient(90deg,#006AE6,#00B894)}
+.pc .disc{font-size:12px;line-height:17px;color:var(--t2);margin:8px 4px 0}
+.pc .gh{display:flex;justify-content:space-between;align-items:center;margin:14px 4px 7px}
+.pc .gt{font-size:16px;font-weight:700;letter-spacing:-.015em}.pc .gt small{display:block;font-size:12px;font-weight:500;color:var(--t2);margin-top:1px}
+.pc .mini{height:32px;padding:0 12px;border-radius:999px;border:0;background:var(--btint);color:var(--act);font-family:inherit;font-size:13px;font-weight:700}
+.pc .gc{border-radius:18px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(24px);overflow:hidden}
+.pc:not(.dark) .gc{outline:1px solid var(--hair);outline-offset:-1px}
+.pc .kv{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;font-size:14px}
+.pc .kv+.kv{border-top:1px solid var(--hair)}.pc .kv span{color:var(--t2)}.pc .kv b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.pc .it{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px 10px 14px;min-height:50px;border:0;background:none;font-family:inherit;color:var(--t1);text-align:left}
+.pc .it+.it{border-top:1px solid var(--hair)}
+.pc .ix{flex:1;min-width:0}.pc .ix b{display:block;font-size:15px;font-weight:600}.pc .ix small{display:block;font-size:12px;color:var(--t2);margin-top:1px}
+.pc .tg{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--upb);color:var(--up);margin-left:6px;vertical-align:1px}
+.pc .ri{width:22px;height:22px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.pc .ri.ok{background:var(--tkb);color:var(--tk)}.pc .ri.nc{background:var(--upb);color:var(--up)}.pc .ri.at{background:var(--ambb);color:var(--amb)}
+.pc .mi{width:34px;height:34px;border-radius:10px}
+.pc .chg{display:flex;align-items:center;gap:8px;padding:9px 14px;font-size:12px;color:var(--amb);background:var(--ambb);font-weight:600}
+.pc .warn{padding:12px 14px;font:400 14px/1.55 Georgia,serif}
+.pc .para{padding:11px 14px;font:400 14px/1.55 Georgia,serif;border-top:1px solid var(--hair)}
+.pc .para b{font:700 12px 'Plus Jakarta Sans',sans-serif;color:var(--t2);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:2px}
+.pc .coll{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;font-size:15px;font-weight:600}
+.pc .coll small{display:block;font-size:12px;font-weight:500;color:var(--t2)}
+.pc .cta{bottom:30px;padding-top:24px;z-index:5}
+.pc .cta:before{content:"";position:absolute;left:-20px;right:-20px;top:-30px;bottom:-30px;background:linear-gradient(transparent,var(--bg) 32%);z-index:-1}
+.pc .scrim{position:absolute;inset:0;background:rgba(15,23,42,.36);z-index:30}
+.pc.dark .scrim{background:rgba(0,0,0,.55)}
+.pc .sheet{position:absolute;left:0;right:0;bottom:0;z-index:31;border-radius:30px 30px 0 0;background:#FFFFFF;padding:10px 20px 34px;box-shadow:0 -12px 30px rgba(0,0,0,.18)}
+.pc.dark .sheet{background:#0C1B2D}
+.pc .grab{width:38px;height:5px;border-radius:3px;background:var(--fbd);margin:0 auto 14px}
+.pc .sht{font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.02em}
+.pc .shs{font-size:15px;line-height:21px;color:var(--t2);margin-top:6px}
+.pc .sbtns{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.pc .btn.alt{background:var(--btint);color:var(--act);box-shadow:none}
+.pc .lk{display:flex;gap:12px;align-items:center;margin-top:14px;padding:14px;border-radius:16px;background:var(--off)}
+.pc .lk b{display:block;font-size:16px}.pc .lk small{font-size:13px;color:var(--t2)}
+.pc .ck{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--hair);border-radius:16px;margin-top:8px;font-size:15px;width:100%;background:var(--field);font-family:inherit;color:var(--t1);text-align:left}
+.pc .ck small{display:block;font-size:12px;color:var(--t2)}
+.pc .bx{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--t3);flex:none}
+.pc .plist{margin-top:14px;border-radius:16px;border:1px solid var(--hair);overflow:hidden}
+.pc .pl{display:flex;align-items:center;gap:10px;padding:11px 12px;font-size:14px}.pc .pl+.pl{border-top:1px solid var(--hair)}
+.pc .pl span{flex:1}.pc .pl small{color:var(--t2);font-size:12px}
+
+.pc .top .ttl{font-size:17px}
+.pc .scroll{top:104px}
+.pc .lab{font-size:13px;font-weight:700;color:var(--t2);margin:14px 4px 6px}
+.pc .two{display:flex;gap:8px}
+.pc .two button{flex:1;height:48px;border-radius:16px;border:1.5px solid var(--fbd);background:var(--field);font-family:inherit;font-size:16px;font-weight:600;color:var(--t1)}
+.pc .two button.on{border-color:var(--act);background:var(--btint);color:var(--act)}
+.pc .inp{height:50px;border-radius:16px;border:1px solid var(--fbd);background:var(--field);display:flex;align-items:center;padding:0 14px;font-size:16px;color:var(--t1)}
+.pc .inp.ph{color:var(--t3)}
+.pc .row2{display:flex;gap:8px}.pc .row2 .inp{flex:1}
+.pc .hint{font-size:12px;color:var(--t2);margin:5px 4px 0}
+.pc .slot{flex:1;height:44px;border-radius:14px;border:1.5px dashed var(--fbd);display:flex;align-items:center;padding:0 12px;color:var(--t3);font-size:15px}
+.pc .more{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:16px;padding:14px;border-radius:16px;border:1px solid var(--hair);background:var(--card);font-family:inherit;font-size:16px;font-weight:600;color:var(--t1);text-align:left}
+.pc .more small{display:block;font-size:12px;font-weight:500;color:var(--t2);margin-top:2px}
+.pc .mbox{margin-top:16px;border-radius:16px;border:1px solid var(--hair);background:var(--card);padding:6px 14px 14px}
+.pc .mbox .hd2{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:16px;font-weight:600}
+.pc .chips{display:flex;flex-wrap:wrap;gap:6px}
+.pc .chips span{height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--fbd);font-size:14px;font-weight:600;display:inline-flex;align-items:center;color:var(--t1)}
+.pc .chips span.on{background:var(--act);border-color:var(--act);color:#fff}
+.pc .ann{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--ambb);color:var(--t1);font-size:12px;line-height:17px}
+.pc .ann b{color:var(--amb)}
+
+.pc .scroll{top:104px;bottom:120px}
+.pc .stp{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 6px}
+.pc .stp div{display:flex;flex-direction:column;align-items:center;gap:4px;width:84px;font-size:12px;font-weight:600;color:var(--t3)}
+.pc .stp i{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--fbd);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:700;background:var(--card)}
+.pc .stp div.on{color:var(--act)}.pc .stp div.on i{background:var(--act);border-color:var(--act);color:#fff}
+.pc .stp div.dn{color:var(--t2)}.pc .stp div.dn i{background:var(--btint);border-color:var(--btint);color:var(--act)}
+.pc .stp b{flex:1;height:2px;max-width:40px;background:var(--hair);margin-top:-18px}
+.pc .for{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:14px;background:var(--off);font-size:14px;color:var(--t2)}.pc .for b{color:var(--t1)}
+.pc .two button{display:flex;align-items:center;justify-content:center;gap:8px}
+.pc .inp .ic2{color:var(--t3);margin-right:8px;display:flex}
+.pc .sel{justify-content:space-between}
+.pc .tslot{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.pc .tslot .slot{flex:1}
+.pc .tslot .del{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--t3);background:var(--off)}
+.pc .addt{display:inline-flex;align-items:center;gap:6px;margin-top:4px;font-size:15px;font-weight:700;color:var(--act)}
+.pc .tog{width:51px;height:31px;border-radius:999px;background:var(--fbd);position:relative;flex:none}
+.pc .tog:after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.pc .remrow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;border:1px solid var(--fbd);background:var(--field)}
+.pc .remrow div{flex:1}.pc .remrow b{display:block;font-size:15px}.pc .remrow small{font-size:12px;color:var(--t2)}
+.pc .cta{display:flex;gap:8px}.pc .cta .btn2{flex:none;width:110px}.pc .cta .btn{flex:1}
+.pc .opt2{display:flex;gap:12px;padding:11px 2px;border-bottom:1px solid var(--hair);align-items:flex-start}
+.pc .opt2 .rd{width:22px;height:22px;border-radius:50%;border:2px solid var(--fbd);flex:none;margin-top:1px}
+.pc .opt2 .rd.on{border:7px solid var(--act)}
+.pc .opt2 b{display:block;font-size:15px}.pc .opt2 small{display:block;font-size:12px;color:var(--t2);margin-top:1px}
+.pc .stepper{display:flex;align-items:center;gap:10px;margin:6px 0 0 34px}
+.pc .stepper span{width:36px;height:36px;border-radius:50%;border:1px solid var(--fbd);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:var(--act)}
+.pc .stepper b{font-size:18px;min-width:22px;text-align:center}
+.pc .exm{margin:6px 0 0 34px;padding:8px 10px;border-radius:10px;background:var(--btint);font-size:12px;color:var(--t1)}
+.pc .rv{border-radius:20px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);overflow:hidden}
+.pc .rvh{display:flex;gap:12px;align-items:center;padding:14px;border-bottom:1px solid var(--hair)}
+.pc .rvh b{display:block;font-size:18px}.pc .rvh small{font-size:13px;color:var(--t2)}
+.pc .rvr{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;font-size:14px}.pc .rvr+.rvr{border-top:1px solid var(--hair)}
+.pc .rvr span{color:var(--t2)}.pc .rvr b{text-align:right;font-weight:600}
+.pc .dup{display:flex;gap:10px;margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--tkb);font-size:13px;line-height:18px}.pc .dup b{display:block;color:var(--tk);font-size:14px}
+.pc .adr{display:flex;align-items:center;gap:12px;padding:11px 12px}.pc .adr+.adr{border-top:1px solid var(--hair)}
+.pc .adr .mi{width:34px;height:34px;border-radius:10px;flex:none}
+.pc .adr div{flex:1}.pc .adr b{display:block;font-size:15px}.pc .adr small{font-size:12px;color:var(--t2)}
+.pc .req{font-size:12px;color:var(--t2);margin:2px 4px 0}
+.pc .miss{text-align:center;font-size:12px;color:var(--t2);margin-bottom:6px;width:100%}
+.pc .cta{flex-wrap:wrap}
+.pc .inp.fill{color:var(--t1)}
+.pc .two button.on{border-color:var(--act);background:var(--btint);color:var(--act)}
+.pc .slot.set{border-style:solid;border-color:var(--fbd);color:var(--t1)}
+.pc .dup.am{background:var(--ambb)}.pc .dup.am b{color:var(--amb)}.pc .dup a{color:var(--act);font-weight:700;text-decoration:none}
+.pc .tbox{min-height:50px;border-radius:16px;border:1px solid var(--fbd);background:var(--field);padding:12px 14px;font-size:15px;color:var(--t3);margin-top:8px}
+.pc .dlg{position:absolute;left:28px;right:28px;top:300px;z-index:31;border-radius:24px;background:#FFFFFF;padding:22px 20px 16px;box-shadow:0 20px 40px rgba(0,0,0,.25)}
+.pc.dark .dlg{background:#0C1B2D}
+.pc .dlg b{display:block;font-size:19px;line-height:25px}.pc .dlg p{font-size:15px;line-height:21px;color:var(--t2);margin-top:6px}
+.pc .dlg .btn.red{background:#D0101F;box-shadow:none;margin-top:16px}.pc.dark .dlg .btn.red{background:#FF6B76;color:#07111F}
+.pc .rxc{display:flex;gap:10px;margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--ambb);font-size:13px;line-height:18px}
+.pc .rxc b{display:block;color:var(--amb);font-size:14px}.pc .rxc a{color:var(--act);font-weight:700;text-decoration:none}
+.pc .ack{display:flex;gap:12px;align-items:center;margin-top:10px;padding:12px 14px;border-radius:16px;border:1px solid var(--fbd);background:var(--field);font-size:15px;width:100%;font-family:inherit;color:var(--t1);text-align:left}
+.pc .ack i{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--t3);flex:none}
+.pc .unused{position:absolute;left:12px;right:12px;bottom:96px;z-index:6;padding:7px 10px;border-radius:10px;background:#F5A524;color:#0F172A;font-size:11px;font-weight:700;text-align:center}
+
+.pc .scroll{top:104px;bottom:130px}
+.pc .stl{font-size:12px;font-weight:700;color:var(--act);letter-spacing:.03em;text-transform:uppercase;margin:2px 4px 6px}
+.pc h1{font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.025em;margin:0 4px}
+.pc .sub{font-size:16px;line-height:23px;color:var(--t2);margin:8px 4px 0}
+.pc .numbox{margin-top:18px;display:flex;gap:8px}
+.pc .cc{width:76px;height:56px;border-radius:16px;border:1px solid var(--fbd);background:var(--field);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600}
+.pc .nf{flex:1;height:56px;border-radius:16px;border:1.5px solid var(--act);background:var(--field);display:flex;align-items:center;padding:0 16px;font-size:18px;font-weight:600;letter-spacing:.02em}
+.pc .nf.ph{border:1px solid var(--fbd);color:var(--t3);font-weight:500}
+.pc .cur{margin-top:18px;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);display:flex;justify-content:space-between;align-items:center}
+.pc .cur span{font-size:14px;color:var(--t2)}.pc .cur b{font-size:18px;letter-spacing:.02em}
+.pc .boxes{display:flex;gap:8px;margin-top:22px}
+.pc .boxes i{flex:1;height:58px;border-radius:14px;border:1px solid var(--fbd);background:var(--field);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:24px;font-weight:700}
+.pc .boxes i.f{border:1.5px solid var(--act)}
+.pc .rowl{display:flex;justify-content:space-between;align-items:center;margin:12px 4px 0;font-size:14px;color:var(--t2)}
+.pc .rowl a,.pc .lk{color:var(--act);font-weight:700;text-decoration:none}
+.pc .lk{display:inline-block;font-size:15px;margin:16px 4px 0}
+.pc .lk.small{font-size:13px;font-weight:600;color:var(--t2)}
+.pc .rcf{margin-top:18px;height:56px;border-radius:16px;border:1.5px solid var(--act);background:var(--field);display:flex;align-items:center;padding:0 16px;font-size:20px;font-weight:600;letter-spacing:.08em}
+.pc .rcf.er{border-color:var(--err);box-shadow:0 0 0 4px var(--errb)}
+.pc .em{display:flex;gap:8px;margin:10px 4px 0;font-size:14px;line-height:20px;color:var(--err);font-weight:600}
+.pc .calm{margin-top:18px;padding:14px;border-radius:16px;background:var(--off);font-size:15px;line-height:21px}
+.pc .sumc{margin-top:18px;border-radius:20px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);overflow:hidden}
+.pc .sumc div{display:flex;justify-content:space-between;padding:12px 14px;font-size:15px}.pc .sumc div+div{border-top:1px solid var(--hair)}
+.pc .sumc span{color:var(--t2)}
+.pc .okic{width:64px;height:64px;border-radius:50%;background:var(--tkb);color:var(--tk);display:flex;align-items:center;justify-content:center;margin:20px 0 16px 4px}
+.pc .key{margin-top:18px;border-radius:22px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);padding:20px 16px 14px;text-align:center}
+.pc .key b{display:block;font-size:22px;letter-spacing:.08em}.pc .key small{display:block;font-size:13px;color:var(--t2);margin-top:6px}
+.pc .key button{margin-top:12px;height:42px;padding:0 18px;border-radius:999px;border:0;background:var(--btint);color:var(--act);font-family:inherit;font-size:15px;font-weight:700}
+.pc .ck2{display:flex;gap:10px;align-items:center;margin:16px 4px 0;font-size:15px}.pc .ck2 i{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--t3)}
+.pc .amb{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--ambb);color:var(--t1);font-size:14px;line-height:20px}
+.pc .cta{flex-direction:column;align-items:stretch}
+.pc .cta .btn2{width:100%}
+.pc .s02link{display:block;text-align:center;font-size:13px;font-weight:600;color:var(--act);text-decoration:none;margin-top:14px}
+
+</style>
+</helmet>
+<div class="{{rootCls}}">
+<div class="mesh" style="width: 300px; height: 300px; right: -120px; top: -90px; background: var(--m2)"></div>
+<div class="mesh" style="width: 280px; height: 280px; left: -150px; top: 340px; background: var(--m1)"></div>
+<div class="mesh" style="width: 260px; height: 260px; right: -130px; top: 640px; background: var(--m2)"></div>
+<div class="sbar" aria-hidden="true"><span>11:20</span><div class="island"></div>
+<div class="sic"><svg width="19" height="12" viewBox="0 0 19 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"></rect><rect x="5" y="5.5" width="3" height="6.5" rx="1"></rect><rect x="10" y="3" width="3" height="9" rx="1"></rect><rect x="15" y="0" width="3" height="12" rx="1"></rect></svg>
+<svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><path d="M8.5 2.2c2.4 0 4.6.9 6.2 2.5l1.2-1.2A10.4 10.4 0 008.5.5 10.4 10.4 0 001.1 3.5l1.2 1.2A8.7 8.7 0 018.5 2.2zm0 3.4c1.5 0 2.8.6 3.8 1.5l1.2-1.2a7 7 0 00-10 0l1.2 1.2c1-.9 2.3-1.5 3.8-1.5zm0 3.4c.6 0 1.2.2 1.6.6L8.5 11.2 6.9 9.6c.4-.4 1-.6 1.6-.6z"></path></svg>
+<svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x=".5" y=".5" width="23" height="12" rx="3.5" stroke="currentColor" opacity=".4"></rect><rect x="2" y="2" width="17" height="9" rx="2" fill="currentColor"></rect><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" fill="currentColor" opacity=".4"></path></svg></div></div><sc-if value="{{is_c1}}" hint-placeholder-val="{{ true }}"><div class="top"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><span class="ttl">Change phone number</span><span style="width: 44px"></span></div><div class="scroll" style="top: 104px"><p class="stl">Step 1 of 3 · Verify it’s you</p><h1>Verify your current number</h1><p class="sub">We’ll send a code on WhatsApp to the number on your account.</p><div class="cur"><span>Your number</span><b>+91 ••••• 43210</b></div><a class="lk" href="#">Don’t have this number?</a></div><div class="cta"><button class="btn" type="button">Send Code</button></div></sc-if><sc-if value="{{is_c1code}}" hint-placeholder-val="{{ false }}"><div class="top"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><span class="ttl">Change phone number</span><span style="width: 44px"></span></div><div class="scroll" style="top: 104px"><p class="stl">Step 1 of 3 · Verify it’s you</p><h1>Enter the code</h1><p class="sub">Sent to your <b>current</b> number +91 ••••• 43210.</p><div class="boxes"><i class="">4</i><i class="">8</i><i class="">2</i><i class="f"></i><i class=""></i><i class=""></i></div><div class="rowl"><span>Resend in 0:24</span><a href="#">Paste</a></div><a class="lk" href="#">Don’t have this number?</a></div><div class="cta"><button class="btn" type="button">Verify</button></div></sc-if><sc-if value="{{is_rec}}" hint-placeholder-val="{{ false }}"><div class="top"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><span class="ttl">Change phone number</span><span style="width: 44px"></span></div><div class="scroll" style="top: 104px"><p class="stl">Step 1 of 3 · Verify it’s you</p><h1>Use your recovery code</h1><p class="sub">Enter the 16-character code you saved when you set up Ayoreni.</p><div class="rcf">K7QF-29XD-M4PN-8R</div><p class="hint">Dashes are added for you. Lowercase is fine.</p><div class="rowl"><span></span><a href="#">Paste</a></div></div><div class="cta"><button class="btn" type="button">Verify</button></div></sc-if><sc-if value="{{is_cant}}" hint-placeholder-val="{{ false }}"><div class="top"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><span class="ttl">Change phone number</span><span style="width: 44px"></span></div><div class="scroll" style="top: 104px"><h1>We can’t change your number</h1><p class="sub">We need your current number or your recovery code to change it.</p><div class="calm">You can keep using Ayoreni on this phone. Your number hasn’t changed and your records are safe.</div><a class="lk" href="#">Contact Support</a></div><div class="cta"><button class="btn" type="button">Back to Profile</button></div></sc-if><sc-if value="{{is_c2}}" hint-placeholder-val="{{ false }}"><div class="top"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><span class="ttl">Change phone number</span><span style="width: 44px"></span></div><div class="scroll" style="top: 104px"><p class="stl">Step 2 of 3 · New number</p><h1>Your new number</h1><p class="sub">We’ll send a code on WhatsApp to check it.</p><div class="numbox"><div class="cc">+91</div><div class="nf">98123 00210</div></div></div><div class="cta"><button class="btn" type="button">Send Code</button></div></sc-if><sc-if value="{{is_c2code}}" hint-placeholder-val="{{ false }}"><div class="top"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><span class="ttl">Change phone number</span><span style="width: 44px"></span></div><div class="scroll" style="top: 104px"><p class="stl">Step 2 of 3 · New number</p><h1>Enter the code</h1><p class="sub">Sent to your <b>new</b> number +91 98••• ••210.</p><div class="boxes"><i class="f"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div><div class="rowl"><span>Resend in 0:30</span><a href="#">Paste</a></div><a class="lk" href="#">Wrong number? Change it</a></div><div class="cta"><button class="btn off" type="button">Verify</button></div></sc-if><sc-if value="{{is_confirm}}" hint-placeholder-val="{{ false }}"><div class="top"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><span class="ttl">Change phone number</span><span style="width: 44px"></span></div><div class="scroll" style="top: 104px"><p class="stl">Step 3 of 3 · Confirm</p><h1>Change your number?</h1><div class="sumc"><div><span>From</span><b>+91 ••••• 43210</b></div><div><span>To</span><b>+91 98••• ••210</b></div></div><div class="amb">Other phones will be signed out. Nothing changes until you tap Change Number.</div></div><div class="cta"><button class="btn" type="button">Change Number</button><button class="btn2" type="button">Cancel</button></div></sc-if><sc-if value="{{is_done}}" hint-placeholder-val="{{ false }}"><div class="scroll" style="top: 70px"><div class="okic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></div><h1>Your number is changed</h1><p class="sub">Your number is now +91 98••• ••210. Other phones have been signed out.</p></div><div class="cta"><button class="btn" type="button">Continue</button></div></sc-if><sc-if value="{{is_newcode}}" hint-placeholder-val="{{ false }}"><div class="scroll" style="top: 70px"><h1>Save your new recovery code</h1><p class="sub">Your old recovery code no longer works. Save this new one. It’s the only way to recover your account.</p><div class="key"><b>7RTX-3MQN-K92D-HV4P</b><small>Your recovery code</small><button type="button">Copy Code</button></div><div class="ck2"><i></i>I’ve saved my recovery code</div></div><div class="cta"><button class="btn off" type="button">Continue</button></div></sc-if><sc-if value="{{is_p02s02}}" hint-placeholder-val="{{ false }}"><div class="scroll" style="top: 70px"><h1>Enter the code</h1><p class="sub">If this number has an Ayoreni account, we sent a code on WhatsApp to +91 ••••• 43210.</p><div class="boxes"><i class="f"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div><div class="rowl"><span>Resend in 0:41</span><a href="#">Paste</a></div></div><div class="cta"><button class="btn off" type="button">Verify</button><a class="s02link" href="#">Recover your account</a></div></sc-if><sc-if value="{{is_p02r1}}" hint-placeholder-val="{{ false }}"><div class="top"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><span class="ttl">Recover your account</span><span style="width: 44px"></span></div><div class="scroll" style="top: 104px"><h1>Recover your account</h1><p class="sub">Enter your recovery code.</p><div class="rcf">K7QF-29XD-M4PN-8RWC</div><p class="hint">Dashes are added for you. Lowercase is fine.</p></div><div class="cta"><button class="btn" type="button">Verify</button></div></sc-if><sc-if value="{{is_p02wrong}}" hint-placeholder-val="{{ false }}"><div class="top"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><span class="ttl">Recover your account</span><span style="width: 44px"></span></div><div class="scroll" style="top: 104px"><h1>Recover your account</h1><p class="sub">Enter your recovery code.</p><div class="rcf er">K7QF-29XD-M4PN-8RWE</div><div class="em"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6M12 17h.01"></path></svg><span>This recovery code doesn’t match. A recovery code is required to recover your account.</span></div><a class="lk small" href="#">Contact Support</a></div><div class="cta"><button class="btn" type="button">Verify</button></div></sc-if><sc-if value="{{is_p02new}}" hint-placeholder-val="{{ false }}"><div class="top"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><span class="ttl">Recover your account</span><span style="width: 44px"></span></div><div class="scroll" style="top: 104px"><h1>Your new number</h1><p class="sub">We’ll send a code on WhatsApp to check it.</p><div class="numbox"><div class="cc">+91</div><div class="nf">98123 00210</div></div></div><div class="cta"><button class="btn" type="button">Send Code</button></div></sc-if><sc-if value="{{is_p02move}}" hint-placeholder-val="{{ false }}"><div class="top"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><span class="ttl">Recover your account</span><span style="width: 44px"></span></div><div class="scroll" style="top: 104px"><h1>Move your account?</h1><div class="sumc"><div><span>New number</span><b>+91 98••• ••210</b></div></div><div class="amb">Other phones will be signed out. Nothing changes until you tap Move Account.</div></div><div class="cta"><button class="btn" type="button">Move Account</button><button class="btn2" type="button">Cancel</button></div></sc-if><sc-if value="{{is_p02done}}" hint-placeholder-val="{{ false }}"><div class="scroll" style="top: 70px"><div class="okic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></div><h1>Welcome back</h1><p class="sub">Your account is now on +91 98••• ••210. Your records are here.</p></div><div class="cta"><button class="btn" type="button">Continue</button></div></sc-if>
+<div class="home"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"state":{"editor":"enum","options":["c1", "c1code", "rec", "cant", "c2", "c2code", "confirm", "done", "newcode", "p02s02", "p02r1", "p02wrong", "p02new", "p02move", "p02done"],"default":"c1"},"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const t = this.props.theme ?? 'light';
+    const s = this.props.state ?? 'c1';
+    return {
+      rootCls: 'pc' + (t === 'dark' ? ' dark' : ''),
+      is_c1: s === 'c1',
+      is_c1code: s === 'c1code',
+      is_rec: s === 'rec',
+      is_cant: s === 'cant',
+      is_c2: s === 'c2',
+      is_c2code: s === 'c2code',
+      is_confirm: s === 'confirm',
+      is_done: s === 'done',
+      is_newcode: s === 'newcode',
+      is_p02s02: s === 'p02s02',
+      is_p02r1: s === 'p02r1',
+      is_p02wrong: s === 'p02wrong',
+      is_p02new: s === 'p02new',
+      is_p02move: s === 'p02move',
+      is_p02done: s === 'p02done',
+    };
+  }
+}
+</script>
+</body>
+</html>
