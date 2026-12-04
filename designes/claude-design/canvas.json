@@ -503,20 +503,6 @@
       "w": 3150,
       "h": 2064,
       "title": "M01 v1.1 · Medications tab states (light / dark)"
-    },
-    "MSysStates.dc.html": {
-      "x": 0,
-      "y": 82888,
-      "w": 1382,
-      "h": 2064,
-      "title": "Preview · Optional “Medicine system” (for discussion, not a spec)"
-    },
-    "MSysNoStates.dc.html": {
-      "x": 1502,
-      "y": 82888,
-      "w": 1382,
-      "h": 2064,
-      "title": "Preview · Schedule form WITHOUT Medicine system"
     }
   },
   "createdOnFiles": {
@@ -754,13 +740,6 @@
       "text": "Medications · M01 v1.1 Medications tab (Scheduled · Paused · History) · spec APPROVED, design IN REVIEW · replaces the M01 v1.0 row above",
       "kind": "title1",
       "maxW": 3632
-    },
-    "t32": {
-      "x": 0,
-      "y": 82628,
-      "text": "Preview for discussion · Schedule a Medicine form — left: WITH optional Medicine system · right: WITHOUT it",
-      "kind": "title1",
-      "maxW": 2884
     }
   },
   "order": [
@@ -834,9 +813,7 @@
     "M01Medications.dc.html",
     "M01States.dc.html",
     "M01v11Medications.dc.html",
-    "M01v11States.dc.html",
-    "MSysStates.dc.html",
-    "MSysNoStates.dc.html"
+    "M01v11States.dc.html"
   ],
   "pages": [
     {
