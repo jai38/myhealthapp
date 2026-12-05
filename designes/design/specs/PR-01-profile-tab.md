@@ -15,7 +15,7 @@ One calm place for **who you are**, **your health basics** and **how the app beh
    |---|---|---|
    | Health Details | "Height 168 cm · Weight 72 kg · Blood group B+" / "Add height, weight and blood group" | PR-03 (next spec) |
    | **Allergies & Reactions** | "2 allergies · 1 medicine reaction" / "No known allergies" / "Not answered yet" | **PR-02** |
-   Medical Conditions and the Emergency card appear here **only when built** (R-00 v1.1 rule: no "Coming soon" rows).
+   **Medical Conditions is not in Profile** (owner, 2026-12-05): it lives only in Records, with Medical Timeline, designed after Profile. The Emergency card: see PR1-OD-5.
 4. **Privacy & Security** group (name fixed by A01):
    | Row | Subtitle | Opens |
    |---|---|---|
@@ -65,4 +65,5 @@ Default (complete) · Incomplete (profile card) · Allergy status not answered �
 | PR1-OD-1 | Order of groups | Your health → Privacy & Security → Settings → Help & legal |
 | PR1-OD-2 | Download my data / Delete account (DPDP) | Add as rows in Help & legal once built, after legal review; hidden until then |
 | PR1-OD-3 | Language row | Hidden until a second language exists |
+| PR1-OD-5 | Not-yet-built sections, one by one (owner, 2026-12-05) | Medical Conditions → **Records only, removed from Profile (DECIDED)** · Emergency card · Family & caregivers · Connected apps · Download my data / Delete account — pending |
 | PR1-OD-4 | Specs after this | PR-02 Allergies & Reactions (with this spec) → PR-03 Health Details → PR-04 Privacy & Security → PR-05 Notifications |
