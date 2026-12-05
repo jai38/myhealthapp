@@ -1,0 +1,74 @@
+# PR-02 · Allergies & Reactions — screen specification
+
+**Status:** REVIEW (spec) · **Date:** 2026-12-05 · **Flow:** Profile → Allergies & Reactions; also **View Reaction** from M02, M03, M04 and S-RX-04 Sheet W; after-save sheets in S-RX-03 v1.4 (hospital) and v1.5 (vaccination). Roadmap **Phase 6** (stored from S04) and **Phase 16** (categories, warnings).
+**Sources (APPROVED):** S04 (Yes / No known allergies / I’m not sure; allergen search with Medicine / Food / Environment tags and "Add as typed"; reaction optional; severity Mild / Moderate / Severe / Not sure; delete asks "Remove <allergen> from your allergies?" and keeps history); roadmap Phase 16 ("separate suspected, confirmed and non-allergic categories; reaction reports; warnings at medicine entry, exact match only, with recorded acknowledgment"); ST-01 flag "Reaction on record (Suspected / Confirmed, never merged)"; S-RX-04 Sheet W, M02 §8, M03-OD-1, M04-OD-2 (locked warnings); DOC-05 §7.3 and DOC-06 (added only by explicit Add, labelled with the source, linked not duplicated); rules 10, 12, 13.
+**Labels:** APPROVED · PROPOSED · OPEN.
+
+## 1. What one entry holds
+| Field | Input | Required | Notes |
+|---|---|---|---|
+| **What caused it** | Search with tags Medicine · Food · Environment · Other; **Add as typed** | ✓ | Saved as typed; a medicine also keeps a matched name when one exists (rule 12) |
+| **What kind** | **Allergy** · **Side effect or intolerance** · **Not sure** | ✓ | Roadmap "non-allergic category". Helper: "An allergy is your body’s immune reaction, like hives or swelling. A side effect is an unwanted effect, like nausea." (OPEN, clinical wording) |
+| **How sure** | **Suspected** · **Confirmed by a doctor or test** | ✓ | Never merged (ST-01) |
+| What happened | Chips: Rash · Hives · Itching · Swelling · Trouble breathing · Vomiting · Diarrhoea · Dizziness · Other (text) | — | As told; no diagnosis |
+| Severity | Mild · Moderate · Severe · Not sure | — | S04 list |
+| When | Month and year, or "Not sure" | — | Never guessed (rule 13) |
+| What was done | Stopped it · Treated by a doctor · Hospital visit · Nothing · Other | — | Matches Sheet W "what was done then" |
+| Notes | Free text | — | |
+| Source | "Added by you" / "Documented by Apollo Hospital · 5 Nov 2026" / "From your vaccination card · <issuer>" | auto | Link to the record |
+Required fields marked with a grey * and "Fields marked * are required." (M03 pattern).
+
+## 2. Screen A · Allergies & Reactions (list)
+1. **Status line** at the top (PROPOSED):
+   - Entries exist → none (the list says it).
+   - **No known allergies** → green card "No known allergies · You told us on 16 Nov" · **Add One**.
+   - **Not sure** → blue card "You weren’t sure about allergies. Add any you know of, or ask your doctor at your next visit." · **Add One** · **I Have No Known Allergies**.
+   - **Not answered** → neutral card with the S04 question and the three buttons.
+2. **Groups** (only those with entries): **Medicines** · **Food** · **Environment & other**.
+3. **Row:** name · chips **Confirmed** / **Suspected** and **Allergy** / **Side effect** / **Not sure** · line 2 "Rash, swelling · Severe · 2019" · source label when not "you". Severe rows have an amber left marker (no red alarm).
+4. **+ Add** (top right) → Screen C.
+5. Footnote (PROPOSED, needs clinical OK): "Ayoreni checks medicines you add **against these exact names only**. It doesn’t know which medicines are related — ask your doctor or pharmacist."
+
+## 3. Screen B · Entry detail
+Title = name · chips · all fields from §1 · **Source** row (opens the record) · **Medicines with this name** (rows that carry the ⚠ "Reaction on record" marker; tap → M02) · **History** ("Added 16 Nov by you", "Edited 3 Dec") · **Edit** · **Remove** (red text).
+- **Remove** asks "Remove <name> from your allergies?" with optional reason chips **Added by mistake** · **A doctor ruled it out** · **Other**; history kept (APPROVED S04). A removed entry stops all warnings for that name.
+- **View Reaction** from M02/M03/M04/Sheet W opens this screen directly; Back returns there.
+
+## 4. Screen C · Add / Edit
+One screen with §1 fields. **Save** enabled when the three required fields are filled. Leaving with entries asks "Discard this entry?" **Discard** / **Keep Editing**.
+- **Same name already listed:** "Penicillin is already in your list" · **View** · **Add Anyway** is not offered — open the existing entry to edit it instead (no duplicates; DOC-05 rule) (PROPOSED).
+- **Adding a medicine that is on the Scheduled list** → after save: "You’re taking Amoxicillin 500 mg on a schedule. Talk to your doctor or pharmacist about it." · **View Medicine** · **OK**. Nothing is paused or stopped automatically (PROPOSED; stopping is always the person’s choice).
+- First entry added while status was "No known allergies" or "Not sure" → status updates to "has entries" silently; removing the last entry returns to the "Not answered" card (PROPOSED).
+
+## 5. Rules
+- **Nothing is added automatically.** Documents, AI reading and hospital summaries only **offer** an entry; it is saved on **Add** with the source label (APPROVED DOC-05/06, rule 10).
+- **Matching is exact** (case and spacing ignored) on the name as typed and the matched medicine name; no class or ingredient guessing (APPROVED roadmap Phase 16). Warnings shown by M02/M03/M04/S-RX-04 use this list.
+- Ayoreni never says a medicine is safe because nothing is listed (APPROVED Sheet W).
+- No emergency advice on these screens until clinician-approved wording exists (roadmap Phase 16) — OPEN.
+- Never in notifications, logs or the lock screen (rule 8).
+- Before Phase 16 ships, entries are stored and listed; the medicine warnings switch on with Phase 16 (roadmap Phase 6 note).
+
+## 6. States
+List: entries (3 groups) · No known allergies · Not sure · Not answered · offline. Detail: added by you · documented by hospital · with linked medicine · severe. Add: empty · filled · duplicate · scheduled-medicine notice · discard. Remove confirm. Largest text, dark.
+
+## 7. Acceptance tests
+| ID | Given / when | Then |
+|---|---|---|
+| AT-PR2-01 | S04 allergy saved | Appears under its group with S04 values; How sure = Suspected unless changed (OPEN PR2-OD-3) |
+| AT-PR2-02 | Add Penicillin twice | Second add points to the existing entry |
+| AT-PR2-03 | Add Amoxicillin while scheduled | Notice with View Medicine; schedule unchanged |
+| AT-PR2-04 | Remove with "A doctor ruled it out" | Gone from list; history kept; warnings stop |
+| AT-PR2-05 | Hospital summary documents an allergy, person taps Not Now | Nothing added |
+| AT-PR2-06 | M03 for a listed name | Amber card + tick (locked M03); View Reaction opens Screen B |
+| AT-PR2-07 | Suspected and Confirmed | Never merged into one label |
+| AT-PR2-08 | Largest text, screen reader | Chips read in full ("Confirmed, Allergy, Severe") |
+
+## 8. Open items
+| ID | Question | Recommendation |
+|---|---|---|
+| PR2-OD-1 | Name of the screen | "Allergies & Reactions" (covers side effects) |
+| PR2-OD-2 | "Side effect or intolerance" as its own kind | Yes (roadmap non-allergic category); wording needs clinical sign-off |
+| PR2-OD-3 | S04 entries had no "How sure" | Saved as **Suspected**; the list shows "Add how sure" on them (PROPOSED: never assume Confirmed) |
+| PR2-OD-4 | Exact-match footnote | Yes, on the list and Add screen |
+| PR2-OD-5 | Emergency guidance for severe reactions | None until clinician wording (Phase 16) |
+| PR2-OD-6 | Auto-pausing a scheduled medicine | Never; notice only |

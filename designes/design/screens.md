@@ -248,6 +248,12 @@ Spec: `specs/R-DOC-02-record-detail.md`. Original strip, status card with Contin
 
 ## Profile
 
+### PR-01 · Profile tab (overview) — SPEC REVIEW 2026-12-05
+Spec: `specs/PR-01-profile-tab.md`. Header (name, age, gender, Edit → Personal details) · S05-style "Complete your health profile" card · **Your health** (Health Details, Allergies & Reactions; Conditions and Emergency card only when built) · **Privacy & Security** (App lock, Phone number → P01, Recovery code, Signed-in phones) · **Settings** (Units → HM-01 H4, Notifications, Appearance) · Help & legal (support + AYR reference, policies, consent) · Sign Out.
+
+### PR-02 · Allergies & Reactions — SPEC REVIEW 2026-12-05
+Spec: `specs/PR-02-allergies-reactions.md`. List grouped Medicines / Food / Environment & other with status card (No known allergies / Not sure / Not answered); entry = what caused it, kind (Allergy · Side effect or intolerance · Not sure), how sure (Suspected · Confirmed), reaction, severity, when, what was done, source; detail with linked medicines and history; add/edit with duplicate check; exact-name matching only; nothing added automatically; target of every "View Reaction".
+
 ### P01 · Change phone number — SPEC APPROVED 2026-12-04 · v1.3 · LOCKED 2026-12-05 (spec and design approved; canvas board P01 States)
 Spec: `specs/P01-change-phone-number.md`. Owner decisions: verify the old number first; else a verified email; neither → can't change; email support, strict policy. Proposed: masked number/email (not typed), recovery code as an alternative, Face ID first, confirm step, alerts after the change, "Verify your email" in Profile. Needs backend changes (old-number code, email verification, alerts).
 
