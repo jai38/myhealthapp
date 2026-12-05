@@ -43,6 +43,7 @@ Mockup: `mockups/s04-health-profile.html` (#light|#dark - default|yes|saved|no|n
 - Blood group card: A+ … O− chips + "I don't know".
 - Allergies card: "Do you have any known allergies?" Yes / No known allergies / I'm not sure (none preselected). Yes → Allergen (search + "Add as typed"), Reaction (optional), Severity Mild/Moderate/Severe/Not sure, "Save Allergy" → saved row with edit/delete + "Add Another Allergy". No → green note; Not sure → blue note (approved copy).
 - Continue always enabled (saves valid parts) → Welcome / first-time Today.
+- **Weight (owner, 2026-12-05, with HM-01 v1.1):** the weight entered here is saved as the person’s **first weight reading** in Health Measurements, and its unit (kg/lb) becomes their weight unit; afterwards weight is only added through Health Measurements (Profile shows the latest reading). No visual change to S04.
 - Decisions: height in total inches when "in" (stored as cm, exact conversion); deleting an allergy asks "Remove <allergen> from your allergies?" and keeps history; allergen suggestions tagged Medicine / Food / Environment.
 
 ### S05 · Welcome / first-time Today — LOCKED 2026-11-16
@@ -236,7 +237,7 @@ Change spec: `specs/S-RX-03-v1.8-other-document-review.md`. Replaces only the Ot
 **Revised 2026-12-05 (v1.1):** only working sections are shown (no "Coming soon"); while Documents is the only section, the Records tab opens the Documents list directly.
 Spec: `specs/R-00-records-home.md`. Records tab landing: Medical Timeline · Documents · Medical Conditions · Health Measurements (approved order), Recently added (3), + Add Record; no verification filters (RX-VER-07). Unbuilt sections shown as "Coming soon".
 
-### HM-01 · Health Measurements (list, type detail, Add Reading) — SPEC REVIEW 2026-12-05
+### HM-01 · Health Measurements (list, type detail, Add Reading) — SPEC REVIEW v1.1 2026-12-05 (fixes, weight rule, fixed units, simple charts)
 Spec: `specs/HM-01-health-measurements.md`. Phase 11. Sources: Add Reading (by you), verified lab results, doctor vitals only on Add. Types BP, blood sugar, weight, temperature, pulse, SpO2, Other; unit choice, never converted; typo-range check with Save Anyway; no interpretation; charts in Phase 19. Makes Records home appear (second section).
 
 ### R-DOC-01 · Documents list — SPEC APPROVED 2026-11-24 · design APPROVED 2026-11-24 · LOCKED (canvas boards RD01 and RD01 States)

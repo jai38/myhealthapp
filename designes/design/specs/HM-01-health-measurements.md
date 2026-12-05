@@ -1,6 +1,6 @@
 # HM-01 · Health Measurements — screen specification (list, type detail, Add Reading)
 
-**Status:** REVIEW (spec only; no visual design) · **Date:** 2026-12-05 · **Flow:** Records → Health Measurements; Today → Quick Actions → Add Reading. Roadmap **Phase 11** (R16 Measurements list and detail; R17 Add measurement — "unit choice, unusual-value check"; "validation messages, with no diagnosis wording").
+**Status:** REVIEW v1.1 (spec only; owner on 2026-12-05: "approve weight rule with fixed units, apply 1–9 and add simple charts now" — §11 changes applied; awaiting final spec approval) · **Date:** 2026-12-05 · **Flow:** Records → Health Measurements; Today → Quick Actions → Add Reading. Roadmap **Phase 11** (R16 Measurements list and detail; R17 Add measurement — "unit choice, unusual-value check"; "validation messages, with no diagnosis wording").
 **Sources (APPROVED):** DOC-02 §10.1 (only **Verified** lab results become measurements; each links to its record, page and line), §8 (Ayoreni never says normal/abnormal/high/low; only the lab’s printed flag and range, labelled "from the lab"), §9 (no unit conversion), §10.2 (trends in Phase 19: same test + same unit only; each lab’s own range per point), §11 (same test, same time from two documents = one measurement, two sources); DOC-04 §7.3 (doctor-written vitals added only by explicit **Add**, labelled "Recorded by Dr …", dated at the visit); DOC-03 §7.5 (nothing from imaging); DOC-07 (nothing from bills); ST-01; R-00 v1.1 (a second Records section makes Records home appear); locked S05/S06 Quick Action **Add Reading**; rules 8, 10, 13; roadmap D21 (values, units and dates always confirmed by the person).
 **Labels:** APPROVED · PROPOSED · OPEN.
 
@@ -76,3 +76,42 @@ Health Measurements is the **second** Records section, so when it ships **Record
 | HM-OD-4 | Charts | Not in Phase 11; Phase 19 with the same-unit rule |
 | HM-OD-5 | Reminders to measure | Not now |
 | HM-OD-6 | Lab results here | Yes, verified only, as their own "Lab results" group |
+
+
+## 11. v1.1 changes (2026-12-05, owner)
+These override earlier sections where they differ.
+
+### 11.1 Lab results (fixes 1, 2, 8)
+- **Grouping by name:** results join one test row only when the printed test name is the same. On any result: **"Same test as…"** lets the person join it to another row (e.g. "Glycated Haemoglobin" with "HbA1c"); **Undo** separates them. Never joined automatically beyond the same name (no validated name list yet).
+- **Long lists:** Lab results are grouped by the **panel name as printed** (CBC, Lipid profile, Thyroid…), collapsed; tests from the **latest report** first; **search by test name**; **See all tests (N)**.
+- **Empty lab section:** "Upload a lab report and confirm the results to see them here." · **Add Health Record**.
+
+### 11.2 Weight — one source (fix 3, owner rule)
+- **Health Measurements is the only home for weight.** The weight entered at sign-up (locked S04) is saved as the **first weight reading** ("Added by you", that date, that unit); skipped → none.
+- **Profile → Health Details** shows the **latest weight reading** ("Weight · 72 kg · 3 Dec"); **Update** opens Add Reading (weight). No second weight field anywhere.
+- Every weight is a **new reading**; nothing is overwritten; deleting the latest shows the previous one (or "Not added"); a newer doctor-recorded weight (added from a note) shows with its "Recorded by Dr…" label.
+- Height stays only in the Health Profile (not a measurement type for now).
+
+### 11.3 Fixed units (owner rule)
+- **Weight:** the unit chosen at sign-up (or the first weight reading if skipped) becomes the person’s weight unit. **Blood sugar** (mg/dL / mmol/L) and **temperature** (°C / °F): set by the first reading of that type.
+- Add Reading shows the unit as a **fixed label** — no toggle. Changing it only in **Profile → Settings → Units**, applying to new readings only. Old readings stay as entered, never converted.
+- Small note on the type screen: "Shown in mg/dL, as you entered it."
+
+### 11.4 Pulse with BP (fix 4)
+Pulse entered on a BP reading is saved once and also appears in **Pulse** history labelled "From BP reading".
+
+### 11.5 Add Reading ease (fixes 5, 6, 7)
+- **Save & Add Another** next to Save (keeps the time; clears the type).
+- **When:** quick chips **Now · Earlier today · Yesterday** + date/time picker; never in the future.
+- **Blood sugar** shows "When was this taken?" (Fasting · Before a meal · After a meal (about 2 h) · Random · Bedtime) prominently — still optional.
+
+### 11.6 Simple charts for your readings (owner: "add simple charts now")
+- On each **reading type** screen (BP, blood sugar, weight, temperature, pulse, SpO2): a simple **line chart** above the history, ranges **1M · 3M · 1Y · All** (default 3M).
+- Joins only readings of the **same type and same unit**; BP shows two lines (systolic, diastolic) labelled with words, not colour only; blood sugar can be filtered by context (e.g. Fasting only).
+- **No colour bands, no "normal" zone, no averages, no "improving/worsening" wording.** Tap a point → value, unit, date, source.
+- Readings in another unit (after a unit change): note "Readings in lb aren’t shown in this kg chart" and listed below.
+- **Lab results: lists only** in Phase 11; lab charts in Phase 19 (same-test matching, per-lab ranges, allow-list).
+- Accessible: the chart has a text summary for screen readers ("12 readings from 3 Sep to 2 Dec; latest 72 kg"), no interpretation.
+
+### 11.7 Decisions now settled
+HM-OD-1 types as recommended · HM-OD-2 replaced by §11.3 fixed units · HM-OD-3 typo check (clinical sign-off of ranges before release) · **HM-OD-4 charts: simple charts for your own readings now; lab charts in Phase 19** · HM-OD-5 no reminders now · HM-OD-6 verified lab results as their own group.
