@@ -7,3 +7,4 @@ Plain-language explanations and worked examples collected while designing screen
 | `medical-conditions.md` | Records → Medical Conditions | `specs/R-CON-01-medical-conditions.md` |
 | `medical-timeline.md` | Records → Medical Timeline | `specs/R-TL-01-medical-timeline.md` |
 | `emergency-card.md` | Profile → ✚ Emergency (and Health Details → Implants) | `specs/EM-01-emergency-card.md`, `specs/PR-03-health-details.md` v1.2 |
+| `notification-centre.md` | Today → bell | `specs/NB-01-notification-centre.md` |

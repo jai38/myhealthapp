@@ -24,6 +24,7 @@
 ## 3. Locked to date (newest first)
 | Area | Screen / spec | Locked |
 |---|---|---|
+| Today | **NB-01 Notification centre** v1.2 (help `help/notification-centre.md`) | 2026-12-05 |
 | Profile | **EM-01 Emergency card** v1.3 + **PR-03 v1.2 Implants and devices** (help `help/emergency-card.md`) | 2026-12-05 |
 | Records | **R-TL-01 Medical Timeline** v1.4 (help `help/medical-timeline.md`) | 2026-12-05 |
 | Records | **R-CON-01 Medical Conditions** v1.5 (help text `help/medical-conditions.md`) | 2026-12-05 |
@@ -63,6 +64,8 @@ Not locked: landing page (owner's review).
 
 **Emergency card (EM-01):** Profile ✚ Emergency (+ app-icon shortcut); full page, always white/large text, screen on; name, born date (age), gender (hideable), blood group, allergies (always; kind · how sure · severity), current medicines incl. "As needed", current non-private conditions (Not confirmed marked; Not sure off by default), implants (from Health Details, with model), emergency contact + Call; "Reviewed by you on…" + Review your card (6 months or on change). Edit Card = choose what shows (allergies always). Medical ID guides (iPhone/Android, Copy per field). Share Card image-first/PDF, made on phone, dated footer, ticks for contact and DOB. Inside the app only (D03). Implants live in Health Details (PR-03 v1.2): added only by tap; "Where" never prefilled; serial masked.
 
+**Notification centre (NB-01):** Today bell; count = unfinished Attention items only (9+); NEEDS YOUR ATTENTION (record to check, reading failed, doctors’ words, card review, reminders blocked, course ended Extend·I’ve Finished, download ready, new phone This Was Me·Not Me, recovery code used, schedule back) and UPDATES (Today · This week · Earlier; done items greyed, collapsed "3 done this week"; policy updated). Items finish themselves; dismiss by swipe, ⋯ menu or long-press with the right place named + Undo; Mark All as Read on the first group line never hides tasks; read state shared with phone notifications. Never medicine reminders, marketing, results or diagnoses.
+
 **Help-file material (owner, 2026-12-05):** keep plain explanations and worked examples for the user manual and in-app help in `design/help/` (one file per area; index `help/README.md`). Add to it whenever a screen’s meaning needs examples.
 
 **Notifications (PR-05, v1.3 with lead decisions):** reminders are local, scheduled a rolling few days ahead; last one "Open Ayoreni to keep your reminders going"; no record-reminder switch (record reminders only set by hand); WhatsApp copy of the new-phone alert once WhatsApp is live.  Settings → Notifications: problem card only when blocked / Android alarms off · REMINDERS (Reminders on this phone — only with 2+ phones, names the ringing phone, rows stay usable; Medicine reminders "3 of 5" → per-medicine list with chevron + switch; Send a Test Reminder; Reminders not arriving? with failing checks first + phone-maker article) · LOCK SCREEN (Show medicine names off by default, confirm mentions watch, "What you’ll see" preview, per phone) · ACCOUNT ALERTS always on (+ WhatsApp copy of new-phone alert). Reminders scheduled on the phone; one notification per time ("Time for your medicines" / "Open Ayoreni to see which ones"); Time Sensitive on iPhone; Today card "Reminders can’t reach you" · Fix This. No master off, no nagging, no marketing.
@@ -86,7 +89,7 @@ Not locked: landing page (owner's review).
 - Clinical sign-off: R-CON-01 condition name list, "Often means" abbreviation list (shared with S-RX-03 link sheet), remission / comes-and-goes wording.
 - Legal: R-CON-01 sensitive conditions defaulting to private; PR-05 always-on account alerts as necessary service messages; PR-04 removed-phone retention (90 days).
 - **Owner tasks:** TRAI DLT registration (sender ID + templates) and SMS provider before SMS is switched on; WhatsApp template for the new-phone alert; phone-maker battery help articles (Help & support) before launch.
-- Not yet designed: in-app notification list (bell), family profiles, languages.
+- Not yet designed: family profiles, languages.
 
 ## 6. Next
-**Bell** (in-app notification list) (in-app notification list), family profiles, languages. EU sign-in question is settled (S01/S02 v1.2).
+**Family profiles**, then languages. EU sign-in question is settled (S01/S02 v1.2).
