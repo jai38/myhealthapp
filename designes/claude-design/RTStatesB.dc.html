@@ -45,7 +45,7 @@ body{margin:0}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":3592,"height":2064}}'>
 class Component extends DCLogic {
   renderVals() {
-    const states = [{"state": "search", "label": "Search \u00b7 \u201cthyroid\u201d"}, {"state": "jump", "label": "Jump to year"}, {"state": "older", "label": "Older years \u00b7 partial dates \u00b7 Back to top"}, {"state": "nodate", "label": "Dates not known"}, {"state": "fempty", "label": "Filter with nothing"}, {"state": "empty", "label": "Empty"}, {"state": "records", "label": "Records home row"}, {"state": "seeon", "label": "Condition detail \u00b7 See on Timeline (R-CON-01 v1.5)"}];
+    const states = [{"state": "search", "label": "Search \u00b7 \u201cthyroid\u201d"}, {"state": "jump", "label": "Jump to year (calendar icon on the year heading)"}, {"state": "older", "label": "Older years \u00b7 partial dates \u00b7 Back to top"}, {"state": "nodate", "label": "Dates not known"}, {"state": "fempty", "label": "Filter with nothing"}, {"state": "empty", "label": "Empty"}, {"state": "records", "label": "Records home row"}, {"state": "seeon", "label": "Condition detail \u00b7 See on Timeline (R-CON-01 v1.5)"}];
     return {
       light: states.map((s) => ({ ...s, theme: 'light' })),
       dark: states.map((s) => ({ ...s, theme: 'dark' }))
