@@ -1,15 +1,17 @@
 # PR-02 · Allergies & Reactions — screen specification
 
 **Status:** REVIEW (spec) · **Date:** 2026-12-05 · **Flow:** Profile → Allergies & Reactions; also **View Reaction** from M02, M03, M04 and S-RX-04 Sheet W; after-save sheets in S-RX-03 v1.4 (hospital) and v1.5 (vaccination). Roadmap **Phase 6** (stored from S04) and **Phase 16** (categories, warnings).
+**v1.1 (owner: "apply 1–18", 2026-12-05):** one entry holds several reactions; "How sure" helper; name hint; note that food and other allergies don’t trigger medicine warnings.
 **Sources (APPROVED):** S04 (Yes / No known allergies / I’m not sure; allergen search with Medicine / Food / Environment tags and "Add as typed"; reaction optional; severity Mild / Moderate / Severe / Not sure; delete asks "Remove <allergen> from your allergies?" and keeps history); roadmap Phase 16 ("separate suspected, confirmed and non-allergic categories; reaction reports; warnings at medicine entry, exact match only, with recorded acknowledgment"); ST-01 flag "Reaction on record (Suspected / Confirmed, never merged)"; S-RX-04 Sheet W, M02 §8, M03-OD-1, M04-OD-2 (locked warnings); DOC-05 §7.3 and DOC-06 (added only by explicit Add, labelled with the source, linked not duplicated); rules 10, 12, 13.
 **Labels:** APPROVED · PROPOSED · OPEN.
 
 ## 1. What one entry holds
 | Field | Input | Required | Notes |
 |---|---|---|---|
-| **What caused it** | Search with tags Medicine · Food · Environment · Other; **Add as typed** | ✓ | Saved as typed; a medicine also keeps a matched name when one exists (rule 12) |
+| **What caused it** | Search with tags Medicine · Food · Environment · Other; **Add as typed**; hint "Add the medicine name exactly as on the strip or prescription" | ✓ | Saved as typed; a medicine also keeps a matched name when one exists (rule 12) |
 | **What kind** | **Allergy** · **Side effect or intolerance** · **Not sure** | ✓ | Roadmap "non-allergic category". Helper: "An allergy is your body’s immune reaction, like hives or swelling. A side effect is an unwanted effect, like nausea." (OPEN, clinical wording) |
-| **How sure** | **Suspected** · **Confirmed by a doctor or test** | ✓ | Never merged (ST-01) |
+| **How sure** | **Suspected** · **Confirmed by a doctor or test**; helper "Choose Suspected if you’re not sure" | ✓ | Never merged (ST-01) |
+| **Reactions** (one or more) | Each reaction = What happened · Severity · When · What was done (below); **Add Another Reaction** | — | e.g. "Rash · 2015" and "Swelling · 2020" under one entry; the entry shows the most severe |
 | What happened | Chips: Rash · Hives · Itching · Swelling · Trouble breathing · Vomiting · Diarrhoea · Dizziness · Other (text) | — | As told; no diagnosis |
 | Severity | Mild · Moderate · Severe · Not sure | — | S04 list |
 | When | Month and year, or "Not sure" | — | Never guessed (rule 13) |
@@ -27,16 +29,17 @@ Required fields marked with a grey * and "Fields marked * are required." (M03 pa
 2. **Groups** (only those with entries): **Medicines** · **Food** · **Environment & other**.
 3. **Row:** name · chips **Confirmed** / **Suspected** and **Allergy** / **Side effect** / **Not sure** · line 2 "Rash, swelling · Severe · 2019" · source label when not "you". Severe rows have an amber left marker (no red alarm).
 4. **+ Add** (top right) → Screen C.
-5. Footnote (PROPOSED, needs clinical OK): "Ayoreni checks medicines you add **against these exact names only**. It doesn’t know which medicines are related — ask your doctor or pharmacist."
+5. Note under the Food and Environment groups (v1.1): "Food and other allergies are kept for your records and emergency card. They aren’t checked against medicines."
+6. Footnote (PROPOSED, needs clinical OK): "Ayoreni checks medicines you add **against these exact names only**. It doesn’t know which medicines are related — ask your doctor or pharmacist."
 
 ## 3. Screen B · Entry detail
-Title = name · chips · all fields from §1 · **Source** row (opens the record) · **Medicines with this name** (rows that carry the ⚠ "Reaction on record" marker; tap → M02) · **History** ("Added 16 Nov by you", "Edited 3 Dec") · **Edit** · **Remove** (red text).
+Title = name · chips · all fields from §1, reactions listed newest first with **Add Another Reaction** · **Source** row (opens the record) · **Medicines with this name** (rows that carry the ⚠ "Reaction on record" marker; tap → M02) · **History** ("Added 16 Nov by you", "Edited 3 Dec") · **Edit** · **Remove** (red text).
 - **Remove** asks "Remove <name> from your allergies?" with optional reason chips **Added by mistake** · **A doctor ruled it out** · **Other**; history kept (APPROVED S04). A removed entry stops all warnings for that name.
 - **View Reaction** from M02/M03/M04/Sheet W opens this screen directly; Back returns there.
 
 ## 4. Screen C · Add / Edit
 One screen with §1 fields. **Save** enabled when the three required fields are filled. Leaving with entries asks "Discard this entry?" **Discard** / **Keep Editing**.
-- **Same name already listed:** "Penicillin is already in your list" · **View** · **Add Anyway** is not offered — open the existing entry to edit it instead (no duplicates; DOC-05 rule) (PROPOSED).
+- **Same name already listed:** "Penicillin is already in your list" · **Add Another Reaction to It** · **View** — a new reaction joins the existing entry; no duplicate entries (DOC-05 rule; v1.1).
 - **Adding a medicine that is on the Scheduled list** → after save: "You’re taking Amoxicillin 500 mg on a schedule. Talk to your doctor or pharmacist about it." · **View Medicine** · **OK**. Nothing is paused or stopped automatically (PROPOSED; stopping is always the person’s choice).
 - First entry added while status was "No known allergies" or "Not sure" → status updates to "has entries" silently; removing the last entry returns to the "Not answered" card (PROPOSED).
 
@@ -55,7 +58,7 @@ List: entries (3 groups) · No known allergies · Not sure · Not answered · of
 | ID | Given / when | Then |
 |---|---|---|
 | AT-PR2-01 | S04 allergy saved | Appears under its group with S04 values; How sure = Suspected unless changed (OPEN PR2-OD-3) |
-| AT-PR2-02 | Add Penicillin twice | Second add points to the existing entry |
+| AT-PR2-02 | Add Penicillin twice | "Add Another Reaction to It" joins the existing entry; no duplicate |
 | AT-PR2-03 | Add Amoxicillin while scheduled | Notice with View Medicine; schedule unchanged |
 | AT-PR2-04 | Remove with "A doctor ruled it out" | Gone from list; history kept; warnings stop |
 | AT-PR2-05 | Hospital summary documents an allergy, person taps Not Now | Nothing added |
