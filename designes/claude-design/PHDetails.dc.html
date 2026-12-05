@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PR-03 Health Details</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ph{--bg:#F7FAFC;--card:rgba(255,255,255,.72);--bd:rgba(255,255,255,.95);--hair:#E7EEF5;--sh:0 8px 24px rgba(20,60,120,.08);
+--t1:#0F172A;--t2:#5B6B7F;--t3:#647387;--act:#0062DB;--err:#D0101F;--errb:rgba(208,16,31,.10);--field:#FFFFFF;--fbd:#D9E3EE;--off:#EBEFF4;--offt:#5B6B7F;
+--btint:#E4F0FC;--ttint:#E6F8F3;--tl:#007358;--ok:#097539;--okb:#E3F5EA;--info:#0060D6;--infob:#E4F0FC;--amb:#9A5B00;--ambb:#FFF1DB;
+--m1:rgba(0,128,252,.16);--m2:rgba(0,198,156,.20);--home:#0F172A;
+width:402px;height:874px;background:var(--bg);overflow:hidden;position:relative;font-family:'Plus Jakarta Sans',sans-serif;color:var(--t1);-webkit-font-smoothing:antialiased}
+.ph.dark{--bg:#07111F;--card:rgba(16,37,58,.72);--bd:rgba(46,144,255,.16);--hair:rgba(46,144,255,.16);--sh:0 8px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05);
+--t1:#F7FAFF;--t2:#B7C4D6;--t3:#8EA0B5;--act:#2E90FF;--err:#FF6B76;--errb:rgba(255,107,118,.14);--field:rgba(7,17,31,.55);--fbd:rgba(183,196,214,.22);--off:rgba(255,255,255,.08);--offt:#B7C4D6;
+--btint:rgba(46,144,255,.16);--ttint:rgba(32,215,197,.12);--tl:#20D7C5;--ok:#5FD38D;--okb:rgba(95,211,141,.14);--info:#7DB8FF;--infob:rgba(46,144,255,.14);--amb:#F5B84A;--ambb:rgba(245,184,74,.14);
+--m1:rgba(46,144,255,.20);--m2:rgba(32,215,197,.13);--home:#F7FAFF}
+.ph *{box-sizing:border-box;margin:0}
+.ph .mesh{position:absolute;border-radius:50%;filter:blur(48px)}
+.ph .sbar{position:absolute;top:0;left:0;width:402px;height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 44px;font:600 17px -apple-system,sans-serif;color:var(--t1);z-index:5}
+.ph .island{position:absolute;left:138px;top:11px;width:126px;height:37px;border-radius:20px;background:#000}
+.ph .sic{display:flex;gap:6px;align-items:center}
+.ph .top{position:absolute;top:58px;left:20px;width:362px;display:flex;align-items:center;justify-content:space-between;height:44px}
+.ph .back{width:44px;height:44px;padding:0;border-radius:50%;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(20px);display:flex;align-items:center;justify-content:center;color:var(--t1);cursor:pointer}
+.ph .mini{display:flex;align-items:center;gap:7px;font-weight:700;letter-spacing:.22em;font-size:12px;color:var(--t2)}
+.ph .mini img{width:30px}
+.ph .main{position:absolute;top:122px;left:20px;width:362px}
+.ph .ic{width:56px;height:56px;border-radius:18px;background:linear-gradient(135deg,#0058E6,#0068EE 60%,#00B894 140%);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 22px rgba(0,96,252,.26);margin-bottom:18px;color:#fff}
+.ph.dark .ic{box-shadow:0 0 0 1px rgba(108,231,216,.18),0 10px 22px rgba(0,96,252,.2)}
+.ph h1{font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.025em}
+.ph .sub{font-size:16px;line-height:23px;color:var(--t2);margin-top:8px;letter-spacing:-.005em}
+.ph .card{margin-top:20px;border-radius:22px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(24px);padding:6px 16px}
+.ph:not(.dark) .card{outline:1px solid var(--hair);outline-offset:-1px}
+.ph .row{display:flex;gap:12px;align-items:center;min-height:64px;padding:10px 0}
+.ph .row+.row{border-top:1px solid var(--hair)}
+.ph .mi{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.ph .mb{background:var(--btint);color:var(--act)}.ph .ms{background:var(--ttint);color:var(--tl)}
+.ph .rx{flex:1;min-width:0}.ph .rt{font-size:17px;font-weight:600;line-height:22px;letter-spacing:-.015em}.ph .rs{font-size:14px;line-height:20px;color:var(--t2);margin-top:1px}
+.ph .chev{color:var(--t3);flex:none}
+.ph .tog{width:51px;height:31px;border-radius:999px;background:var(--act);position:relative;flex:none}
+.ph .tog:after{content:"";position:absolute;right:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.ph .note{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:14px;font-size:14px;line-height:20px}
+.ph .note svg{flex:none;margin-top:2px}.ph .note b{display:block;font-size:15px;font-weight:600;color:var(--t1);margin-bottom:2px}
+.ph .n-info{background:var(--infob);color:var(--info)}.ph .n-err{background:var(--errb);color:var(--err)}.ph .n-amb{background:var(--ambb);color:var(--amb)}.ph .n-ok{background:var(--okb);color:var(--ok)}
+.ph .cta{position:absolute;left:20px;width:362px;bottom:40px;display:flex;flex-direction:column;gap:4px}
+.ph .btn{width:100%;border:0;padding:0;font-family:inherit;cursor:pointer;height:52px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:17px;font-weight:600;letter-spacing:-.01em;background:linear-gradient(180deg,#006AE6,#0058E8);color:#fff;box-shadow:0 8px 18px rgba(0,96,252,.32)}
+.ph.dark .btn{box-shadow:none}
+.ph .btn.off{background:var(--off);color:var(--offt);box-shadow:none}
+.ph .btn2{width:100%;border:0;background:none;font-family:inherit;cursor:pointer;height:48px;border-radius:999px;font-size:17px;font-weight:600;color:var(--act);letter-spacing:-.01em}
+.ph .home{position:absolute;bottom:8px;left:134px;width:134px;height:5px;border-radius:3px;background:var(--home);z-index:9}
+.ph .ck{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:20px;color:var(--t1);margin-top:16px;padding:0 4px}
+.ph .bx{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--t3);flex:none;display:flex;align-items:center;justify-content:center;color:#fff}
+.ph .bx svg{display:none}.ph .ck.on .bx{background:var(--act);border-color:var(--act)}.ph .ck.on .bx svg{display:block}
+.ph .toast{position:absolute;left:16px;width:370px;bottom:156px;z-index:22;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:rgba(15,23,42,.92);color:#fff;backdrop-filter:blur(20px);box-shadow:0 12px 28px rgba(0,0,0,.25);font-size:15px}
+.ph.dark .toast{background:rgba(247,250,255,.94);color:#0F172A}
+.ph .toast .tk{width:28px;height:28px;border-radius:50%;background:#16A34A;display:flex;align-items:center;justify-content:center;flex:none;color:#fff}
+
+.ph{--tk:#097539;--tkb:#E3F5EA;--upb:#EEF2F7;--up:#5B6B7F}
+.ph.dark{--tk:#5FD38D;--tkb:rgba(95,211,141,.14);--upb:rgba(255,255,255,.07);--up:#B7C4D6}
+.ph .top .ttl{font-size:17px;font-weight:600;letter-spacing:-.015em}
+.ph .orig{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--bd);background:var(--card);box-shadow:var(--sh);color:var(--act);font-family:inherit;font-size:14px;font-weight:600}
+.ph .scroll{position:absolute;top:110px;left:0;right:0;bottom:0;overflow:hidden;padding:0 20px}
+.ph .prog{border-radius:18px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);padding:12px 14px}
+.ph .prog p{font-size:14px;font-weight:600}.ph .prog p span{color:var(--amb)}
+.ph .pbar{height:6px;border-radius:3px;background:var(--off);margin-top:9px;overflow:hidden}.ph .pbar i{display:block;height:100%;width:44%;border-radius:3px;background:linear-gradient(90deg,#006AE6,#00B894)}
+.ph .disc{font-size:12px;line-height:17px;color:var(--t2);margin:8px 4px 0}
+.ph .gh{display:flex;justify-content:space-between;align-items:center;margin:14px 4px 7px}
+.ph .gt{font-size:16px;font-weight:700;letter-spacing:-.015em}.ph .gt small{display:block;font-size:12px;font-weight:500;color:var(--t2);margin-top:1px}
+.ph .mini{height:32px;padding:0 12px;border-radius:999px;border:0;background:var(--btint);color:var(--act);font-family:inherit;font-size:13px;font-weight:700}
+.ph .gc{border-radius:18px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(24px);overflow:hidden}
+.ph:not(.dark) .gc{outline:1px solid var(--hair);outline-offset:-1px}
+.ph .kv{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;font-size:14px}
+.ph .kv+.kv{border-top:1px solid var(--hair)}.ph .kv span{color:var(--t2)}.ph .kv b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.ph .it{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px 10px 14px;min-height:50px;border:0;background:none;font-family:inherit;color:var(--t1);text-align:left}
+.ph .it+.it{border-top:1px solid var(--hair)}
+.ph .ix{flex:1;min-width:0}.ph .ix b{display:block;font-size:15px;font-weight:600}.ph .ix small{display:block;font-size:12px;color:var(--t2);margin-top:1px}
+.ph .tg{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--upb);color:var(--up);margin-left:6px;vertical-align:1px}
+.ph .ri{width:22px;height:22px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.ph .ri.ok{background:var(--tkb);color:var(--tk)}.ph .ri.nc{background:var(--upb);color:var(--up)}.ph .ri.at{background:var(--ambb);color:var(--amb)}
+.ph .mi{width:34px;height:34px;border-radius:10px}
+.ph .chg{display:flex;align-items:center;gap:8px;padding:9px 14px;font-size:12px;color:var(--amb);background:var(--ambb);font-weight:600}
+.ph .warn{padding:12px 14px;font:400 14px/1.55 Georgia,serif}
+.ph .para{padding:11px 14px;font:400 14px/1.55 Georgia,serif;border-top:1px solid var(--hair)}
+.ph .para b{font:700 12px 'Plus Jakarta Sans',sans-serif;color:var(--t2);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:2px}
+.ph .coll{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;font-size:15px;font-weight:600}
+.ph .coll small{display:block;font-size:12px;font-weight:500;color:var(--t2)}
+.ph .cta{bottom:30px;padding-top:24px;z-index:5}
+.ph .cta:before{content:"";position:absolute;left:-20px;right:-20px;top:-30px;bottom:-30px;background:linear-gradient(transparent,var(--bg) 32%);z-index:-1}
+.ph .scrim{position:absolute;inset:0;background:rgba(15,23,42,.36);z-index:30}
+.ph.dark .scrim{background:rgba(0,0,0,.55)}
+.ph .sheet{position:absolute;left:0;right:0;bottom:0;z-index:31;border-radius:30px 30px 0 0;background:#FFFFFF;padding:10px 20px 34px;box-shadow:0 -12px 30px rgba(0,0,0,.18)}
+.ph.dark .sheet{background:#0C1B2D}
+.ph .grab{width:38px;height:5px;border-radius:3px;background:var(--fbd);margin:0 auto 14px}
+.ph .sht{font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.02em}
+.ph .shs{font-size:15px;line-height:21px;color:var(--t2);margin-top:6px}
+.ph .sbtns{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.ph .btn.alt{background:var(--btint);color:var(--act);box-shadow:none}
+.ph .lk{display:flex;gap:12px;align-items:center;margin-top:14px;padding:14px;border-radius:16px;background:var(--off)}
+.ph .lk b{display:block;font-size:16px}.ph .lk small{font-size:13px;color:var(--t2)}
+.ph .ck{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--hair);border-radius:16px;margin-top:8px;font-size:15px;width:100%;background:var(--field);font-family:inherit;color:var(--t1);text-align:left}
+.ph .ck small{display:block;font-size:12px;color:var(--t2)}
+.ph .bx{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--t3);flex:none}
+.ph .plist{margin-top:14px;border-radius:16px;border:1px solid var(--hair);overflow:hidden}
+.ph .pl{display:flex;align-items:center;gap:10px;padding:11px 12px;font-size:14px}.ph .pl+.pl{border-top:1px solid var(--hair)}
+.ph .pl span{flex:1}.ph .pl small{color:var(--t2);font-size:12px}
+
+.ph .hdr{position:absolute;top:58px;left:0;right:0;padding:0 16px;display:flex;align-items:center;gap:10px;z-index:4}
+.ph .hdr h1{flex:1;font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.02em}
+.ph .ib{width:44px;height:44px;border-radius:50%;border:1px solid var(--bd);background:var(--card);box-shadow:var(--sh);color:var(--t1);display:flex;align-items:center;justify-content:center;position:relative}
+.ph .ib i{position:absolute;top:6px;right:6px;min-width:16px;height:16px;border-radius:8px;background:var(--act);color:#fff;font:700 10px/16px 'Plus Jakarta Sans',sans-serif;font-style:normal;text-align:center;padding:0 4px}
+.ph .lst{position:absolute;top:112px;left:0;right:0;bottom:0;overflow:hidden;padding:0 16px}
+.ph .seg{display:flex;padding:3px;border-radius:999px;background:var(--off);gap:2px}
+.ph .seg button{flex:1;height:36px;border:0;border-radius:999px;background:none;font-family:inherit;font-size:13px;font-weight:600;color:var(--t2);white-space:nowrap;padding:0 6px}
+.ph .seg button.on{background:var(--card);color:var(--t1);box-shadow:0 2px 8px rgba(20,60,120,.12)}
+.ph.dark .seg button.on{background:rgba(255,255,255,.12)}
+.ph .seg button b{display:inline-block;min-width:18px;height:18px;border-radius:9px;background:var(--ambb);color:var(--amb);font-size:11px;line-height:18px;margin-left:4px;padding:0 5px}
+.ph .chips{display:flex;gap:6px;margin-top:10px;align-items:center;flex-wrap:wrap}
+.ph .chp{height:30px;padding:0 10px;border-radius:999px;background:var(--btint);color:var(--act);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.ph .chips a{font-size:13px;font-weight:700;color:var(--act);text-decoration:none;margin-left:4px}
+.ph .ctx{font-size:13px;color:var(--t2);margin:10px 4px 0}
+.ph .mon{font-size:13px;font-weight:700;color:var(--t2);letter-spacing:.02em;margin:16px 4px 7px}
+.ph .rw{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:10px 12px 10px 12px;border:0;background:none;font-family:inherit;color:var(--t1);text-align:left}
+.ph .rw+.rw{border-top:1px solid var(--hair)}
+.ph .rw.new{background:var(--btint)}
+.ph .tile{width:40px;height:40px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--btint);color:var(--act)}
+.ph .tile.lk{background:var(--off);color:var(--t2)}
+.ph .rx2{flex:1;min-width:0}
+.ph .rx2 b{display:block;font-size:15px;font-weight:600;line-height:20px}
+.ph .rx2 small{display:block;font-size:13px;color:var(--t2);margin-top:1px;font-variant-numeric:tabular-nums}
+.ph .st{display:inline-flex;align-items:center;gap:4px;margin-top:5px;font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px}
+.ph .st.v{background:var(--tkb);color:var(--tk)}.ph .st.p{background:var(--ambb);color:var(--amb)}.ph .st.u{background:var(--upb);color:var(--up)}
+.ph .mk{font-size:11px;font-weight:700;color:var(--t2);margin-left:6px}
+.ph .act{flex:none;height:32px;padding:0 11px;border-radius:999px;border:0;background:var(--btint);color:var(--act);font-family:inherit;font-size:12px;font-weight:700;max-width:118px;line-height:14px}
+.ph .fab{position:absolute;right:16px;bottom:112px;height:48px;padding:0 18px;border-radius:999px;border:0;background:linear-gradient(135deg,#006AE6,#0058E8);color:#fff;font-family:inherit;font-size:15px;font-weight:700;box-shadow:0 10px 24px rgba(0,98,219,.32);z-index:19;display:flex;align-items:center;gap:6px}
+.ph .nav{position:absolute;left:16px;width:370px;bottom:30px;height:68px;border-radius:34px;background:var(--nav);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--bd);box-shadow:var(--navsh);display:flex;justify-content:space-around;align-items:center;font-size:10.5px;font-weight:600;color:var(--t3);z-index:20;letter-spacing:.01em}
+.ph .tab{display:flex;flex-direction:column;align-items:center;gap:3px}
+.ph .tab .pl{padding:5px 16px;border-radius:999px;display:flex}
+.ph .tab.a{color:var(--act)}.ph .tab.a .pl{background:var(--btint)}
+.ph .empty{margin-top:24px;padding:28px 20px;border-radius:22px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);text-align:center}
+.ph .empty .tile{margin:0 auto 12px;width:52px;height:52px;border-radius:16px}
+.ph .empty b{display:block;font-size:17px;line-height:22px}
+.ph .empty p{font-size:14px;line-height:20px;color:var(--t2);margin-top:6px}
+.ph .empty .btn{position:static;margin-top:16px;width:100%}
+.ph .ban{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--off);font-size:13px;line-height:18px;color:var(--t1)}
+.ph .ban b{font-weight:700}
+.ph .srch{display:flex;align-items:center;gap:8px;flex:1;height:44px;border-radius:999px;background:var(--field);border:1.5px solid var(--act);padding:0 14px;font-size:16px}
+.ph .srch span{flex:1}.ph .srch a{font-size:14px;font-weight:600;color:var(--act);text-decoration:none}
+.ph .cncl{font-size:15px;font-weight:600;color:var(--act)}
+.ph .fsec{font-size:13px;font-weight:700;color:var(--t2);margin:14px 0 8px}
+.ph .fch{display:flex;flex-wrap:wrap;gap:6px}
+.ph .fch span{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--fbd);font-size:13px;font-weight:600;display:inline-flex;align-items:center}
+.ph .fch span.on{background:var(--act);border-color:var(--act);color:#fff}
+.ph .frow{display:flex;gap:8px;margin-top:16px}.ph .frow .btn{flex:1}.ph .frow .btn2{flex:none;width:96px}
+.ph .fid{position:absolute;left:50%;top:330px;transform:translateX(-50%);width:200px;padding:22px 16px;border-radius:24px;background:rgba(250,250,252,.94);text-align:center;z-index:32;box-shadow:0 20px 40px rgba(0,0,0,.25);color:#0F172A}
+.ph.dark .fid{background:rgba(40,44,52,.94);color:#F7FAFF}
+.ph .fid svg{color:#0062DB}.ph .fid b{display:block;font-size:15px;margin-top:10px}.ph .fid small{font-size:12px;color:#5B6B7F}
+.ph.dark .fid small{color:#B7C4D6}
+
+.ph .seg button:nth-child(2){flex:2}
+
+.ph{--tk:#097539;--tkb:#E3F5EA;--upb:#EEF2F7;--up:#5B6B7F}
+.ph.dark{--tk:#5FD38D;--tkb:rgba(95,211,141,.14);--upb:rgba(255,255,255,.07);--up:#B7C4D6}
+.ph .top .ttl{font-size:17px;font-weight:600;letter-spacing:-.015em}
+.ph .orig{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--bd);background:var(--card);box-shadow:var(--sh);color:var(--act);font-family:inherit;font-size:14px;font-weight:600}
+.ph .scroll{position:absolute;top:110px;left:0;right:0;bottom:0;overflow:hidden;padding:0 20px}
+.ph .prog{border-radius:18px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);padding:12px 14px}
+.ph .prog p{font-size:14px;font-weight:600}.ph .prog p span{color:var(--amb)}
+.ph .pbar{height:6px;border-radius:3px;background:var(--off);margin-top:9px;overflow:hidden}.ph .pbar i{display:block;height:100%;width:44%;border-radius:3px;background:linear-gradient(90deg,#006AE6,#00B894)}
+.ph .disc{font-size:12px;line-height:17px;color:var(--t2);margin:8px 4px 0}
+.ph .gh{display:flex;justify-content:space-between;align-items:center;margin:14px 4px 7px}
+.ph .gt{font-size:16px;font-weight:700;letter-spacing:-.015em}.ph .gt small{display:block;font-size:12px;font-weight:500;color:var(--t2);margin-top:1px}
+.ph .mini{height:32px;padding:0 12px;border-radius:999px;border:0;background:var(--btint);color:var(--act);font-family:inherit;font-size:13px;font-weight:700}
+.ph .gc{border-radius:18px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(24px);overflow:hidden}
+.ph:not(.dark) .gc{outline:1px solid var(--hair);outline-offset:-1px}
+.ph .kv{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;font-size:14px}
+.ph .kv+.kv{border-top:1px solid var(--hair)}.ph .kv span{color:var(--t2)}.ph .kv b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.ph .it{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px 10px 14px;min-height:50px;border:0;background:none;font-family:inherit;color:var(--t1);text-align:left}
+.ph .it+.it{border-top:1px solid var(--hair)}
+.ph .ix{flex:1;min-width:0}.ph .ix b{display:block;font-size:15px;font-weight:600}.ph .ix small{display:block;font-size:12px;color:var(--t2);margin-top:1px}
+.ph .tg{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--upb);color:var(--up);margin-left:6px;vertical-align:1px}
+.ph .ri{width:22px;height:22px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.ph .ri.ok{background:var(--tkb);color:var(--tk)}.ph .ri.nc{background:var(--upb);color:var(--up)}.ph .ri.at{background:var(--ambb);color:var(--amb)}
+.ph .mi{width:34px;height:34px;border-radius:10px}
+.ph .chg{display:flex;align-items:center;gap:8px;padding:9px 14px;font-size:12px;color:var(--amb);background:var(--ambb);font-weight:600}
+.ph .warn{padding:12px 14px;font:400 14px/1.55 Georgia,serif}
+.ph .para{padding:11px 14px;font:400 14px/1.55 Georgia,serif;border-top:1px solid var(--hair)}
+.ph .para b{font:700 12px 'Plus Jakarta Sans',sans-serif;color:var(--t2);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:2px}
+.ph .coll{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;font-size:15px;font-weight:600}
+.ph .coll small{display:block;font-size:12px;font-weight:500;color:var(--t2)}
+.ph .cta{bottom:30px;padding-top:24px;z-index:5}
+.ph .cta:before{content:"";position:absolute;left:-20px;right:-20px;top:-30px;bottom:-30px;background:linear-gradient(transparent,var(--bg) 32%);z-index:-1}
+.ph .scrim{position:absolute;inset:0;background:rgba(15,23,42,.36);z-index:30}
+.ph.dark .scrim{background:rgba(0,0,0,.55)}
+.ph .sheet{position:absolute;left:0;right:0;bottom:0;z-index:31;border-radius:30px 30px 0 0;background:#FFFFFF;padding:10px 20px 34px;box-shadow:0 -12px 30px rgba(0,0,0,.18)}
+.ph.dark .sheet{background:#0C1B2D}
+.ph .grab{width:38px;height:5px;border-radius:3px;background:var(--fbd);margin:0 auto 14px}
+.ph .sht{font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.02em}
+.ph .shs{font-size:15px;line-height:21px;color:var(--t2);margin-top:6px}
+.ph .sbtns{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.ph .btn.alt{background:var(--btint);color:var(--act);box-shadow:none}
+.ph .lk{display:flex;gap:12px;align-items:center;margin-top:14px;padding:14px;border-radius:16px;background:var(--off)}
+.ph .lk b{display:block;font-size:16px}.ph .lk small{font-size:13px;color:var(--t2)}
+.ph .ck{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--hair);border-radius:16px;margin-top:8px;font-size:15px;width:100%;background:var(--field);font-family:inherit;color:var(--t1);text-align:left}
+.ph .ck small{display:block;font-size:12px;color:var(--t2)}
+.ph .bx{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--t3);flex:none}
+.ph .plist{margin-top:14px;border-radius:16px;border:1px solid var(--hair);overflow:hidden}
+.ph .pl{display:flex;align-items:center;gap:10px;padding:11px 12px;font-size:14px}.ph .pl+.pl{border-top:1px solid var(--hair)}
+.ph .pl span{flex:1}.ph .pl small{color:var(--t2);font-size:12px}
+
+.ph .top .ttl{font-size:17px}
+.ph .scroll{top:104px}
+.ph .lab{font-size:13px;font-weight:700;color:var(--t2);margin:14px 4px 6px}
+.ph .two{display:flex;gap:8px}
+.ph .two button{flex:1;height:48px;border-radius:16px;border:1.5px solid var(--fbd);background:var(--field);font-family:inherit;font-size:16px;font-weight:600;color:var(--t1)}
+.ph .two button.on{border-color:var(--act);background:var(--btint);color:var(--act)}
+.ph .inp{height:50px;border-radius:16px;border:1px solid var(--fbd);background:var(--field);display:flex;align-items:center;padding:0 14px;font-size:16px;color:var(--t1)}
+.ph .inp.ph{color:var(--t3)}
+.ph .row2{display:flex;gap:8px}.ph .row2 .inp{flex:1}
+.ph .hint{font-size:12px;color:var(--t2);margin:5px 4px 0}
+.ph .slot{flex:1;height:44px;border-radius:14px;border:1.5px dashed var(--fbd);display:flex;align-items:center;padding:0 12px;color:var(--t3);font-size:15px}
+.ph .more{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:16px;padding:14px;border-radius:16px;border:1px solid var(--hair);background:var(--card);font-family:inherit;font-size:16px;font-weight:600;color:var(--t1);text-align:left}
+.ph .more small{display:block;font-size:12px;font-weight:500;color:var(--t2);margin-top:2px}
+.ph .mbox{margin-top:16px;border-radius:16px;border:1px solid var(--hair);background:var(--card);padding:6px 14px 14px}
+.ph .mbox .hd2{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:16px;font-weight:600}
+.ph .chips{display:flex;flex-wrap:wrap;gap:6px}
+.ph .chips span{height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--fbd);font-size:14px;font-weight:600;display:inline-flex;align-items:center;color:var(--t1)}
+.ph .chips span.on{background:var(--act);border-color:var(--act);color:#fff}
+.ph .ann{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--ambb);color:var(--t1);font-size:12px;line-height:17px}
+.ph .ann b{color:var(--amb)}
+
+.ph .scroll{top:104px;bottom:120px}
+.ph .stp{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 6px}
+.ph .stp div{display:flex;flex-direction:column;align-items:center;gap:4px;width:84px;font-size:12px;font-weight:600;color:var(--t3)}
+.ph .stp i{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--fbd);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:700;background:var(--card)}
+.ph .stp div.on{color:var(--act)}.ph .stp div.on i{background:var(--act);border-color:var(--act);color:#fff}
+.ph .stp div.dn{color:var(--t2)}.ph .stp div.dn i{background:var(--btint);border-color:var(--btint);color:var(--act)}
+.ph .stp b{flex:1;height:2px;max-width:40px;background:var(--hair);margin-top:-18px}
+.ph .for{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:14px;background:var(--off);font-size:14px;color:var(--t2)}.ph .for b{color:var(--t1)}
+.ph .two button{display:flex;align-items:center;justify-content:center;gap:8px}
+.ph .inp .ic2{color:var(--t3);margin-right:8px;display:flex}
+.ph .sel{justify-content:space-between}
+.ph .tslot{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.ph .tslot .slot{flex:1}
+.ph .tslot .del{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--t3);background:var(--off)}
+.ph .addt{display:inline-flex;align-items:center;gap:6px;margin-top:4px;font-size:15px;font-weight:700;color:var(--act)}
+.ph .tog{width:51px;height:31px;border-radius:999px;background:var(--fbd);position:relative;flex:none}
+.ph .tog:after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.ph .remrow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;border:1px solid var(--fbd);background:var(--field)}
+.ph .remrow div{flex:1}.ph .remrow b{display:block;font-size:15px}.ph .remrow small{font-size:12px;color:var(--t2)}
+.ph .cta{display:flex;gap:8px}.ph .cta .btn2{flex:none;width:110px}.ph .cta .btn{flex:1}
+.ph .opt2{display:flex;gap:12px;padding:11px 2px;border-bottom:1px solid var(--hair);align-items:flex-start}
+.ph .opt2 .rd{width:22px;height:22px;border-radius:50%;border:2px solid var(--fbd);flex:none;margin-top:1px}
+.ph .opt2 .rd.on{border:7px solid var(--act)}
+.ph .opt2 b{display:block;font-size:15px}.ph .opt2 small{display:block;font-size:12px;color:var(--t2);margin-top:1px}
+.ph .stepper{display:flex;align-items:center;gap:10px;margin:6px 0 0 34px}
+.ph .stepper span{width:36px;height:36px;border-radius:50%;border:1px solid var(--fbd);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:var(--act)}
+.ph .stepper b{font-size:18px;min-width:22px;text-align:center}
+.ph .exm{margin:6px 0 0 34px;padding:8px 10px;border-radius:10px;background:var(--btint);font-size:12px;color:var(--t1)}
+.ph .rv{border-radius:20px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);overflow:hidden}
+.ph .rvh{display:flex;gap:12px;align-items:center;padding:14px;border-bottom:1px solid var(--hair)}
+.ph .rvh b{display:block;font-size:18px}.ph .rvh small{font-size:13px;color:var(--t2)}
+.ph .rvr{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;font-size:14px}.ph .rvr+.rvr{border-top:1px solid var(--hair)}
+.ph .rvr span{color:var(--t2)}.ph .rvr b{text-align:right;font-weight:600}
+.ph .dup{display:flex;gap:10px;margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--tkb);font-size:13px;line-height:18px}.ph .dup b{display:block;color:var(--tk);font-size:14px}
+.ph .adr{display:flex;align-items:center;gap:12px;padding:11px 12px}.ph .adr+.adr{border-top:1px solid var(--hair)}
+.ph .adr .mi{width:34px;height:34px;border-radius:10px;flex:none}
+.ph .adr div{flex:1}.ph .adr b{display:block;font-size:15px}.ph .adr small{font-size:12px;color:var(--t2)}
+.ph .req{font-size:12px;color:var(--t2);margin:2px 4px 0}
+.ph .miss{text-align:center;font-size:12px;color:var(--t2);margin-bottom:6px;width:100%}
+.ph .cta{flex-wrap:wrap}
+.ph .inp.fill{color:var(--t1)}
+.ph .two button.on{border-color:var(--act);background:var(--btint);color:var(--act)}
+.ph .slot.set{border-style:solid;border-color:var(--fbd);color:var(--t1)}
+.ph .dup.am{background:var(--ambb)}.ph .dup.am b{color:var(--amb)}.ph .dup a{color:var(--act);font-weight:700;text-decoration:none}
+.ph .tbox{min-height:50px;border-radius:16px;border:1px solid var(--fbd);background:var(--field);padding:12px 14px;font-size:15px;color:var(--t3);margin-top:8px}
+.ph .dlg{position:absolute;left:28px;right:28px;top:300px;z-index:31;border-radius:24px;background:#FFFFFF;padding:22px 20px 16px;box-shadow:0 20px 40px rgba(0,0,0,.25)}
+.ph.dark .dlg{background:#0C1B2D}
+.ph .dlg b{display:block;font-size:19px;line-height:25px}.ph .dlg p{font-size:15px;line-height:21px;color:var(--t2);margin-top:6px}
+.ph .dlg .btn.red{background:#D0101F;box-shadow:none;margin-top:16px}.ph.dark .dlg .btn.red{background:#FF6B76;color:#07111F}
+.ph .rxc{display:flex;gap:10px;margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--ambb);font-size:13px;line-height:18px}
+.ph .rxc b{display:block;color:var(--amb);font-size:14px}.ph .rxc a{color:var(--act);font-weight:700;text-decoration:none}
+.ph .ack{display:flex;gap:12px;align-items:center;margin-top:10px;padding:12px 14px;border-radius:16px;border:1px solid var(--fbd);background:var(--field);font-size:15px;width:100%;font-family:inherit;color:var(--t1);text-align:left}
+.ph .ack i{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--t3);flex:none}
+.ph .unused{position:absolute;left:12px;right:12px;bottom:96px;z-index:6;padding:7px 10px;border-radius:10px;background:#F5A524;color:#0F172A;font-size:11px;font-weight:700;text-align:center}
+
+
+.ph .rc{display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:72px}.ph .rc+.rc{border-top:1px solid var(--hair)}
+.ph .rc .tile{width:40px;height:40px;border-radius:12px;background:var(--btint);color:var(--act);display:flex;align-items:center;justify-content:center;flex:none}
+.ph .rc .tx{flex:1;min-width:0}.ph .rc .tx b{display:block;font-size:15px;font-weight:600}.ph .rc .tx small{display:block;font-size:12px;color:var(--t2);margin-top:2px}
+.ph .rc .v{text-align:right;font-variant-numeric:tabular-nums}.ph .rc .v b{display:block;font-size:17px;font-weight:700}.ph .rc .v small{font-size:12px;color:var(--t2)}
+.ph .pan{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;font-size:15px;font-weight:700}.ph .pan+.pan,.ph .rc+.pan,.ph .pan+.rc{border-top:1px solid var(--hair)}
+.ph .pan span{font-size:12px;font-weight:600;color:var(--t2)}
+.ph .lf{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:var(--amb);background:var(--ambb);border-radius:999px;padding:1px 7px}
+.ph .big{margin:2px 4px 0}.ph .big b{font-size:34px;line-height:40px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.ph .big span{font-size:15px;color:var(--t2);margin-left:6px}
+.ph .big small{display:block;font-size:13px;color:var(--t2)}
+.ph .rng{display:flex;gap:4px;margin:12px 0 6px;padding:3px;border-radius:999px;background:var(--off)}
+.ph .rng span{flex:1;text-align:center;height:30px;line-height:30px;border-radius:999px;font-size:13px;font-weight:600;color:var(--t2)}
+.ph .rng span.on{background:var(--card);color:var(--t1);box-shadow:0 2px 8px rgba(20,60,120,.12)}
+.ph .chart{border-radius:20px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);padding:12px 12px 8px}
+.ph .leg{display:flex;gap:14px;font-size:12px;color:var(--t2);margin:6px 4px 0}.ph .leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.ph .hr2{display:flex;justify-content:space-between;padding:11px 14px;font-size:14px}.ph .hr2+.hr2{border-top:1px solid var(--hair)}
+.ph .hr2 b{font-variant-numeric:tabular-nums}.ph .hr2 small{display:block;font-size:12px;color:var(--t2)}
+.ph .one{padding:18px 12px;text-align:center;font-size:13px;color:var(--t2)}
+.ph .unitl{display:flex;align-items:center;height:50px;padding:0 14px;border-radius:16px;background:var(--off);font-size:16px;font-weight:700;color:var(--t2)}
+.ph .chk{margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--ambb);font-size:14px;line-height:20px}.ph .chk b{display:block;color:var(--amb)}
+.ph .chk .acts{display:flex;gap:8px;margin-top:8px}.ph .chk .acts button{height:34px;padding:0 14px;border-radius:999px;border:0;background:var(--card);color:var(--act);font-family:inherit;font-size:14px;font-weight:700}
+.ph .uopt{display:flex;justify-content:space-between;align-items:center;padding:14px;font-size:16px}.ph .uopt+.uopt{border-top:1px solid var(--hair)}
+.ph .seg2{display:flex;padding:3px;border-radius:999px;background:var(--off)}.ph .seg2 span{width:70px;text-align:center;height:32px;line-height:32px;border-radius:999px;font-size:14px;font-weight:600;color:var(--t2)}
+.ph .seg2 span.on{background:var(--card);color:var(--t1);box-shadow:0 2px 8px rgba(20,60,120,.12)}
+.ph .two3{display:flex;gap:8px}.ph .two3 .inp{flex:1;font-size:20px;font-weight:700}
+.ph .fab{bottom:112px}
+.ph .inp .sfx{margin-left:auto;font-size:15px;font-weight:600;color:var(--t3)}
+.ph .see{display:flex;align-items:center;min-height:44px;padding:0 14px;font-size:15px;font-weight:700;color:var(--act);text-decoration:none;border-top:1px solid var(--hair)}
+.ph .lrow{display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:0 14px;font-size:15px;font-weight:700;color:var(--act);text-decoration:none}
+.ph .lrow+.lrow{border-top:1px solid var(--hair)}
+.ph .cta{flex-direction:column;flex-wrap:nowrap;gap:6px}
+.ph .cta .btn{flex:none;width:100%;height:52px}
+.ph .cta .btn2{width:100%;height:46px}
+.ph .hdr h1{font-size:24px;line-height:30px;white-space:nowrap}
+.ph .hr2 span{flex:1;min-width:0;padding-right:10px}.ph .hr2 b{white-space:nowrap;flex:none}
+.ph .rc .v{flex:none;white-space:nowrap}
+.ph .l3{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px;font-size:12px;color:var(--t2)}
+.ph .l3 .lf{margin-left:0}
+
+.ph .btn.red{background:#D0101F;box-shadow:none;color:#fff}
+.ph .phd{display:flex;align-items:center;gap:14px;padding:14px;border-radius:20px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(24px)}
+.ph:not(.dark) .phd{outline:1px solid var(--hair);outline-offset:-1px}
+.ph .av{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#0058E6,#0068EE 60%,#00B894 140%);color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700;flex:none}
+.ph .phd .tx{flex:1;min-width:0}.ph .phd b{display:block;font-size:18px;line-height:23px;font-weight:700;letter-spacing:-.015em}.ph .phd small{display:block;font-size:14px;color:var(--t2);margin-top:1px}
+.ph .edit{height:34px;padding:0 14px;border-radius:999px;border:0;background:var(--btint);color:var(--act);font-family:inherit;font-size:14px;font-weight:700;flex:none}
+.ph .pr{display:flex;align-items:center;gap:12px;padding:9px 12px 9px 14px;min-height:58px}
+.ph .pr+.pr{border-top:1px solid var(--hair)}
+.ph .pr .tile{width:34px;height:34px;border-radius:10px;background:var(--btint);color:var(--act);display:flex;align-items:center;justify-content:center;flex:none}
+.ph .pr .tile.t{background:var(--ttint);color:var(--tl)}.ph .pr .tile.a{background:var(--ambb);color:var(--amb)}.ph .pr .tile.r{background:var(--errb);color:var(--err)}
+.ph .pr .tx{flex:1;min-width:0}.ph .pr .tx b{display:block;font-size:16px;line-height:21px;font-weight:600;letter-spacing:-.01em}
+.ph .pr .tx small{display:block;font-size:13px;line-height:18px;color:var(--t2);margin-top:1px}
+.ph .pr .tx small.miss{color:var(--t1)}
+.ph .pr .val{font-size:14px;color:var(--t2);flex:none;white-space:nowrap}
+.ph .pr.red .tx b{color:var(--err)}
+.ph .pr.lnk .tx b{color:var(--act)}
+.ph .mon{margin:14px 4px 6px}
+.ph .so{display:block;width:100%;height:46px;margin-top:10px;border:0;background:none;font-family:inherit;font-size:16px;font-weight:700;color:var(--act)}
+.ph .ver{text-align:center;font-size:12px;color:var(--t3);margin-top:0}
+.ph .ttl{font-size:34px;line-height:40px}
+.ph .ban{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:16px;background:var(--ambb);font-size:14px;line-height:20px;color:var(--t1);margin-top:4px}
+.ph .ban b{display:block;color:var(--amb)}.ph .ban .acts{display:flex;gap:8px;margin-top:8px}
+.ph .ban .acts button{height:32px;padding:0 13px;border-radius:999px;border:0;background:var(--card);color:var(--act);font-family:inherit;font-size:13px;font-weight:700}
+.ph .hero{display:flex;flex-direction:column;align-items:flex-start;margin:4px 4px 0}
+.ph .hero .ic{margin-bottom:14px}
+.ph .hero h2{font-size:26px;line-height:32px;font-weight:700;letter-spacing:-.02em}
+.ph .hero p{font-size:15px;line-height:22px;color:var(--t2);margin-top:6px}
+.ph .li{display:flex;gap:12px;align-items:flex-start;padding:11px 14px;font-size:15px;line-height:21px}
+.ph .li+.li{border-top:1px solid var(--hair)}.ph .li svg{flex:none;margin-top:2px;color:var(--act)}
+.ph .li small{display:block;font-size:13px;color:var(--t2)}
+.ph .cmp{display:flex;gap:8px}.ph .cmp div{flex:1;padding:12px;border-radius:16px;background:var(--off);font-size:13px;line-height:18px;color:var(--t2)}
+.ph .cmp b{display:block;font-size:15px;color:var(--t1);margin-bottom:3px}.ph .cmp div.on{background:var(--btint)}
+.ph .sw{width:46px;height:28px;border-radius:999px;background:var(--off);position:relative;flex:none;border:1.5px solid var(--t3)}
+.ph .sw:after{content:"";position:absolute;left:2px;top:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.ph .cta{bottom:34px}
+.ph .err{font-size:13px;color:var(--err);margin:6px 4px 0;font-weight:600}
+.ph .inp.bad{border-color:var(--err)}
+.ph .cpy{display:inline-flex;align-items:center;gap:4px;color:var(--act);font-weight:700}
+.ph .tdy{border-radius:20px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);padding:16px}
+.ph .tdy b{display:block;font-size:17px;line-height:22px}.ph .tdy p{font-size:14px;line-height:20px;color:var(--t2);margin:4px 0 12px}
+.ph .tdy .btn{height:44px;font-size:15px}
+.ph .ghost{opacity:.45}
+.ph .slink{display:block;text-align:center;font-size:15px;font-weight:700;color:var(--act);margin-top:14px;text-decoration:none}
+.ph .sheet .hint{margin-top:10px}
+.ph .sheet .slk{font-size:14px;color:var(--t2);margin-top:10px}.ph .sheet .slk a{color:var(--act);font-weight:700;text-decoration:none}
+
+.ph .hr{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;min-height:66px}
+.ph .hr+.hr{border-top:1px solid var(--hair)}
+.ph .hr .tile{width:36px;height:36px;border-radius:11px;background:var(--btint);color:var(--act);display:flex;align-items:center;justify-content:center;flex:none}
+.ph .hr .tile.r{background:var(--errb);color:var(--err)}.ph .hr .tile.t{background:var(--ttint);color:var(--tl)}
+.ph .hr .tx{flex:1;min-width:0}.ph .hr .tx b{display:block;font-size:16px;font-weight:600}.ph .hr .tx small{display:block;font-size:13px;line-height:18px;color:var(--t2);margin-top:1px}
+.ph .hr .v{font-size:20px;font-weight:700;letter-spacing:-.015em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ph .hr .na{font-size:15px;color:var(--t2);white-space:nowrap}
+.ph .pill{height:32px;padding:0 13px;border-radius:999px;border:0;background:var(--btint);color:var(--act);font-family:inherit;font-size:14px;font-weight:700;flex:none}
+.ph .cfl{border-radius:18px;background:var(--infob);padding:14px;margin-bottom:12px}
+.ph .cfl b{display:block;font-size:15px;color:var(--t1)}.ph .cfl p{font-size:14px;line-height:20px;color:var(--t2);margin-top:3px}
+.ph .cfl .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.ph .cfl .acts button{height:34px;padding:0 14px;border-radius:999px;border:0;background:var(--card);color:var(--act);font-family:inherit;font-size:14px;font-weight:700}
+.ph .big2{display:flex;align-items:center;gap:8px;margin-top:14px}
+.ph .big2 .inp{height:60px;font-size:26px;font-weight:700;flex:1}
+.ph .big2 .u{font-size:16px;font-weight:600;color:var(--t2);flex:none;margin-right:6px}
+.ph .bg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.ph .bg span{height:48px;border-radius:14px;border:1px solid var(--fbd);background:var(--field);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700}
+.ph .bg span.on{background:var(--act);border-color:var(--act);color:#fff}
+.ph .bgk{margin-top:8px;height:46px;border-radius:14px;border:1px solid var(--fbd);background:var(--field);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600}
+.ph .hist{font-size:13px;color:var(--t2);margin-top:12px;padding:9px 12px;border-radius:12px;background:var(--off)}
+.ph .stepl{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;font-weight:700;color:var(--t2)}
+.ph .stepl a{color:var(--act);text-decoration:none;font-size:15px}
+.ph .seg2{display:flex;padding:3px;border-radius:999px;background:var(--off);margin-top:12px;width:max-content}
+.ph .seg2 span{min-width:84px;text-align:center;height:34px;line-height:34px;border-radius:999px;font-size:14px;font-weight:600;color:var(--t2);padding:0 10px}
+.ph .seg2 span.on{background:var(--card);color:var(--t1);box-shadow:0 2px 8px rgba(20,60,120,.12)}
+
+</style>
+</helmet>
+<div class="{{rootCls}}">
+<div class="mesh" style="width: 300px; height: 300px; right: -120px; top: -90px; background: var(--m2)"></div>
+<div class="mesh" style="width: 280px; height: 280px; left: -150px; top: 340px; background: var(--m1)"></div>
+<div class="mesh" style="width: 260px; height: 260px; right: -130px; top: 640px; background: var(--m2)"></div>
+<div class="sbar" aria-hidden="true"><span>11:20</span><div class="island"></div>
+<div class="sic"><svg width="19" height="12" viewBox="0 0 19 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"></rect><rect x="5" y="5.5" width="3" height="6.5" rx="1"></rect><rect x="10" y="3" width="3" height="9" rx="1"></rect><rect x="15" y="0" width="3" height="12" rx="1"></rect></svg>
+<svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><path d="M8.5 2.2c2.4 0 4.6.9 6.2 2.5l1.2-1.2A10.4 10.4 0 008.5.5 10.4 10.4 0 001.1 3.5l1.2 1.2A8.7 8.7 0 018.5 2.2zm0 3.4c1.5 0 2.8.6 3.8 1.5l1.2-1.2a7 7 0 00-10 0l1.2 1.2c1-.9 2.3-1.5 3.8-1.5zm0 3.4c.6 0 1.2.2 1.6.6L8.5 11.2 6.9 9.6c.4-.4 1-.6 1.6-.6z"></path></svg>
+<svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x=".5" y=".5" width="23" height="12" rx="3.5" stroke="currentColor" opacity=".4"></rect><rect x="2" y="2" width="17" height="9" rx="2" fill="currentColor"></rect><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" fill="currentColor" opacity=".4"></path></svg></div></div><sc-if value="{{is_details}}" hint-placeholder-val="{{ true }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Health Details</h1></div><div class="lst" style="top: 116px; bottom: 0"><div class="gc"><div class="hr"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="2"></rect><path d="M7 8v3M11 8v4M15 8v3M19 8v2"></path></svg></span><span class="tx"><b>Height</b></span><span class="v">168 cm</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="hr"><span class="tile t"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"></rect><path d="M9 9h6"></path></svg></span><span class="tx"><b>Weight</b><small>Latest reading · 3 Dec</small></span><span class="v">72.4 kg</span><button class="pill" type="button">Update</button></div><div class="hr"><span class="tile r"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c4 4 6 7 6 10a6 6 0 01-12 0c0-3 2-6 6-10z"></path></svg></span><span class="tx"><b>Blood group</b><small>From your blood group card · City Hospital</small></span><span class="v">B+</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div><p class="hint" style="margin-top: 10px">Weight comes from your readings in Health Measurements.</p></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_partial}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Health Details</h1></div><div class="lst" style="top: 116px; bottom: 0"><div class="gc"><div class="hr"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="2"></rect><path d="M7 8v3M11 8v4M15 8v3M19 8v2"></path></svg></span><span class="tx"><b>Height</b></span><span class="na">Not added</span><button class="pill" type="button">Add</button></div><div class="hr"><span class="tile t"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"></rect><path d="M9 9h6"></path></svg></span><span class="tx"><b>Weight</b><small>Latest · 3 Dec 2024</small></span><span class="v">71 kg</span><button class="pill" type="button">Update</button></div><div class="hr"><span class="tile r"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c4 4 6 7 6 10a6 6 0 01-12 0c0-3 2-6 6-10z"></path></svg></span><span class="tx"><b>Blood group</b></span><span class="v"><span style="font-size: 15px; font-weight: 600; color: var(--t2)">Not known</span></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div><p class="hint" style="margin-top: 10px">Weight comes from your readings in Health Measurements.</p></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_empty}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Health Details</h1></div><div class="lst" style="top: 116px; bottom: 0"><div class="gc"><div class="hr"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="2"></rect><path d="M7 8v3M11 8v4M15 8v3M19 8v2"></path></svg></span><span class="tx"><b>Height</b></span><span class="na">Not added</span><button class="pill" type="button">Add</button></div><div class="hr"><span class="tile t"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"></rect><path d="M9 9h6"></path></svg></span><span class="tx"><b>Weight</b></span><span class="na">Not added</span><button class="pill" type="button">Add</button></div><div class="hr"><span class="tile r"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c4 4 6 7 6 10a6 6 0 01-12 0c0-3 2-6 6-10z"></path></svg></span><span class="tx"><b>Blood group</b></span><span class="na">Not added</span><button class="pill" type="button">Add</button></div></div><p class="hint" style="margin-top: 10px">Weight comes from your readings in Health Measurements.</p></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_conflict}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Health Details</h1></div><div class="lst" style="top: 116px; bottom: 0"><div class="cfl"><b>Your blood group card says B+. Your profile says O+.</b><p>Choose which to keep. Nothing changes until you do.</p><div class="acts"><button type="button">Keep O+</button><button type="button">Use B+</button><button type="button">View Card</button></div></div><div class="gc"><div class="hr"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="2"></rect><path d="M7 8v3M11 8v4M15 8v3M19 8v2"></path></svg></span><span class="tx"><b>Height</b></span><span class="v">168 cm</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="hr"><span class="tile t"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"></rect><path d="M9 9h6"></path></svg></span><span class="tx"><b>Weight</b><small>Latest reading · 3 Dec</small></span><span class="v">72.4 kg</span><button class="pill" type="button">Update</button></div><div class="hr"><span class="tile r"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c4 4 6 7 6 10a6 6 0 01-12 0c0-3 2-6 6-10z"></path></svg></span><span class="tx"><b>Blood group</b><small>Added by you</small></span><span class="v">O+</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_height}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Health Details</h1></div><div class="lst" style="top: 116px; bottom: 0"><div class="gc"><div class="hr"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="2"></rect><path d="M7 8v3M11 8v4M15 8v3M19 8v2"></path></svg></span><span class="tx"><b>Height</b></span><span class="v">168 cm</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="hr"><span class="tile t"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"></rect><path d="M9 9h6"></path></svg></span><span class="tx"><b>Weight</b><small>Latest reading · 3 Dec</small></span><span class="v">72.4 kg</span><button class="pill" type="button">Update</button></div><div class="hr"><span class="tile r"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c4 4 6 7 6 10a6 6 0 01-12 0c0-3 2-6 6-10z"></path></svg></span><span class="tx"><b>Blood group</b><small>From your blood group card · City Hospital</small></span><span class="v">B+</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div><p class="hint" style="margin-top: 10px">Weight comes from your readings in Health Measurements.</p></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_heightft}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Health Details</h1></div><div class="lst" style="top: 116px; bottom: 0"><div class="gc"><div class="hr"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="2"></rect><path d="M7 8v3M11 8v4M15 8v3M19 8v2"></path></svg></span><span class="tx"><b>Height</b></span><span class="v">168 cm</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="hr"><span class="tile t"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"></rect><path d="M9 9h6"></path></svg></span><span class="tx"><b>Weight</b><small>Latest reading · 3 Dec</small></span><span class="v">72.4 kg</span><button class="pill" type="button">Update</button></div><div class="hr"><span class="tile r"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c4 4 6 7 6 10a6 6 0 01-12 0c0-3 2-6 6-10z"></path></svg></span><span class="tx"><b>Blood group</b><small>From your blood group card · City Hospital</small></span><span class="v">B+</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div><p class="hint" style="margin-top: 10px">Weight comes from your readings in Health Measurements.</p></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_heightbad}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Health Details</h1></div><div class="lst" style="top: 116px; bottom: 0"><div class="gc"><div class="hr"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="2"></rect><path d="M7 8v3M11 8v4M15 8v3M19 8v2"></path></svg></span><span class="tx"><b>Height</b></span><span class="v">168 cm</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="hr"><span class="tile t"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"></rect><path d="M9 9h6"></path></svg></span><span class="tx"><b>Weight</b><small>Latest reading · 3 Dec</small></span><span class="v">72.4 kg</span><button class="pill" type="button">Update</button></div><div class="hr"><span class="tile r"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c4 4 6 7 6 10a6 6 0 01-12 0c0-3 2-6 6-10z"></path></svg></span><span class="tx"><b>Blood group</b><small>From your blood group card · City Hospital</small></span><span class="v">B+</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div><p class="hint" style="margin-top: 10px">Weight comes from your readings in Health Measurements.</p></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_blood}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Health Details</h1></div><div class="lst" style="top: 116px; bottom: 0"><div class="gc"><div class="hr"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="2"></rect><path d="M7 8v3M11 8v4M15 8v3M19 8v2"></path></svg></span><span class="tx"><b>Height</b></span><span class="v">168 cm</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="hr"><span class="tile t"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"></rect><path d="M9 9h6"></path></svg></span><span class="tx"><b>Weight</b><small>Latest reading · 3 Dec</small></span><span class="v">72.4 kg</span><button class="pill" type="button">Update</button></div><div class="hr"><span class="tile r"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c4 4 6 7 6 10a6 6 0 01-12 0c0-3 2-6 6-10z"></path></svg></span><span class="tx"><b>Blood group</b><small>From your blood group card · City Hospital</small></span><span class="v">B+</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div><p class="hint" style="margin-top: 10px">Weight comes from your readings in Health Measurements.</p></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_bloodchange}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Health Details</h1></div><div class="lst" style="top: 116px; bottom: 0"><div class="cfl"><b>Your blood group card says B+. Your profile says O+.</b><p>Choose which to keep. Nothing changes until you do.</p><div class="acts"><button type="button">Keep O+</button><button type="button">Use B+</button><button type="button">View Card</button></div></div><div class="gc"><div class="hr"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="2"></rect><path d="M7 8v3M11 8v4M15 8v3M19 8v2"></path></svg></span><span class="tx"><b>Height</b></span><span class="v">168 cm</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="hr"><span class="tile t"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"></rect><path d="M9 9h6"></path></svg></span><span class="tx"><b>Weight</b><small>Latest reading · 3 Dec</small></span><span class="v">72.4 kg</span><button class="pill" type="button">Update</button></div><div class="hr"><span class="tile r"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c4 4 6 7 6 10a6 6 0 01-12 0c0-3 2-6 6-10z"></path></svg></span><span class="tx"><b>Blood group</b><small>Added by you</small></span><span class="v">O+</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_profconflict}}" hint-placeholder-val="{{ false }}"><div class="hdr"><h1 class="ttl">Profile</h1></div><div class="lst" style="top: 116px; bottom: 0"><div class="phd"><span class="av">AT</span><span class="tx"><b>Asha Test</b><small>34 years · Female</small></span><button class="edit" type="button">Edit</button></div><p class="mon">YOUR HEALTH</p><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="2"></rect><path d="M7 8v3M11 8v4M15 8v3M19 8v2"></path></svg></span><span class="tx"><b>Health Details</b><small>Blood group: choose which to keep</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="pr "><span class="tile a"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v5c0 4.4-3.4 8.2-8 9-4.6-.8-8-4.6-8-9V7z"></path><path d="M12 8v5M12 16h.01"></path></svg></span><span class="tx"><b>Allergies &amp; Reactions</b><small>2 allergies · 1 medicine reaction</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="pr "><span class="tile t"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a1 1 0 01-1 1A16 16 0 014 5a1 1 0 011-1z"></path></svg></span><span class="tx"><b>Emergency contact</b><small>Ravi Test · Brother</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div><p class="mon">ACCOUNT</p><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"></rect><path d="M8 10.5V7.5a4 4 0 018 0v3"></path></svg></span><span class="tx"><b>Privacy &amp; Security</b><small>App lock on · Recovery code set up</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"></path></svg></span><span class="tx"><b>Settings</b><small>Units, notifications, your data</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div><p class="mon">HELP &amp; LEGAL</p><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.5 2.5 0 015 .5c0 1.5-2.5 2-2.5 3.5M12 17h.01"></path></svg></span><span class="tx"><b>Help &amp; support</b></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Legal &amp; privacy</b></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div><button class="so" type="button">Sign Out</button><p class="ver">Ayoreni · version 1.0.0</p><div style="height: 130px"></div></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_seq}}" hint-placeholder-val="{{ false }}"><div class="hdr"><h1 class="ttl">Today</h1></div><div class="lst" style="top: 116px"><div class="tdy"><b>Complete your health profile</b><p>3 details left · about 1 min</p></div></div><nav class="nav">
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav><div class="scrim"></div><div class="sheet" role="dialog" aria-label="Height"><div class="grab"></div><div class="stepl"><span>1 of 3</span></div><p class="sht">Height</p><div class="seg2"><span class="">cm</span><span class="on">ft/in</span></div><div class="big2"><div class="inp fill">5</div><span class="u">ft</span><div class="inp fill">6</div><span class="u">in</span></div><p class="hint">As measured, without shoes.</p><div class="sbtns"><button class="btn" type="button">Next</button><button class="btn2" type="button">Skip</button></div></div></sc-if><sc-if value="{{is_seq2}}" hint-placeholder-val="{{ false }}"><div class="hdr"><h1 class="ttl">Today</h1></div><div class="lst" style="top: 116px"><div class="tdy"><b>Complete your health profile</b><p>3 details left · about 1 min</p></div></div><nav class="nav">
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav><div class="scrim"></div><div class="sheet" role="dialog" aria-label="Blood group"><div class="grab"></div><div class="stepl"><span>2 of 3</span></div><p class="sht">Blood group</p><div class="bg"><span class="">A+</span><span class="">A−</span><span class="">B+</span><span class="">B−</span><span class="">AB+</span><span class="">AB−</span><span class="">O+</span><span class="">O−</span></div><div class="bgk">I don’t know</div><div class="sbtns"><button class="btn" type="button">Next</button><button class="btn2" type="button">Skip</button></div></div></sc-if><sc-if value="{{is_height}}" hint-placeholder-val="{{ false }}"><div class="scrim"></div><div class="sheet" role="dialog" aria-label="Height"><div class="grab"></div><p class="sht">Height</p><div class="seg2"><span class="on">cm</span><span class="">ft/in</span></div><div class="big2"><div class="inp fill">168</div><span class="u">cm</span></div><p class="hint">As measured, without shoes.</p><div class="hist">Last changed 3 Dec · was 167 cm</div><div class="sbtns"><button class="btn" type="button">Save</button><button class="btn2" type="button">Cancel</button><button class="so" type="button" style="color: var(--err); margin-top: 0; height: 40px">Remove Height</button></div></div></sc-if><sc-if value="{{is_heightft}}" hint-placeholder-val="{{ false }}"><div class="scrim"></div><div class="sheet" role="dialog" aria-label="Height"><div class="grab"></div><p class="sht">Height</p><div class="seg2"><span class="">cm</span><span class="on">ft/in</span></div><div class="big2"><div class="inp fill">5</div><span class="u">ft</span><div class="inp fill">6</div><span class="u">in</span></div><p class="hint">As measured, without shoes.</p><div class="sbtns"><button class="btn" type="button">Save</button><button class="btn2" type="button">Cancel</button><button class="so" type="button" style="color: var(--err); margin-top: 0; height: 40px">Remove Height</button></div></div></sc-if><sc-if value="{{is_heightbad}}" hint-placeholder-val="{{ false }}"><div class="scrim"></div><div class="sheet" role="dialog" aria-label="Height"><div class="grab"></div><p class="sht">Height</p><div class="seg2"><span class="on">cm</span><span class="">ft/in</span></div><div class="big2"><div class="inp fill" style="border-color: var(--err)">1680</div><span class="u">cm</span></div><p class="err">Check this number. Height must be between 30 and 250 cm.</p><div class="sbtns"><button class="btn" type="button">Save</button><button class="btn2" type="button">Cancel</button></div></div></sc-if><sc-if value="{{is_blood}}" hint-placeholder-val="{{ false }}"><div class="scrim"></div><div class="sheet" role="dialog" aria-label="Blood group"><div class="grab"></div><p class="sht">Blood group</p><div class="bg"><span class="">A+</span><span class="">A−</span><span class="on">B+</span><span class="">B−</span><span class="">AB+</span><span class="">AB−</span><span class="">O+</span><span class="">O−</span></div><div class="bgk">I don’t know</div><div class="hist">Last changed 3 Dec · was O+ (added by you)</div><p class="hint" style="margin-top: 10px">Have a blood group card? Add it in Records and it can be saved here.</p><div class="sbtns"><button class="btn" type="button">Save</button><button class="btn2" type="button">Cancel</button><button class="so" type="button" style="color: var(--err); margin-top: 0; height: 40px">Remove Blood Group</button></div></div></sc-if><sc-if value="{{is_bloodchange}}" hint-placeholder-val="{{ false }}"><div class="scrim"></div><div class="sheet" role="dialog" aria-label="Change blood group?"><div class="grab"></div><p class="sht">Change blood group?</p><p class="shs">Your blood group card says <b style="color: var(--t1)">B+</b>. Change to <b style="color: var(--t1)">O+</b>?</p><p class="hint" style="margin-top: 8px">The card stays in your history.</p><div class="sbtns"><button class="btn" type="button">Change</button><button class="btn2" type="button">Keep B+</button></div></div></sc-if>
+<div class="home"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"state":{"editor":"enum","options":["details", "partial", "empty", "conflict", "height", "heightft", "heightbad", "blood", "bloodchange", "profconflict", "seq", "seq2"],"default":"details"},"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const t = this.props.theme ?? 'light';
+    const s = this.props.state ?? 'details';
+    return {
+      rootCls: 'ph' + (t === 'dark' ? ' dark' : ''),
+      is_details: s === 'details',
+      is_partial: s === 'partial',
+      is_empty: s === 'empty',
+      is_conflict: s === 'conflict',
+      is_height: s === 'height',
+      is_heightft: s === 'heightft',
+      is_heightbad: s === 'heightbad',
+      is_blood: s === 'blood',
+      is_bloodchange: s === 'bloodchange',
+      is_profconflict: s === 'profconflict',
+      is_seq: s === 'seq',
+      is_seq2: s === 'seq2',
+    };
+  }
+}
+</script>
+</body>
+</html>

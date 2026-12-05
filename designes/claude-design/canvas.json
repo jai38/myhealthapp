@@ -580,6 +580,20 @@
       "w": 4476,
       "h": 2064,
       "title": "PR-02 · Allergies & Reactions states (light / dark)"
+    },
+    "PHDetails.dc.html": {
+      "x": 0,
+      "y": 103420,
+      "w": 402,
+      "h": 874,
+      "title": "PR-03 · Health Details"
+    },
+    "PHStates.dc.html": {
+      "x": 482,
+      "y": 103420,
+      "w": 5360,
+      "h": 2064,
+      "title": "PR-03 · Health Details states (light / dark)"
     }
   },
   "createdOnFiles": {
@@ -852,6 +866,13 @@
       "text": "Profile · PR-02 Allergies & Reactions (v1.2) · spec APPROVED · design APPROVED 2026-12-05 · LOCKED",
       "kind": "title1",
       "maxW": 4958
+    },
+    "t40": {
+      "x": 0,
+      "y": 103160,
+      "text": "Profile · PR-03 Health Details (v1.1) · spec APPROVED · design REVIEW",
+      "kind": "title1",
+      "maxW": 5842
     }
   },
   "order": [
@@ -936,7 +957,9 @@
     "PFStatesA.dc.html",
     "PFStatesB.dc.html",
     "PAAllergies.dc.html",
-    "PAStates.dc.html"
+    "PAStates.dc.html",
+    "PHDetails.dc.html",
+    "PHStates.dc.html"
   ],
   "pages": [
     {
