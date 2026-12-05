@@ -59,3 +59,6 @@ If the person still has the old number, entering the S02 code is a normal sign-i
 - **R5 (required):** after the move, the used recovery code stops working; the person must save a **new** one (A02 show screen, Continue enabled only after "I’ve saved my recovery code").
 - Same input helpers as P01 v1.2: Paste, lowercase accepted, "Wrong number? Change it", "Your number hasn’t changed" on exits before Move Account.
 - Backend (lead): recovery token single-use, 10 minutes; identical reply and timing for unknown numbers; lockout per number and per device/IP; atomic move.
+
+## v1.2 (2026-12-05, owner: option 1)
+The **"Recover your account"** link on S02 is shown **to every number, always**, small at the bottom — never only for numbers that have an account. Showing it only for existing accounts would reveal who uses Ayoreni (account enumeration) and break the backend rule that unknown numbers get the same reply as known ones. For a new number, tapping it leads to the recovery page, which answers with the same neutral no-match message.
