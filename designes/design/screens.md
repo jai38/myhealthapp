@@ -254,7 +254,7 @@ Spec: `specs/PR-01-profile-tab.md`. Header (name, age, Edit) · **Your health** 
 ### PR-02 · Allergies & Reactions — SPEC APPROVED v1.2 · design APPROVED 2026-12-05 · LOCKED (canvas boards PR-02 Allergies & Reactions and states) (two reviews applied; side effects get an information card, not the M03 tick — clinical sign-off)
 Spec: `specs/PR-02-allergies-reactions.md`. List grouped Medicines / Food / Environment & other with status card (No known allergies / Not sure / Not answered); entry = what caused it, kind (Allergy · Side effect or intolerance · Not sure), how sure (Suspected · Confirmed), reaction, severity, when, what was done, source; detail with linked medicines and history; add/edit with duplicate check; exact-name matching only; nothing added automatically; target of every "View Reaction".
 
-### PR-03 · Health Details — SPEC REVIEW 2026-12-05
+### PR-03 · Health Details — SPEC REVIEW v1.1 2026-12-05 (review fixes 1–10 applied)
 Spec: `specs/PR-03-health-details.md`. One card: Height (sheet, cm or ft/in — OPEN), Weight (latest HM-01 reading; Update → Add Reading, See History → HM-01), Blood group (chips + I don’t know; source label; card-conflict card Keep / Use). History kept; no BMI or judgement; Emergency contact already in PR-01.
 
 ### P01 · Change phone number — SPEC APPROVED 2026-12-04 · v1.3 · LOCKED 2026-12-05 (spec and design approved; canvas board P01 States)

@@ -1,6 +1,6 @@
 # PR-03 · Health Details — screen specification
 
-**Status:** REVIEW (spec) · **Date:** 2026-12-05 · **Flow:** Profile → Health Details (PR-01 locked); also from the S05 "Complete your health profile" card (missing items only) and from DOC-09 after-save (blood group). Roadmap **Phase 6** (I06), weight from **Phase 11** (HM-01).
+**Status:** REVIEW (spec) v1.1 (owner: "apply 1–10", 2026-12-05, after a user review) · **Date:** 2026-12-05 · **Flow:** Profile → Health Details (PR-01 locked); also from the S05 "Complete your health profile" card (missing items only) and from DOC-09 after-save (blood group). Roadmap **Phase 6** (I06), weight from **Phase 11** (HM-01).
 **Sources (APPROVED):** S04 (height cm/in toggle, stored as typed with exact cm; blood group chips A+ … O− + "I don’t know"; all optional); `api.md` health profile (`heightValue` in `heightUnit` as typed, `heightCm` derived; limits 30–250 cm, one decimal); HM-01 §11 (weight lives only in Health Measurements; Profile shows the latest reading; **Update** opens Add Reading; units fixed, never converted); DOC-09 §7.3 / S-RX-03 v1.8 (blood group from a card only by explicit Add, labelled with the source; a different value needs Keep / Use / Decide Later); PR-01 v1.3 (row subtitle; no judgement such as BMI; plain missing text, no badges; Emergency contact is its own row and screen, already designed in PR-01); rules 8, 10, 13.
 **Labels:** APPROVED · PROPOSED · OPEN.
 
@@ -11,23 +11,27 @@ The person’s body basics in one place: **height, weight and blood group**. Eac
 Header: back · "Health Details". One card, three rows:
 | Row | Shows (examples) | Tap |
 |---|---|---|
-| **Height** | "168 cm" · small "Added by you · 16 Nov 2026" / "Not added" | Sheet B (edit) |
-| **Weight** | "72.4 kg" · small "Latest reading · 3 Dec 2026" + text buttons **Update** · **See History** / "Not added" + **Add Weight** | **Update / Add Weight** → HM-01 Add Reading (weight); **See History** → HM-01 weight detail |
-| **Blood group** | "B+" · small "From your blood group card · City Hospital" or "Added by you" / "Not added" / "You don’t know it yet" | Sheet C (edit) |
+| **Height** | "168 cm" (no source line — height always comes from the person) / "Not added · **Add**" | Sheet B (edit) |
+| **Weight** | "72.4 kg" · small "Latest reading · 3 Dec" (year added when not this year: "3 Dec 2024") + one small **Update** button on the right / "Not added · **Add**" | **Row** → HM-01 weight detail (history + Add Reading); **Update** / **Add** → HM-01 Add Reading (weight). One extra target only |
+| **Blood group** | "B+" · small "From your blood group card · City Hospital" or "Added by you" / "Not added · **Add**" / "**Not known**" | Sheet C (edit) |
 
-- Under the card (PROPOSED): "Only you can see these." No BMI, no "healthy range", no comparisons (PR-01 rule).
-- **Blood group conflict waiting** (from DOC-09 "Decide Later"): an information card above the list: "Your blood group card says **B+**. Your profile says **O+**." **Keep O+** · **Use B+** · **View Card**. Nothing changes until a choice (APPROVED DOC09-OD-04).
+- No privacy line on this screen (it would become untrue with the emergency card and family access; privacy lives in Legal & privacy). No BMI, no "healthy range", no comparisons (PR-01 rule).
+- **Blood group conflict waiting** (from DOC-09 "Decide Later"): an information card above the list: "Your blood group card says **B+**. Your profile says **O+**." **Keep O+** · **Use B+** · **View Card**. Nothing changes until a choice (APPROVED DOC09-OD-04). While it waits, the PR-01 Health Details row subtitle reads "**Blood group: choose which to keep**" (text variant only; no layout change to locked PR-01).
 - Values show exactly as entered, in the unit entered (no conversion on display; `heightValue` + `heightUnit`).
 
 ## 3. Sheet B · Height
 Title "Height". Number field + unit switch **cm · ft/in** (OPEN PR3-OD-1). Hint: "As measured, without shoes." **Save** / **Cancel**. **Remove Height** (red text, only when set).
 - Range check (api.md: 30–250 cm): "Check this number. 1680 cm looks unusual for height." **Edit** / **Save Anyway** is not offered for height — out of range is rejected, as in S04 (PROPOSED: height has hard limits, unlike readings).
-- Saving keeps the old value in history ("Was 167 cm · 16 Nov").
+- The sheet shows one history line when the value has changed before: "Last changed 3 Dec · was 167 cm".
 
 ## 4. Sheet C · Blood group
 Title "Blood group". Chips **A+ A− B+ B− AB+ AB− O+ O−** and **I don’t know** (S04). **Save** / **Cancel**. **Remove Blood Group** (red text, only when set).
 - If the current value came from a card and the person picks another: "Your blood group card says B+. Change to O+?" **Change** / **Keep B+**. The card stays linked in history (rule 10: the person decides; nothing silent).
-- Footnote: "Not sure? A blood group card or lab report shows it. Add it from Records." (PROPOSED)
+- One history line when changed before: "Last changed 3 Dec · was O+ (added by you)".
+- Footnote: "Have a blood group card? Add it in Records and it can be saved here." (lab reports later, PR3-OD-4)
+
+## 4a. From Today’s "Complete your health profile" card (S05, locked)
+Tapping the card opens **only the missing items** as a short sequence of the same sheets — **Height → Blood group → Allergies status** (the PR-02 three-button question) — each with **Skip**; after the last one it returns to Today, and the card updates or disappears. Weight is not in the sequence (it is a reading; Today’s Add Reading covers it).
 
 ## 5. Rules
 - **Weight has one source:** Health Measurements (HM-01). This screen never stores weight; it reads the latest reading and its unit.
@@ -37,7 +41,7 @@ Title "Blood group". Chips **A+ A− B+ B− AB+ AB− O+ O−** and **I don’t
 - No values in notifications or logs (rule 8). Offline: last saved values with "Saved on this phone · updates when online"; edits queue.
 
 ## 6. States
-Complete · partly empty (height not added, blood group "I don’t know") · all empty (first time) · blood group conflict card · Height sheet (cm, ft/in, out of range) · Blood group sheet (from card → change confirm) · offline · largest text · dark.
+Complete · partly empty (height "Not added · Add", blood group "Not known") · old weight reading (year shown) · all empty (first time) · blood group conflict card · Height sheet (cm, ft/in, out of range) · Blood group sheet (from card → change confirm) · S05 missing-items sequence (height → blood group → allergies, Skip) · offline · largest text · dark.
 
 ## 7. Acceptance tests
 | ID | Given / when | Then |
@@ -49,6 +53,10 @@ Complete · partly empty (height not added, blood group "I don’t know") · all
 | AT-PR3-05 | Blood group card says B+, profile O+, person chose Decide Later | Conflict card; nothing changes until Keep / Use |
 | AT-PR3-06 | Change a card-sourced blood group | Confirm names the card value; history keeps both |
 | AT-PR3-07 | Remove height | "Not added"; history kept; PR-01 subtitle updates |
+| AT-PR3-09 | Tap the Weight row | Opens HM-01 weight detail; Update opens Add Reading |
+| AT-PR3-10 | Latest weight from last year | Date shows the year |
+| AT-PR3-11 | S05 card with height and blood group missing | Height sheet → Blood group sheet (Skip on each) → back to Today |
+| AT-PR3-12 | Blood group conflict waiting | Profile row subtitle "Blood group: choose which to keep" |
 | AT-PR3-08 | Largest text, light and dark, screen reader | Rows read "Height, 168 centimetres, added by you" |
 
 ## 8. Open items
