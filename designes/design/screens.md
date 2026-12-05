@@ -258,7 +258,7 @@ Spec: `specs/PR-02-allergies-reactions.md`. List grouped Medicines / Food / Envi
 ### PR-03 · Health Details — v1.1 LOCKED 2026-12-05 (canvas boards PR-03 Health Details and states)
 Spec: `specs/PR-03-health-details.md`. One card: Height (sheet, cm or ft/in), Weight (latest HM-01 reading; row → HM-01 weight detail, Update → Add Reading), Blood group (chips + I don’t know; source label; card-conflict card Keep / Use). History kept; no BMI or judgement; Emergency contact already in PR-01.
 
-### PR-04 · Privacy & Security — SPEC DRAFT v1.0 2026-12-05 · owner review
+### PR-04 · Privacy & Security — SPEC DRAFT v1.1 2026-12-05 (review fixes 1–19) · owner review
 Spec: `specs/PR-04-privacy-security.md`. Rows: App lock (lock after, Android screenshots, no-screen-lock state) · Phone number → P01 · Recovery code (set up / not set up / used up; Make a New Code → A02) · Signed-in phones (sign out one or all) · Download or delete your data. Re-check (Face ID / PIN, else WhatsApp code) before risky actions. Passkeys hidden until built.
 
 ### P01 · Change phone number — SPEC APPROVED 2026-12-04 · v1.3 · LOCKED 2026-12-05 (spec and design approved; canvas board P01 States)
