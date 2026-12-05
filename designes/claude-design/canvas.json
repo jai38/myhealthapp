@@ -531,6 +531,20 @@
       "w": 4034,
       "h": 2064,
       "title": "P02 · Recover your account (light / dark)"
+    },
+    "HMeasure.dc.html": {
+      "x": 0,
+      "y": 93364,
+      "w": 402,
+      "h": 874,
+      "title": "HM-01 · Health Measurements"
+    },
+    "HMStates.dc.html": {
+      "x": 482,
+      "y": 93364,
+      "w": 4476,
+      "h": 2064,
+      "title": "HM-01 · Health Measurements states (light / dark)"
     }
   },
   "createdOnFiles": {
@@ -782,6 +796,13 @@
       "text": "Profile · P01 Change phone number and P02 Recover your account · specs APPROVED · design APPROVED 2026-12-05 · LOCKED (backend: 12b, 12c)",
       "kind": "title1",
       "maxW": 4918
+    },
+    "t37": {
+      "x": 0,
+      "y": 93104,
+      "text": "Records · HM-01 Health Measurements · spec APPROVED v1.2, design IN REVIEW",
+      "kind": "title1",
+      "maxW": 4958
     }
   },
   "order": [
@@ -859,7 +880,9 @@
     "M04Record.dc.html",
     "M04States.dc.html",
     "P01States.dc.html",
-    "P02States.dc.html"
+    "P02States.dc.html",
+    "HMeasure.dc.html",
+    "HMStates.dc.html"
   ],
   "pages": [
     {

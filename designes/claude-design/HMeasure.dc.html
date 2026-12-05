@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HM-01 Health Measurements</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.hm{--bg:#F7FAFC;--card:rgba(255,255,255,.72);--bd:rgba(255,255,255,.95);--hair:#E7EEF5;--sh:0 8px 24px rgba(20,60,120,.08);
+--t1:#0F172A;--t2:#5B6B7F;--t3:#647387;--act:#0062DB;--err:#D0101F;--errb:rgba(208,16,31,.10);--field:#FFFFFF;--fbd:#D9E3EE;--off:#EBEFF4;--offt:#5B6B7F;
+--btint:#E4F0FC;--ttint:#E6F8F3;--tl:#007358;--ok:#097539;--okb:#E3F5EA;--info:#0060D6;--infob:#E4F0FC;--amb:#9A5B00;--ambb:#FFF1DB;
+--m1:rgba(0,128,252,.16);--m2:rgba(0,198,156,.20);--home:#0F172A;
+width:402px;height:874px;background:var(--bg);overflow:hidden;position:relative;font-family:'Plus Jakarta Sans',sans-serif;color:var(--t1);-webkit-font-smoothing:antialiased}
+.hm.dark{--bg:#07111F;--card:rgba(16,37,58,.72);--bd:rgba(46,144,255,.16);--hair:rgba(46,144,255,.16);--sh:0 8px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05);
+--t1:#F7FAFF;--t2:#B7C4D6;--t3:#8EA0B5;--act:#2E90FF;--err:#FF6B76;--errb:rgba(255,107,118,.14);--field:rgba(7,17,31,.55);--fbd:rgba(183,196,214,.22);--off:rgba(255,255,255,.08);--offt:#B7C4D6;
+--btint:rgba(46,144,255,.16);--ttint:rgba(32,215,197,.12);--tl:#20D7C5;--ok:#5FD38D;--okb:rgba(95,211,141,.14);--info:#7DB8FF;--infob:rgba(46,144,255,.14);--amb:#F5B84A;--ambb:rgba(245,184,74,.14);
+--m1:rgba(46,144,255,.20);--m2:rgba(32,215,197,.13);--home:#F7FAFF}
+.hm *{box-sizing:border-box;margin:0}
+.hm .mesh{position:absolute;border-radius:50%;filter:blur(48px)}
+.hm .sbar{position:absolute;top:0;left:0;width:402px;height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 44px;font:600 17px -apple-system,sans-serif;color:var(--t1);z-index:5}
+.hm .island{position:absolute;left:138px;top:11px;width:126px;height:37px;border-radius:20px;background:#000}
+.hm .sic{display:flex;gap:6px;align-items:center}
+.hm .top{position:absolute;top:58px;left:20px;width:362px;display:flex;align-items:center;justify-content:space-between;height:44px}
+.hm .back{width:44px;height:44px;padding:0;border-radius:50%;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(20px);display:flex;align-items:center;justify-content:center;color:var(--t1);cursor:pointer}
+.hm .mini{display:flex;align-items:center;gap:7px;font-weight:700;letter-spacing:.22em;font-size:12px;color:var(--t2)}
+.hm .mini img{width:30px}
+.hm .main{position:absolute;top:122px;left:20px;width:362px}
+.hm .ic{width:56px;height:56px;border-radius:18px;background:linear-gradient(135deg,#0058E6,#0068EE 60%,#00B894 140%);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 22px rgba(0,96,252,.26);margin-bottom:18px;color:#fff}
+.hm.dark .ic{box-shadow:0 0 0 1px rgba(108,231,216,.18),0 10px 22px rgba(0,96,252,.2)}
+.hm h1{font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.025em}
+.hm .sub{font-size:16px;line-height:23px;color:var(--t2);margin-top:8px;letter-spacing:-.005em}
+.hm .card{margin-top:20px;border-radius:22px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(24px);padding:6px 16px}
+.hm:not(.dark) .card{outline:1px solid var(--hair);outline-offset:-1px}
+.hm .row{display:flex;gap:12px;align-items:center;min-height:64px;padding:10px 0}
+.hm .row+.row{border-top:1px solid var(--hair)}
+.hm .mi{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.hm .mb{background:var(--btint);color:var(--act)}.hm .ms{background:var(--ttint);color:var(--tl)}
+.hm .rx{flex:1;min-width:0}.hm .rt{font-size:17px;font-weight:600;line-height:22px;letter-spacing:-.015em}.hm .rs{font-size:14px;line-height:20px;color:var(--t2);margin-top:1px}
+.hm .chev{color:var(--t3);flex:none}
+.hm .tog{width:51px;height:31px;border-radius:999px;background:var(--act);position:relative;flex:none}
+.hm .tog:after{content:"";position:absolute;right:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.hm .note{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:14px;font-size:14px;line-height:20px}
+.hm .note svg{flex:none;margin-top:2px}.hm .note b{display:block;font-size:15px;font-weight:600;color:var(--t1);margin-bottom:2px}
+.hm .n-info{background:var(--infob);color:var(--info)}.hm .n-err{background:var(--errb);color:var(--err)}.hm .n-amb{background:var(--ambb);color:var(--amb)}.hm .n-ok{background:var(--okb);color:var(--ok)}
+.hm .cta{position:absolute;left:20px;width:362px;bottom:40px;display:flex;flex-direction:column;gap:4px}
+.hm .btn{width:100%;border:0;padding:0;font-family:inherit;cursor:pointer;height:52px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:17px;font-weight:600;letter-spacing:-.01em;background:linear-gradient(180deg,#006AE6,#0058E8);color:#fff;box-shadow:0 8px 18px rgba(0,96,252,.32)}
+.hm.dark .btn{box-shadow:none}
+.hm .btn.off{background:var(--off);color:var(--offt);box-shadow:none}
+.hm .btn2{width:100%;border:0;background:none;font-family:inherit;cursor:pointer;height:48px;border-radius:999px;font-size:17px;font-weight:600;color:var(--act);letter-spacing:-.01em}
+.hm .home{position:absolute;bottom:8px;left:134px;width:134px;height:5px;border-radius:3px;background:var(--home);z-index:9}
+.hm .ck{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:20px;color:var(--t1);margin-top:16px;padding:0 4px}
+.hm .bx{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--t3);flex:none;display:flex;align-items:center;justify-content:center;color:#fff}
+.hm .bx svg{display:none}.hm .ck.on .bx{background:var(--act);border-color:var(--act)}.hm .ck.on .bx svg{display:block}
+.hm .toast{position:absolute;left:16px;width:370px;bottom:156px;z-index:22;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:rgba(15,23,42,.92);color:#fff;backdrop-filter:blur(20px);box-shadow:0 12px 28px rgba(0,0,0,.25);font-size:15px}
+.hm.dark .toast{background:rgba(247,250,255,.94);color:#0F172A}
+.hm .toast .tk{width:28px;height:28px;border-radius:50%;background:#16A34A;display:flex;align-items:center;justify-content:center;flex:none;color:#fff}
+
+.hm{--tk:#097539;--tkb:#E3F5EA;--upb:#EEF2F7;--up:#5B6B7F}
+.hm.dark{--tk:#5FD38D;--tkb:rgba(95,211,141,.14);--upb:rgba(255,255,255,.07);--up:#B7C4D6}
+.hm .top .ttl{font-size:17px;font-weight:600;letter-spacing:-.015em}
+.hm .orig{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--bd);background:var(--card);box-shadow:var(--sh);color:var(--act);font-family:inherit;font-size:14px;font-weight:600}
+.hm .scroll{position:absolute;top:110px;left:0;right:0;bottom:0;overflow:hidden;padding:0 20px}
+.hm .prog{border-radius:18px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);padding:12px 14px}
+.hm .prog p{font-size:14px;font-weight:600}.hm .prog p span{color:var(--amb)}
+.hm .pbar{height:6px;border-radius:3px;background:var(--off);margin-top:9px;overflow:hidden}.hm .pbar i{display:block;height:100%;width:44%;border-radius:3px;background:linear-gradient(90deg,#006AE6,#00B894)}
+.hm .disc{font-size:12px;line-height:17px;color:var(--t2);margin:8px 4px 0}
+.hm .gh{display:flex;justify-content:space-between;align-items:center;margin:14px 4px 7px}
+.hm .gt{font-size:16px;font-weight:700;letter-spacing:-.015em}.hm .gt small{display:block;font-size:12px;font-weight:500;color:var(--t2);margin-top:1px}
+.hm .mini{height:32px;padding:0 12px;border-radius:999px;border:0;background:var(--btint);color:var(--act);font-family:inherit;font-size:13px;font-weight:700}
+.hm .gc{border-radius:18px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(24px);overflow:hidden}
+.hm:not(.dark) .gc{outline:1px solid var(--hair);outline-offset:-1px}
+.hm .kv{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;font-size:14px}
+.hm .kv+.kv{border-top:1px solid var(--hair)}.hm .kv span{color:var(--t2)}.hm .kv b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.hm .it{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px 10px 14px;min-height:50px;border:0;background:none;font-family:inherit;color:var(--t1);text-align:left}
+.hm .it+.it{border-top:1px solid var(--hair)}
+.hm .ix{flex:1;min-width:0}.hm .ix b{display:block;font-size:15px;font-weight:600}.hm .ix small{display:block;font-size:12px;color:var(--t2);margin-top:1px}
+.hm .tg{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--upb);color:var(--up);margin-left:6px;vertical-align:1px}
+.hm .ri{width:22px;height:22px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.hm .ri.ok{background:var(--tkb);color:var(--tk)}.hm .ri.nc{background:var(--upb);color:var(--up)}.hm .ri.at{background:var(--ambb);color:var(--amb)}
+.hm .mi{width:34px;height:34px;border-radius:10px}
+.hm .chg{display:flex;align-items:center;gap:8px;padding:9px 14px;font-size:12px;color:var(--amb);background:var(--ambb);font-weight:600}
+.hm .warn{padding:12px 14px;font:400 14px/1.55 Georgia,serif}
+.hm .para{padding:11px 14px;font:400 14px/1.55 Georgia,serif;border-top:1px solid var(--hair)}
+.hm .para b{font:700 12px 'Plus Jakarta Sans',sans-serif;color:var(--t2);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:2px}
+.hm .coll{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;font-size:15px;font-weight:600}
+.hm .coll small{display:block;font-size:12px;font-weight:500;color:var(--t2)}
+.hm .cta{bottom:30px;padding-top:24px;z-index:5}
+.hm .cta:before{content:"";position:absolute;left:-20px;right:-20px;top:-30px;bottom:-30px;background:linear-gradient(transparent,var(--bg) 32%);z-index:-1}
+.hm .scrim{position:absolute;inset:0;background:rgba(15,23,42,.36);z-index:30}
+.hm.dark .scrim{background:rgba(0,0,0,.55)}
+.hm .sheet{position:absolute;left:0;right:0;bottom:0;z-index:31;border-radius:30px 30px 0 0;background:#FFFFFF;padding:10px 20px 34px;box-shadow:0 -12px 30px rgba(0,0,0,.18)}
+.hm.dark .sheet{background:#0C1B2D}
+.hm .grab{width:38px;height:5px;border-radius:3px;background:var(--fbd);margin:0 auto 14px}
+.hm .sht{font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.02em}
+.hm .shs{font-size:15px;line-height:21px;color:var(--t2);margin-top:6px}
+.hm .sbtns{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.hm .btn.alt{background:var(--btint);color:var(--act);box-shadow:none}
+.hm .lk{display:flex;gap:12px;align-items:center;margin-top:14px;padding:14px;border-radius:16px;background:var(--off)}
+.hm .lk b{display:block;font-size:16px}.hm .lk small{font-size:13px;color:var(--t2)}
+.hm .ck{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--hair);border-radius:16px;margin-top:8px;font-size:15px;width:100%;background:var(--field);font-family:inherit;color:var(--t1);text-align:left}
+.hm .ck small{display:block;font-size:12px;color:var(--t2)}
+.hm .bx{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--t3);flex:none}
+.hm .plist{margin-top:14px;border-radius:16px;border:1px solid var(--hair);overflow:hidden}
+.hm .pl{display:flex;align-items:center;gap:10px;padding:11px 12px;font-size:14px}.hm .pl+.pl{border-top:1px solid var(--hair)}
+.hm .pl span{flex:1}.hm .pl small{color:var(--t2);font-size:12px}
+
+.hm .hdr{position:absolute;top:58px;left:0;right:0;padding:0 16px;display:flex;align-items:center;gap:10px;z-index:4}
+.hm .hdr h1{flex:1;font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.02em}
+.hm .ib{width:44px;height:44px;border-radius:50%;border:1px solid var(--bd);background:var(--card);box-shadow:var(--sh);color:var(--t1);display:flex;align-items:center;justify-content:center;position:relative}
+.hm .ib i{position:absolute;top:6px;right:6px;min-width:16px;height:16px;border-radius:8px;background:var(--act);color:#fff;font:700 10px/16px 'Plus Jakarta Sans',sans-serif;font-style:normal;text-align:center;padding:0 4px}
+.hm .lst{position:absolute;top:112px;left:0;right:0;bottom:0;overflow:hidden;padding:0 16px}
+.hm .seg{display:flex;padding:3px;border-radius:999px;background:var(--off);gap:2px}
+.hm .seg button{flex:1;height:36px;border:0;border-radius:999px;background:none;font-family:inherit;font-size:13px;font-weight:600;color:var(--t2);white-space:nowrap;padding:0 6px}
+.hm .seg button.on{background:var(--card);color:var(--t1);box-shadow:0 2px 8px rgba(20,60,120,.12)}
+.hm.dark .seg button.on{background:rgba(255,255,255,.12)}
+.hm .seg button b{display:inline-block;min-width:18px;height:18px;border-radius:9px;background:var(--ambb);color:var(--amb);font-size:11px;line-height:18px;margin-left:4px;padding:0 5px}
+.hm .chips{display:flex;gap:6px;margin-top:10px;align-items:center;flex-wrap:wrap}
+.hm .chp{height:30px;padding:0 10px;border-radius:999px;background:var(--btint);color:var(--act);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.hm .chips a{font-size:13px;font-weight:700;color:var(--act);text-decoration:none;margin-left:4px}
+.hm .ctx{font-size:13px;color:var(--t2);margin:10px 4px 0}
+.hm .mon{font-size:13px;font-weight:700;color:var(--t2);letter-spacing:.02em;margin:16px 4px 7px}
+.hm .rw{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:10px 12px 10px 12px;border:0;background:none;font-family:inherit;color:var(--t1);text-align:left}
+.hm .rw+.rw{border-top:1px solid var(--hair)}
+.hm .rw.new{background:var(--btint)}
+.hm .tile{width:40px;height:40px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--btint);color:var(--act)}
+.hm .tile.lk{background:var(--off);color:var(--t2)}
+.hm .rx2{flex:1;min-width:0}
+.hm .rx2 b{display:block;font-size:15px;font-weight:600;line-height:20px}
+.hm .rx2 small{display:block;font-size:13px;color:var(--t2);margin-top:1px;font-variant-numeric:tabular-nums}
+.hm .st{display:inline-flex;align-items:center;gap:4px;margin-top:5px;font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px}
+.hm .st.v{background:var(--tkb);color:var(--tk)}.hm .st.p{background:var(--ambb);color:var(--amb)}.hm .st.u{background:var(--upb);color:var(--up)}
+.hm .mk{font-size:11px;font-weight:700;color:var(--t2);margin-left:6px}
+.hm .act{flex:none;height:32px;padding:0 11px;border-radius:999px;border:0;background:var(--btint);color:var(--act);font-family:inherit;font-size:12px;font-weight:700;max-width:118px;line-height:14px}
+.hm .fab{position:absolute;right:16px;bottom:112px;height:48px;padding:0 18px;border-radius:999px;border:0;background:linear-gradient(135deg,#006AE6,#0058E8);color:#fff;font-family:inherit;font-size:15px;font-weight:700;box-shadow:0 10px 24px rgba(0,98,219,.32);z-index:19;display:flex;align-items:center;gap:6px}
+.hm .nav{position:absolute;left:16px;width:370px;bottom:30px;height:68px;border-radius:34px;background:var(--nav);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--bd);box-shadow:var(--navsh);display:flex;justify-content:space-around;align-items:center;font-size:10.5px;font-weight:600;color:var(--t3);z-index:20;letter-spacing:.01em}
+.hm .tab{display:flex;flex-direction:column;align-items:center;gap:3px}
+.hm .tab .pl{padding:5px 16px;border-radius:999px;display:flex}
+.hm .tab.a{color:var(--act)}.hm .tab.a .pl{background:var(--btint)}
+.hm .empty{margin-top:24px;padding:28px 20px;border-radius:22px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);text-align:center}
+.hm .empty .tile{margin:0 auto 12px;width:52px;height:52px;border-radius:16px}
+.hm .empty b{display:block;font-size:17px;line-height:22px}
+.hm .empty p{font-size:14px;line-height:20px;color:var(--t2);margin-top:6px}
+.hm .empty .btn{position:static;margin-top:16px;width:100%}
+.hm .ban{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--off);font-size:13px;line-height:18px;color:var(--t1)}
+.hm .ban b{font-weight:700}
+.hm .srch{display:flex;align-items:center;gap:8px;flex:1;height:44px;border-radius:999px;background:var(--field);border:1.5px solid var(--act);padding:0 14px;font-size:16px}
+.hm .srch span{flex:1}.hm .srch a{font-size:14px;font-weight:600;color:var(--act);text-decoration:none}
+.hm .cncl{font-size:15px;font-weight:600;color:var(--act)}
+.hm .fsec{font-size:13px;font-weight:700;color:var(--t2);margin:14px 0 8px}
+.hm .fch{display:flex;flex-wrap:wrap;gap:6px}
+.hm .fch span{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--fbd);font-size:13px;font-weight:600;display:inline-flex;align-items:center}
+.hm .fch span.on{background:var(--act);border-color:var(--act);color:#fff}
+.hm .frow{display:flex;gap:8px;margin-top:16px}.hm .frow .btn{flex:1}.hm .frow .btn2{flex:none;width:96px}
+.hm .fid{position:absolute;left:50%;top:330px;transform:translateX(-50%);width:200px;padding:22px 16px;border-radius:24px;background:rgba(250,250,252,.94);text-align:center;z-index:32;box-shadow:0 20px 40px rgba(0,0,0,.25);color:#0F172A}
+.hm.dark .fid{background:rgba(40,44,52,.94);color:#F7FAFF}
+.hm .fid svg{color:#0062DB}.hm .fid b{display:block;font-size:15px;margin-top:10px}.hm .fid small{font-size:12px;color:#5B6B7F}
+.hm.dark .fid small{color:#B7C4D6}
+
+.hm .seg button:nth-child(2){flex:2}
+
+.hm{--tk:#097539;--tkb:#E3F5EA;--upb:#EEF2F7;--up:#5B6B7F}
+.hm.dark{--tk:#5FD38D;--tkb:rgba(95,211,141,.14);--upb:rgba(255,255,255,.07);--up:#B7C4D6}
+.hm .top .ttl{font-size:17px;font-weight:600;letter-spacing:-.015em}
+.hm .orig{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--bd);background:var(--card);box-shadow:var(--sh);color:var(--act);font-family:inherit;font-size:14px;font-weight:600}
+.hm .scroll{position:absolute;top:110px;left:0;right:0;bottom:0;overflow:hidden;padding:0 20px}
+.hm .prog{border-radius:18px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);padding:12px 14px}
+.hm .prog p{font-size:14px;font-weight:600}.hm .prog p span{color:var(--amb)}
+.hm .pbar{height:6px;border-radius:3px;background:var(--off);margin-top:9px;overflow:hidden}.hm .pbar i{display:block;height:100%;width:44%;border-radius:3px;background:linear-gradient(90deg,#006AE6,#00B894)}
+.hm .disc{font-size:12px;line-height:17px;color:var(--t2);margin:8px 4px 0}
+.hm .gh{display:flex;justify-content:space-between;align-items:center;margin:14px 4px 7px}
+.hm .gt{font-size:16px;font-weight:700;letter-spacing:-.015em}.hm .gt small{display:block;font-size:12px;font-weight:500;color:var(--t2);margin-top:1px}
+.hm .mini{height:32px;padding:0 12px;border-radius:999px;border:0;background:var(--btint);color:var(--act);font-family:inherit;font-size:13px;font-weight:700}
+.hm .gc{border-radius:18px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(24px);overflow:hidden}
+.hm:not(.dark) .gc{outline:1px solid var(--hair);outline-offset:-1px}
+.hm .kv{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;font-size:14px}
+.hm .kv+.kv{border-top:1px solid var(--hair)}.hm .kv span{color:var(--t2)}.hm .kv b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.hm .it{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px 10px 14px;min-height:50px;border:0;background:none;font-family:inherit;color:var(--t1);text-align:left}
+.hm .it+.it{border-top:1px solid var(--hair)}
+.hm .ix{flex:1;min-width:0}.hm .ix b{display:block;font-size:15px;font-weight:600}.hm .ix small{display:block;font-size:12px;color:var(--t2);margin-top:1px}
+.hm .tg{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--upb);color:var(--up);margin-left:6px;vertical-align:1px}
+.hm .ri{width:22px;height:22px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.hm .ri.ok{background:var(--tkb);color:var(--tk)}.hm .ri.nc{background:var(--upb);color:var(--up)}.hm .ri.at{background:var(--ambb);color:var(--amb)}
+.hm .mi{width:34px;height:34px;border-radius:10px}
+.hm .chg{display:flex;align-items:center;gap:8px;padding:9px 14px;font-size:12px;color:var(--amb);background:var(--ambb);font-weight:600}
+.hm .warn{padding:12px 14px;font:400 14px/1.55 Georgia,serif}
+.hm .para{padding:11px 14px;font:400 14px/1.55 Georgia,serif;border-top:1px solid var(--hair)}
+.hm .para b{font:700 12px 'Plus Jakarta Sans',sans-serif;color:var(--t2);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:2px}
+.hm .coll{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;font-size:15px;font-weight:600}
+.hm .coll small{display:block;font-size:12px;font-weight:500;color:var(--t2)}
+.hm .cta{bottom:30px;padding-top:24px;z-index:5}
+.hm .cta:before{content:"";position:absolute;left:-20px;right:-20px;top:-30px;bottom:-30px;background:linear-gradient(transparent,var(--bg) 32%);z-index:-1}
+.hm .scrim{position:absolute;inset:0;background:rgba(15,23,42,.36);z-index:30}
+.hm.dark .scrim{background:rgba(0,0,0,.55)}
+.hm .sheet{position:absolute;left:0;right:0;bottom:0;z-index:31;border-radius:30px 30px 0 0;background:#FFFFFF;padding:10px 20px 34px;box-shadow:0 -12px 30px rgba(0,0,0,.18)}
+.hm.dark .sheet{background:#0C1B2D}
+.hm .grab{width:38px;height:5px;border-radius:3px;background:var(--fbd);margin:0 auto 14px}
+.hm .sht{font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.02em}
+.hm .shs{font-size:15px;line-height:21px;color:var(--t2);margin-top:6px}
+.hm .sbtns{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.hm .btn.alt{background:var(--btint);color:var(--act);box-shadow:none}
+.hm .lk{display:flex;gap:12px;align-items:center;margin-top:14px;padding:14px;border-radius:16px;background:var(--off)}
+.hm .lk b{display:block;font-size:16px}.hm .lk small{font-size:13px;color:var(--t2)}
+.hm .ck{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--hair);border-radius:16px;margin-top:8px;font-size:15px;width:100%;background:var(--field);font-family:inherit;color:var(--t1);text-align:left}
+.hm .ck small{display:block;font-size:12px;color:var(--t2)}
+.hm .bx{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--t3);flex:none}
+.hm .plist{margin-top:14px;border-radius:16px;border:1px solid var(--hair);overflow:hidden}
+.hm .pl{display:flex;align-items:center;gap:10px;padding:11px 12px;font-size:14px}.hm .pl+.pl{border-top:1px solid var(--hair)}
+.hm .pl span{flex:1}.hm .pl small{color:var(--t2);font-size:12px}
+
+.hm .top .ttl{font-size:17px}
+.hm .scroll{top:104px}
+.hm .lab{font-size:13px;font-weight:700;color:var(--t2);margin:14px 4px 6px}
+.hm .two{display:flex;gap:8px}
+.hm .two button{flex:1;height:48px;border-radius:16px;border:1.5px solid var(--fbd);background:var(--field);font-family:inherit;font-size:16px;font-weight:600;color:var(--t1)}
+.hm .two button.on{border-color:var(--act);background:var(--btint);color:var(--act)}
+.hm .inp{height:50px;border-radius:16px;border:1px solid var(--fbd);background:var(--field);display:flex;align-items:center;padding:0 14px;font-size:16px;color:var(--t1)}
+.hm .inp.ph{color:var(--t3)}
+.hm .row2{display:flex;gap:8px}.hm .row2 .inp{flex:1}
+.hm .hint{font-size:12px;color:var(--t2);margin:5px 4px 0}
+.hm .slot{flex:1;height:44px;border-radius:14px;border:1.5px dashed var(--fbd);display:flex;align-items:center;padding:0 12px;color:var(--t3);font-size:15px}
+.hm .more{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:16px;padding:14px;border-radius:16px;border:1px solid var(--hair);background:var(--card);font-family:inherit;font-size:16px;font-weight:600;color:var(--t1);text-align:left}
+.hm .more small{display:block;font-size:12px;font-weight:500;color:var(--t2);margin-top:2px}
+.hm .mbox{margin-top:16px;border-radius:16px;border:1px solid var(--hair);background:var(--card);padding:6px 14px 14px}
+.hm .mbox .hd2{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:16px;font-weight:600}
+.hm .chips{display:flex;flex-wrap:wrap;gap:6px}
+.hm .chips span{height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--fbd);font-size:14px;font-weight:600;display:inline-flex;align-items:center;color:var(--t1)}
+.hm .chips span.on{background:var(--act);border-color:var(--act);color:#fff}
+.hm .ann{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--ambb);color:var(--t1);font-size:12px;line-height:17px}
+.hm .ann b{color:var(--amb)}
+
+.hm .scroll{top:104px;bottom:120px}
+.hm .stp{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 6px}
+.hm .stp div{display:flex;flex-direction:column;align-items:center;gap:4px;width:84px;font-size:12px;font-weight:600;color:var(--t3)}
+.hm .stp i{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--fbd);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:700;background:var(--card)}
+.hm .stp div.on{color:var(--act)}.hm .stp div.on i{background:var(--act);border-color:var(--act);color:#fff}
+.hm .stp div.dn{color:var(--t2)}.hm .stp div.dn i{background:var(--btint);border-color:var(--btint);color:var(--act)}
+.hm .stp b{flex:1;height:2px;max-width:40px;background:var(--hair);margin-top:-18px}
+.hm .for{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:14px;background:var(--off);font-size:14px;color:var(--t2)}.hm .for b{color:var(--t1)}
+.hm .two button{display:flex;align-items:center;justify-content:center;gap:8px}
+.hm .inp .ic2{color:var(--t3);margin-right:8px;display:flex}
+.hm .sel{justify-content:space-between}
+.hm .tslot{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.hm .tslot .slot{flex:1}
+.hm .tslot .del{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--t3);background:var(--off)}
+.hm .addt{display:inline-flex;align-items:center;gap:6px;margin-top:4px;font-size:15px;font-weight:700;color:var(--act)}
+.hm .tog{width:51px;height:31px;border-radius:999px;background:var(--fbd);position:relative;flex:none}
+.hm .tog:after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.hm .remrow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;border:1px solid var(--fbd);background:var(--field)}
+.hm .remrow div{flex:1}.hm .remrow b{display:block;font-size:15px}.hm .remrow small{font-size:12px;color:var(--t2)}
+.hm .cta{display:flex;gap:8px}.hm .cta .btn2{flex:none;width:110px}.hm .cta .btn{flex:1}
+.hm .opt2{display:flex;gap:12px;padding:11px 2px;border-bottom:1px solid var(--hair);align-items:flex-start}
+.hm .opt2 .rd{width:22px;height:22px;border-radius:50%;border:2px solid var(--fbd);flex:none;margin-top:1px}
+.hm .opt2 .rd.on{border:7px solid var(--act)}
+.hm .opt2 b{display:block;font-size:15px}.hm .opt2 small{display:block;font-size:12px;color:var(--t2);margin-top:1px}
+.hm .stepper{display:flex;align-items:center;gap:10px;margin:6px 0 0 34px}
+.hm .stepper span{width:36px;height:36px;border-radius:50%;border:1px solid var(--fbd);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:var(--act)}
+.hm .stepper b{font-size:18px;min-width:22px;text-align:center}
+.hm .exm{margin:6px 0 0 34px;padding:8px 10px;border-radius:10px;background:var(--btint);font-size:12px;color:var(--t1)}
+.hm .rv{border-radius:20px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);overflow:hidden}
+.hm .rvh{display:flex;gap:12px;align-items:center;padding:14px;border-bottom:1px solid var(--hair)}
+.hm .rvh b{display:block;font-size:18px}.hm .rvh small{font-size:13px;color:var(--t2)}
+.hm .rvr{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;font-size:14px}.hm .rvr+.rvr{border-top:1px solid var(--hair)}
+.hm .rvr span{color:var(--t2)}.hm .rvr b{text-align:right;font-weight:600}
+.hm .dup{display:flex;gap:10px;margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--tkb);font-size:13px;line-height:18px}.hm .dup b{display:block;color:var(--tk);font-size:14px}
+.hm .adr{display:flex;align-items:center;gap:12px;padding:11px 12px}.hm .adr+.adr{border-top:1px solid var(--hair)}
+.hm .adr .mi{width:34px;height:34px;border-radius:10px;flex:none}
+.hm .adr div{flex:1}.hm .adr b{display:block;font-size:15px}.hm .adr small{font-size:12px;color:var(--t2)}
+.hm .req{font-size:12px;color:var(--t2);margin:2px 4px 0}
+.hm .miss{text-align:center;font-size:12px;color:var(--t2);margin-bottom:6px;width:100%}
+.hm .cta{flex-wrap:wrap}
+.hm .inp.fill{color:var(--t1)}
+.hm .two button.on{border-color:var(--act);background:var(--btint);color:var(--act)}
+.hm .slot.set{border-style:solid;border-color:var(--fbd);color:var(--t1)}
+.hm .dup.am{background:var(--ambb)}.hm .dup.am b{color:var(--amb)}.hm .dup a{color:var(--act);font-weight:700;text-decoration:none}
+.hm .tbox{min-height:50px;border-radius:16px;border:1px solid var(--fbd);background:var(--field);padding:12px 14px;font-size:15px;color:var(--t3);margin-top:8px}
+.hm .dlg{position:absolute;left:28px;right:28px;top:300px;z-index:31;border-radius:24px;background:#FFFFFF;padding:22px 20px 16px;box-shadow:0 20px 40px rgba(0,0,0,.25)}
+.hm.dark .dlg{background:#0C1B2D}
+.hm .dlg b{display:block;font-size:19px;line-height:25px}.hm .dlg p{font-size:15px;line-height:21px;color:var(--t2);margin-top:6px}
+.hm .dlg .btn.red{background:#D0101F;box-shadow:none;margin-top:16px}.hm.dark .dlg .btn.red{background:#FF6B76;color:#07111F}
+.hm .rxc{display:flex;gap:10px;margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--ambb);font-size:13px;line-height:18px}
+.hm .rxc b{display:block;color:var(--amb);font-size:14px}.hm .rxc a{color:var(--act);font-weight:700;text-decoration:none}
+.hm .ack{display:flex;gap:12px;align-items:center;margin-top:10px;padding:12px 14px;border-radius:16px;border:1px solid var(--fbd);background:var(--field);font-size:15px;width:100%;font-family:inherit;color:var(--t1);text-align:left}
+.hm .ack i{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--t3);flex:none}
+.hm .unused{position:absolute;left:12px;right:12px;bottom:96px;z-index:6;padding:7px 10px;border-radius:10px;background:#F5A524;color:#0F172A;font-size:11px;font-weight:700;text-align:center}
+
+.hm .hdr h1{font-size:28px}
+.hm .rc{display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:72px}.hm .rc+.rc{border-top:1px solid var(--hair)}
+.hm .rc .tile{width:40px;height:40px;border-radius:12px;background:var(--btint);color:var(--act);display:flex;align-items:center;justify-content:center;flex:none}
+.hm .rc .tx{flex:1;min-width:0}.hm .rc .tx b{display:block;font-size:15px;font-weight:600}.hm .rc .tx small{display:block;font-size:12px;color:var(--t2);margin-top:2px}
+.hm .rc .v{text-align:right;font-variant-numeric:tabular-nums}.hm .rc .v b{display:block;font-size:17px;font-weight:700}.hm .rc .v small{font-size:12px;color:var(--t2)}
+.hm .pan{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;font-size:15px;font-weight:700}.hm .pan+.pan,.hm .rc+.pan,.hm .pan+.rc{border-top:1px solid var(--hair)}
+.hm .pan span{font-size:12px;font-weight:600;color:var(--t2)}
+.hm .lf{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:var(--amb);background:var(--ambb);border-radius:999px;padding:1px 7px}
+.hm .big{margin:2px 4px 0}.hm .big b{font-size:34px;line-height:40px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.hm .big span{font-size:15px;color:var(--t2);margin-left:6px}
+.hm .big small{display:block;font-size:13px;color:var(--t2)}
+.hm .rng{display:flex;gap:4px;margin:12px 0 6px;padding:3px;border-radius:999px;background:var(--off)}
+.hm .rng span{flex:1;text-align:center;height:30px;line-height:30px;border-radius:999px;font-size:13px;font-weight:600;color:var(--t2)}
+.hm .rng span.on{background:var(--card);color:var(--t1);box-shadow:0 2px 8px rgba(20,60,120,.12)}
+.hm .chart{border-radius:20px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);padding:12px 12px 8px}
+.hm .leg{display:flex;gap:14px;font-size:12px;color:var(--t2);margin:6px 4px 0}.hm .leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.hm .hr2{display:flex;justify-content:space-between;padding:11px 14px;font-size:14px}.hm .hr2+.hr2{border-top:1px solid var(--hair)}
+.hm .hr2 b{font-variant-numeric:tabular-nums}.hm .hr2 small{display:block;font-size:12px;color:var(--t2)}
+.hm .one{padding:18px 12px;text-align:center;font-size:13px;color:var(--t2)}
+.hm .unitl{display:flex;align-items:center;height:50px;padding:0 14px;border-radius:16px;background:var(--off);font-size:16px;font-weight:700;color:var(--t2)}
+.hm .chk{margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--ambb);font-size:14px;line-height:20px}.hm .chk b{display:block;color:var(--amb)}
+.hm .chk .acts{display:flex;gap:8px;margin-top:8px}.hm .chk .acts button{height:34px;padding:0 14px;border-radius:999px;border:0;background:var(--card);color:var(--act);font-family:inherit;font-size:14px;font-weight:700}
+.hm .uopt{display:flex;justify-content:space-between;align-items:center;padding:14px;font-size:16px}.hm .uopt+.uopt{border-top:1px solid var(--hair)}
+.hm .seg2{display:flex;padding:3px;border-radius:999px;background:var(--off)}.hm .seg2 span{width:70px;text-align:center;height:32px;line-height:32px;border-radius:999px;font-size:14px;font-weight:600;color:var(--t2)}
+.hm .seg2 span.on{background:var(--card);color:var(--t1);box-shadow:0 2px 8px rgba(20,60,120,.12)}
+.hm .two3{display:flex;gap:8px}.hm .two3 .inp{flex:1;font-size:20px;font-weight:700}
+.hm .fab{bottom:112px}
+
+</style>
+</helmet>
+<div class="{{rootCls}}">
+<div class="mesh" style="width: 300px; height: 300px; right: -120px; top: -90px; background: var(--m2)"></div>
+<div class="mesh" style="width: 280px; height: 280px; left: -150px; top: 340px; background: var(--m1)"></div>
+<div class="mesh" style="width: 260px; height: 260px; right: -130px; top: 640px; background: var(--m2)"></div>
+<div class="sbar" aria-hidden="true"><span>11:20</span><div class="island"></div>
+<div class="sic"><svg width="19" height="12" viewBox="0 0 19 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"></rect><rect x="5" y="5.5" width="3" height="6.5" rx="1"></rect><rect x="10" y="3" width="3" height="9" rx="1"></rect><rect x="15" y="0" width="3" height="12" rx="1"></rect></svg>
+<svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><path d="M8.5 2.2c2.4 0 4.6.9 6.2 2.5l1.2-1.2A10.4 10.4 0 008.5.5 10.4 10.4 0 001.1 3.5l1.2 1.2A8.7 8.7 0 018.5 2.2zm0 3.4c1.5 0 2.8.6 3.8 1.5l1.2-1.2a7 7 0 00-10 0l1.2 1.2c1-.9 2.3-1.5 3.8-1.5zm0 3.4c.6 0 1.2.2 1.6.6L8.5 11.2 6.9 9.6c.4-.4 1-.6 1.6-.6z"></path></svg>
+<svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x=".5" y=".5" width="23" height="12" rx="3.5" stroke="currentColor" opacity=".4"></rect><rect x="2" y="2" width="17" height="9" rx="2" fill="currentColor"></rect><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" fill="currentColor" opacity=".4"></path></svg></div></div><sc-if value="{{is_list}}" hint-placeholder-val="{{ true }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Health Measurements</h1><button class="ib" type="button" aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></button></div><div class="lst" style="top: 116px; bottom: 0"><p class="mon">Your readings</p><div class="gc"><div class="rc"><span class="tile"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"></path></svg></span><span class="tx"><b>Blood pressure</b><small>Today, 8:10 AM · Added by you · 24 readings</small></span><span class="v"><b>128/82</b><small>mmHg</small></span></div><div class="rc"><span class="tile"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c4 4 6 7 6 10a6 6 0 01-12 0c0-3 2-6 6-10z"></path></svg></span><span class="tx"><b>Blood sugar</b><small>Today, 7:30 AM · Fasting · 18 readings</small></span><span class="v"><b>104</b><small>mg/dL</small></span></div><div class="rc"><span class="tile"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"></rect><path d="M9 9h6"></path></svg></span><span class="tx"><b>Weight</b><small>3 Dec · Added by you · 9 readings</small></span><span class="v"><b>72.4</b><small>kg</small></span></div><div class="rc"><span class="tile"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"></path></svg></span><span class="tx"><b>Pulse</b><small>Today · From BP reading · 24 readings</small></span><span class="v"><b>76</b><small>bpm</small></span></div></div>
+<p class="mon">Lab results</p><div class="gc"><div class="pan">Diabetes<span>From City Diagnostics · 20 Nov</span></div><div class="rc"><span class="tile"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"></path></svg></span><span class="tx"><b>HbA1c</b><small>20 Nov · Lab range 4.0–5.6 %</small></span><span class="v"><b>6.4 %</b><small><span class="lf">H · from the lab</span></small></span></div><div class="pan">Lipid profile<span>4 tests</span></div><div class="pan">Complete blood count<span>18 tests</span></div><a class="see" href="#" style="padding: 12px 14px">See all tests (31)</a></div></div><button class="fab" type="button">+ Add Reading</button><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_empty}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Health Measurements</h1></div><div class="lst" style="top: 116px; bottom: 0"><div class="empty"><span class="tile"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"></path></svg></span><b>Your readings will appear here</b><p>Add one from a home device, or they’ll come from your lab reports once you check them.</p><button class="btn" type="button">Add Reading</button></div></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_bp}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Blood pressure</h1></div><div class="lst" style="top: 116px; bottom: 0"><div class="big"><b>128/82</b><span>mmHg</span><small>Today, 8:10 AM · Sitting · Added by you</small></div>
+<div class="rng"><span>1M</span><span class="on">3M</span><span>1Y</span><span>All</span></div>
+<div class="chart"><svg width="100%" viewBox="0 0 330 150" role="img" aria-label="Blood pressure, 12 readings from 3 Sep to 5 Dec; latest 128 over 82 mmHg"><polyline points="10.0,24.9 38.2,32.3 66.4,19.3 94.5,28.6 122.7,36.0 150.9,30.4 179.1,34.1 207.3,39.7 235.5,32.3 263.6,36.0 291.8,37.9 320.0,32.3" fill="none" stroke="var(--act)" stroke-width="2.2" stroke-linejoin="round"></polyline><polyline points="10.0,110.3 38.2,114.0 66.4,106.6 94.5,112.1 122.7,117.7 150.9,114.0 179.1,115.9 207.3,121.4 235.5,117.7 263.6,119.6 291.8,121.4 320.0,117.7" fill="none" stroke="var(--tl)" stroke-width="2.2" stroke-linejoin="round" stroke-dasharray="5 4"></polyline><circle cx="10.0" cy="24.9" r="2.6" fill="var(--act)"></circle><circle cx="38.2" cy="32.3" r="2.6" fill="var(--act)"></circle><circle cx="66.4" cy="19.3" r="2.6" fill="var(--act)"></circle><circle cx="94.5" cy="28.6" r="2.6" fill="var(--act)"></circle><circle cx="122.7" cy="36.0" r="2.6" fill="var(--act)"></circle><circle cx="150.9" cy="30.4" r="2.6" fill="var(--act)"></circle><circle cx="179.1" cy="34.1" r="2.6" fill="var(--act)"></circle><circle cx="207.3" cy="39.7" r="2.6" fill="var(--act)"></circle><circle cx="235.5" cy="32.3" r="2.6" fill="var(--act)"></circle><circle cx="263.6" cy="36.0" r="2.6" fill="var(--act)"></circle><circle cx="291.8" cy="37.9" r="2.6" fill="var(--act)"></circle><circle cx="320.0" cy="32.3" r="2.6" fill="var(--act)"></circle><circle cx="10.0" cy="110.3" r="2.6" fill="var(--tl)"></circle><circle cx="38.2" cy="114.0" r="2.6" fill="var(--tl)"></circle><circle cx="66.4" cy="106.6" r="2.6" fill="var(--tl)"></circle><circle cx="94.5" cy="112.1" r="2.6" fill="var(--tl)"></circle><circle cx="122.7" cy="117.7" r="2.6" fill="var(--tl)"></circle><circle cx="150.9" cy="114.0" r="2.6" fill="var(--tl)"></circle><circle cx="179.1" cy="115.9" r="2.6" fill="var(--tl)"></circle><circle cx="207.3" cy="121.4" r="2.6" fill="var(--tl)"></circle><circle cx="235.5" cy="117.7" r="2.6" fill="var(--tl)"></circle><circle cx="263.6" cy="119.6" r="2.6" fill="var(--tl)"></circle><circle cx="291.8" cy="121.4" r="2.6" fill="var(--tl)"></circle><circle cx="320.0" cy="117.7" r="2.6" fill="var(--tl)"></circle></svg><div class="leg"><span><i style="background: var(--act)"></i>Systolic (top number)</span><span><i style="background: var(--tl)"></i>Diastolic (bottom number, dashed)</span></div></div>
+<p class="mon">December 2026</p><div class="gc"><div class="hr2"><span>Today, 8:10 AM<small>Sitting · Added by you</small></span><b>128/82 · 76 bpm</b></div><div class="hr2"><span>3 Dec, 9:00 PM<small>Sitting · Added by you</small></span><b>125/80</b></div><div class="hr2"><span>20 Nov, 11:30 AM<small>Recorded by Dr. Meera Iyer</small></span><b>132/84</b></div></div></div><button class="fab" type="button">+ Add Reading</button><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_one}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Weight</h1></div><div class="lst" style="top: 116px; bottom: 0"><div class="big"><b>72.4</b><span>kg</span><small>3 Dec · From your Health Profile · Added by you</small></div>
+<div class="rng"><span>1M</span><span class="on">3M</span><span>1Y</span><span>All</span></div>
+<div class="chart"><div class="one"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4" fill="var(--act)"></circle></svg><br>Add more readings to see a line.</div></div>
+<p class="hint" style="margin-top: 8px">Shown in kg, as you entered it.</p></div><button class="fab" type="button">+ Add Reading</button><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_addbp}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Add Reading</h1></div><div class="lst" style="top: 116px; bottom: 210px"><p class="lab">Type *</p><div class="chips"><span class="on">Blood pressure</span><span class="">Blood sugar</span><span class="">Weight</span><span class="">Temperature</span><span class="">Pulse</span><span class="">Oxygen (SpO2)</span><span class="">Other</span></div><p class="lab">Blood pressure *</p><div class="two3"><div class="inp fill">128</div><div class="inp fill">82</div></div><p class="hint">Systolic (top) · Diastolic (bottom)</p>
+<div class="row2"><div style="flex: 1"><p class="lab">Pulse (optional)</p><div class="inp fill">76</div></div><div style="flex: 1"><p class="lab">Unit</p><div class="unitl">mmHg · bpm</div></div></div>
+<p class="lab">Position</p><div class="chips"><span class="on">Sitting</span><span>Standing</span><span>Lying down</span></div>
+<p class="lab">When *</p><div class="chips"><span class="on">Now</span><span>Earlier today</span><span>Yesterday</span><span>Pick date</span></div>
+<p class="lab">Notes</p><div class="tbox">Only you can see your notes</div></div><div class="cta"><button class="btn" type="button">Save</button><button class="btn2" type="button">Save &amp; Add Another</button></div></sc-if><sc-if value="{{is_addsugar}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Add Reading</h1></div><div class="lst" style="top: 116px; bottom: 210px"><p class="lab">Type *</p><div class="chips"><span class="">Blood pressure</span><span class="on">Blood sugar</span><span class="">Weight</span><span class="">Temperature</span><span class="">Pulse</span><span class="">Oxygen (SpO2)</span><span class="">Other</span></div><p class="lab">When was this taken?</p><div class="chips"><span class="on">Fasting</span><span>Before a meal</span><span>After a meal (about 2 h)</span><span>Random</span><span>Bedtime</span></div>
+<div class="row2"><div style="flex: 2"><p class="lab">Blood sugar *</p><div class="inp fill" style="font-size: 20px; font-weight: 700">104</div></div><div style="flex: 1"><p class="lab">Unit</p><div class="unitl">mg/dL</div></div></div>
+<p class="lab">When *</p><div class="chips"><span class="on">Now</span><span>Earlier today</span><span>Yesterday</span><span>Pick date</span></div>
+<p class="lab">Notes</p><div class="tbox">Only you can see your notes</div></div><div class="cta"><button class="btn" type="button">Save</button><button class="btn2" type="button">Save &amp; Add Another</button></div></sc-if><sc-if value="{{is_unusual}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Add Reading</h1></div><div class="lst" style="top: 116px; bottom: 210px"><p class="lab">Type *</p><div class="chips"><span class="on">Blood pressure</span><span class="">Blood sugar</span><span class="">Weight</span><span class="">Temperature</span><span class="">Pulse</span><span class="">Oxygen (SpO2)</span><span class="">Other</span></div><p class="lab">Blood pressure *</p><div class="two3"><div class="inp fill">1280</div><div class="inp fill">82</div></div><p class="hint">Systolic (top) · Diastolic (bottom)</p>
+<div class="chk"><b>Check this number.</b>1280 mmHg looks unusual for blood pressure.<div class="acts"><button type="button">Edit</button><button type="button">Save Anyway</button></div></div>
+<p class="lab">When *</p><div class="chips"><span class="on">Now</span><span>Earlier today</span><span>Yesterday</span><span>Pick date</span></div>
+<p class="lab">Notes</p><div class="tbox">Only you can see your notes</div></div><div class="cta"><button class="btn" type="button">Save</button></div></sc-if><sc-if value="{{is_weightchk}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Add Reading</h1></div><div class="lst" style="top: 116px; bottom: 210px"><p class="lab">Type *</p><div class="chips"><span class="">Blood pressure</span><span class="">Blood sugar</span><span class="on">Weight</span><span class="">Temperature</span><span class="">Pulse</span><span class="">Oxygen (SpO2)</span><span class="">Other</span></div><div class="row2"><div style="flex: 2"><p class="lab">Weight *</p><div class="inp fill" style="font-size: 20px; font-weight: 700">27.4</div></div><div style="flex: 1"><p class="lab">Unit</p><div class="unitl">kg</div></div></div>
+<div class="chk"><b>Check the number.</b>This is very different from your last reading (72.4 kg).<div class="acts"><button type="button">Edit</button><button type="button">Save Anyway</button></div></div>
+<p class="lab">When *</p><div class="chips"><span class="on">Now</span><span>Earlier today</span><span>Yesterday</span><span>Pick date</span></div>
+<p class="lab">Notes</p><div class="tbox">Only you can see your notes</div></div><div class="cta"><button class="btn" type="button">Save</button></div></sc-if><sc-if value="{{is_join}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Health Measurements</h1></div><div class="lst" style="top: 116px; bottom: 0"><p class="mon">Your readings</p><div class="gc"><div class="rc"><span class="tile"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"></path></svg></span><span class="tx"><b>Blood pressure</b><small>Today, 8:10 AM · Added by you · 24 readings</small></span><span class="v"><b>128/82</b><small>mmHg</small></span></div><div class="rc"><span class="tile"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c4 4 6 7 6 10a6 6 0 01-12 0c0-3 2-6 6-10z"></path></svg></span><span class="tx"><b>Blood sugar</b><small>Today, 7:30 AM · Fasting · 18 readings</small></span><span class="v"><b>104</b><small>mg/dL</small></span></div><div class="rc"><span class="tile"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"></rect><path d="M9 9h6"></path></svg></span><span class="tx"><b>Weight</b><small>3 Dec · Added by you · 9 readings</small></span><span class="v"><b>72.4</b><small>kg</small></span></div><div class="rc"><span class="tile"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"></path></svg></span><span class="tx"><b>Pulse</b><small>Today · From BP reading · 24 readings</small></span><span class="v"><b>76</b><small>bpm</small></span></div></div>
+<p class="mon">Lab results</p><div class="gc"><div class="pan">Diabetes<span>From City Diagnostics · 20 Nov</span></div><div class="rc"><span class="tile"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"></path></svg></span><span class="tx"><b>HbA1c</b><small>20 Nov · Lab range 4.0–5.6 %</small></span><span class="v"><b>6.4 %</b><small><span class="lf">H · from the lab</span></small></span></div><div class="pan">Lipid profile<span>4 tests</span></div><div class="pan">Complete blood count<span>18 tests</span></div><a class="see" href="#" style="padding: 12px 14px">See all tests (31)</a></div></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_units}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Units</h1></div><div class="lst" style="top: 116px; bottom: 0"><div style="height: 4px"></div><p class="sub" style="margin: 0 4px 12px; font-size: 14px; color: var(--t2)">Changes apply to new readings. Past readings stay as you entered them.</p>
+<div class="gc"><div class="uopt">Weight<div class="seg2"><span class="on">kg</span><span>lb</span></div></div><div class="uopt">Blood sugar<div class="seg2"><span class="on">mg/dL</span><span>mmol/L</span></div></div><div class="uopt">Temperature<div class="seg2"><span>°C</span><span class="on">°F</span></div></div></div></div></sc-if>
+<sc-if value="{{is_join}}" hint-placeholder-val="{{ false }}"><div class="scrim"></div><div class="sheet" role="dialog" aria-label="Join tests"><div class="grab"></div><p class="sht">Join Glycated Haemoglobin with which test?</p><p class="shs">Only join if it’s the same test.</p>
+<div class="gc" style="margin-top: 12px"><div class="uopt"><span>HbA1c<small style="display:block;font-size:12px;color:var(--t2)">%, 3 results</small></span><i class="rd" style="width:22px;height:22px;border-radius:50%;border:7px solid var(--act)"></i></div><div class="uopt"><span>Fasting glucose<small style="display:block;font-size:12px;color:var(--t2)">mg/dL, 4 results</small></span><i style="width:22px;height:22px;border-radius:50%;border:2px solid var(--fbd)"></i></div><div class="uopt"><span>Haemoglobin<small style="display:block;font-size:12px;color:var(--t2)">g/dL, 2 results</small></span><i style="width:22px;height:22px;border-radius:50%;border:2px solid var(--fbd)"></i></div></div>
+<div class="sbtns"><button class="btn" type="button">Join Tests</button><button class="btn2" type="button">Cancel</button></div></div></sc-if>
+<div class="home"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"state":{"editor":"enum","options":["list", "empty", "bp", "one", "addbp", "addsugar", "unusual", "weightchk", "join", "units"],"default":"list"},"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const t = this.props.theme ?? 'light';
+    const s = this.props.state ?? 'list';
+    return {
+      rootCls: 'hm' + (t === 'dark' ? ' dark' : ''),
+      is_list: s === 'list',
+      is_empty: s === 'empty',
+      is_bp: s === 'bp',
+      is_one: s === 'one',
+      is_addbp: s === 'addbp',
+      is_addsugar: s === 'addsugar',
+      is_unusual: s === 'unusual',
+      is_weightchk: s === 'weightchk',
+      is_join: s === 'join',
+      is_units: s === 'units',
+    };
+  }
+}
+</script>
+</body>
+</html>
