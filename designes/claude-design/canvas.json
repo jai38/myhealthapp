@@ -521,14 +521,14 @@
     "P01States.dc.html": {
       "x": 0,
       "y": 88256,
-      "w": 4034,
+      "w": 4918,
       "h": 2064,
       "title": "P01 · Change phone number (light / dark)"
     },
     "P02States.dc.html": {
       "x": 0,
       "y": 90680,
-      "w": 3150,
+      "w": 4034,
       "h": 2064,
       "title": "P02 · Recover your account (light / dark)"
     }
@@ -781,7 +781,7 @@
       "y": 87996,
       "text": "Profile · P01 Change phone number and P02 Recover your account · specs APPROVED, design IN REVIEW",
       "kind": "title1",
-      "maxW": 4034
+      "maxW": 4918
     }
   },
   "order": [

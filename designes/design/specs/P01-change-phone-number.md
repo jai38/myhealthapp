@@ -83,3 +83,9 @@ All other phones signed out; alert sent to the **old number** (if reachable) and
 4. **Nothing changes until Change Number** on C3. Leaving and returning within 10 minutes resumes at the same step; after that the flow starts again. Every exit says "Your number hasn’t changed."
 5. **Input helpers:** Paste on every code page; "Wrong number? Change it" on the new-number code page; the recovery code accepts lowercase, and dashes are added automatically (A02).
 6. **New recovery code step:** if the recovery code was used (C1b), after C4 the person must save a **new** recovery code (A02 "show" screen: "Your old recovery code no longer works. Save this new one. It’s the only way to recover your account." · Copy Code · "I’ve saved my recovery code" · Continue). The used code stops working once the change succeeds (lead, 12b/12c).
+
+## v1.3 (2026-12-05, owner: "apply P01/P02 fixes")
+1. Recovery-code page (C1b) adds **"I don’t have my recovery code"** → C1c.
+2. **Save your new recovery code comes before Done** (order: Confirm → new code → Done). If the app closes first, the new-code screen shows again on next open until "I’ve saved my recovery code" is ticked.
+3. Confirm → **Cancel** shows the toast "Your number hasn’t changed."
+4. New-number page shows the locked S01 **No WhatsApp on this number** note ("We send codes on WhatsApp only for now. Try a number that uses WhatsApp."); Send Code disabled until the number changes.

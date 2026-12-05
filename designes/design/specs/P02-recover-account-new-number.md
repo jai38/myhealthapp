@@ -62,3 +62,10 @@ If the person still has the old number, entering the S02 code is a normal sign-i
 
 ## v1.2 (2026-12-05, owner: option 1)
 The **"Recover your account"** link on S02 is shown **to every number, always**, small at the bottom — never only for numbers that have an account. Showing it only for existing accounts would reveal who uses Ayoreni (account enumeration) and break the backend rule that unknown numbers get the same reply as known ones. For a new number, tapping it leads to the recovery page, which answers with the same neutral no-match message.
+
+## v1.3 (2026-12-05, owner: "apply P01/P02 fixes")
+1. Recovery page adds **"I don’t have my recovery code"** → screen "We can’t recover your account": "A recovery code is required to recover your account. For your safety, no one — including our support team — can recover an account without its recovery code. You can create a new account; it will start empty." · **Create a New Account** · Cancel · small Contact Support link.
+2. **Save your new recovery code comes before Welcome back** (Move Account → new code → Done), and re-appears on next open until saved.
+3. Own code page for the new number, titled "Recover your account" ("Sent to your new number …", Paste, "Wrong number? Change it").
+4. No-match message adds: "Check the number you entered and your recovery code."
+5. The S02 link keeps a tap area of at least 44 pt.
