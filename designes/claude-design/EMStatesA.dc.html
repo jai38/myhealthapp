@@ -45,7 +45,7 @@ body{margin:0}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":3592,"height":2064}}'>
 class Component extends DCLogic {
   renderVals() {
-    const states = [{"state": "profile", "label": "Profile \u00b7 \u271a Emergency button"}, {"state": "card", "label": "Emergency card \u00b7 top (stays light, screen on)"}, {"state": "cardbottom", "label": "Emergency card \u00b7 scrolled (conditions, implants, contact)"}, {"state": "review", "label": "Review your card"}, {"state": "first", "label": "First time \u00b7 checklist"}, {"state": "edit", "label": "Edit card \u00b7 choose what shows"}, {"state": "hidemed", "label": "Hide a medicine \u00b7 confirm"}, {"state": "medid", "label": "Add to Medical ID \u00b7 iPhone (copy per field)"}];
+    const states = [{"state": "profile", "label": "Profile \u00b7 \u271a Emergency button"}, {"state": "card", "label": "Emergency card \u00b7 top (stays light, screen on)"}, {"state": "cardbottom", "label": "Emergency card \u00b7 scrolled (conditions, implants, contact)"}, {"state": "review", "label": "Review your card"}, {"state": "first", "label": "First time \u00b7 checklist"}, {"state": "edit", "label": "Edit card \u00b7 choose what shows"}, {"state": "hidemed", "label": "Hide a medicine \u00b7 confirm"}, {"state": "medid", "label": "Add to Medical ID \u00b7 iPhone (copy per field, 2 lines + more)"}];
     return {
       light: states.map((s) => ({ ...s, theme: 'light' })),
       dark: states.map((s) => ({ ...s, theme: 'dark' }))

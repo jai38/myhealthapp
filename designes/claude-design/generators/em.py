@@ -40,7 +40,7 @@ extra=g['extra'].replace('.pv','.em')+'''
 .em .emb{display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 13px;border-radius:999px;background:#FDECEE;color:#C0141F;font-family:inherit;font-size:14px;font-weight:800;border:0;flex:none}
 .em.dark .emb{background:rgba(255,107,118,.16);color:#FF8A93}
 .em .mid{display:flex;align-items:center;gap:10px;padding:12px 14px}.em .mid+.mid{border-top:1px solid var(--hair)}
-.em .mid .tx{flex:1;min-width:0}.em .mid b{display:block;font-size:15px}.em .mid small{display:block;font-size:13px;color:var(--t2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.em .mid .tx{flex:1;min-width:0}.em .mid b{display:block;font-size:15px}.em .mid small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:13px;line-height:18px;color:var(--t2);margin-top:2px;overflow:hidden}
 .em .cp{height:34px;padding:0 14px;border-radius:999px;background:var(--btint);color:var(--act);font-size:14px;font-weight:700;display:flex;align-items:center;flex:none}
 .em .mstp{font-size:14px;line-height:21px;color:var(--t1);margin:0 4px 12px}.em .mstp b{font-weight:700}
 .em .ops{display:flex;flex-direction:column;gap:8px;margin-top:6px}
@@ -64,6 +64,11 @@ extra=g['extra'].replace('.pv','.em')+'''
 .em .sgl{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding:11px 14px;border-radius:14px;background:var(--infob);font-size:14px;color:var(--t1)}
 .em .sgl a{color:var(--act);font-weight:700;text-decoration:none}
 '''
+I['pill']=ic('<rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect><path d="M9.5 10l5 5"></path>',18)
+I['cond']=ic('<rect x="6" y="4" width="12" height="17" rx="2.5"></rect><path d="M9.5 4V3h5v1"></path><path d="M8.5 13h2l1.2-2.5 1.6 5 1.2-2.5h1"></path>',18)
+I['person']=ic('<circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0116 0"></path>',18)
+I['imp']=ic('<rect x="7" y="3" width="10" height="13" rx="3"></rect><path d="M12 16v5M9 21h6M10 8h4"></path>',18)
+DROP=ic('<path d="M12 3c4 4.5 6 7.5 6 10.5a6 6 0 01-12 0C6 10.5 8 7.5 12 3z" fill="currentColor"></path>',20)
 CROSS=ic('<path d="M12 4v16M4 12h16"></path>',16)
 PH=ic('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a1 1 0 01-1 1A16 16 0 014 5a1 1 0 011-1z"></path>',18)
 IMP=ic('<rect x="7" y="3" width="10" height="13" rx="3"></rect><path d="M12 16v5M9 21h6M10 8h4"></path>',18)
@@ -71,7 +76,7 @@ LOGO='<img src="/_blob/e4f41c853a2d63dfe718d8db35175a37" alt="">'
 def sec(t,sub,items): return f'<div class="es"><h3>{t}</h3><p class="s">{sub}</p>{items}</div>'
 def it(t,s=''): return f'<div class="ei">{t}{"<small>"+s+"</small>" if s else ""}</div>'
 HEAD='<div class="eh"><span>'+CROSS+'EMERGENCY CARD</span><span class="ex" aria-label="Close">✕</span></div>'
-IDB='<h2>Asha Test</h2><p class="id">Born 12 Mar 1992 (34) · Female</p><span class="bg">🩸 Blood group B+</span>'
+IDB='<h2>Asha Test</h2><p class="id">Born 12 Mar 1992 (34) · Female</p><span class="bg">'+DROP+'Blood group B+</span>'
 ALG=sec('ALLERGIES','Medicines and other things that caused a reaction.',it('<b>Penicillin</b><span class="sev">Severe</span>','Allergy · Doctor confirmed · rash, swelling')+it('<b>Ibuprofen</b>','Side effect · Not confirmed · stomach upset'))
 MED=sec('CURRENT MEDICINES','Medicines you take now.',it('<b>Testmed A 500 mg</b>','Twice a day')+it('<b>Testmed E inhaler</b>','As needed'))
 CON=sec('CONDITIONS','Conditions you have now.',it('<b>Asthma</b>')+it('<b>Type 2 diabetes</b>')+it('<b>Migraine</b><span class="nc">Not confirmed</span>'))
@@ -93,16 +98,19 @@ def raw(k,html,first=False): return f'<sc-if value="{{{{is_{k}}}}}" hint-placeho
 PROFILE=raw('profile',hdr_prof()+f'<div class="lst" style="top: 116px; bottom: 0">{PROF}</div>'+NAVP,True)
 def tog(t,s,on=True,dis=False): return swrow('ok' if not dis else 'lock',t,s,on=on,dis=dis)
 EDIT=('<p class="ssub" style="margin: 0 4px 10px">Your card uses your health details. Change them where they live; choose here what shows.</p>'
- +grp('ABOUT YOU',[swrow('body','Gender','Female',on=True)])
+ +grp('ABOUT YOU',[swrow('person','Gender','Female',on=True)])
  +grp('ALLERGIES',[pr('alrg','Allergies always show','For your safety',chev=False)])
- +grp('MEDICINES',[swrow('phone','Testmed A 500 mg','Twice a day',on=True),swrow('phone','Testmed E inhaler','As needed',on=True),swrow('phone','Testmed H 10 mg','Once a day',on=False)])
- +grp('CONDITIONS',[swrow('ok','Asthma','Current',on=True),swrow('ok','Migraine','Not confirmed',on=True),pr('lock','Anxiety','Private — not on card',chev=False,cls='ghost')])
- +'<div class="gc" style="margin-top: 10px">'+swrow('ok','Also show conditions marked Not sure','Off',on=False)+'</div>'
- +grp('IMPLANTS',[swrow('body','Pacemaker','Left chest · 2022',on=True),pr('doc','Change in Health Details',cls='lnk',chev=True)])
+ +grp('MEDICINES',[swrow('pill','Testmed A 500 mg','Twice a day',on=True),swrow('pill','Testmed E inhaler','As needed',on=True),swrow('pill','Testmed H 10 mg','Once a day',on=False)])
+ +grp('CONDITIONS',[swrow('cond','Asthma','Current',on=True),swrow('cond','Migraine','Not confirmed',on=True),pr('lock','Anxiety','Private — not on card',chev=False,cls='ghost')])
+ +'<div class="gc" style="margin-top: 10px">'+swrow('cond','Also show conditions marked Not sure','Off',on=False)+'</div>'
+ +grp('IMPLANTS',[swrow('imp','Pacemaker','Left chest · 2022',on=True),pr('doc','Change in Health Details',cls='lnk',chev=True)])
  +'<div style="height: 130px"></div>')
 MIDP=('<p class="mstp">Open the <b>Health</b> app → tap your picture → <b>Medical ID</b> → <b>Edit</b>. Turn on <b>Show When Locked</b>. Then copy each part below into the same box.</p>'
  +'<div class="gc">'+''.join(f'<div class="mid"><span class="tx"><b>{a}</b><small>{b}</small></span><span class="cp">Copy</span></div>' for a,b in [('Medical Conditions','Asthma; Type 2 diabetes; Migraine (not confirmed)'),('Allergies & Reactions','Penicillin – allergy, severe; Ibuprofen – side effect'),('Medications','Testmed A 500 mg twice a day; Testmed E inhaler as needed'),('Blood Type','B+'),('Medical Notes','Pacemaker, left chest, 2022, Medtronic Azure')])+'</div>'
  +'<p class="hint" style="margin-top: 10px">Medical ID can be seen by anyone who picks up your phone, even when it’s locked. Only add what you’re comfortable with.</p><div style="height: 130px"></div>')
+MIDA=('<p class="mstp">Open <b>Settings</b> → <b>Safety &amp; emergency</b> → <b>Medical information</b>. Steps differ by phone. See the help for your phone. Then copy each part below into the same box.</p>'
+ +'<div class="gc">'+''.join(f'<div class="mid"><span class="tx"><b>{a}</b><small>{b}</small></span><span class="cp">Copy</span></div>' for a,b in [('Medical conditions','Asthma; Type 2 diabetes; Migraine (not confirmed)'),('Allergies and reactions','Penicillin – allergy, severe; Ibuprofen – side effect, not confirmed'),('Medications','Testmed A 500 mg twice a day; Testmed E inhaler as needed'),('Blood type','B+'),('Medical notes','Pacemaker, left chest, 2022, Medtronic Azure')])+'</div>'
+ +'<p class="hint" style="margin-top: 10px">Medical information can be seen by anyone who picks up your phone, even when it’s locked. Only add what you’re comfortable with.</p><div style="height: 130px"></div>')
 SHAREHOW=sheet('Share your card','<p class="shs" style="margin-top: 0">Choose how to send it.</p><div class="ops"><div class="on"><span class="tx"><b>As an image</b><small>Best for WhatsApp and messages · recommended</small></span></div><div><span class="tx"><b>As a PDF</b><small>For email and printing (wallet size or A4)</small></span></div></div>','Continue','Cancel')
 SHARECONF=sheet('Share your health details?','<p class="shs" style="margin-top: 0">Anyone you send it to can keep and forward it. It includes your emergency contact’s number.</p><div class="tk"><i>✓</i>Include emergency contact</div><div class="tk"><i>✓</i>Include date of birth</div>','Share','Cancel')
 SHOT=('<p class="shotl">The image you share</p><div class="shot"><div class="lg">'+LOGO+'AYORENI · EMERGENCY CARD</div><h4>Asha Test</h4><div class="v">Born 12 Mar 1992 (34) · Female · Blood group B+</div>'
@@ -118,14 +126,14 @@ def hr(icon,t,sub,val,btn=''):
 HD=('<div class="gc">'+hr(I['body'],'Height','','168 cm')+hr(I['ok'],'Weight','Latest reading · 3 Dec','72.4 kg')+hr(I['alrg'],'Blood group','From your blood group card','B+')+'</div>'
  +'<p class="mon">IMPLANTS AND DEVICES</p><p class="ssub">Things placed in your body, like a pacemaker, stent or knee replacement.</p><div class="gc">'+hr(IMP,'Implants and devices','2 added','')+'</div>')
 IMPL=('<p class="ssub" style="margin: 0 4px 10px">Things placed in your body, like a pacemaker, stent or knee replacement.</p><div class="sgl"><span><b>Your hospital record mentions 1 implant</b></span><a href="#">Review</a></div>'
- +'<div class="gc">'+''.join(f'<div class="hr2"><span class="tile">{IMP}</span><span class="tx"><b>{a}</b><small>{b}</small><small>{c}</small></span>{CHEVR}</div>' for a,b,c in [('Pacemaker','Left chest · 2022 · Medtronic Azure · ••••1234','From your hospital record · City Hospital'),('Knee replacement','Right knee · 2019','Added by you')])+'</div>')
+ +'<div class="gc">'+''.join(f'<div class="hr2"><span class="tile">{IMP}</span><span class="tx"><b>{a}</b><small>{b}</small><small>{c}</small></span>{CHEVR}</div>' for a,b,c in [('Pacemaker','Left chest · 2022 · Medtronic Azure · Serial ••••1234','From your hospital record · City Hospital'),('Knee replacement','Right knee · 2019','Added by you')])+'</div>')
 IMPADD=('<p class="lab">What is it? *</p><div class="seg3"><span>Pacemaker</span><span class="on">Stent</span><span>Joint replacement</span><span>Eye lens</span><span>Other</span></div>'
- +'<p class="lab">Where in the body?</p><div class="inp fill">Heart</div><p class="hint">Optional</p>'
+ +'<p class="lab">Where in the body?</p><div class="inp">Optional</div><p class="hint">Your record says: coronary</p>'
  +'<p class="lab">When was it put in?</p><div class="inp fill">November 2026</div><p class="hint">From your hospital record · procedure on 4 Nov 2026. Change it if it’s wrong.</p>'
  +'<p class="lab">Hospital</p><div class="inp fill">Apollo Hospital</div>'
  +'<p class="lab">Brand or model</p><div class="inp">Optional</div><p class="lab">Serial number</p><div class="inp">Optional · shown as ••••1234 in lists</div><div style="height: 30px"></div>')
 IMPSUG=('<p class="ssub" style="margin: 0 4px 10px">From your checked hospital record. Nothing is added until you choose.</p><p class="mon">HOSPITAL RECORD · APOLLO HOSPITAL · 3–7 NOV 2026</p>'
- +'<div class="gc" style="padding: 14px"><p style="font-size: 20px; font-weight: 700">Coronary stent (DES) x1</p><p class="hint" style="margin-top: 4px">As written · procedure on 4 Nov 2026</p>'
+ +'<div class="gc" style="padding: 14px"><p style="font-size: 20px; font-weight: 700">Coronary stent (DES) x1</p><p style="font-size: 14px; color: var(--t2); margin-top: 4px">Often means: <b style="color: var(--t1)">drug-coated stent</b></p><p class="hint" style="margin-top: 4px">As written · procedure on 4 Nov 2026</p>'
  +'<button class="btn" type="button" style="margin-top: 12px; height: 46px; font-size: 15px">Add</button><button class="btn2" type="button" style="height: 40px; font-size: 15px">This Isn’t an Implant</button></div>')
 def full(k,html): return raw(k,html)
 S=[
@@ -136,7 +144,8 @@ S=[
  ('first','First time · checklist',full('first',FIRST)),
  ('edit','Edit card · choose what shows',hscr('edit','Edit Card',EDIT,navh=None)),
  ('hidemed','Hide a medicine · confirm',hscr('hidemed','Edit Card',EDIT,navh=None,over=sheet('Hide Testmed H 10 mg?','Emergency staff won’t see this medicine on your card.','Hide','Cancel'))),
- ('medid','Add to Medical ID · iPhone (copy per field)',hscr('medid','Add to Medical ID',MIDP,navh=None,over=TOAST('Copied. Paste it into Medical ID.'))),
+ ('medid','Add to Medical ID · iPhone (copy per field, 2 lines + more)',hscr('medid','Add to Medical ID',MIDP,navh=None,over=TOAST('Copied. Paste it into Medical ID.'))),
+ ('medida','Add to Medical information · Android',hscr('medida','Add to Medical information',MIDA,navh=None)),
  ('sharehow','Share Card · image or PDF',full('sharehow',CARD_TOP+SHAREHOW)),
  ('shareconf','Share · confirm with ticks',full('shareconf',CARD_TOP+SHARECONF)),
  ('shot','The shared image',full('shot',SHOT)),

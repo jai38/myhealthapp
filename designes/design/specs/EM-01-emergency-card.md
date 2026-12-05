@@ -1,8 +1,9 @@
 # EM-01 · Emergency card — screen specification
 
-**Status:** APPROVED v1.2 2026-12-05 (owner: "approve Emergency card with recommendations"; open items accepted as recommended) · design next · **Date:** 2026-12-05 · **Flow:** Profile → **"✚ Emergency"** button (icon + word, top right of the Profile header; PR-01 v1.3, locked; hidden until built) → full-page card; also the **app-icon shortcut** "Emergency card" (long-press the Ayoreni icon). Roadmap **Phase 17** (S6 Emergency Health Card: "stale, empty fields, offline, phone Medical ID guidance"; "emergency card with freshness and export"; **D03: inside the app only, plus guidance on the phone’s own Medical ID**; locked-device card rejected).
+**Status:** APPROVED v1.2 2026-12-05 · v1.3 design-review fixes (owner: "approve Emergency card with recommendations"; open items accepted as recommended) · design next · **Date:** 2026-12-05 · **Flow:** Profile → **"✚ Emergency"** button (icon + word, top right of the Profile header; PR-01 v1.3, locked; hidden until built) → full-page card; also the **app-icon shortcut** "Emergency card" (long-press the Ayoreni icon). Roadmap **Phase 17** (S6 Emergency Health Card: "stale, empty fields, offline, phone Medical ID guidance"; "emergency card with freshness and export"; **D03: inside the app only, plus guidance on the phone’s own Medical ID**; locked-device card rejected).
 **v1.1 (owner, 2026-12-05):** implants live in Profile → Health Details (PR-03 v1.2); the card only reads them. Share Card is image-first.
 **v1.2 (owner: "apply 1–16", 2026-12-05, after a full review):** "As needed" medicines included; allergies show kind, how sure and severity; "**Reviewed by you**" (not "checked", which means verifying records); Not confirmed conditions marked; date of birth; gender with Show/Hide; Copy per Medical ID field; implant brand/model; source line on shared images; option to leave the emergency contact off a shared image; app-icon shortcut; screenshots vs Save Image; first-time checklist; second contact later; help file; tests.
+**v1.3 (owner: "apply 1–10", 2026-12-05, design review):** Edit Card icons match each type (person, shield-alert, pill, conditions clipboard, implant); blood group drop is a drawn icon, not an emoji; Medical ID rows show two lines then "…more" and copy the full text; Android "Add to Medical information" guide drawn (Settings → Safety & emergency → Medical information; "Steps differ by phone"); help file notes "show the card, then scroll"; no emergency number on the card (EM-OD-11); tests added.
 **With approval:** the share confirm adds a tick **Include date of birth** (on) next to Include emergency contact (the card itself always shows date of birth); the card’s allergy and medicine wording joins the **clinical sign-off** list before release (roadmap: emergency wording reviewed by a clinician).
 **Sources (APPROVED):** PR-01 §3 (contents; large text, screen stays on, ✕ to close; Profile only); PR-02 (allergy entries: kind Allergy / Side effect or intolerance / Not sure, how sure Suspected / Confirmed, severity); PR-03 (blood group with source; "Not known"; v1.2 implants); PR-01 emergency contact (one: name, relationship, phone); S03 (date of birth, gender as entered); M01/ST-01 (Active, scheduled medicines; Paused / Stopped / Prescribed-not-started excluded); R-CON-01 (Current, **not private**; Doctor confirmed / Not confirmed; Keep private warns about this card); PR-04 (Android screenshot setting); DOC-08 (genetic excluded); rules 8, 10, 13.
 **Labels:** APPROVED · PROPOSED · OPEN.
@@ -86,6 +87,8 @@ Card: full (incl. As needed, allergy kinds, Not confirmed condition, implant mod
 | AT-EM-16 | Allergy side effect, not confirmed | "Ibuprofen · Side effect · Not confirmed" |
 | AT-EM-17 | Not-confirmed current condition | Marked "Not confirmed" |
 | AT-EM-18 | Share with "Include emergency contact" off | Contact not in the image |
+| AT-EM-20 | Edit Card icons | Each row’s icon matches its type |
+| AT-EM-21 | Android Medical information guide | Steps + Copy per field |
 | AT-EM-19 | Footer wording | "Reviewed by you on …" (never "checked") |
 
 ## 11. Open items
@@ -101,3 +104,4 @@ Card: full (incl. As needed, allergy kinds, Not confirmed condition, implant mod
 | EM-OD-8 | Emergency guidance text | None until clinician-approved wording (Phase 16) |
 | EM-OD-9 | "As needed" medicines as current | Lead to confirm the medication model marks current when-needed medicines; until then they are chosen in Edit Card from Medications |
 | EM-OD-10 | Second emergency contact | Later (PR-01 allows one now) |
+| EM-OD-11 | Call an emergency number (112 / 108) from the card | Not on the card; the person showing it is already getting help, and any emergency guidance needs clinician wording (EM-OD-8) |
