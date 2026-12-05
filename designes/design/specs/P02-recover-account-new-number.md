@@ -69,3 +69,6 @@ The **"Recover your account"** link on S02 is shown **to every number, always**,
 3. Own code page for the new number, titled "Recover your account" ("Sent to your new number …", Paste, "Wrong number? Change it").
 4. No-match message adds: "Check the number you entered and your recovery code."
 5. The S02 link keeps a tap area of at least 44 pt.
+
+## v1.3.1 wording (2026-12-05, owner: "update the wording")
+"Save your new recovery code" screen text is now: **"Here’s your new recovery code. Any code shown before no longer works. It’s the only way to recover your account."** (covers the case where a reinstall or another device gets a different code). Layout, buttons and the tick are unchanged.

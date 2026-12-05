@@ -89,3 +89,6 @@ All other phones signed out; alert sent to the **old number** (if reachable) and
 2. **Save your new recovery code comes before Done** (order: Confirm → new code → Done). If the app closes first, the new-code screen shows again on next open until "I’ve saved my recovery code" is ticked.
 3. Confirm → **Cancel** shows the toast "Your number hasn’t changed."
 4. New-number page shows the locked S01 **No WhatsApp on this number** note ("We send codes on WhatsApp only for now. Try a number that uses WhatsApp."); Send Code disabled until the number changes.
+
+## v1.3.1 wording (2026-12-05, owner: "update the wording")
+"Save your new recovery code" screen text is now: **"Here’s your new recovery code. Any code shown before no longer works. It’s the only way to recover your account."** (covers the case where a reinstall or another device gets a different code). Layout, buttons and the tick are unchanged.
