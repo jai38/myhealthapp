@@ -1,0 +1,78 @@
+# HM-01 · Health Measurements — screen specification (list, type detail, Add Reading)
+
+**Status:** REVIEW (spec only; no visual design) · **Date:** 2026-12-05 · **Flow:** Records → Health Measurements; Today → Quick Actions → Add Reading. Roadmap **Phase 11** (R16 Measurements list and detail; R17 Add measurement — "unit choice, unusual-value check"; "validation messages, with no diagnosis wording").
+**Sources (APPROVED):** DOC-02 §10.1 (only **Verified** lab results become measurements; each links to its record, page and line), §8 (Ayoreni never says normal/abnormal/high/low; only the lab’s printed flag and range, labelled "from the lab"), §9 (no unit conversion), §10.2 (trends in Phase 19: same test + same unit only; each lab’s own range per point), §11 (same test, same time from two documents = one measurement, two sources); DOC-04 §7.3 (doctor-written vitals added only by explicit **Add**, labelled "Recorded by Dr …", dated at the visit); DOC-03 §7.5 (nothing from imaging); DOC-07 (nothing from bills); ST-01; R-00 v1.1 (a second Records section makes Records home appear); locked S05/S06 Quick Action **Add Reading**; rules 8, 10, 13; roadmap D21 (values, units and dates always confirmed by the person).
+**Labels:** APPROVED · PROPOSED · OPEN.
+
+## 1. Objective
+One calm place for the person’s readings — from home devices, doctors and lab reports — easy to add, easy to scan by type, never interpreted.
+
+## 2. Where readings come from (APPROVED rules)
+| Source | How it gets here | Label on the reading |
+|---|---|---|
+| The person (home BP monitor, glucometer, thermometer, scale, oximeter) | **Add Reading** | "Added by you" |
+| A verified lab report | Automatically once the result is **Verified** (DOC-02) | "From City Diagnostics · report 20 Nov" |
+| A doctor’s note | Only when the person taps **Add** after saving the note (DOC-04) | "Recorded by Dr. Meera Iyer · 20 Nov" |
+| Imaging reports, bills, unverified results | **Never** | — |
+
+## 3. H1 · Health Measurements (list)
+- Title **Health Measurements** · search · **+ Add Reading** (floating, as other tabs).
+- **Your readings** — one card per type the person has data for, in this order: Blood pressure · Blood sugar · Weight · Temperature · Pulse · Oxygen (SpO2). Each card: type icon, **latest value with unit** ("128/82 mmHg"), date and time, source label, and a count ("12 readings"). No colours or words that judge the value.
+- **Lab results** — one row per test that has verified results (HbA1c, LDL, TSH…): latest value + unit, date, lab, and the lab’s printed flag if any ("H · from the lab"). Sensitive tests hidden by default (DOC-02 LAB-OD-06).
+- Empty: "Your readings will appear here. Add one from a home device, or they’ll come from your lab reports once you check them." · **Add Reading**.
+
+## 4. H2 · One type (detail)
+- Header: type name; latest reading large; **+ Add Reading** (pre-set to this type).
+- **History**, newest first, grouped by month: value + unit · date and time · context (e.g. "Fasting") · source label · notes icon.
+- Lab results: each row also shows the **lab’s printed range** ("Lab range 4.0–5.6 %") and flag, labelled as from the lab; never one merged "normal" band.
+- Tap a reading: details sheet — value, unit, time, context, source, notes; **Open Source Record** for lab or doctor readings; **Edit** / **Delete** for "Added by you" readings only (lab and doctor readings are corrected on their record, which reopens its verification — RX-VER-06).
+- **Charts / trends:** not in Phase 11. Phase 19 adds a chart joining only readings of the same type and the same unit (PROPOSED: same rule for home readings).
+
+## 5. H3 · Add Reading (one screen)
+| # | Field | Input | Required |
+|---|---|---|---|
+| 1 | **Type** | Chips: Blood pressure · Blood sugar · Weight · Temperature · Pulse · Oxygen (SpO2) · Other | ✓ |
+| 2 | **Value(s)** | Type-specific: BP = Systolic / Diastolic (+ optional Pulse); others one number | ✓ |
+| 3 | **Unit** | Shown per type with a choice where two are common: Blood sugar mg/dL · mmol/L; Weight kg · lb; Temperature °C · °F. Defaults to the unit the person used last time for that type (first time: mg/dL, kg, °F). **Never converted**; stored and shown as entered | ✓ |
+| 4 | **When** | Date + time, default now; not in the future | ✓ |
+| 5 | Context | Blood sugar: Fasting · Before a meal · After a meal (about 2 h) · Random · Bedtime. BP: Sitting · Standing · Lying down. Optional | — |
+| 6 | Notes | Free text, private | — |
+| 7 | Other (type "Other") | Name of what was measured + value + unit, as typed | (✓ if Other) |
+**Save** → toast "Blood pressure added · 128/82 mmHg" with **Undo**; reading appears in H2 and H1.
+
+## 6. Unusual-value check (R17; PROPOSED)
+Before saving, values outside a **typo range** (not a medical range) show a calm check — "**Check this number.** 1280 mmHg looks unusual for blood pressure." · **Edit** · **Save Anyway**. Never words like high, low, normal, danger, or advice to see a doctor. Typo ranges (PROPOSED, clinical sign-off before release): BP systolic 50–260, diastolic 30–160; blood sugar 20–600 mg/dL or 1–33 mmol/L; temperature 30–44 °C or 86–111 °F; pulse 25–250 bpm; SpO2 50–100 %; weight 1–300 kg or 2–660 lb. Also: diastolic higher than systolic → "Check the order: the first number is usually the higher one."
+
+## 7. Rules
+- No interpretation anywhere: no high/low/normal, no colours that judge, no averages or "improving/worsening" wording (rule 10 principle; DOC-02 §8).
+- Values, units and times are always what the person (or the verified record) said — never converted or rounded (D21).
+- Same type, same value, same minute from the person → "You already added this reading." · Add Anyway / Cancel. Lab + doctor sources for the same test and time → one reading with 2 sources (DOC-02 §11).
+- No reminders to measure in this phase (OPEN HM-OD-5).
+- Privacy: no values in notifications or widgets; sensitive lab tests hidden by default.
+
+## 8. Effect on Records home (R-00 v1.1)
+Health Measurements is the **second** Records section, so when it ships **Records home appears** (Health Measurements + Documents rows, approved order) instead of opening Documents directly.
+
+## 9. Acceptance tests
+| ID | Given / when | Then |
+|---|---|---|
+| AT-HM-01 | Add BP 128/82, now | H1 card shows it, "Added by you" |
+| AT-HM-02 | Blood sugar in mmol/L | Stored and shown in mmol/L; never converted |
+| AT-HM-03 | BP 1280/82 | Unusual-value check; Save Anyway allowed |
+| AT-HM-04 | Lab HbA1c verified | Appears under Lab results with lab range and printed flag; links to the report |
+| AT-HM-05 | Lab result unverified | Not shown |
+| AT-HM-06 | Doctor vitals not added | Not shown; after Add → "Recorded by Dr …" |
+| AT-HM-07 | Edit a lab reading here | Not possible; Open Source Record |
+| AT-HM-08 | Any screen | No high/low/normal wording or judging colours |
+| AT-HM-09 | Future time | Not allowed |
+| AT-HM-10 | Largest text, light and dark, screen reader | Values read with units |
+
+## 10. Decisions for you (OPEN)
+| ID | Decision | Recommendation |
+|---|---|---|
+| HM-OD-1 | Types at launch | BP, blood sugar, weight, temperature, pulse, SpO2, plus "Other" |
+| HM-OD-2 | Units | Choice where two are common; remember the last used; never convert |
+| HM-OD-3 | Unusual-value check | Typo ranges only, with Save Anyway; clinical sign-off of the ranges |
+| HM-OD-4 | Charts | Not in Phase 11; Phase 19 with the same-unit rule |
+| HM-OD-5 | Reminders to measure | Not now |
+| HM-OD-6 | Lab results here | Yes, verified only, as their own "Lab results" group |
