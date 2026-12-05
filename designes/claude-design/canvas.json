@@ -545,6 +545,41 @@
       "w": 7128,
       "h": 2064,
       "title": "HM-01 · Health Measurements states (light / dark)"
+    },
+    "PFProfile.dc.html": {
+      "x": 0,
+      "y": 95988,
+      "w": 402,
+      "h": 874,
+      "title": "PR-01 · Profile tab"
+    },
+    "PFStatesA.dc.html": {
+      "x": 482,
+      "y": 95988,
+      "w": 4476,
+      "h": 2064,
+      "title": "PR-01 · Profile, Settings, Help, Legal (light / dark)"
+    },
+    "PFStatesB.dc.html": {
+      "x": 482,
+      "y": 98172,
+      "w": 5802,
+      "h": 2064,
+      "title": "PR-01 · Your data, close account, sign-in prompts (light / dark)"
+    },
+    "PAAllergies.dc.html": {
+      "x": 0,
+      "y": 100796,
+      "w": 402,
+      "h": 874,
+      "title": "PR-02 · Allergies & Reactions"
+    },
+    "PAStates.dc.html": {
+      "x": 482,
+      "y": 100796,
+      "w": 4476,
+      "h": 2064,
+      "title": "PR-02 · Allergies & Reactions states (light / dark)"
     }
   },
   "createdOnFiles": {
@@ -803,6 +838,20 @@
       "text": "Records · HM-01 Health Measurements · spec APPROVED v1.3.3 · design APPROVED 2026-12-05 · LOCKED",
       "kind": "title1",
       "maxW": 7610
+    },
+    "t38": {
+      "x": 0,
+      "y": 95728,
+      "text": "Profile · PR-01 Profile tab (v1.3) · spec APPROVED · design REVIEW",
+      "kind": "title1",
+      "maxW": 6284
+    },
+    "t39": {
+      "x": 0,
+      "y": 100536,
+      "text": "Profile · PR-02 Allergies & Reactions (v1.2) · spec APPROVED · design REVIEW",
+      "kind": "title1",
+      "maxW": 4958
     }
   },
   "order": [
@@ -882,7 +931,12 @@
     "P01States.dc.html",
     "P02States.dc.html",
     "HMeasure.dc.html",
-    "HMStates.dc.html"
+    "HMStates.dc.html",
+    "PFProfile.dc.html",
+    "PFStatesA.dc.html",
+    "PFStatesB.dc.html",
+    "PAAllergies.dc.html",
+    "PAStates.dc.html"
   ],
   "pages": [
     {
