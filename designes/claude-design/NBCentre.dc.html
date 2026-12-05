@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NB-01 Notification centre</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.nb{--bg:#F7FAFC;--card:rgba(255,255,255,.72);--bd:rgba(255,255,255,.95);--hair:#E7EEF5;--sh:0 8px 24px rgba(20,60,120,.08);
+--t1:#0F172A;--t2:#5B6B7F;--t3:#647387;--act:#0062DB;--err:#D0101F;--errb:rgba(208,16,31,.10);--field:#FFFFFF;--fbd:#D9E3EE;--off:#EBEFF4;--offt:#5B6B7F;
+--btint:#E4F0FC;--ttint:#E6F8F3;--tl:#007358;--ok:#097539;--okb:#E3F5EA;--info:#0060D6;--infob:#E4F0FC;--amb:#9A5B00;--ambb:#FFF1DB;
+--m1:rgba(0,128,252,.16);--m2:rgba(0,198,156,.20);--home:#0F172A;
+width:402px;height:874px;background:var(--bg);overflow:hidden;position:relative;font-family:'Plus Jakarta Sans',sans-serif;color:var(--t1);-webkit-font-smoothing:antialiased}
+.nb.dark{--bg:#07111F;--card:rgba(16,37,58,.72);--bd:rgba(46,144,255,.16);--hair:rgba(46,144,255,.16);--sh:0 8px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05);
+--t1:#F7FAFF;--t2:#B7C4D6;--t3:#8EA0B5;--act:#2E90FF;--err:#FF6B76;--errb:rgba(255,107,118,.14);--field:rgba(7,17,31,.55);--fbd:rgba(183,196,214,.22);--off:rgba(255,255,255,.08);--offt:#B7C4D6;
+--btint:rgba(46,144,255,.16);--ttint:rgba(32,215,197,.12);--tl:#20D7C5;--ok:#5FD38D;--okb:rgba(95,211,141,.14);--info:#7DB8FF;--infob:rgba(46,144,255,.14);--amb:#F5B84A;--ambb:rgba(245,184,74,.14);
+--m1:rgba(46,144,255,.20);--m2:rgba(32,215,197,.13);--home:#F7FAFF}
+.nb *{box-sizing:border-box;margin:0}
+.nb .mesh{position:absolute;border-radius:50%;filter:blur(48px)}
+.nb .sbar{position:absolute;top:0;left:0;width:402px;height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 44px;font:600 17px -apple-system,sans-serif;color:var(--t1);z-index:5}
+.nb .island{position:absolute;left:138px;top:11px;width:126px;height:37px;border-radius:20px;background:#000}
+.nb .sic{display:flex;gap:6px;align-items:center}
+.nb .top{position:absolute;top:58px;left:20px;width:362px;display:flex;align-items:center;justify-content:space-between;height:44px}
+.nb .back{width:44px;height:44px;padding:0;border-radius:50%;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(20px);display:flex;align-items:center;justify-content:center;color:var(--t1);cursor:pointer}
+.nb .mini{display:flex;align-items:center;gap:7px;font-weight:700;letter-spacing:.22em;font-size:12px;color:var(--t2)}
+.nb .mini img{width:30px}
+.nb .main{position:absolute;top:122px;left:20px;width:362px}
+.nb .ic{width:56px;height:56px;border-radius:18px;background:linear-gradient(135deg,#0058E6,#0068EE 60%,#00B894 140%);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 22px rgba(0,96,252,.26);margin-bottom:18px;color:#fff}
+.nb.dark .ic{box-shadow:0 0 0 1px rgba(108,231,216,.18),0 10px 22px rgba(0,96,252,.2)}
+.nb h1{font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.025em}
+.nb .sub{font-size:16px;line-height:23px;color:var(--t2);margin-top:8px;letter-spacing:-.005em}
+.nb .card{margin-top:20px;border-radius:22px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(24px);padding:6px 16px}
+.nb:not(.dark) .card{outline:1px solid var(--hair);outline-offset:-1px}
+.nb .row{display:flex;gap:12px;align-items:center;min-height:64px;padding:10px 0}
+.nb .row+.row{border-top:1px solid var(--hair)}
+.nb .mi{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.nb .mb{background:var(--btint);color:var(--act)}.nb .ms{background:var(--ttint);color:var(--tl)}
+.nb .rx{flex:1;min-width:0}.nb .rt{font-size:17px;font-weight:600;line-height:22px;letter-spacing:-.015em}.nb .rs{font-size:14px;line-height:20px;color:var(--t2);margin-top:1px}
+.nb .chev{color:var(--t3);flex:none}
+.nb .tog{width:51px;height:31px;border-radius:999px;background:var(--act);position:relative;flex:none}
+.nb .tog:after{content:"";position:absolute;right:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.nb .note{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:14px;font-size:14px;line-height:20px}
+.nb .note svg{flex:none;margin-top:2px}.nb .note b{display:block;font-size:15px;font-weight:600;color:var(--t1);margin-bottom:2px}
+.nb .n-info{background:var(--infob);color:var(--info)}.nb .n-err{background:var(--errb);color:var(--err)}.nb .n-amb{background:var(--ambb);color:var(--amb)}.nb .n-ok{background:var(--okb);color:var(--ok)}
+.nb .cta{position:absolute;left:20px;width:362px;bottom:40px;display:flex;flex-direction:column;gap:4px}
+.nb .btn{width:100%;border:0;padding:0;font-family:inherit;cursor:pointer;height:52px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:17px;font-weight:600;letter-spacing:-.01em;background:linear-gradient(180deg,#006AE6,#0058E8);color:#fff;box-shadow:0 8px 18px rgba(0,96,252,.32)}
+.nb.dark .btn{box-shadow:none}
+.nb .btn.off{background:var(--off);color:var(--offt);box-shadow:none}
+.nb .btn2{width:100%;border:0;background:none;font-family:inherit;cursor:pointer;height:48px;border-radius:999px;font-size:17px;font-weight:600;color:var(--act);letter-spacing:-.01em}
+.nb .home{position:absolute;bottom:8px;left:134px;width:134px;height:5px;border-radius:3px;background:var(--home);z-index:9}
+.nb .ck{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:20px;color:var(--t1);margin-top:16px;padding:0 4px}
+.nb .bx{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--t3);flex:none;display:flex;align-items:center;justify-content:center;color:#fff}
+.nb .bx svg{display:none}.nb .ck.on .bx{background:var(--act);border-color:var(--act)}.nb .ck.on .bx svg{display:block}
+.nb .toast{position:absolute;left:16px;width:370px;bottom:156px;z-index:22;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:rgba(15,23,42,.92);color:#fff;backdrop-filter:blur(20px);box-shadow:0 12px 28px rgba(0,0,0,.25);font-size:15px}
+.nb.dark .toast{background:rgba(247,250,255,.94);color:#0F172A}
+.nb .toast .tk{width:28px;height:28px;border-radius:50%;background:#16A34A;display:flex;align-items:center;justify-content:center;flex:none;color:#fff}
+
+.nb{--tk:#097539;--tkb:#E3F5EA;--upb:#EEF2F7;--up:#5B6B7F}
+.nb.dark{--tk:#5FD38D;--tkb:rgba(95,211,141,.14);--upb:rgba(255,255,255,.07);--up:#B7C4D6}
+.nb .top .ttl{font-size:17px;font-weight:600;letter-spacing:-.015em}
+.nb .orig{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--bd);background:var(--card);box-shadow:var(--sh);color:var(--act);font-family:inherit;font-size:14px;font-weight:600}
+.nb .scroll{position:absolute;top:110px;left:0;right:0;bottom:0;overflow:hidden;padding:0 20px}
+.nb .prog{border-radius:18px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);padding:12px 14px}
+.nb .prog p{font-size:14px;font-weight:600}.nb .prog p span{color:var(--amb)}
+.nb .pbar{height:6px;border-radius:3px;background:var(--off);margin-top:9px;overflow:hidden}.nb .pbar i{display:block;height:100%;width:44%;border-radius:3px;background:linear-gradient(90deg,#006AE6,#00B894)}
+.nb .disc{font-size:12px;line-height:17px;color:var(--t2);margin:8px 4px 0}
+.nb .gh{display:flex;justify-content:space-between;align-items:center;margin:14px 4px 7px}
+.nb .gt{font-size:16px;font-weight:700;letter-spacing:-.015em}.nb .gt small{display:block;font-size:12px;font-weight:500;color:var(--t2);margin-top:1px}
+.nb .mini{height:32px;padding:0 12px;border-radius:999px;border:0;background:var(--btint);color:var(--act);font-family:inherit;font-size:13px;font-weight:700}
+.nb .gc{border-radius:18px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(24px);overflow:hidden}
+.nb:not(.dark) .gc{outline:1px solid var(--hair);outline-offset:-1px}
+.nb .kv{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;font-size:14px}
+.nb .kv+.kv{border-top:1px solid var(--hair)}.nb .kv span{color:var(--t2)}.nb .kv b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.nb .it{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px 10px 14px;min-height:50px;border:0;background:none;font-family:inherit;color:var(--t1);text-align:left}
+.nb .it+.it{border-top:1px solid var(--hair)}
+.nb .ix{flex:1;min-width:0}.nb .ix b{display:block;font-size:15px;font-weight:600}.nb .ix small{display:block;font-size:12px;color:var(--t2);margin-top:1px}
+.nb .tg{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--upb);color:var(--up);margin-left:6px;vertical-align:1px}
+.nb .ri{width:22px;height:22px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.nb .ri.ok{background:var(--tkb);color:var(--tk)}.nb .ri.nc{background:var(--upb);color:var(--up)}.nb .ri.at{background:var(--ambb);color:var(--amb)}
+.nb .mi{width:34px;height:34px;border-radius:10px}
+.nb .chg{display:flex;align-items:center;gap:8px;padding:9px 14px;font-size:12px;color:var(--amb);background:var(--ambb);font-weight:600}
+.nb .warn{padding:12px 14px;font:400 14px/1.55 Georgia,serif}
+.nb .para{padding:11px 14px;font:400 14px/1.55 Georgia,serif;border-top:1px solid var(--hair)}
+.nb .para b{font:700 12px 'Plus Jakarta Sans',sans-serif;color:var(--t2);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:2px}
+.nb .coll{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;font-size:15px;font-weight:600}
+.nb .coll small{display:block;font-size:12px;font-weight:500;color:var(--t2)}
+.nb .cta{bottom:30px;padding-top:24px;z-index:5}
+.nb .cta:before{content:"";position:absolute;left:-20px;right:-20px;top:-30px;bottom:-30px;background:linear-gradient(transparent,var(--bg) 32%);z-index:-1}
+.nb .scrim{position:absolute;inset:0;background:rgba(15,23,42,.36);z-index:30}
+.nb.dark .scrim{background:rgba(0,0,0,.55)}
+.nb .sheet{position:absolute;left:0;right:0;bottom:0;z-index:31;border-radius:30px 30px 0 0;background:#FFFFFF;padding:10px 20px 34px;box-shadow:0 -12px 30px rgba(0,0,0,.18)}
+.nb.dark .sheet{background:#0C1B2D}
+.nb .grab{width:38px;height:5px;border-radius:3px;background:var(--fbd);margin:0 auto 14px}
+.nb .sht{font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.02em}
+.nb .shs{font-size:15px;line-height:21px;color:var(--t2);margin-top:6px}
+.nb .sbtns{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.nb .btn.alt{background:var(--btint);color:var(--act);box-shadow:none}
+.nb .lk{display:flex;gap:12px;align-items:center;margin-top:14px;padding:14px;border-radius:16px;background:var(--off)}
+.nb .lk b{display:block;font-size:16px}.nb .lk small{font-size:13px;color:var(--t2)}
+.nb .ck{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--hair);border-radius:16px;margin-top:8px;font-size:15px;width:100%;background:var(--field);font-family:inherit;color:var(--t1);text-align:left}
+.nb .ck small{display:block;font-size:12px;color:var(--t2)}
+.nb .bx{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--t3);flex:none}
+.nb .plist{margin-top:14px;border-radius:16px;border:1px solid var(--hair);overflow:hidden}
+.nb .pl{display:flex;align-items:center;gap:10px;padding:11px 12px;font-size:14px}.nb .pl+.pl{border-top:1px solid var(--hair)}
+.nb .pl span{flex:1}.nb .pl small{color:var(--t2);font-size:12px}
+
+.nb .hdr{position:absolute;top:58px;left:0;right:0;padding:0 16px;display:flex;align-items:center;gap:10px;z-index:4}
+.nb .hdr h1{flex:1;font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.02em}
+.nb .ib{width:44px;height:44px;border-radius:50%;border:1px solid var(--bd);background:var(--card);box-shadow:var(--sh);color:var(--t1);display:flex;align-items:center;justify-content:center;position:relative}
+.nb .ib i{position:absolute;top:6px;right:6px;min-width:16px;height:16px;border-radius:8px;background:var(--act);color:#fff;font:700 10px/16px 'Plus Jakarta Sans',sans-serif;font-style:normal;text-align:center;padding:0 4px}
+.nb .lst{position:absolute;top:112px;left:0;right:0;bottom:0;overflow:hidden;padding:0 16px}
+.nb .seg{display:flex;padding:3px;border-radius:999px;background:var(--off);gap:2px}
+.nb .seg button{flex:1;height:36px;border:0;border-radius:999px;background:none;font-family:inherit;font-size:13px;font-weight:600;color:var(--t2);white-space:nowrap;padding:0 6px}
+.nb .seg button.on{background:var(--card);color:var(--t1);box-shadow:0 2px 8px rgba(20,60,120,.12)}
+.nb.dark .seg button.on{background:rgba(255,255,255,.12)}
+.nb .seg button b{display:inline-block;min-width:18px;height:18px;border-radius:9px;background:var(--ambb);color:var(--amb);font-size:11px;line-height:18px;margin-left:4px;padding:0 5px}
+.nb .chips{display:flex;gap:6px;margin-top:10px;align-items:center;flex-wrap:wrap}
+.nb .chp{height:30px;padding:0 10px;border-radius:999px;background:var(--btint);color:var(--act);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.nb .chips a{font-size:13px;font-weight:700;color:var(--act);text-decoration:none;margin-left:4px}
+.nb .ctx{font-size:13px;color:var(--t2);margin:10px 4px 0}
+.nb .mon{font-size:13px;font-weight:700;color:var(--t2);letter-spacing:.02em;margin:16px 4px 7px}
+.nb .rw{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:10px 12px 10px 12px;border:0;background:none;font-family:inherit;color:var(--t1);text-align:left}
+.nb .rw+.rw{border-top:1px solid var(--hair)}
+.nb .rw.new{background:var(--btint)}
+.nb .tile{width:40px;height:40px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--btint);color:var(--act)}
+.nb .tile.lk{background:var(--off);color:var(--t2)}
+.nb .rx2{flex:1;min-width:0}
+.nb .rx2 b{display:block;font-size:15px;font-weight:600;line-height:20px}
+.nb .rx2 small{display:block;font-size:13px;color:var(--t2);margin-top:1px;font-variant-numeric:tabular-nums}
+.nb .st{display:inline-flex;align-items:center;gap:4px;margin-top:5px;font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px}
+.nb .st.v{background:var(--tkb);color:var(--tk)}.nb .st.p{background:var(--ambb);color:var(--amb)}.nb .st.u{background:var(--upb);color:var(--up)}
+.nb .mk{font-size:11px;font-weight:700;color:var(--t2);margin-left:6px}
+.nb .act{flex:none;height:32px;padding:0 11px;border-radius:999px;border:0;background:var(--btint);color:var(--act);font-family:inherit;font-size:12px;font-weight:700;max-width:118px;line-height:14px}
+.nb .fab{position:absolute;right:16px;bottom:112px;height:48px;padding:0 18px;border-radius:999px;border:0;background:linear-gradient(135deg,#006AE6,#0058E8);color:#fff;font-family:inherit;font-size:15px;font-weight:700;box-shadow:0 10px 24px rgba(0,98,219,.32);z-index:19;display:flex;align-items:center;gap:6px}
+.nb .nav{position:absolute;left:16px;width:370px;bottom:30px;height:68px;border-radius:34px;background:var(--nav);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--bd);box-shadow:var(--navsh);display:flex;justify-content:space-around;align-items:center;font-size:10.5px;font-weight:600;color:var(--t3);z-index:20;letter-spacing:.01em}
+.nb .tab{display:flex;flex-direction:column;align-items:center;gap:3px}
+.nb .tab .pl{padding:5px 16px;border-radius:999px;display:flex}
+.nb .tab.a{color:var(--act)}.nb .tab.a .pl{background:var(--btint)}
+.nb .empty{margin-top:24px;padding:28px 20px;border-radius:22px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);text-align:center}
+.nb .empty .tile{margin:0 auto 12px;width:52px;height:52px;border-radius:16px}
+.nb .empty b{display:block;font-size:17px;line-height:22px}
+.nb .empty p{font-size:14px;line-height:20px;color:var(--t2);margin-top:6px}
+.nb .empty .btn{position:static;margin-top:16px;width:100%}
+.nb .ban{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--off);font-size:13px;line-height:18px;color:var(--t1)}
+.nb .ban b{font-weight:700}
+.nb .srch{display:flex;align-items:center;gap:8px;flex:1;height:44px;border-radius:999px;background:var(--field);border:1.5px solid var(--act);padding:0 14px;font-size:16px}
+.nb .srch span{flex:1}.nb .srch a{font-size:14px;font-weight:600;color:var(--act);text-decoration:none}
+.nb .cncl{font-size:15px;font-weight:600;color:var(--act)}
+.nb .fsec{font-size:13px;font-weight:700;color:var(--t2);margin:14px 0 8px}
+.nb .fch{display:flex;flex-wrap:wrap;gap:6px}
+.nb .fch span{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--fbd);font-size:13px;font-weight:600;display:inline-flex;align-items:center}
+.nb .fch span.on{background:var(--act);border-color:var(--act);color:#fff}
+.nb .frow{display:flex;gap:8px;margin-top:16px}.nb .frow .btn{flex:1}.nb .frow .btn2{flex:none;width:96px}
+.nb .fid{position:absolute;left:50%;top:330px;transform:translateX(-50%);width:200px;padding:22px 16px;border-radius:24px;background:rgba(250,250,252,.94);text-align:center;z-index:32;box-shadow:0 20px 40px rgba(0,0,0,.25);color:#0F172A}
+.nb.dark .fid{background:rgba(40,44,52,.94);color:#F7FAFF}
+.nb .fid svg{color:#0062DB}.nb .fid b{display:block;font-size:15px;margin-top:10px}.nb .fid small{font-size:12px;color:#5B6B7F}
+.nb.dark .fid small{color:#B7C4D6}
+
+.nb .seg button:nth-child(2){flex:2}
+
+.nb{--tk:#097539;--tkb:#E3F5EA;--upb:#EEF2F7;--up:#5B6B7F}
+.nb.dark{--tk:#5FD38D;--tkb:rgba(95,211,141,.14);--upb:rgba(255,255,255,.07);--up:#B7C4D6}
+.nb .top .ttl{font-size:17px;font-weight:600;letter-spacing:-.015em}
+.nb .orig{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--bd);background:var(--card);box-shadow:var(--sh);color:var(--act);font-family:inherit;font-size:14px;font-weight:600}
+.nb .scroll{position:absolute;top:110px;left:0;right:0;bottom:0;overflow:hidden;padding:0 20px}
+.nb .prog{border-radius:18px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);padding:12px 14px}
+.nb .prog p{font-size:14px;font-weight:600}.nb .prog p span{color:var(--amb)}
+.nb .pbar{height:6px;border-radius:3px;background:var(--off);margin-top:9px;overflow:hidden}.nb .pbar i{display:block;height:100%;width:44%;border-radius:3px;background:linear-gradient(90deg,#006AE6,#00B894)}
+.nb .disc{font-size:12px;line-height:17px;color:var(--t2);margin:8px 4px 0}
+.nb .gh{display:flex;justify-content:space-between;align-items:center;margin:14px 4px 7px}
+.nb .gt{font-size:16px;font-weight:700;letter-spacing:-.015em}.nb .gt small{display:block;font-size:12px;font-weight:500;color:var(--t2);margin-top:1px}
+.nb .mini{height:32px;padding:0 12px;border-radius:999px;border:0;background:var(--btint);color:var(--act);font-family:inherit;font-size:13px;font-weight:700}
+.nb .gc{border-radius:18px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(24px);overflow:hidden}
+.nb:not(.dark) .gc{outline:1px solid var(--hair);outline-offset:-1px}
+.nb .kv{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;font-size:14px}
+.nb .kv+.kv{border-top:1px solid var(--hair)}.nb .kv span{color:var(--t2)}.nb .kv b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.nb .it{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px 10px 14px;min-height:50px;border:0;background:none;font-family:inherit;color:var(--t1);text-align:left}
+.nb .it+.it{border-top:1px solid var(--hair)}
+.nb .ix{flex:1;min-width:0}.nb .ix b{display:block;font-size:15px;font-weight:600}.nb .ix small{display:block;font-size:12px;color:var(--t2);margin-top:1px}
+.nb .tg{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--upb);color:var(--up);margin-left:6px;vertical-align:1px}
+.nb .ri{width:22px;height:22px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.nb .ri.ok{background:var(--tkb);color:var(--tk)}.nb .ri.nc{background:var(--upb);color:var(--up)}.nb .ri.at{background:var(--ambb);color:var(--amb)}
+.nb .mi{width:34px;height:34px;border-radius:10px}
+.nb .chg{display:flex;align-items:center;gap:8px;padding:9px 14px;font-size:12px;color:var(--amb);background:var(--ambb);font-weight:600}
+.nb .warn{padding:12px 14px;font:400 14px/1.55 Georgia,serif}
+.nb .para{padding:11px 14px;font:400 14px/1.55 Georgia,serif;border-top:1px solid var(--hair)}
+.nb .para b{font:700 12px 'Plus Jakarta Sans',sans-serif;color:var(--t2);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:2px}
+.nb .coll{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;font-size:15px;font-weight:600}
+.nb .coll small{display:block;font-size:12px;font-weight:500;color:var(--t2)}
+.nb .cta{bottom:30px;padding-top:24px;z-index:5}
+.nb .cta:before{content:"";position:absolute;left:-20px;right:-20px;top:-30px;bottom:-30px;background:linear-gradient(transparent,var(--bg) 32%);z-index:-1}
+.nb .scrim{position:absolute;inset:0;background:rgba(15,23,42,.36);z-index:30}
+.nb.dark .scrim{background:rgba(0,0,0,.55)}
+.nb .sheet{position:absolute;left:0;right:0;bottom:0;z-index:31;border-radius:30px 30px 0 0;background:#FFFFFF;padding:10px 20px 34px;box-shadow:0 -12px 30px rgba(0,0,0,.18)}
+.nb.dark .sheet{background:#0C1B2D}
+.nb .grab{width:38px;height:5px;border-radius:3px;background:var(--fbd);margin:0 auto 14px}
+.nb .sht{font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.02em}
+.nb .shs{font-size:15px;line-height:21px;color:var(--t2);margin-top:6px}
+.nb .sbtns{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.nb .btn.alt{background:var(--btint);color:var(--act);box-shadow:none}
+.nb .lk{display:flex;gap:12px;align-items:center;margin-top:14px;padding:14px;border-radius:16px;background:var(--off)}
+.nb .lk b{display:block;font-size:16px}.nb .lk small{font-size:13px;color:var(--t2)}
+.nb .ck{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--hair);border-radius:16px;margin-top:8px;font-size:15px;width:100%;background:var(--field);font-family:inherit;color:var(--t1);text-align:left}
+.nb .ck small{display:block;font-size:12px;color:var(--t2)}
+.nb .bx{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--t3);flex:none}
+.nb .plist{margin-top:14px;border-radius:16px;border:1px solid var(--hair);overflow:hidden}
+.nb .pl{display:flex;align-items:center;gap:10px;padding:11px 12px;font-size:14px}.nb .pl+.pl{border-top:1px solid var(--hair)}
+.nb .pl span{flex:1}.nb .pl small{color:var(--t2);font-size:12px}
+
+.nb .top .ttl{font-size:17px}
+.nb .scroll{top:104px}
+.nb .lab{font-size:13px;font-weight:700;color:var(--t2);margin:14px 4px 6px}
+.nb .two{display:flex;gap:8px}
+.nb .two button{flex:1;height:48px;border-radius:16px;border:1.5px solid var(--fbd);background:var(--field);font-family:inherit;font-size:16px;font-weight:600;color:var(--t1)}
+.nb .two button.on{border-color:var(--act);background:var(--btint);color:var(--act)}
+.nb .inp{height:50px;border-radius:16px;border:1px solid var(--fbd);background:var(--field);display:flex;align-items:center;padding:0 14px;font-size:16px;color:var(--t1)}
+.nb .inp.ph{color:var(--t3)}
+.nb .row2{display:flex;gap:8px}.nb .row2 .inp{flex:1}
+.nb .hint{font-size:12px;color:var(--t2);margin:5px 4px 0}
+.nb .slot{flex:1;height:44px;border-radius:14px;border:1.5px dashed var(--fbd);display:flex;align-items:center;padding:0 12px;color:var(--t3);font-size:15px}
+.nb .more{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:16px;padding:14px;border-radius:16px;border:1px solid var(--hair);background:var(--card);font-family:inherit;font-size:16px;font-weight:600;color:var(--t1);text-align:left}
+.nb .more small{display:block;font-size:12px;font-weight:500;color:var(--t2);margin-top:2px}
+.nb .mbox{margin-top:16px;border-radius:16px;border:1px solid var(--hair);background:var(--card);padding:6px 14px 14px}
+.nb .mbox .hd2{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:16px;font-weight:600}
+.nb .chips{display:flex;flex-wrap:wrap;gap:6px}
+.nb .chips span{height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--fbd);font-size:14px;font-weight:600;display:inline-flex;align-items:center;color:var(--t1)}
+.nb .chips span.on{background:var(--act);border-color:var(--act);color:#fff}
+.nb .ann{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--ambb);color:var(--t1);font-size:12px;line-height:17px}
+.nb .ann b{color:var(--amb)}
+
+.nb .scroll{top:104px;bottom:120px}
+.nb .stp{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 6px}
+.nb .stp div{display:flex;flex-direction:column;align-items:center;gap:4px;width:84px;font-size:12px;font-weight:600;color:var(--t3)}
+.nb .stp i{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--fbd);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:700;background:var(--card)}
+.nb .stp div.on{color:var(--act)}.nb .stp div.on i{background:var(--act);border-color:var(--act);color:#fff}
+.nb .stp div.dn{color:var(--t2)}.nb .stp div.dn i{background:var(--btint);border-color:var(--btint);color:var(--act)}
+.nb .stp b{flex:1;height:2px;max-width:40px;background:var(--hair);margin-top:-18px}
+.nb .for{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:14px;background:var(--off);font-size:14px;color:var(--t2)}.nb .for b{color:var(--t1)}
+.nb .two button{display:flex;align-items:center;justify-content:center;gap:8px}
+.nb .inp .ic2{color:var(--t3);margin-right:8px;display:flex}
+.nb .sel{justify-content:space-between}
+.nb .tslot{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.nb .tslot .slot{flex:1}
+.nb .tslot .del{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--t3);background:var(--off)}
+.nb .addt{display:inline-flex;align-items:center;gap:6px;margin-top:4px;font-size:15px;font-weight:700;color:var(--act)}
+.nb .tog{width:51px;height:31px;border-radius:999px;background:var(--fbd);position:relative;flex:none}
+.nb .tog:after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.nb .remrow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;border:1px solid var(--fbd);background:var(--field)}
+.nb .remrow div{flex:1}.nb .remrow b{display:block;font-size:15px}.nb .remrow small{font-size:12px;color:var(--t2)}
+.nb .cta{display:flex;gap:8px}.nb .cta .btn2{flex:none;width:110px}.nb .cta .btn{flex:1}
+.nb .opt2{display:flex;gap:12px;padding:11px 2px;border-bottom:1px solid var(--hair);align-items:flex-start}
+.nb .opt2 .rd{width:22px;height:22px;border-radius:50%;border:2px solid var(--fbd);flex:none;margin-top:1px}
+.nb .opt2 .rd.on{border:7px solid var(--act)}
+.nb .opt2 b{display:block;font-size:15px}.nb .opt2 small{display:block;font-size:12px;color:var(--t2);margin-top:1px}
+.nb .stepper{display:flex;align-items:center;gap:10px;margin:6px 0 0 34px}
+.nb .stepper span{width:36px;height:36px;border-radius:50%;border:1px solid var(--fbd);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:var(--act)}
+.nb .stepper b{font-size:18px;min-width:22px;text-align:center}
+.nb .exm{margin:6px 0 0 34px;padding:8px 10px;border-radius:10px;background:var(--btint);font-size:12px;color:var(--t1)}
+.nb .rv{border-radius:20px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);overflow:hidden}
+.nb .rvh{display:flex;gap:12px;align-items:center;padding:14px;border-bottom:1px solid var(--hair)}
+.nb .rvh b{display:block;font-size:18px}.nb .rvh small{font-size:13px;color:var(--t2)}
+.nb .rvr{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;font-size:14px}.nb .rvr+.rvr{border-top:1px solid var(--hair)}
+.nb .rvr span{color:var(--t2)}.nb .rvr b{text-align:right;font-weight:600}
+.nb .dup{display:flex;gap:10px;margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--tkb);font-size:13px;line-height:18px}.nb .dup b{display:block;color:var(--tk);font-size:14px}
+.nb .adr{display:flex;align-items:center;gap:12px;padding:11px 12px}.nb .adr+.adr{border-top:1px solid var(--hair)}
+.nb .adr .mi{width:34px;height:34px;border-radius:10px;flex:none}
+.nb .adr div{flex:1}.nb .adr b{display:block;font-size:15px}.nb .adr small{font-size:12px;color:var(--t2)}
+.nb .req{font-size:12px;color:var(--t2);margin:2px 4px 0}
+.nb .miss{text-align:center;font-size:12px;color:var(--t2);margin-bottom:6px;width:100%}
+.nb .cta{flex-wrap:wrap}
+.nb .inp.fill{color:var(--t1)}
+.nb .two button.on{border-color:var(--act);background:var(--btint);color:var(--act)}
+.nb .slot.set{border-style:solid;border-color:var(--fbd);color:var(--t1)}
+.nb .dup.am{background:var(--ambb)}.nb .dup.am b{color:var(--amb)}.nb .dup a{color:var(--act);font-weight:700;text-decoration:none}
+.nb .tbox{min-height:50px;border-radius:16px;border:1px solid var(--fbd);background:var(--field);padding:12px 14px;font-size:15px;color:var(--t3);margin-top:8px}
+.nb .dlg{position:absolute;left:28px;right:28px;top:300px;z-index:31;border-radius:24px;background:#FFFFFF;padding:22px 20px 16px;box-shadow:0 20px 40px rgba(0,0,0,.25)}
+.nb.dark .dlg{background:#0C1B2D}
+.nb .dlg b{display:block;font-size:19px;line-height:25px}.nb .dlg p{font-size:15px;line-height:21px;color:var(--t2);margin-top:6px}
+.nb .dlg .btn.red{background:#D0101F;box-shadow:none;margin-top:16px}.nb.dark .dlg .btn.red{background:#FF6B76;color:#07111F}
+.nb .rxc{display:flex;gap:10px;margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--ambb);font-size:13px;line-height:18px}
+.nb .rxc b{display:block;color:var(--amb);font-size:14px}.nb .rxc a{color:var(--act);font-weight:700;text-decoration:none}
+.nb .ack{display:flex;gap:12px;align-items:center;margin-top:10px;padding:12px 14px;border-radius:16px;border:1px solid var(--fbd);background:var(--field);font-size:15px;width:100%;font-family:inherit;color:var(--t1);text-align:left}
+.nb .ack i{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--t3);flex:none}
+.nb .unused{position:absolute;left:12px;right:12px;bottom:96px;z-index:6;padding:7px 10px;border-radius:10px;background:#F5A524;color:#0F172A;font-size:11px;font-weight:700;text-align:center}
+
+
+.nb .rc{display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:72px}.nb .rc+.rc{border-top:1px solid var(--hair)}
+.nb .rc .tile{width:40px;height:40px;border-radius:12px;background:var(--btint);color:var(--act);display:flex;align-items:center;justify-content:center;flex:none}
+.nb .rc .tx{flex:1;min-width:0}.nb .rc .tx b{display:block;font-size:15px;font-weight:600}.nb .rc .tx small{display:block;font-size:12px;color:var(--t2);margin-top:2px}
+.nb .rc .v{text-align:right;font-variant-numeric:tabular-nums}.nb .rc .v b{display:block;font-size:17px;font-weight:700}.nb .rc .v small{font-size:12px;color:var(--t2)}
+.nb .pan{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;font-size:15px;font-weight:700}.nb .pan+.pan,.nb .rc+.pan,.nb .pan+.rc{border-top:1px solid var(--hair)}
+.nb .pan span{font-size:12px;font-weight:600;color:var(--t2)}
+.nb .lf{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:var(--amb);background:var(--ambb);border-radius:999px;padding:1px 7px}
+.nb .big{margin:2px 4px 0}.nb .big b{font-size:34px;line-height:40px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.nb .big span{font-size:15px;color:var(--t2);margin-left:6px}
+.nb .big small{display:block;font-size:13px;color:var(--t2)}
+.nb .rng{display:flex;gap:4px;margin:12px 0 6px;padding:3px;border-radius:999px;background:var(--off)}
+.nb .rng span{flex:1;text-align:center;height:30px;line-height:30px;border-radius:999px;font-size:13px;font-weight:600;color:var(--t2)}
+.nb .rng span.on{background:var(--card);color:var(--t1);box-shadow:0 2px 8px rgba(20,60,120,.12)}
+.nb .chart{border-radius:20px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);padding:12px 12px 8px}
+.nb .leg{display:flex;gap:14px;font-size:12px;color:var(--t2);margin:6px 4px 0}.nb .leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.nb .hr2{display:flex;justify-content:space-between;padding:11px 14px;font-size:14px}.nb .hr2+.hr2{border-top:1px solid var(--hair)}
+.nb .hr2 b{font-variant-numeric:tabular-nums}.nb .hr2 small{display:block;font-size:12px;color:var(--t2)}
+.nb .one{padding:18px 12px;text-align:center;font-size:13px;color:var(--t2)}
+.nb .unitl{display:flex;align-items:center;height:50px;padding:0 14px;border-radius:16px;background:var(--off);font-size:16px;font-weight:700;color:var(--t2)}
+.nb .chk{margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--ambb);font-size:14px;line-height:20px}.nb .chk b{display:block;color:var(--amb)}
+.nb .chk .acts{display:flex;gap:8px;margin-top:8px}.nb .chk .acts button{height:34px;padding:0 14px;border-radius:999px;border:0;background:var(--card);color:var(--act);font-family:inherit;font-size:14px;font-weight:700}
+.nb .uopt{display:flex;justify-content:space-between;align-items:center;padding:14px;font-size:16px}.nb .uopt+.uopt{border-top:1px solid var(--hair)}
+.nb .seg2{display:flex;padding:3px;border-radius:999px;background:var(--off)}.nb .seg2 span{width:70px;text-align:center;height:32px;line-height:32px;border-radius:999px;font-size:14px;font-weight:600;color:var(--t2)}
+.nb .seg2 span.on{background:var(--card);color:var(--t1);box-shadow:0 2px 8px rgba(20,60,120,.12)}
+.nb .two3{display:flex;gap:8px}.nb .two3 .inp{flex:1;font-size:20px;font-weight:700}
+.nb .fab{bottom:112px}
+.nb .inp .sfx{margin-left:auto;font-size:15px;font-weight:600;color:var(--t3)}
+.nb .see{display:flex;align-items:center;min-height:44px;padding:0 14px;font-size:15px;font-weight:700;color:var(--act);text-decoration:none;border-top:1px solid var(--hair)}
+.nb .lrow{display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:0 14px;font-size:15px;font-weight:700;color:var(--act);text-decoration:none}
+.nb .lrow+.lrow{border-top:1px solid var(--hair)}
+.nb .cta{flex-direction:column;flex-wrap:nowrap;gap:6px}
+.nb .cta .btn{flex:none;width:100%;height:52px}
+.nb .cta .btn2{width:100%;height:46px}
+.nb .hdr h1{font-size:24px;line-height:30px;white-space:nowrap}
+.nb .hr2 span{flex:1;min-width:0;padding-right:10px}.nb .hr2 b{white-space:nowrap;flex:none}
+.nb .rc .v{flex:none;white-space:nowrap}
+.nb .l3{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px;font-size:12px;color:var(--t2)}
+.nb .l3 .lf{margin-left:0}
+
+.nb .btn.red{background:#D0101F;box-shadow:none;color:#fff}
+.nb .phd{display:flex;align-items:center;gap:14px;padding:14px;border-radius:20px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(24px)}
+.nb:not(.dark) .phd{outline:1px solid var(--hair);outline-offset:-1px}
+.nb .av{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#0058E6,#0068EE 60%,#00B894 140%);color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700;flex:none}
+.nb .phd .tx{flex:1;min-width:0}.nb .phd b{display:block;font-size:18px;line-height:23px;font-weight:700;letter-spacing:-.015em}.nb .phd small{display:block;font-size:14px;color:var(--t2);margin-top:1px}
+.nb .edit{height:34px;padding:0 14px;border-radius:999px;border:0;background:var(--btint);color:var(--act);font-family:inherit;font-size:14px;font-weight:700;flex:none}
+.nb .pr{display:flex;align-items:center;gap:12px;padding:9px 12px 9px 14px;min-height:58px}
+.nb .pr+.pr{border-top:1px solid var(--hair)}
+.nb .pr .tile{width:34px;height:34px;border-radius:10px;background:var(--btint);color:var(--act);display:flex;align-items:center;justify-content:center;flex:none}
+.nb .pr .tile.t{background:var(--ttint);color:var(--tl)}.nb .pr .tile.a{background:var(--ambb);color:var(--amb)}.nb .pr .tile.r{background:var(--errb);color:var(--err)}
+.nb .pr .tx{flex:1;min-width:0}.nb .pr .tx b{display:block;font-size:16px;line-height:21px;font-weight:600;letter-spacing:-.01em}
+.nb .pr .tx small{display:block;font-size:13px;line-height:18px;color:var(--t2);margin-top:1px}
+.nb .pr .tx small.miss{color:var(--t1)}
+.nb .pr .val{font-size:14px;color:var(--t2);flex:none;white-space:nowrap}
+.nb .pr.red .tx b{color:var(--err)}
+.nb .pr.lnk .tx b{color:var(--act)}
+.nb .mon{margin:14px 4px 6px}
+.nb .so{display:block;width:100%;height:46px;margin-top:10px;border:0;background:none;font-family:inherit;font-size:16px;font-weight:700;color:var(--act)}
+.nb .ver{text-align:center;font-size:12px;color:var(--t3);margin-top:0}
+.nb .ttl{font-size:34px;line-height:40px}
+.nb .ban{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:16px;background:var(--ambb);font-size:14px;line-height:20px;color:var(--t1);margin-top:4px}
+.nb .ban b{display:block;color:var(--amb)}.nb .ban .acts{display:flex;gap:8px;margin-top:8px}
+.nb .ban .acts button{height:32px;padding:0 13px;border-radius:999px;border:0;background:var(--card);color:var(--act);font-family:inherit;font-size:13px;font-weight:700}
+.nb .hero{display:flex;flex-direction:column;align-items:flex-start;margin:4px 4px 0}
+.nb .hero .ic{margin-bottom:14px}
+.nb .hero h2{font-size:26px;line-height:32px;font-weight:700;letter-spacing:-.02em}
+.nb .hero p{font-size:15px;line-height:22px;color:var(--t2);margin-top:6px}
+.nb .li{display:flex;gap:12px;align-items:flex-start;padding:11px 14px;font-size:15px;line-height:21px}
+.nb .li+.li{border-top:1px solid var(--hair)}.nb .li svg{flex:none;margin-top:2px;color:var(--act)}
+.nb .li small{display:block;font-size:13px;color:var(--t2)}
+.nb .cmp{display:flex;gap:8px}.nb .cmp div{flex:1;padding:12px;border-radius:16px;background:var(--off);font-size:13px;line-height:18px;color:var(--t2)}
+.nb .cmp b{display:block;font-size:15px;color:var(--t1);margin-bottom:3px}.nb .cmp div.on{background:var(--btint)}
+.nb .sw{width:46px;height:28px;border-radius:999px;background:var(--off);position:relative;flex:none;border:1.5px solid var(--t3)}
+.nb .sw:after{content:"";position:absolute;left:2px;top:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.nb .cta{bottom:34px}
+.nb .err{font-size:13px;color:var(--err);margin:6px 4px 0;font-weight:600}
+.nb .inp.bad{border-color:var(--err)}
+.nb .cpy{display:inline-flex;align-items:center;gap:4px;color:var(--act);font-weight:700}
+.nb .tdy{border-radius:20px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);padding:16px}
+.nb .tdy b{display:block;font-size:17px;line-height:22px}.nb .tdy p{font-size:14px;line-height:20px;color:var(--t2);margin:4px 0 12px}
+.nb .tdy .btn{height:44px;font-size:15px}
+.nb .ghost{opacity:.45}
+.nb .slink{display:block;text-align:center;font-size:15px;font-weight:700;color:var(--act);margin-top:14px;text-decoration:none}
+.nb .sheet .hint{margin-top:10px}
+.nb .sheet .slk{font-size:14px;color:var(--t2);margin-top:10px}.nb .sheet .slk a{color:var(--act);font-weight:700;text-decoration:none}
+
+.nb .sw.on{background:var(--act);border-color:var(--act)}.nb .sw.on:after{left:20px}
+.nb .sw.dis{opacity:.4}
+.nb .rdr{display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:52px;font-size:16px;font-weight:500}
+.nb .rdr+.rdr{border-top:1px solid var(--hair)}
+.nb .rd{width:22px;height:22px;border-radius:50%;border:2px solid var(--fbd);flex:none}
+.nb .rd.on{border:7px solid var(--act)}
+.nb .rdr small{display:block;font-size:13px;color:var(--t2);font-weight:400}
+.nb .amb{color:var(--amb);font-weight:600}
+.nb .tp{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--btint);color:var(--act);font-size:12px;font-weight:700;vertical-align:2px}
+.nb .note .nb{display:inline-block;margin-top:8px;height:32px;line-height:32px;padding:0 13px;border-radius:999px;background:var(--card);color:var(--act);font-size:13px;font-weight:700}
+.nb .foot{font-size:13px;line-height:18px;color:var(--t2);margin:10px 4px 0}
+.nb .sysp{position:absolute;left:50%;top:330px;transform:translateX(-50%);width:230px;padding:22px 18px 18px;border-radius:26px;background:rgba(245,247,250,.96);backdrop-filter:blur(30px);z-index:30;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.25);color:#0F172A}
+.nb.dark .sysp{background:rgba(40,44,52,.96);color:#F1F5F9}
+.nb .sysp .fi{display:flex;justify-content:center;color:#0068EE;margin-bottom:10px}
+.nb .sysp b{display:block;font-size:16px}.nb .sysp p{font-size:13px;line-height:18px;margin-top:6px;opacity:.75}
+.nb .pill{height:32px;padding:0 13px;border-radius:999px;border:0;background:var(--btint);color:var(--act);font-family:inherit;font-size:14px;font-weight:700;flex:none}
+.nb .done{font-size:14px;color:var(--t2);font-weight:600;flex:none}
+.nb .btn.quiet{background:var(--btint);color:var(--act);box-shadow:none}
+.nb .sysl{position:absolute;left:0;right:0;top:560px;text-align:center;font-size:12px;color:#fff;z-index:30;opacity:.85}
+
+.nb .ssub{font-size:13px;line-height:18px;color:var(--t2);margin:-2px 4px 6px}
+.nb .ni{display:flex;align-items:flex-start;gap:11px;padding:12px 8px 12px 12px;position:relative}
+.nb .ni+.ni{border-top:1px solid var(--hair)}
+.nb .ni .t{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex:none}
+.nb .t.b{background:var(--btint);color:var(--act)}.nb .t.a{background:var(--ambb);color:var(--amb)}.nb .t.g{background:var(--okb);color:var(--ok)}.nb .t.n{background:var(--off);color:var(--t2)}
+.nb .ni .tx{flex:1;min-width:0}.nb .ni b{display:block;font-size:15.5px;line-height:20px;font-weight:700}.nb .ni.isread b{font-weight:600}
+.nb .ni small{display:block;font-size:13px;line-height:18px;color:var(--t2);margin-top:2px}
+.nb .ni .tm{font-size:12px;color:var(--t2);margin-top:3px}
+.nb .ni .dot{position:absolute;left:4px;top:24px;width:7px;height:7px;border-radius:50%;background:var(--act)}
+.nb .ni .mn{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--t2);font-size:18px;font-weight:800;flex:none;letter-spacing:1px}
+.nb .ni .qb{display:inline-block;margin-top:8px;height:32px;line-height:32px;padding:0 13px;border-radius:999px;background:var(--btint);color:var(--act);font-size:13px;font-weight:700;margin-right:6px}
+.nb .ni.isdone{opacity:.62}.nb .ni.isdone b{font-size:14px;font-weight:600}
+.nb .grp2{display:flex;justify-content:space-between;align-items:center;margin:16px 4px 4px}.nb .grp2 b{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--t2)}
+.nb .ttop{display:flex;justify-content:space-between;align-items:center;position:absolute;top:58px;left:16px;right:16px;z-index:4}
+.nb .ttop .lg{display:flex;align-items:center;gap:7px;font-weight:700;letter-spacing:.22em;font-size:12px;color:var(--t2)}.nb .ttop .lg img{width:30px}
+.nb .ttop .ics{display:flex;gap:8px}.nb .ttop .ib{position:relative;width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);display:flex;align-items:center;justify-content:center;color:var(--t1)}
+.nb .ttop .bdg{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#D0101F;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg)}
+.nb .hdact{margin-left:auto;display:flex;gap:8px;align-items:center}.nb .hdact span{font-size:14px;font-weight:700;color:var(--act)}
+.nb .ce{text-align:center;padding:40px 20px}.nb .ce .ic2{width:64px;height:64px;border-radius:20px;background:var(--okb);color:var(--ok);display:inline-flex;align-items:center;justify-content:center;margin-bottom:14px}
+.nb .ce b{display:block;font-size:20px}.nb .ce p{font-size:14px;color:var(--t2);margin-top:6px}
+.nb .ofl{font-size:13px;color:var(--t2);margin:0 4px 8px;padding:8px 12px;border-radius:12px;background:var(--off)}
+
+</style>
+</helmet>
+<div class="{{rootCls}}">
+<div class="mesh" style="width: 300px; height: 300px; right: -120px; top: -90px; background: var(--m2)"></div>
+<div class="mesh" style="width: 280px; height: 280px; left: -150px; top: 340px; background: var(--m1)"></div>
+<div class="mesh" style="width: 260px; height: 260px; right: -130px; top: 640px; background: var(--m2)"></div>
+<div class="sbar" aria-hidden="true"><span>11:20</span><div class="island"></div>
+<div class="sic"><svg width="19" height="12" viewBox="0 0 19 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"></rect><rect x="5" y="5.5" width="3" height="6.5" rx="1"></rect><rect x="10" y="3" width="3" height="9" rx="1"></rect><rect x="15" y="0" width="3" height="12" rx="1"></rect></svg>
+<svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><path d="M8.5 2.2c2.4 0 4.6.9 6.2 2.5l1.2-1.2A10.4 10.4 0 008.5.5 10.4 10.4 0 001.1 3.5l1.2 1.2A8.7 8.7 0 018.5 2.2zm0 3.4c1.5 0 2.8.6 3.8 1.5l1.2-1.2a7 7 0 00-10 0l1.2 1.2c1-.9 2.3-1.5 3.8-1.5zm0 3.4c.6 0 1.2.2 1.6.6L8.5 11.2 6.9 9.6c.4-.4 1-.6 1.6-.6z"></path></svg>
+<svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x=".5" y=".5" width="23" height="12" rx="3.5" stroke="currentColor" opacity=".4"></rect><rect x="2" y="2" width="17" height="9" rx="2" fill="currentColor"></rect><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" fill="currentColor" opacity=".4"></path></svg></div></div><sc-if value="{{is_today}}" hint-placeholder-val="{{ true }}"><div class="ttop"><span class="lg"><img src="/_blob/e4f41c853a2d63dfe718d8db35175a37" alt="">AYORENI</span><span class="ics"><span class="ib"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></span><span class="ib" aria-label="Notifications, 3 things to sort out"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 20a2 2 0 004 0"></path></svg><span class="bdg">3</span></span></span></div><div class="lst" style="top: 120px; bottom: 0"><div class="tdy"><b>Good morning, Asha</b><p>2 of 6 taken · next at 2:00 PM</p></div></div><nav class="nav">
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_main}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Notifications</h1><span class="hdact"><span>Mark All as Read</span><span style="color: var(--t2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"></path></svg></span></span></div><div class="lst" style="top: 116px; bottom: 0"><p class="ssub" style="margin: 0 4px 10px; font-size: 14px">Things to check and updates about your account.</p><p class="mon" style="margin-top: 0">NEEDS YOUR ATTENTION</p><p class="ssub">Tap to sort these out.</p><div class="gc"><div class="ni"><span class=dot></span><span class="t b"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Your prescription is ready to check</b><small>Dr. Rao · 7 Dec · 3 medicines</small><div class="tm">2 h ago</div></span><span class=mn>⋯</span></div><div class="ni"><span class=dot></span><span class="t a"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect><path d="M9.5 10l5 5"></path></svg></span><span class="tx"><b>Testmed A course ended today</b><small>Still taking it?</small><div class="tm">5 h ago</div><span class="qb">Extend</span></span><span class=mn>⋯</span></div><div class="ni"><span class=dot></span><span class="t a"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"></rect><path d="M10.5 18h3"></path></svg></span><span class="tx"><b>Signed in on a new phone · Pixel 7</b><small>If this wasn’t you, sign it out</small><div class="tm">Yesterday</div><span class="qb">This Was Me</span></span><span class=mn>⋯</span></div></div><p class="mon">UPDATES</p><p class="ssub">For your information.</p><div class="grp2"><b>TODAY</b></div><div class="gc"><div class="ni isread"><span class="t n"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Your scan report is saved</b><small>City Imaging · 9 Jan</small><div class="tm">Today, 9:10</div></span><span class=mn>⋯</span></div></div><div class="grp2"><b>THIS WEEK</b></div><div class="gc"><div class="ni isdone"><span class="t g"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span><span class="tx"><b>3 done this week</b><small>Prescription checked · Download saved · Card reviewed</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div><div class="grp2"><b>EARLIER</b></div><div class="gc"><div class="ni isread"><span class="t n"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Privacy Policy updated</b><small>See what changed</small><div class="tm">3 Dec</div></span><span class=mn>⋯</span></div></div><div style="height: 60px"></div></div></sc-if><sc-if value="{{is_more}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Notifications</h1><span class="hdact"><span>Mark All as Read</span><span style="color: var(--t2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"></path></svg></span></span></div><div class="lst" style="top: 116px; bottom: 0"><p class="ssub" style="margin: 0 4px 10px; font-size: 14px">Things to check and updates about your account.</p><p class="mon" style="margin-top: 0">NEEDS YOUR ATTENTION</p><p class="ssub">Tap to sort these out.</p><div class="gc"><div class="ni"><span class=dot></span><span class="t a"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>We couldn’t read your document</b><small>Try again or add the details yourself</small><div class="tm">1 h ago</div></span><span class=mn>⋯</span></div><div class="ni"><span class=dot></span><span class="t b"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2.5"></rect><path d="M9.5 4V3h5v1"></path><path d="M8.5 13h2l1.2-2.5 1.6 5 1.2-2.5h1"></path></svg></span><span class="tx"><b>Your records mention 2 conditions</b><small>Check what your doctors wrote</small><div class="tm">Yesterday</div></span><span class=mn>⋯</span></div><div class="ni"><span class=dot></span><span class="t a"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M4 12h16"></path></svg></span><span class="tx"><b>Review your Emergency card</b><small>Your medicines changed</small><div class="tm">2 days ago</div></span><span class=mn>⋯</span></div><div class="ni"><span class=dot></span><span class="t a"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 20a2 2 0 004 0"></path></svg></span><span class="tx"><b>Turn on notifications so reminders arrive</b><small>Notifications are off for Ayoreni</small><div class="tm">3 days ago</div></span><span class=mn>⋯</span></div><div class="ni"><span class=dot></span><span class="t b"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg></span><span class="tx"><b>Your Ayoreni file is ready</b><small>Available until 12 Dec</small><div class="tm">4 Dec</div></span><span class=mn>⋯</span></div><div class="ni"><span class=dot></span><span class="t b"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg></span><span class="tx"><b>Your schedule is back</b><small>Check your times</small><div class="tm">4 Dec</div></span><span class=mn>⋯</span></div></div><div style="height: 60px"></div></div></sc-if><sc-if value="{{is_menu}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Notifications</h1><span class="hdact"><span>Mark All as Read</span><span style="color: var(--t2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"></path></svg></span></span></div><div class="lst" style="top: 116px; bottom: 0"><p class="ssub" style="margin: 0 4px 10px; font-size: 14px">Things to check and updates about your account.</p><p class="mon" style="margin-top: 0">NEEDS YOUR ATTENTION</p><p class="ssub">Tap to sort these out.</p><div class="gc"><div class="ni"><span class=dot></span><span class="t b"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Your prescription is ready to check</b><small>Dr. Rao · 7 Dec · 3 medicines</small><div class="tm">2 h ago</div></span><span class=mn>⋯</span></div><div class="ni"><span class=dot></span><span class="t a"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect><path d="M9.5 10l5 5"></path></svg></span><span class="tx"><b>Testmed A course ended today</b><small>Still taking it?</small><div class="tm">5 h ago</div><span class="qb">Extend</span></span><span class=mn>⋯</span></div><div class="ni"><span class=dot></span><span class="t a"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"></rect><path d="M10.5 18h3"></path></svg></span><span class="tx"><b>Signed in on a new phone · Pixel 7</b><small>If this wasn’t you, sign it out</small><div class="tm">Yesterday</div><span class="qb">This Was Me</span></span><span class=mn>⋯</span></div></div><p class="mon">UPDATES</p><p class="ssub">For your information.</p><div class="grp2"><b>TODAY</b></div><div class="gc"><div class="ni isread"><span class="t n"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Your scan report is saved</b><small>City Imaging · 9 Jan</small><div class="tm">Today, 9:10</div></span><span class=mn>⋯</span></div></div><div class="grp2"><b>THIS WEEK</b></div><div class="gc"><div class="ni isdone"><span class="t g"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span><span class="tx"><b>3 done this week</b><small>Prescription checked · Download saved · Card reviewed</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div><div class="grp2"><b>EARLIER</b></div><div class="gc"><div class="ni isread"><span class="t n"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Privacy Policy updated</b><small>See what changed</small><div class="tm">3 Dec</div></span><span class=mn>⋯</span></div></div><div style="height: 60px"></div></div><div class="scrim"></div><div class="sheet" role="dialog" aria-label="Your prescription is ready to check"><div class="grab"></div><p class="sht">Your prescription is ready to check</p><p class="shs"><p class="shs" style="margin-top: 0">Dr. Rao · 7 Dec</p><button class="btn2" type="button" style="height: 48px">Mark as Read</button></p><div class="sbtns"><button class="btn" type="button">Dismiss</button><button class="btn2" type="button">Cancel</button></div></div></sc-if><sc-if value="{{is_dismiss}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Notifications</h1><span class="hdact"><span>Mark All as Read</span><span style="color: var(--t2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"></path></svg></span></span></div><div class="lst" style="top: 116px; bottom: 0"><p class="ssub" style="margin: 0 4px 10px; font-size: 14px">Things to check and updates about your account.</p><p class="mon" style="margin-top: 0">NEEDS YOUR ATTENTION</p><p class="ssub">Tap to sort these out.</p><div class="gc"><div class="ni"><span class=dot></span><span class="t b"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Your prescription is ready to check</b><small>Dr. Rao · 7 Dec · 3 medicines</small><div class="tm">2 h ago</div></span><span class=mn>⋯</span></div><div class="ni"><span class=dot></span><span class="t a"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect><path d="M9.5 10l5 5"></path></svg></span><span class="tx"><b>Testmed A course ended today</b><small>Still taking it?</small><div class="tm">5 h ago</div><span class="qb">Extend</span></span><span class=mn>⋯</span></div><div class="ni"><span class=dot></span><span class="t a"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"></rect><path d="M10.5 18h3"></path></svg></span><span class="tx"><b>Signed in on a new phone · Pixel 7</b><small>If this wasn’t you, sign it out</small><div class="tm">Yesterday</div><span class="qb">This Was Me</span></span><span class=mn>⋯</span></div></div><p class="mon">UPDATES</p><p class="ssub">For your information.</p><div class="grp2"><b>TODAY</b></div><div class="gc"><div class="ni isread"><span class="t n"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Your scan report is saved</b><small>City Imaging · 9 Jan</small><div class="tm">Today, 9:10</div></span><span class=mn>⋯</span></div></div><div class="grp2"><b>THIS WEEK</b></div><div class="gc"><div class="ni isdone"><span class="t g"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span><span class="tx"><b>3 done this week</b><small>Prescription checked · Download saved · Card reviewed</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div><div class="grp2"><b>EARLIER</b></div><div class="gc"><div class="ni isread"><span class="t n"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Privacy Policy updated</b><small>See what changed</small><div class="tm">3 Dec</div></span><span class=mn>⋯</span></div></div><div style="height: 60px"></div></div><div class="scrim"></div><div class="sheet" role="dialog" aria-label="Dismiss?"><div class="grab"></div><p class="sht">Dismiss?</p><p class="shs">You haven’t checked this prescription yet. You can still do this from Records.</p><div class="sbtns"><button class="btn" type="button">Dismiss</button><button class="btn2" type="button">Keep</button></div></div></sc-if><sc-if value="{{is_undo}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Notifications</h1><span class="hdact"><span>Mark All as Read</span><span style="color: var(--t2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"></path></svg></span></span></div><div class="lst" style="top: 116px; bottom: 0"><p class="ssub" style="margin: 0 4px 10px; font-size: 14px">Things to check and updates about your account.</p><p class="mon" style="margin-top: 0">NEEDS YOUR ATTENTION</p><p class="ssub">Tap to sort these out.</p><div class="gc"><div class="ni"><span class=dot></span><span class="t a"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect><path d="M9.5 10l5 5"></path></svg></span><span class="tx"><b>Testmed A course ended today</b><small>Still taking it?</small><div class="tm">5 h ago</div><span class="qb">Extend</span></span><span class=mn>⋯</span></div><div class="ni"><span class=dot></span><span class="t a"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"></rect><path d="M10.5 18h3"></path></svg></span><span class="tx"><b>Signed in on a new phone · Pixel 7</b><small>If this wasn’t you, sign it out</small><div class="tm">Yesterday</div><span class="qb">This Was Me</span></span><span class=mn>⋯</span></div></div><p class="mon">UPDATES</p><p class="ssub">For your information.</p><div class="gc"><div class="ni isread"><span class="t n"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Your scan report is saved</b><small>City Imaging · 9 Jan</small><div class="tm">Today, 9:10</div></span><span class=mn>⋯</span></div></div></div><div class="toast"><span class="tk"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span>Dismissed · <b style="display: inline; color: inherit">Undo</b></div></sc-if><sc-if value="{{is_done}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Notifications</h1><span class="hdact"><span>Mark All as Read</span><span style="color: var(--t2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"></path></svg></span></span></div><div class="lst" style="top: 116px; bottom: 0"><p class="ssub" style="margin: 0 4px 10px; font-size: 14px">Things to check and updates about your account.</p><p class="mon">UPDATES</p><p class="ssub">For your information.</p><div class="grp2"><b>THIS WEEK</b><span style="font-size: 13px; font-weight: 700; color: var(--act)">Hide</span></div><div class="gc"><div class="ni isread isdone"><span class="t g"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span><span class="tx"><b>Done ✓ · Prescription checked</b><small>Dr. Meera Iyer · 12 Oct</small><div class="tm">Mon</div></span></div><div class="ni isread isdone"><span class="t g"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span><span class="tx"><b>Done ✓ · Download saved</b><small>Your Ayoreni file</small><div class="tm">Tue</div></span></div><div class="ni isread isdone"><span class="t g"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span><span class="tx"><b>Done ✓ · Emergency card reviewed</b><small>Reviewed by you</small><div class="tm">Wed</div></span></div></div><div style="height: 60px"></div></div></sc-if><sc-if value="{{is_empty}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Notifications</h1><span class="hdact"><span>Mark All as Read</span><span style="color: var(--t2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"></path></svg></span></span></div><div class="lst" style="top: 116px; bottom: 0"><p class="ssub" style="margin: 0 4px 10px; font-size: 14px">Things to check and updates about your account.</p><div class="ce"><span class="ic2"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span><b>You’re all caught up</b><p>Things to check and account updates will appear here.</p></div></div></sc-if><sc-if value="{{is_offline}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Notifications</h1><span class="hdact"><span>Mark All as Read</span><span style="color: var(--t2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"></path></svg></span></span></div><div class="lst" style="top: 116px; bottom: 0"><p class="ofl">Updated 11:20 · will refresh when online</p><p class="ssub" style="margin: 0 4px 10px; font-size: 14px">Things to check and updates about your account.</p><p class="mon" style="margin-top: 0">NEEDS YOUR ATTENTION</p><p class="ssub">Tap to sort these out.</p><div class="gc"><div class="ni"><span class=dot></span><span class="t b"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Your prescription is ready to check</b><small>Dr. Rao · 7 Dec · 3 medicines</small><div class="tm">2 h ago</div></span><span class=mn>⋯</span></div><div class="ni"><span class=dot></span><span class="t a"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect><path d="M9.5 10l5 5"></path></svg></span><span class="tx"><b>Testmed A course ended today</b><small>Still taking it?</small><div class="tm">5 h ago</div><span class="qb">Extend</span></span><span class=mn>⋯</span></div><div class="ni"><span class=dot></span><span class="t a"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"></rect><path d="M10.5 18h3"></path></svg></span><span class="tx"><b>Signed in on a new phone · Pixel 7</b><small>If this wasn’t you, sign it out</small><div class="tm">Yesterday</div><span class="qb">This Was Me</span></span><span class=mn>⋯</span></div></div><p class="mon">UPDATES</p><p class="ssub">For your information.</p><div class="grp2"><b>TODAY</b></div><div class="gc"><div class="ni isread"><span class="t n"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Your scan report is saved</b><small>City Imaging · 9 Jan</small><div class="tm">Today, 9:10</div></span><span class=mn>⋯</span></div></div><div class="grp2"><b>THIS WEEK</b></div><div class="gc"><div class="ni isdone"><span class="t g"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span><span class="tx"><b>3 done this week</b><small>Prescription checked · Download saved · Card reviewed</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div><div class="grp2"><b>EARLIER</b></div><div class="gc"><div class="ni isread"><span class="t n"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Privacy Policy updated</b><small>See what changed</small><div class="tm">3 Dec</div></span><span class=mn>⋯</span></div></div><div style="height: 60px"></div></div></sc-if>
+<div class="home"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"state":{"editor":"enum","options":["today", "main", "more", "menu", "dismiss", "undo", "done", "empty", "offline"],"default":"today"},"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const t = this.props.theme ?? 'light';
+    const s = this.props.state ?? 'today';
+    return {
+      rootCls: 'nb' + (t === 'dark' ? ' dark' : ''),
+      is_today: s === 'today',
+      is_main: s === 'main',
+      is_more: s === 'more',
+      is_menu: s === 'menu',
+      is_dismiss: s === 'dismiss',
+      is_undo: s === 'undo',
+      is_done: s === 'done',
+      is_empty: s === 'empty',
+      is_offline: s === 'offline',
+    };
+  }
+}
+</script>
+</body>
+</html>

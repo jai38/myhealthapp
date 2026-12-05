@@ -727,6 +727,20 @@
       "w": 3592,
       "h": 2064,
       "title": "EM-01 · states B + Implants (light / dark)"
+    },
+    "NBCentre.dc.html": {
+      "x": 0,
+      "y": 134892,
+      "w": 402,
+      "h": 874,
+      "title": "NB-01 · Notification centre"
+    },
+    "NBStates.dc.html": {
+      "x": 482,
+      "y": 134892,
+      "w": 4034,
+      "h": 2064,
+      "title": "NB-01 · states (light / dark)"
     }
   },
   "createdOnFiles": {
@@ -1048,6 +1062,13 @@
       "text": "Profile · EM-01 Emergency card (v1.3) + PR-03 v1.2 Implants · design APPROVED 2026-12-05 · LOCKED",
       "kind": "title1",
       "maxW": 4074
+    },
+    "t47": {
+      "x": 0,
+      "y": 134632,
+      "text": "Today · NB-01 Notification centre (v1.1) · spec APPROVED · design REVIEW",
+      "kind": "title1",
+      "maxW": 4516
     }
   },
   "order": [
@@ -1153,7 +1174,9 @@
     "RTStatesB.dc.html",
     "EMCard.dc.html",
     "EMStatesA.dc.html",
-    "EMStatesB.dc.html"
+    "EMStatesB.dc.html",
+    "NBCentre.dc.html",
+    "NBStates.dc.html"
   ],
   "pages": [
     {
