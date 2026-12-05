@@ -24,7 +24,8 @@
 ## 3. Locked to date (newest first)
 | Area | Screen / spec | Locked |
 |---|---|---|
-| Records | **R-CON-01 Medical Conditions** v1.4 (help text `help/medical-conditions.md`) | 2026-12-05 |
+| Records | **R-TL-01 Medical Timeline** v1.4 (help `help/medical-timeline.md`) | 2026-12-05 |
+| Records | **R-CON-01 Medical Conditions** v1.5 (help text `help/medical-conditions.md`) | 2026-12-05 |
 | Sign-in | **S01/S02 v1.2** country code picker + SMS backup (SMS off on the server until DLT + provider) | 2026-12-05 |
 | Profile | **PR-01 Profile tab** v1.3 (Profile, Settings, Your data, Close account, Legal & privacy, sign-in Reactivate/Restore) · **PR-02 Allergies & Reactions** v1.2 · **PR-03 Health Details** v1.1 (+ S04 v1.1 ft/in) · **PR-04 Privacy & Security** v1.2 · **PR-05 Notifications** v1.3 | 2026-12-05 |
 | Records | **HM-01 Health Measurements** v1.3.3 (list, type detail + simple chart, Add Reading, Units) | 2026-12-05 |
@@ -57,6 +58,8 @@ Not locked: landing page (owner's review).
 
 **Medical Conditions (R-CON-01):** Records only. Current ("have now, even if they started long ago") / Past ("over: cured or resolved") / Not sure; chips Doctor confirmed / Not confirmed; add = 3 plain questions; "Check what your doctors wrote" is the only path from documents (diagnosis fields of visit notes + hospital records only; Link first when it matches; Often means from a reviewed list; Since never prefilled); detail with Your doctors’ words, disagreeing records side by side, links, Changes; It’s Over Now; Keep private warns about the Emergency card; reversible merge; restorable remove. Every section has a one-line subtitle.
 
+**Medical Timeline (R-TL-01):** a view only; every entry at its own health date (never upload/app dates; partial dates as written; "Dates not known" group); search; type chips (40 pt, wrap) + Needs checking + Condition filter (counts card, tap a count to filter, "2 more records mention…"), Clear; calendar button on each year heading = jump to year; one notice line "2 need checking · 3 have no date"; tap entry = preview sheet (Open Full Record / Check Now for unchecked); tap date = day view; not-checked records = dashed outline + lighter icon + ○ Not checked yet / ◐ n of m checked; never bills, staged uploads, daily doses, own readings, prescribed-not-started as Started. AI: groundwork only, Ask reserved and hidden (Phase 21; answers only from checked info).
+
 **Help-file material (owner, 2026-12-05):** keep plain explanations and worked examples for the user manual and in-app help in `design/help/` (one file per area; index `help/README.md`). Add to it whenever a screen’s meaning needs examples.
 
 **Notifications (PR-05, v1.3 with lead decisions):** reminders are local, scheduled a rolling few days ahead; last one "Open Ayoreni to keep your reminders going"; no record-reminder switch (record reminders only set by hand); WhatsApp copy of the new-phone alert once WhatsApp is live.  Settings → Notifications: problem card only when blocked / Android alarms off · REMINDERS (Reminders on this phone — only with 2+ phones, names the ringing phone, rows stay usable; Medicine reminders "3 of 5" → per-medicine list with chevron + switch; Send a Test Reminder; Reminders not arriving? with failing checks first + phone-maker article) · LOCK SCREEN (Show medicine names off by default, confirm mentions watch, "What you’ll see" preview, per phone) · ACCOUNT ALERTS always on (+ WhatsApp copy of new-phone alert). Reminders scheduled on the phone; one notification per time ("Time for your medicines" / "Open Ayoreni to see which ones"); Time Sensitive on iPhone; Today card "Reminders can’t reach you" · Fix This. No master off, no nagging, no marketing.
@@ -80,7 +83,7 @@ Not locked: landing page (owner's review).
 - Clinical sign-off: R-CON-01 condition name list, "Often means" abbreviation list (shared with S-RX-03 link sheet), remission / comes-and-goes wording.
 - Legal: R-CON-01 sensitive conditions defaulting to private; PR-05 always-on account alerts as necessary service messages; PR-04 removed-phone retention (90 days).
 - **Owner tasks:** TRAI DLT registration (sender ID + templates) and SMS provider before SMS is switched on; WhatsApp template for the new-phone alert; phone-maker battery help articles (Help & support) before launch.
-- Not yet designed: Medical Timeline, in-app notification list (bell), Emergency card, family profiles, languages.
+- Not yet designed: in-app notification list (bell), Emergency card, family profiles, languages.
 
 ## 6. Next
-**Medical Timeline** (Records; R-CON-01 §4 note: conditions appear as Added / Marked as past / the record each wording came from). Then: Emergency card (Profile top-right ✚ Emergency, full page; decide whether "Not sure" conditions show), bell (in-app notification list), family profiles, languages. EU sign-in question is settled (S01/S02 v1.2).
+**Emergency card** (Profile top-right ✚ Emergency, full page; decide whether "Not sure" conditions show), bell (in-app notification list), family profiles, languages. EU sign-in question is settled (S01/S02 v1.2).

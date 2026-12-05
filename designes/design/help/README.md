@@ -5,3 +5,4 @@ Plain-language explanations and worked examples collected while designing screen
 | File | Area | Spec |
 |---|---|---|
 | `medical-conditions.md` | Records → Medical Conditions | `specs/R-CON-01-medical-conditions.md` |
+| `medical-timeline.md` | Records → Medical Timeline | `specs/R-TL-01-medical-timeline.md` |
