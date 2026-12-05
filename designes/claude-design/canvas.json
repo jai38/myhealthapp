@@ -615,6 +615,34 @@
       "w": 4918,
       "h": 2064,
       "title": "PR-04 · states B (light / dark)"
+    },
+    "S01v12.dc.html": {
+      "x": 0,
+      "y": 110852,
+      "w": 402,
+      "h": 874,
+      "title": "S01 v1.2 · Mobile Number"
+    },
+    "S01v12States.dc.html": {
+      "x": 482,
+      "y": 110852,
+      "w": 1824,
+      "h": 2064,
+      "title": "S01 v1.2 · states (light / dark)"
+    },
+    "S02v12.dc.html": {
+      "x": 0,
+      "y": 113036,
+      "w": 402,
+      "h": 874,
+      "title": "S02 v1.2 · OTP Verification"
+    },
+    "S02v12States.dc.html": {
+      "x": 482,
+      "y": 113036,
+      "w": 1824,
+      "h": 2064,
+      "title": "S02 v1.2 · states (light / dark)"
     }
   },
   "createdOnFiles": {
@@ -901,6 +929,13 @@
       "text": "Profile · PR-04 Privacy & Security (v1.2) · design APPROVED 2026-12-05 · LOCKED",
       "kind": "title1",
       "maxW": 5842
+    },
+    "t42": {
+      "x": 0,
+      "y": 110592,
+      "text": "Sign in · S01/S02 v1.2 country code + SMS backup (SMS switched off on the server until ready) · design REVIEW",
+      "kind": "title1",
+      "maxW": 2306
     }
   },
   "order": [
@@ -990,7 +1025,11 @@
     "PHStates.dc.html",
     "PVPrivacy.dc.html",
     "PVStatesA.dc.html",
-    "PVStatesB.dc.html"
+    "PVStatesB.dc.html",
+    "S01v12.dc.html",
+    "S01v12States.dc.html",
+    "S02v12.dc.html",
+    "S02v12States.dc.html"
   ],
   "pages": [
     {

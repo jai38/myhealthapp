@@ -19,6 +19,8 @@ Mockup: `mockups/s01-mobile-number.html` (#light|#dark - default|ready|error|sen
 - **WhatsApp update — LOCKED 2026-11-21** (canvas board S01, state `nowhatsapp`). Sign-in is WhatsApp only. Helper line is now "We’ll send a 6-digit code on WhatsApp." New state **No WhatsApp on this number** (when the request returns `422 WHATSAPP_UNAVAILABLE` straight away): number stays filled, calm blue note under the field, "No WhatsApp on this number" / "We send codes on WhatsApp only for now. Try a number that uses WhatsApp."; Continue disabled until the number changes. Not an error colour: the number itself is valid.
 - States: default, ready, invalid ("Enter a valid 10-digit mobile number."), sending ("Sending code…"), no WhatsApp (above), no internet ("No internet connection. Check your connection and try again."), rate limit ("Too many attempts. Please try again in 10 minutes."), keyboard open (illustration hides, logo shrinks; not yet drawn).
 
+- **v1.2 (owner, 2026-12-05) — design REVIEW** (spec `specs/S01-S02-v1.2-country-and-sms.md`; canvas boards S01 v1.2 and states): country picker opens (+91 default, searchable list, per-country number rules); "No WhatsApp on this number" offers **Send Code by SMS** when the server has SMS on. No WhatsApp-or-SMS choice up front.
+
 ### S02 · OTP Verification — LOCKED 2026-11-16
 Mockup: `mockups/s02-otp.html` (#light|#dark - default|filled|wrong|verifying|resend|expired), PNGs `mockups/s02-*.png`.
 - Back button + small logo lockup; gradient phone icon; "Enter verification code"; "We sent a 6-digit code to +91 98765 43210"; "Change number"; six boxes (3+3); resend timer; Verify pinned above keyboard.
@@ -26,6 +28,7 @@ Mockup: `mockups/s02-otp.html` (#light|#dark - default|filled|wrong|verifying|re
   - Subtitle: "We sent a code on WhatsApp to +91 98765 43210".
   - The keyboard suggestion bar no longer offers "From Messages" (iOS can't autofill from WhatsApp). Instead a glass **Paste** pill (clipboard icon, accessible name "Paste code") sits at the right of the timer row while the code is empty (default, resend). Pasting fills all six boxes and auto-verifies. Android adds one-tap autofill later (Phase 5 task 13); Paste stays as the fallback.
   - New state **We couldn’t send your code** (late failure: delivery status `WHATSAPP_UNAVAILABLE` arrives after the request): keyboard closes, boxes stay empty, blue note "This number doesn’t seem to use WhatsApp. Check the number, or use one that has WhatsApp.", primary button "Use Another Number" returns to S01 with the number selected; "Change number" link stays.
+- **v1.2 (owner, 2026-12-05) — design REVIEW** (canvas boards S02 v1.2 and states): after the 30 s timer, **Resend on WhatsApp · Get Code by SMS**; late WhatsApp failure offers **Send Code by SMS** (Use Another Number below); SMS subtitle + "From Messages" autofill; resends stay on SMS. SMS hidden until the server turns it on.
 - Rules: auto-verify when 6 digits arrive by autofill/paste; 30 s resend timer; 3 attempts per code; code valid 10 min; max 3 resends then 10-min cool-down.
 - Success: brief "Mobile number verified" tick (~0.6 s), no separate screen. Wrong: "That code isn't right. N attempts left." Expired: "This code has expired. Send a new code". Resend only after countdown.
 
