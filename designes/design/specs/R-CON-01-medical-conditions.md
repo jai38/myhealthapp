@@ -1,8 +1,9 @@
 # R-CON-01 · Medical Conditions — screen specification
 
-**Status:** APPROVED v1.2 2026-12-05 (owner: "approve Medical Conditions with recommendations"; open items accepted as recommended) · design next · **Date:** 2026-12-05 · **Flow:** Records → **Medical Conditions** (R-00 row, appears when this ships; no "Coming soon"); also from a record’s Linked list (R-DOC-02), the condition-link sheet after saving a visit note or hospital record (S-RX-03 v1.3 / v1.4), and later the Emergency card and Medical Timeline. Roadmap **Phase 20** (R12 list, R13 detail, R14 create / edit / merge). AI summaries (R15) are **Phase 21**, not here.
+**Status:** APPROVED v1.2 2026-12-05 · v1.3 design-review fixes (owner: "approve Medical Conditions with recommendations"; open items accepted as recommended) · design next · **Date:** 2026-12-05 · **Flow:** Records → **Medical Conditions** (R-00 row, appears when this ships; no "Coming soon"); also from a record’s Linked list (R-DOC-02), the condition-link sheet after saving a visit note or hospital record (S-RX-03 v1.3 / v1.4), and later the Emergency card and Medical Timeline. Roadmap **Phase 20** (R12 list, R13 detail, R14 create / edit / merge). AI summaries (R15) are **Phase 21**, not here.
 **v1.1 (owner: "apply 1–18", 2026-12-05, after a full review):** Since never prefilled; Current · Past · Not sure; Keep private warns about the Emergency card and explains records; "different records" only from different standard conditions; merge asks about How sure; reviewed abbreviation list ("Often means"); suggestions only from diagnosis fields of visit notes and hospital records; grouped by record with "None of these are conditions" and a Dismissed section; "2 to review" on Records home; timeline note; remove warns about the Emergency card; wording, empty state, offline, tests and open items.
 **v1.2 (with approval):** a suggestion whose "Often means" name matches an existing condition leads with **Link to High blood pressure**; Undo merge keeps later edits on the kept condition and says so in History; Emergency card shows Current, non-private conditions only — "Not sure" decided in the Emergency card spec.
+**v1.3 (owner: "apply 1–15", 2026-12-05, design review):** found card counts wordings to review ("3 things to review"); "Often means" explained at the top of suggestions; "Not sure if current" instead of a Not sure chip; Save disabled until required fields; neutral conditions icon on Records home; Keep private switch in Details; plainer merge question; main suggestion action full width, the other two side by side; "None Are Conditions"; Mark as Past as a text button; info icon on the disagreement card; Private shown in the detail heading.
 **Sources (APPROVED):** owner (Medical Conditions live only in Records; no row in Profile; R-00 order Timeline · Documents · Conditions · Measurements; unbuilt hidden); roadmap Phase 20 ("condition model, many-to-many links, AI-suggested links awaiting review, aliases and reversible merge, conflicting diagnoses kept with their sources"; R12 "none, suggested", R13 "little data, conflicting sources", R14 "duplicate label, undo merge"); DOC-04 §7.2 / DOC04-OD-03 and DOC-05 §7.2 (diagnoses stored **as written**; after save they can be **linked** to existing conditions; creating a new condition from a documented diagnosis is decided **here**); S-RX-03 v1.3 (condition-link sheet "Link ‘HTN’ to your condition ‘High blood pressure’?" Link / Not Now — it uses the same reviewed abbreviation list as §5, no change to the locked screen); DOC-02 §10.4 / CLR-04 (one record, many condition links); DOC-09 (never creates conditions); DOC-08 (genetic results never become conditions); R-DOC-02 (Linked records; same record from every entry point); PR-02 pattern (how sure never merged, source labels, removed with restore); PR-01 (export includes conditions; Emergency card later shows conditions); rules 8, 10, 12, 13.
 **Labels:** APPROVED · PROPOSED · OPEN.
 
@@ -25,24 +26,24 @@ Required fields marked with a grey * and "Fields marked * are required." (M03 pa
 
 ## 3. Screen A · Medical Conditions (list, R12)
 Header: back · "Medical Conditions" · **+ Add** (top right).
-1. **Found in your records (n)** — a card at the top, only when there is something to review (§5): "Your records mention 2 conditions that aren’t in your list." · **Review**.
-2. **Current** — rows sorted by name. **Not sure** rows sit with Current, with a grey "Not sure" chip.
+1. **Found in your records (n)** — a card at the top, only when there is something to review (§5): "Your records mention 3 things to review." (n = wordings waiting, whether they would be linked or added; v1.3) · **Review**.
+2. **Current** — rows sorted by name. **Not sure** rows sit with Current; their line 2 starts "**Not sure if current**" (no extra chip; v1.3).
 3. **Past** — collapsed under "Past (n)" when there are more than 3.
 4. **Row:** name · chips **Diagnosed** / **Suspected** · line 2 "Since 2019 · 3 records" (or "Added by you" when no records). Private conditions show a small lock and "Private". Screen reader reads "diagnosed by a doctor" in full.
 5. Footnote: "Ayoreni keeps what you and your records say. It doesn’t diagnose or explain conditions."
 - **Empty (none):** "No conditions added." / "Add any long-term or past health conditions, or add records from your doctor and we’ll show any conditions your doctors wrote down." · **Add Condition** · **Add Record**.
 - **Removed (n)** — collapsed at the bottom with **Restore** (PR-02 pattern).
-- **Records home row (R-00):** "3 current · **2 to review**" while suggestions wait (v1.1). No card on Today, no notification.
+- **Records home row (R-00):** "3 current · **3 to review**" while suggestions wait (v1.1), with a neutral clipboard-and-pulse icon (never the warning shield; v1.3). No card on Today, no notification.
 
 ## 4. Screen B · Condition detail (R13)
-Title = name · chips (Current / Past / Not sure · Diagnosed / Suspected) · Private lock if set.
-1. **Details:** Since · Until (past) · Notes · Source.
+Title = name · chips (Current / Past / Not sure if current · Diagnosed / Suspected) · "🔒 Private" if set.
+1. **Details:** Since · Until (past) · Notes · Source · **Keep private** switch (turning on shows the §6 confirm; v1.3).
 2. **As written in your records:** each exact wording with who and when, tap → that record (R-DOC-02).
-3. **Different records say different things** (v1.1 rule): shown **only when the linked wordings match different standard conditions in the reviewed list** (e.g. "Prediabetes" and "Type 2 diabetes"); never decided by AI. A neutral information card lists each wording with its source and date: "Ayoreni doesn’t decide which is right. Ask your doctor if you’re unsure." Both stay; nothing is merged or hidden.
+3. **Different records say different things** (v1.1 rule): shown **only when the linked wordings match different standard conditions in the reviewed list** (e.g. "Prediabetes" and "Type 2 diabetes"); never decided by AI. A neutral information card with an info icon (v1.3) lists each wording with its source and date: "Ayoreni doesn’t decide which is right. Ask your doctor if you’re unsure." Both stay; nothing is merged or hidden.
 4. **Linked records:** documents newest first; **Link a Record** (search of the person’s records); **Unlink** in each row’s menu. Unlinking never deletes the record.
 5. **Medicines for this:** medicines the person links; tap → M02. **Link a Medicine**. Ayoreni never suggests which medicine treats what.
 6. **History:** "Added 3 Dec by you" · "Marked as past 1 Jan" · "Merged with ‘Hypertension’ 5 Jan · Undo".
-7. **Edit** · **Mark as Past** / **Mark as Current** · **Remove** (red text).
+7. **Edit** (tinted button) · **Mark as Past** / **Mark as Current** (blue text button) · **Remove** (red text) (v1.3).
 - **Little data:** only Details and "No linked records yet." · **Link a Record**.
 - **Remove:** "Remove High blood pressure from your conditions?" (+ "It will also come off your Emergency card." when that applies, v1.1) with optional reason chips **Added by mistake** · **A doctor ruled it out** · **Other**; history kept; linked records stay; restorable.
 - **Medical Timeline** (next spec): conditions appear there as "Added", "Marked as past" and the record each wording came from — nothing more here (v1.1).
@@ -50,7 +51,9 @@ Title = name · chips (Current / Past / Not sure · Diagnosed / Suspected) · Pr
 ## 5. Screen C · Found in your records (suggestions)
 The only way a condition can come from a document, and only by the person’s tap (rule 10; decides DOC04-OD-03).
 - Built only from **confirmed diagnosis fields** of **visit notes and hospital records** (v1.1) that are **not linked** to any condition and **not dismissed**. Lab and imaging reports never suggest (their clinical notes like "?thyroid" aren’t diagnoses); they can still be linked. Genetic reports (DOC-08) and other documents (DOC-09) never suggest.
-- **Grouped by record, newest first** (v1.1): heading "Visit note · Dr. Meera Iyer · 12 Oct 2026", its wordings as cards, and a group action **None of These Are Conditions**.
+- Top line (v1.3): "What your doctors wrote down. Nothing is added until you choose. *Often means* shows a common meaning of an abbreviation. Check with your doctor if you’re unsure."
+- **Grouped by record, newest first** (v1.1): heading "Visit note · Dr. Rao · 2 Dec 2026", its wordings as cards, and a group action **None Are Conditions** (v1.3).
+- Card layout (v1.3): the main action full width (Link to … when an existing condition matches, else Add as Condition); the other two side by side, smaller.
 - Each card: the wording **as written** ("**HTN**") and, when the **clinically reviewed abbreviation list** has it, "**Often means:** High blood pressure" (v1.1, CON-OD-10). Actions:
   - **Add as Condition** → Screen D prefilled: Name = the "Often means" name if shown, else the wording (the person can change it; the wording is kept under As written); How sure = **Diagnosed by a doctor** for final diagnoses, **Suspected** for provisional or "rule out" wordings ("? Dengue", "R/O TB"); **Now or before left empty**; **Since left empty** with the "First mentioned" hint.
   - **When the "Often means" name (or the wording) matches a condition already in the list** (v1.2), the first action is **Link to High blood pressure** (one tap), then Add as Condition and Not a Condition.
@@ -67,9 +70,9 @@ The only way a condition can come from a document, and only by the person’s ta
 - Never in notifications or logs (rule 8).
 
 ## 7. Screen D · Add / Edit (R14)
-One screen with the §2 fields. **Save** when the required fields are filled. Leaving with entries asks "Discard this condition?" **Discard** / **Keep Editing**.
+One screen with the §2 fields. **Save stays disabled (grey) until Name, Now or before and How sure are filled** (v1.3). Leaving with entries asks "Discard this condition?" **Discard** / **Keep Editing**.
 - **Same name already listed:** "High blood pressure is already in your list" · **View** · **Add Anyway** (rare: e.g. a past and a current episode).
-- **Merge** (from the detail’s menu): "Merge ‘Hypertension’ into ‘High blood pressure’?" — choose the name to keep; **if How sure differs, choose which to keep** (v1.1); all wordings, links and history combine, both How sure values stay in History; **Undo** from History restores both; edits made after the merge stay on the condition whose name was kept, and History says "Edits after the merge kept on ‘High blood pressure’" (v1.2).
+- **Merge** (from the detail’s menu): "Merge ‘Hypertension’ into ‘High blood pressure’?" — choose the name to keep; **if How sure differs**: "One says Diagnosed by a doctor, the other Suspected. Which should we keep?" (v1.1, wording v1.3); all wordings, links and history combine, both How sure values stay in History; **Undo** from History restores both; edits made after the merge stay on the condition whose name was kept, and History says "Edits after the merge kept on ‘High blood pressure’" (v1.2).
 - Changing **Current → Past** asks for Until (month/year or Not sure).
 
 ## 8. Rules
@@ -105,6 +108,9 @@ List: current + past + not sure · empty · Found in your records card · privat
 | AT-CON-14 | Discharge summary with 6 wordings | One group; None of These Are Conditions dismisses all |
 | AT-CON-15 | Suggestions waiting | Records home "3 current · 2 to review"; nothing on Today |
 | AT-CON-16 | "? Dengue" added | How sure prefilled Suspected |
+| AT-CON-18 | Add with Now or before empty | Save disabled |
+| AT-CON-19 | 3 wordings waiting (2 would link) | Card says "3 things to review"; Records home "3 to review" |
+| AT-CON-20 | Turn on Keep private from Details | Emergency-card confirm, then "🔒 Private" in the heading |
 | AT-CON-17 | "HTN" suggested; "High blood pressure" already listed | First action Link to High blood pressure |
 
 ## 11. Open items

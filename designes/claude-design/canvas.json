@@ -682,7 +682,7 @@
     "RCStatesB.dc.html": {
       "x": 482,
       "y": 122652,
-      "w": 2708,
+      "w": 3150,
       "h": 2064,
       "title": "R-CON-01 · states B (light / dark)"
     }
@@ -991,7 +991,7 @@
       "y": 120208,
       "text": "Records · R-CON-01 Medical Conditions (v1.2) · spec APPROVED · design REVIEW",
       "kind": "title1",
-      "maxW": 3190
+      "maxW": 3632
     }
   },
   "order": [
