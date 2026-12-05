@@ -1,6 +1,6 @@
 # HM-01 · Health Measurements — screen specification (list, type detail, Add Reading)
 
-**Status:** APPROVED v1.3.1 2026-12-05 (v1.2 + wording/design fixes §13) (owner: "approve HM-01 v1.2"; typo-check ranges need clinical sign-off before release) · design REVIEW · was REVIEW v1.2 (spec only; owner on 2026-12-05: "approve weight rule with fixed units, apply 1–9 and add simple charts now" — §11 changes applied; awaiting final spec approval) · **Date:** 2026-12-05 · **Flow:** Records → Health Measurements; Today → Quick Actions → Add Reading. Roadmap **Phase 11** (R16 Measurements list and detail; R17 Add measurement — "unit choice, unusual-value check"; "validation messages, with no diagnosis wording").
+**Status:** APPROVED v1.3.2 2026-12-05 (v1.2 + wording/design fixes §13) (owner: "approve HM-01 v1.2"; typo-check ranges need clinical sign-off before release) · design REVIEW · was REVIEW v1.2 (spec only; owner on 2026-12-05: "approve weight rule with fixed units, apply 1–9 and add simple charts now" — §11 changes applied; awaiting final spec approval) · **Date:** 2026-12-05 · **Flow:** Records → Health Measurements; Today → Quick Actions → Add Reading. Roadmap **Phase 11** (R16 Measurements list and detail; R17 Add measurement — "unit choice, unusual-value check"; "validation messages, with no diagnosis wording").
 **Sources (APPROVED):** DOC-02 §10.1 (only **Verified** lab results become measurements; each links to its record, page and line), §8 (Ayoreni never says normal/abnormal/high/low; only the lab’s printed flag and range, labelled "from the lab"), §9 (no unit conversion), §10.2 (trends in Phase 19: same test + same unit only; each lab’s own range per point), §11 (same test, same time from two documents = one measurement, two sources); DOC-04 §7.3 (doctor-written vitals added only by explicit **Add**, labelled "Recorded by Dr …", dated at the visit); DOC-03 §7.5 (nothing from imaging); DOC-07 (nothing from bills); ST-01; R-00 v1.1 (a second Records section makes Records home appear); locked S05/S06 Quick Action **Add Reading**; rules 8, 10, 13; roadmap D21 (values, units and dates always confirmed by the person).
 **Labels:** APPROVED · PROPOSED · OPEN.
 
@@ -152,3 +152,13 @@ Build note: numeric keypad opens automatically on value fields.
 5. Both checks read "Check this number."
 6. A lab panel with a single test shows only the test row ("As printed · lab · date · lab range"); panels with several tests keep their printed heading.
 7. Leaving Add Reading with entries: "Discard this reading? What you’ve entered won’t be saved." · Discard · Keep Editing (M03/M04 pattern).
+
+
+## 15. v1.3.2 visual fixes (2026-12-05, owner: "apply HM-01 visual fixes 1–6"; checked by rendering every state, light and dark)
+1. Links are styled rows/text buttons (blue, bold, no underline, ≥ 44 pt): "See all tests (N)", "See All Documents"; on the lab screen **Open Source Report** and **Same test as…** are two rows.
+2. Add Reading buttons: two full-width stacked buttons — **Save**, then **Save & Add Another**.
+3. Screen titles on this flow use 24 pt so "Health Measurements" fits on one line (Records home keeps the 34 pt large title).
+4. Lab row in the list: line 1 test + value; line 2 date · lab; line 3 the lab’s flag tag and lab range.
+5. Values never wrap; descriptions wrap instead.
+6. Records home example matches R-00 (search, two sections, Recently added).
+Also: the Same test as… sheet reads "Which test is the same as HbA1c?" and lists the other tests (e.g. "Glycated Haemoglobin · Apollo Labs · %, 1 result").
