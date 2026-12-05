@@ -626,7 +626,7 @@
     "S01v12States.dc.html": {
       "x": 482,
       "y": 110852,
-      "w": 1824,
+      "w": 2266,
       "h": 2064,
       "title": "S01 v1.2 · states (light / dark)"
     },
@@ -640,7 +640,7 @@
     "S02v12States.dc.html": {
       "x": 482,
       "y": 113036,
-      "w": 1824,
+      "w": 2708,
       "h": 2064,
       "title": "S02 v1.2 · states (light / dark)"
     }
@@ -935,7 +935,7 @@
       "y": 110592,
       "text": "Sign in · S01/S02 v1.2 country code + SMS backup (SMS switched off on the server until ready) · design REVIEW",
       "kind": "title1",
-      "maxW": 2306
+      "maxW": 3190
     }
   },
   "order": [

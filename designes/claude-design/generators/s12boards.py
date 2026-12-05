@@ -3,8 +3,8 @@ import sys,json,subprocess
 P,G,L=sys.argv[1],sys.argv[2],sys.argv[3]
 sys.path.insert(0,G); from states import board
 subprocess.run([sys.executable,'-I',G+'/s12.py',L,P],check=True)
-a=[('picker','Country code picker'),('intl','Another country (+44)'),('intlerror','Another country · invalid'),('nowasms','No WhatsApp · Send Code by SMS')]
-b=[('resendchoice','Code not arrived · WhatsApp or SMS'),('smssent','Code sent by SMS · From Messages'),('smsresend','Resend by SMS'),('nowasms','WhatsApp couldn’t deliver · SMS')]
+a=[('picker','Country code picker'),('intl','Another country (+44)'),('intlerror','Invalid · after Continue'),('nowasms','No WhatsApp · Send Code by SMS'),('smssending','Sending code by SMS')]
+b=[('intlnum','Code sent · UK number'),('resendchoice','Code not arrived · WhatsApp or SMS'),('smssent','Code sent by SMS · From Messages'),('smsresend','After SMS · resend or WhatsApp'),('cooldown','Cool-down · Contact Support'),('nowasms','WhatsApp couldn’t deliver · SMS')]
 WA,H,ha=board('S01 v1.2 states','S01v12',a,874); open(P+'/S01v12States.dc.html','w').write(ha)
 WB,H,hb=board('S02 v1.2 states','S02v12',b,874); open(P+'/S02v12States.dc.html','w').write(hb)
 cj=json.load(open(P+'/canvas.json'))
