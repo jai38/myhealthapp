@@ -1,7 +1,8 @@
 # NB-01 · Notification centre (the bell) — screen specification
 
-**Status:** APPROVED v1.1 2026-12-05 (owner: "approve Notification centre with recommendations"; open items accepted as recommended) · design next · **Date:** 2026-12-05 · **Flow:** Today header **bell** (S05/S06, locked: "Header logo lockup + search + bell") → full screen "Notifications". Roadmap **Phase 13** (T3 Notification center: "empty, grouped, link to another patient"; component "Notification bell with count").
+**Status:** APPROVED v1.1 2026-12-05 · v1.2 design-review fixes (owner: "approve Notification centre with recommendations"; open items accepted as recommended) · design next · **Date:** 2026-12-05 · **Flow:** Today header **bell** (S05/S06, locked: "Header logo lockup + search + bell") → full screen "Notifications". Roadmap **Phase 13** (T3 Notification center: "empty, grouped, link to another patient"; component "Notification bell with count").
 **v1.1 (owner: "apply 1–12", 2026-12-05, after a full review):** course-ended "Still taking it?" item; count = unfinished Attention items only; "⋯" menu and long-press as alternatives to swipe; dismiss message names the right place; reading-failed, schedule-is-back and policy-updated items; read state shared with phone notifications; Done items smaller and collapsed; new-phone item stays until This Was Me or review; "Mark All as Read"; help file; tests.
+**v1.2 (owner: "apply 1–8", 2026-12-05, design review):** two-answer quick buttons — course ended **Extend · I’ve Finished**, new phone **This Was Me · Not Me** (Not Me opens that phone’s sign-out sheet); quick buttons 40 pt and "⋯" 44 pt, each with a 48 pt tap area; header keeps back · title · settings, and **Mark All as Read** moves to the right of the first group line; failed-reading item names the upload ("Photo added 5 Dec · 2 pages"); Undo is a clear button in the message; red count kept (screen reader "3 things to sort out"); tests added.
 **Sources (APPROVED):** ST-01 §6 (the bell is a separate later spec; delivery, dismissal or snooze never mark a dose Taken; blocked notifications are said, never implied); PR-05 v1.3 (reminders are local and scheduled on the phone; account alerts always on; record reminders set by hand; Today card "Reminders can’t reach you"; no marketing); PR-01 (download ready; deactivate / restore); PR-04 (new-phone sign-in; recovery code used); R-DOC-02 / S-RX-03 (records ready to check; verification reminders); R-CON-01 ("Check what your doctors wrote"); PR-03 v1.2 (implants from records); EM-01 ("Review your card"); rules 8, 10, 14, 15.
 **Labels:** APPROVED · PROPOSED · OPEN.
 
@@ -75,6 +76,10 @@ Header: back · "Notifications" · **Mark All as Read** (only when something is 
 | AT-NB-13 | Reading fails | "We couldn’t read your document" |
 | AT-NB-14 | Open the item from the phone notification | Bell item marked read on all phones |
 | AT-NB-15 | Tap This Was Me on a new-phone item | Item Done |
+| AT-NB-16 | I’ve Finished on a course-ended item | Course confirmed finished; item Done |
+| AT-NB-17 | Not Me on a new-phone item | That phone’s sign-out sheet opens |
+| AT-NB-18 | Header | Mark All as Read sits on the first group line, not in the header |
+| AT-NB-19 | Reading failed item | Names the upload (date, pages) |
 | AT-NB-09 | Largest text, screen reader | "Notifications, 3 unread"; items read title, detail, time |
 | AT-NB-10 | Item text | Never shows results, diagnoses or values |
 
