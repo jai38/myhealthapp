@@ -250,7 +250,7 @@ Spec: `specs/R-DOC-01-documents-list.md`. Primary filters All | Pending Verifica
 ### R-DOC-02 · Record detail — SPEC APPROVED 2026-11-24 · design APPROVED 2026-11-24 · LOCKED (canvas boards RD02 and RD02 States)
 Spec: `specs/R-DOC-02-record-detail.md`. Original strip, status card with Continue Verification and Remind Me to Finish, content in each type's 3C groups, medicines and tracking states, linked records, copies and history, edit (reopens verification), change type, delete, restricted view, states. Approving it leads to its visual design.
 
-### R-CON-01 · Medical Conditions — SPEC DRAFT v1.0 2026-12-05 · owner review
+### R-CON-01 · Medical Conditions — SPEC DRAFT v1.1 2026-12-05 (review fixes 1–18) · owner review
 Spec: `specs/R-CON-01-medical-conditions.md`. Records → Medical Conditions (Phase 20): Current / Past list with Diagnosed / Suspected; "Found in your records" suggestions from confirmed diagnoses (Add as Condition · Link · Not a Condition) — the only path from documents; detail with "As written in your records", disagreeing records shown side by side, linked records and medicines, history; reversible merge; Keep private (sensitive list after legal review). No diagnosis, explanation or AI summary (Phase 21).
 
 ## Profile
