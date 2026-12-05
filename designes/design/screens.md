@@ -237,7 +237,7 @@ Change spec: `specs/S-RX-03-v1.8-other-document-review.md`. Replaces only the Ot
 **Revised 2026-12-05 (v1.1):** only working sections are shown (no "Coming soon"); while Documents is the only section, the Records tab opens the Documents list directly.
 Spec: `specs/R-00-records-home.md`. Records tab landing: Medical Timeline · Documents · Medical Conditions · Health Measurements (approved order), Recently added (3), + Add Record; no verification filters (RX-VER-07). Unbuilt sections shown as "Coming soon".
 
-### HM-01 · Health Measurements (list, type detail, Add Reading) — SPEC APPROVED v1.2 2026-12-05 (fixes, weight rule, fixed units, simple charts, Units screen) · design REVIEW (canvas boards HM and HM States)
+### HM-01 · Health Measurements (list, type detail, Add Reading) — LOCKED 2026-12-05 (spec v1.3.3 and design approved; canvas boards HM and HM States)
 Spec: `specs/HM-01-health-measurements.md`. Phase 11. Sources: Add Reading (by you), verified lab results, doctor vitals only on Add. Types BP, blood sugar, weight, temperature, pulse, SpO2, Other; unit choice, never converted; typo-range check with Save Anyway; no interpretation; charts in Phase 19. Makes Records home appear (second section).
 
 ### R-DOC-01 · Documents list — SPEC APPROVED 2026-11-24 · design APPROVED 2026-11-24 · LOCKED (canvas boards RD01 and RD01 States)
