@@ -1,7 +1,8 @@
 # PR-05 · Notifications — screen specification
 
-**Status:** APPROVED v1.1 2026-12-05 (owner: "approve PR-05 with recommendations"; open items PR5-OD-1 to OD-12 accepted as recommended) · design next · **Date:** 2026-12-05 · **Flow:** Profile → Settings → Preferences → **Notifications** (PR-01 v1.3 §5, locked). Also from the Today "Reminders can’t reach you" card (S06 v1.2, below), and from M03 / M02 / R-DOC-02 "notifications are off" notices. Roadmap **Phase 5–8** (reminders), **Phase 17** (device privacy, sync), **Phase 23** (engagement nudges, D31).
+**Status:** APPROVED v1.1 2026-12-05 · v1.2 design-review fixes (owner: "approve PR-05 with recommendations"; open items PR5-OD-1 to OD-12 accepted as recommended) · design next · **Date:** 2026-12-05 · **Flow:** Profile → Settings → Preferences → **Notifications** (PR-01 v1.3 §5, locked). Also from the Today "Reminders can’t reach you" card (S06 v1.2, below), and from M03 / M02 / R-DOC-02 "notifications are off" notices. Roadmap **Phase 5–8** (reminders), **Phase 17** (device privacy, sync), **Phase 23** (engagement nudges, D31).
 **v1.1 (owner: "apply 1–18", 2026-12-05, after a full review):** reminders per phone; medicine reminders scheduled on the phone (names never pass through push servers); one notification per time; Today card when reminders are blocked; Time Sensitive on iPhone; record-reminder switch shown on R-DOC-02; "3 of 5"; Every-few-hours default; display name + watch note; phone preview setting note; WhatsApp copy of the new-phone alert; maker help as an updatable article; Settings row problem subtitle; real-format test; plain "may arrive late"; app-lock order; tests and open items added.
+**v1.2 (owner: "apply 1–14", 2026-12-05, design review):** test and help rows moved into REMINDERS (no HELP heading); second phone keeps all rows usable and names the ringing phone; names-off notification adds "Open Ayoreni to see which ones"; the test banner shows even with Ayoreni open; "Every dose · Change" link; chevron on each medicine; "Unfinished records"; failing help checks first; singular/plural text; "What you’ll see" label.
 **Sources (APPROVED):** ST-01 §5–6 (lock-screen text generic: "Time for your medicine", names only if the person turns them on; one action **Snooze 15 min**; no Taken button; delivery, dismissal or snooze never mark Taken; blocked notifications are said, never implied; no counts or statuses on the lock screen; the bell list is a later spec); M03 row 13 (reminders per medicine, off by default, permission asked when first turned on; Every few hours: Every dose · First dose only; M03-OD-2 sound settings later); R-DOC-02 (one verification reminder per record, 9:00 AM default, "You have a record to finish checking", warning when notifications are off; reminder opens after app unlock); PR-01 (Settings row "Medicine names hidden on lock screen"; download ready "Your Ayoreni file is ready"; deactivate stops reminders; reminders stay off after coming back until Check Schedule; unbuilt features hidden); PR-04 (app lock per phone; PR4-OD-3 new-phone alert); HM-01 (no measurement reminders now); roadmap device privacy, D31 (opt-in nudges, no streaks); rules 8, 12, 14, 15.
 **Labels:** APPROVED · PROPOSED · OPEN.
 
@@ -21,15 +22,17 @@ Header: back · "Notifications".
 |---|---|---|
 | **Reminders on this phone** | switch · "Medicine and record reminders ring on this phone" | — |
 | **Medicine reminders** | "On for 3 of 5 medicines" / "Off for all medicines" | Screen B |
-| **Record checking** | "Reminds you to finish checking a record" · switch, **on** | — |
-- **Reminders on this phone** (v1.1): **on** for the first phone where a reminder is turned on; **off by default on any other phone** (a tablet, a second phone) so doses don’t ring twice or on a shared device. When off, Medicine reminders and Record checking are greyed with "Reminders ring on your other phone." Shown only when more than one phone is signed in; otherwise the phone simply rings.
+| **Unfinished records** | "Reminds you about records you haven’t finished checking" · switch, **on** | — |
+| **Send a Test Reminder** | — | sends a test (§4) |
+| **Reminders not arriving?** | — | Screen C |
+- **Reminders on this phone** (v1.1): **on** for the first phone where a reminder is turned on; **off by default on any other phone** (a tablet, a second phone) so doses don’t ring twice or on a shared device. When off, its subtitle names the phone that rings ("Reminders ring on iPhone 15"); **Medicine reminders and Unfinished records stay fully usable**, because which medicines remind is an account setting (v1.2). Shown only when more than one phone is signed in; otherwise the phone simply rings.
 - **No master "all medicine reminders off" switch:** each medicine is switched on its own (Screen B).
-- **Record checking off** → each record’s reminder card on R-DOC-02 says "Record reminders are off in Settings" · **Turn On** (v1.1). If record reminders turn out to be only ever set by hand (lead to confirm), this switch is dropped.
+- **Unfinished records off** → each record’s reminder card on R-DOC-02 says "Record reminders are off in Settings" · **Turn On** (v1.1). If record reminders turn out to be only ever set by hand (lead to confirm), this switch is dropped.
 - Vaccination due reminders (DOC-06) and measurement reminders (HM-OD-5) are **hidden** until those features exist.
 
 **2. LOCK SCREEN**
 - **Show medicine names** · switch, **off by default**.
-- **Preview** under the switch: a notification mock showing exactly what appears now — off: "Time for your medicine"; on: "Time for Testmed A 500 mg". Helper: "Your phone’s own preview settings also apply." (v1.1)
+- **What you’ll see** (label, sentence case) under the switch: a notification mock showing exactly what appears now — off: "Time for your medicine" / "Open Ayoreni to see which ones"; on: "Time for Testmed A 500 mg". Helper: "Your phone’s own preview settings also apply." (v1.1)
 - Turning it **on** asks first: "Show medicine names on the lock screen?" / "Anyone who sees your phone, or your watch, could see which medicines you take." **Show Names** / **Keep Hidden**. Turning it off needs no confirm.
 - **The name shown** is the one the person sees in Medications (name and strength as displayed in M01), never a different matched name (rule 12).
 - Applies only to medicine reminders. Record, account and download notifications are always generic (rule 8).
@@ -40,8 +43,8 @@ Header: back · "Notifications".
 - Texts (generic, rule 8): "Your Ayoreni account was signed in on a new phone" (PR4-OD-3, to the other phones) · "Your Ayoreni file is ready" (PR-01).
 - **New-phone sign-in is also sent as a WhatsApp message** to the account’s number (v1.1, PROPOSED, PR5-OD-10): "Your Ayoreni account was signed in on a new phone. If this wasn’t you, open Ayoreni → Privacy & Security." — so a blocked or lost phone doesn’t hide it.
 
-**4. HELP**
-- **Send a Test Reminder** → arrives in 5 seconds in the real format and with the current names setting, marked "(test)": "Time for your medicine (test)"; toast "Test sent. Check your notifications." Hidden while the delivery problem card shows.
+**4. Test and help** (rows inside REMINDERS, v1.2; the footnotes close the screen)
+- **Send a Test Reminder** → arrives in 5 seconds in the real format and with the current names setting, marked "(test)": "Time for your medicine (test)"; toast "Test sent. Check your notifications." **The test is shown as a banner even while Ayoreni is open** (only the test; v1.2). Hidden while the delivery problem card shows.
 - **Reminders not arriving?** → Screen C.
 - Footnotes: "Sound and vibration follow your phone’s settings for Ayoreni." "Ayoreni never sends marketing or promotional notifications."
 
@@ -52,12 +55,12 @@ Header: back · "Notifications".
 - Paused, stopped, completed and "Prescribed, not started" medicines are not listed.
 - Switch **on** for the first time on this phone → system permission prompt (M03 rule). **Every few hours** medicines reuse their last choice; if they never had one: Every dose, with the line "Every dose · change in medicine details" (v1.1).
 - Switch off → no confirm; the medicine stays tracked and on Today (M02 "Tracking · reminders off").
-- Tapping the name opens **M02** (Edit Reminder Times lives there).
+- Each row has a chevron before its switch; tapping the medicine opens **M02** (Edit Reminder Times lives there) (v1.2). The Every-few-hours line reads "Every dose · **Change**" (blue link → M02).
 - Empty: "No medicines with a schedule yet." · **Add Medicine** (→ M03).
 - After coming back from deactivation (PR-01 §5.5): all switches are off, with the locked "Your schedule is back" note and **Check Schedule**.
 
 ## 4. Screen C · Reminders not arriving?
-Live checks the app can read, then guidance (v1.1):
+**Failing checks first, then guidance, then passing checks** (v1.2). "Reminders on this phone" appears only when more than one phone is signed in.
 1. "Notifications are on for Ayoreni" — ✓ or **Open Phone Settings**.
 2. Android: "Alarms & reminders allowed" — ✓ or **Open Phone Settings**.
 3. "Reminders on this phone" — ✓ or **Turn On** (when more than one phone).
@@ -70,7 +73,7 @@ When at least one medicine has reminders on **and** this phone blocks Ayoreni’
 
 ## 5. Rules
 - **Reminders are scheduled on the phone** (v1.1, PROPOSED, PR5-OD-11): medicine and record reminders are local notifications, so they work offline and **medicine names never pass through Apple’s or Google’s push servers**; the names setting never leaves the phone. Server push is used only for account alerts (generic).
-- **One notification per time** (v1.1): medicines due at the same time share one notification: "Time for your medicines" (names off, no count) / "Time for Testmed A 500 mg and 2 more" (names on). Tap opens Today at that time. One action **Snooze 15 min** (snoozes all of them).
+- **One notification per time** (v1.1): medicines due at the same time share one notification. Names off: "Time for your medicine" (one) or "Time for your medicines" (several), second line "Open Ayoreni to see which ones" (no count) (v1.2). Names on: "Time for Testmed A 500 mg", second line "and 2 more" when several. Tap opens Today at that time. One action **Snooze 15 min** (snoozes all of them).
 - **iPhone:** medicine reminders use the **Time Sensitive** level (passes Focus unless the person disallows it); no critical alerts.
 - **Android channels:** "Medicine reminders" (high importance), "Record reminders", "Account and security".
 - Tapping a reminder while **app lock** is on: the lock screen first, then the dose (or record) (v1.1).
@@ -102,6 +105,9 @@ A: all well · notifications off (amber card) · Android alarms off · second ph
 | AT-PR5-14 | iPhone Focus on | Medicine reminder still arrives (Time Sensitive) unless disallowed |
 | AT-PR5-15 | Reminders on, notifications blocked | Today card "Reminders can’t reach you" · Fix This |
 | AT-PR5-16 | Tap a reminder with app lock on | Unlock, then the dose |
+| AT-PR5-17 | Send a Test Reminder with Ayoreni open | Banner appears |
+| AT-PR5-18 | Tablet with Reminders on this phone off | Per-medicine switches still work; subtitle names the ringing phone |
+| AT-PR5-19 | One medicine due, names off | "Time for your medicine" / "Open Ayoreni to see which ones" |
 
 ## 8. Open items
 | ID | Question | Recommendation |
