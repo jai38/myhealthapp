@@ -256,6 +256,9 @@ Spec: `specs/R-TL-01-medical-timeline.md`. Records → Medical Timeline (Phase 1
 ### R-CON-01 · Medical Conditions — v1.4 LOCKED 2026-12-05 (canvas boards R-CON-01 Medical Conditions, states A and B; help: `help/medical-conditions.md`)
 Spec: `specs/R-CON-01-medical-conditions.md`. Records → Medical Conditions (Phase 20): Current / Past list with Diagnosed / Suspected; "Found in your records" suggestions from confirmed diagnoses (Add as Condition · Link · Not a Condition) — the only path from documents; detail with "As written in your records", disagreeing records shown side by side, linked records and medicines, history; reversible merge; Keep private (sensitive list after legal review). No diagnosis, explanation or AI summary (Phase 21).
 
+### NB-01 · Notification centre (bell) — SPEC DRAFT v1.0 2026-12-05 · owner review
+Spec: `specs/NB-01-notification-centre.md`. Today bell (count, 9+) → Notifications: NEEDS YOUR ATTENTION (records to check, doctors’ words to review, card review, reminders blocked, download ready, new phone, recovery code used — done automatically when completed) and UPDATES (Today · This week · Earlier). No medicine reminders, no marketing; swipe to dismiss; Mark All Read; all caught up state.
+
 ## Profile
 
 ### PR-01 · Profile tab (overview) — SPEC APPROVED v1.3 · design APPROVED 2026-12-05 · LOCKED (canvas boards PR-01 Profile tab, Profile states A, Your data and sign-in states)
