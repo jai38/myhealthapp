@@ -45,7 +45,7 @@ body{margin:0}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":4918,"height":2064}}'>
 class Component extends DCLogic {
   renderVals() {
-    const states = [{"state": "codeused", "label": "Used up"}, {"state": "codeunconf", "label": "Not confirmed as saved"}, {"state": "recheck", "label": "Re-check (Face ID)"}, {"state": "newcode", "label": "New code confirm"}, {"state": "phones", "label": "Signed-in phones"}, {"state": "phonesheet", "label": "Another phone"}, {"state": "signoutconf", "label": "Sign out a phone"}, {"state": "signoutall", "label": "Sign out all others"}, {"state": "signedout", "label": "Signed out"}, {"state": "offline", "label": "Phones offline"}, {"state": "afternew", "label": "After new-phone sign-in"}];
+    const states = [{"state": "codeused", "label": "Used up"}, {"state": "codeunconf", "label": "Not confirmed as saved"}, {"state": "newcode", "label": "New code confirm"}, {"state": "recheck", "label": "Then Face ID (phone\u2019s own prompt; Ayoreni sets the reason)"}, {"state": "phones", "label": "Signed-in phones"}, {"state": "phonesheet", "label": "Another phone"}, {"state": "signoutconf", "label": "Sign out a phone"}, {"state": "signoutall", "label": "Sign out all others"}, {"state": "signedout", "label": "Signed out"}, {"state": "offline", "label": "Phones offline"}, {"state": "afternew", "label": "After new-phone sign-in"}];
     return {
       light: states.map((s) => ({ ...s, theme: 'light' })),
       dark: states.map((s) => ({ ...s, theme: 'dark' }))

@@ -605,7 +605,7 @@
     "PVStatesA.dc.html": {
       "x": 482,
       "y": 106044,
-      "w": 4918,
+      "w": 5360,
       "h": 2064,
       "title": "PR-04 · states A (light / dark)"
     },
@@ -900,7 +900,7 @@
       "y": 105784,
       "text": "Profile · PR-04 Privacy & Security (v1.1) · spec APPROVED · design REVIEW",
       "kind": "title1",
-      "maxW": 5400
+      "maxW": 5842
     }
   },
   "order": [

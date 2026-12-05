@@ -2,9 +2,8 @@
 import sys,json,subprocess
 P,G=sys.argv[1],sys.argv[2]
 sys.path.insert(0,G); from states import board
-subprocess.run([sys.executable,'-I',G+'/pv.py',P+'/PVPrivacy.dc.html',G],check=True)
-st=[('main','All good'),('nocode','No code · app lock off'),('codeusedrow','Code used up · row'),('rooted','Rooted phone card'),('profilerow','Profile row · no code'),('lock','App lock'),('lockoff','Turn off app lock'),('nolock','No screen lock on phone'),('lockgone','Screen lock removed'),('code','Recovery code'),('codenone','Not set up'),('codeused','Used up'),('codeunconf','Not confirmed as saved'),('recheck','Re-check (Face ID)'),('newcode','New code confirm'),('phones','Signed-in phones'),('phonesheet','Another phone'),('signoutconf','Sign out a phone'),('signoutall','Sign out all others'),('signedout','Signed out'),('offline','Phones offline'),('afternew','After new-phone sign-in')]
-A,B=st[:11],st[11:]
+sys.argv=['pv.py',P+'/PVPrivacy.dc.html',G]; ns={'__name__':'x'}; exec(open(G+'/pv.py').read(),ns); st=ns['LABELS']
+A,B=st[:12],st[12:]
 WA,H,ha=board('PR-04 Privacy & Security states A','PVPrivacy',A,874); open(P+'/PVStatesA.dc.html','w').write(ha)
 WB,H,hb=board('PR-04 Privacy & Security states B','PVPrivacy',B,874); open(P+'/PVStatesB.dc.html','w').write(hb)
 cj=json.load(open(P+'/canvas.json'))
