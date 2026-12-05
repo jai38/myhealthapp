@@ -1,6 +1,6 @@
 # HM-01 · Health Measurements — screen specification (list, type detail, Add Reading)
 
-**Status:** APPROVED v1.2 2026-12-05 (owner: "approve HM-01 v1.2"; typo-check ranges need clinical sign-off before release) · design REVIEW · was REVIEW v1.2 (spec only; owner on 2026-12-05: "approve weight rule with fixed units, apply 1–9 and add simple charts now" — §11 changes applied; awaiting final spec approval) · **Date:** 2026-12-05 · **Flow:** Records → Health Measurements; Today → Quick Actions → Add Reading. Roadmap **Phase 11** (R16 Measurements list and detail; R17 Add measurement — "unit choice, unusual-value check"; "validation messages, with no diagnosis wording").
+**Status:** APPROVED v1.3 2026-12-05 (v1.2 + wording/design fixes §13) (owner: "approve HM-01 v1.2"; typo-check ranges need clinical sign-off before release) · design REVIEW · was REVIEW v1.2 (spec only; owner on 2026-12-05: "approve weight rule with fixed units, apply 1–9 and add simple charts now" — §11 changes applied; awaiting final spec approval) · **Date:** 2026-12-05 · **Flow:** Records → Health Measurements; Today → Quick Actions → Add Reading. Roadmap **Phase 11** (R16 Measurements list and detail; R17 Add measurement — "unit choice, unusual-value check"; "validation messages, with no diagnosis wording").
 **Sources (APPROVED):** DOC-02 §10.1 (only **Verified** lab results become measurements; each links to its record, page and line), §8 (Ayoreni never says normal/abnormal/high/low; only the lab’s printed flag and range, labelled "from the lab"), §9 (no unit conversion), §10.2 (trends in Phase 19: same test + same unit only; each lab’s own range per point), §11 (same test, same time from two documents = one measurement, two sources); DOC-04 §7.3 (doctor-written vitals added only by explicit **Add**, labelled "Recorded by Dr …", dated at the visit); DOC-03 §7.5 (nothing from imaging); DOC-07 (nothing from bills); ST-01; R-00 v1.1 (a second Records section makes Records home appear); locked S05/S06 Quick Action **Add Reading**; rules 8, 10, 13; roadmap D21 (values, units and dates always confirmed by the person).
 **Labels:** APPROVED · PROPOSED · OPEN.
 
@@ -126,3 +126,19 @@ HM-OD-1 types as recommended · HM-OD-2 replaced by §11.3 fixed units · HM-OD-
 6. **"Earlier today"** opens a time picker for today, preset to one hour ago.
 7. **Delete a reading** (own readings only): "Delete this reading? It will be removed from your history and chart." · Delete · Cancel, then toast with Undo.
 8. **"Other" readings:** list only, no chart (names and units vary).
+
+
+## 13. v1.3 wording and design fixes (2026-12-05, owner: "apply HM-01 fixes 1–12")
+1. Lab panels use the **lab’s printed heading** (e.g. "Glycosylated Haemoglobin (HbA1c)", "as printed") — never a disease name chosen by Ayoreni.
+2. Charts show a light **value scale** and the **first and last dates**; still no bands or "normal" zone.
+3. While a check card ("Check this number" / "very different") shows, the bottom Save buttons are hidden — only **Edit** or **Save Anyway**.
+4. **Lab test screen**: latest value, the lab’s flag and range, all results each with its own printed name, lab and range; **Open Source Report**; **Same test as…** starts here. Lab results listed, not charted, in this phase.
+5. **Tap a chart point** → value, unit, date and time, source.
+6. **Delete** confirmation and **Fix a wrong unit** sheet drawn.
+7. **Records home** with two sections (Documents · Health Measurements), per R-00 v1.1.
+8. BP fields: **"Upper (systolic)"** and **"Lower (diastolic)"** (also in the chart legend).
+9. **"Pulse (heart rate)"**, unit shown as "beats/min".
+10. Blood sugar context: **"Any other time"** replaces "Random".
+11. Lab flag: **"H · High, as marked by the lab"** (DOC-02 wording).
+12. **"Oxygen level (SpO2)"**.
+Build note: numeric keypad opens automatically on value fields.
