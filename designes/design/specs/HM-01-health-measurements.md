@@ -1,6 +1,6 @@
 # HM-01 · Health Measurements — screen specification (list, type detail, Add Reading)
 
-**Status:** APPROVED v1.3 2026-12-05 (v1.2 + wording/design fixes §13) (owner: "approve HM-01 v1.2"; typo-check ranges need clinical sign-off before release) · design REVIEW · was REVIEW v1.2 (spec only; owner on 2026-12-05: "approve weight rule with fixed units, apply 1–9 and add simple charts now" — §11 changes applied; awaiting final spec approval) · **Date:** 2026-12-05 · **Flow:** Records → Health Measurements; Today → Quick Actions → Add Reading. Roadmap **Phase 11** (R16 Measurements list and detail; R17 Add measurement — "unit choice, unusual-value check"; "validation messages, with no diagnosis wording").
+**Status:** APPROVED v1.3.1 2026-12-05 (v1.2 + wording/design fixes §13) (owner: "approve HM-01 v1.2"; typo-check ranges need clinical sign-off before release) · design REVIEW · was REVIEW v1.2 (spec only; owner on 2026-12-05: "approve weight rule with fixed units, apply 1–9 and add simple charts now" — §11 changes applied; awaiting final spec approval) · **Date:** 2026-12-05 · **Flow:** Records → Health Measurements; Today → Quick Actions → Add Reading. Roadmap **Phase 11** (R16 Measurements list and detail; R17 Add measurement — "unit choice, unusual-value check"; "validation messages, with no diagnosis wording").
 **Sources (APPROVED):** DOC-02 §10.1 (only **Verified** lab results become measurements; each links to its record, page and line), §8 (Ayoreni never says normal/abnormal/high/low; only the lab’s printed flag and range, labelled "from the lab"), §9 (no unit conversion), §10.2 (trends in Phase 19: same test + same unit only; each lab’s own range per point), §11 (same test, same time from two documents = one measurement, two sources); DOC-04 §7.3 (doctor-written vitals added only by explicit **Add**, labelled "Recorded by Dr …", dated at the visit); DOC-03 §7.5 (nothing from imaging); DOC-07 (nothing from bills); ST-01; R-00 v1.1 (a second Records section makes Records home appear); locked S05/S06 Quick Action **Add Reading**; rules 8, 10, 13; roadmap D21 (values, units and dates always confirmed by the person).
 **Labels:** APPROVED · PROPOSED · OPEN.
 
@@ -142,3 +142,13 @@ HM-OD-1 types as recommended · HM-OD-2 replaced by §11.3 fixed units · HM-OD-
 11. Lab flag: **"H · High, as marked by the lab"** (DOC-02 wording).
 12. **"Oxygen level (SpO2)"**.
 Build note: numeric keypad opens automatically on value fields.
+
+
+## 14. v1.3.1 consistency fixes (2026-12-05, owner: "apply HM-01 fixes 1–7")
+1. Pulse unit is "beats/min" everywhere (history rows included).
+2. Add Reading type chip: "Pulse (heart rate)".
+3. Fix-a-wrong-unit example: a reading saved as 72.4 **lb** by mistake is switched to **kg** (number unchanged) with "Use kg from now on?".
+4. No designer notes in app copy; lab test screen footnote is "Each result shows its own lab’s range." (no "for now").
+5. Both checks read "Check this number."
+6. A lab panel with a single test shows only the test row ("As printed · lab · date · lab range"); panels with several tests keep their printed heading.
+7. Leaving Add Reading with entries: "Discard this reading? What you’ve entered won’t be saved." · Discard · Keep Editing (M03/M04 pattern).

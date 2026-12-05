@@ -542,7 +542,7 @@
     "HMStates.dc.html": {
       "x": 482,
       "y": 93364,
-      "w": 6686,
+      "w": 7128,
       "h": 2064,
       "title": "HM-01 · Health Measurements states (light / dark)"
     }
@@ -802,7 +802,7 @@
       "y": 93104,
       "text": "Records · HM-01 Health Measurements · spec APPROVED v1.2, design IN REVIEW",
       "kind": "title1",
-      "maxW": 7168
+      "maxW": 7610
     }
   },
   "order": [
