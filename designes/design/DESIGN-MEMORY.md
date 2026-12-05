@@ -20,6 +20,7 @@
 ## 3. Locked to date (newest first)
 | Area | Screen / spec | Locked |
 |---|---|---|
+| Profile | **PR-01 Profile tab** v1.3 (Profile, Settings, Your data, Close account, Legal & privacy, sign-in Reactivate/Restore) · **PR-02 Allergies & Reactions** v1.2 | 2026-12-05 |
 | Records | **HM-01 Health Measurements** v1.3.3 (list, type detail + simple chart, Add Reading, Units) | 2026-12-05 |
 | Profile | **P01 Change phone number** v1.3.1 · **P02 Recover your account** v1.3.1 (+ S02 v1.2 link) | 2026-12-05 |
 | Records | **R-00 Records home** v1.1 revision (working sections only; Documents opens directly while it is the only section) | rev. 2026-12-05 |
@@ -46,10 +47,14 @@ Not locked: landing page (owner's review).
 
 **Health Measurements (HM-01):** sources = you · verified lab results · doctor vitals only on Add (never imaging, bills, unverified). Types BP (Upper/Lower + pulse), blood sugar (Timing), weight, temperature, pulse, oxygen level (SpO2), Other. **Never convert units; units fixed per user** (weight from S04 sign-up, others from first reading; change only in Settings → Units). **Weight lives only in Health Measurements**; Profile shows the latest. Typo checks with Save Anyway (ranges need clinical sign-off). Simple charts for your own readings (no bands, no "normal"); lab charts Phase 19. Lab rows show the lab's printed range/flag ("H · High, as marked by the lab"); "Same test as…" joins.
 
+**Profile (PR-01/PR-02):** Profile = header (Edit → Personal details incl. S03 gender chips + optional email) · **Your health** (Health Details, Allergies & Reactions, Emergency contact) · **Account** (Privacy & Security, Settings) · **Help & legal** (Help & support, Legal & privacy) · Sign Out (not red). Settings = Preferences (Units, Notifications, Appearance) · Your data (Download my data — one ZIP: originals + JSON/CSV + PDF, genetic off by default, Face ID, 7-day link; Consent & permissions — withdraw as easy as giving) · Close account (Deactivate; Delete with Face ID → download offer → 30-day restore window; restore follows A03; "This isn’t my account"). Paused periods create no doses (rule 15). No dots/badges for missing details; unbuilt features hidden (no "Coming soon"). **Launch scope includes Europe (GDPR)**. Later/hidden: Emergency card (top-right "✚ Emergency", full page), Family & caregivers, Connected apps (Settings → Preferences), DPDP nominee. Medical Conditions lives only in Records.
+**Allergies:** entry = what caused it + Type (Medicine/Food/Environment/Other) + kind (Allergy · Side effect or intolerance · Not sure) + how sure (Suspected · Confirmed, never merged; S04 entries = Suspected) + one or more reactions. Exact-name matching on every entry; nothing added automatically; never auto-pause. Allergy/Not sure → M03 tick; side effect → information card only (clinical sign-off; same split proposed for M02/Sheet W).
+
 **Records:** R-00 shows only working sections; Documents opens directly until a second section ships (Health Measurements makes Records home appear).
 
 ## 5. Open items / waiting
 - Legal review: sensitive-record lists (DOC-05/06/07/09), DOC-08 genetic release gate and prenatal reports.
 - Clinical sign-off: HM-01 typo ranges; M03-OD-1 reaction policy; S-RX-04 reaction override.
 - Backend change requests filed with the lead: 12b (P01), 12c (P02), M03/M04/HM needs. Build sprint paused by the owner.
-- Not yet designed: Medical Timeline, Medical Conditions, Profile tab (Health Details, Allergies & Reactions, Settings incl. Units screen placement), in-app notification list (bell), family profiles, Hindi/other languages.
+- Clinical sign-off: PR-02 kind wording and the side-effect warning split (M03-OD-1 v1.1; PR2-OD-7 for M02/Sheet W). Legal (India + EU): deactivated-account retention, 30-day delete window, backup expiry, phone-number release after deletion, under-18 DOB edit, DPO/EU representative, data location.
+- Not yet designed: PR-03 Health Details + Emergency contact detail, PR-04 Privacy & Security detail, PR-05 Notifications, Medical Timeline, Medical Conditions, in-app notification list (bell), Emergency card, family profiles, languages.

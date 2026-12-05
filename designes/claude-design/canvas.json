@@ -842,14 +842,14 @@
     "t38": {
       "x": 0,
       "y": 95728,
-      "text": "Profile · PR-01 Profile tab (v1.3) · spec APPROVED · design REVIEW",
+      "text": "Profile · PR-01 Profile tab (v1.3) · spec APPROVED · design APPROVED 2026-12-05 · LOCKED",
       "kind": "title1",
       "maxW": 6284
     },
     "t39": {
       "x": 0,
       "y": 100536,
-      "text": "Profile · PR-02 Allergies & Reactions (v1.2) · spec APPROVED · design REVIEW",
+      "text": "Profile · PR-02 Allergies & Reactions (v1.2) · spec APPROVED · design APPROVED 2026-12-05 · LOCKED",
       "kind": "title1",
       "maxW": 4958
     }
