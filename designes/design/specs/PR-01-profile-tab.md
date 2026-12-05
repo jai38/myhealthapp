@@ -1,69 +1,139 @@
 # PR-01 · Profile tab (overview) — screen specification
 
-**Status:** REVIEW (spec) · **Date:** 2026-12-05 · **Flow:** tab bar → Profile. Roadmap **Phase 6** (I06 Profile and medical background), with rows filled by Phases 5, 11, 16 and 17.
-**Sources (APPROVED):** S03 (name, date of birth, gender, consent), S04 (height, weight, blood group, allergy status and list), A01 copy "You can change this anytime in Profile → Privacy & Security", A02 (recovery code), P01/P02 (change phone number, support reference AYR-XXXXXX "also shown in Profile"), HM-01 §11 (Profile shows the latest weight; Units only in Profile → Settings → Units), DOC-09 §7.3 (blood group from a card), ST-01 OPEN-5 (medicine names on the lock screen only if the person turns them on), R-00 v1.1 rule (show only working sections), roadmap I06/I07/I08, rules 3, 8, 13.
-**Labels:** APPROVED · PROPOSED · OPEN.
+**Status:** REVIEW (spec) v1.1 · **Date:** 2026-12-05 · **Flow:** tab bar → Profile. Roadmap **Phase 6** (I06 Profile and medical background), with rows filled by Phases 5, 11, 16, 17 and 25.
+**v1.1 (owner, 2026-12-05, after a section-by-section discussion):** structure reorganised (§2); "Complete your health profile" card replaced by per-row markers (PROPOSED, owner to confirm); Medical Conditions removed (Records only); Emergency contact added; Emergency card, Family & caregivers and Connected apps hidden until built; **Settings** screen with Preferences · Your data · Account (§5); **Legal & privacy** screen (§7); **launch scope includes Europe (GDPR)** as well as India (DPDP).
+**Sources (APPROVED):** S03 (name, date of birth, gender, consent), S04 (height, weight, blood group, allergy status and list), A01 copy "You can change this anytime in Profile → Privacy & Security", A02 (recovery code), P01/P02 (change phone number; support reference AYR-XXXXXX "also shown in Profile"), HM-01 §11 (Profile shows the latest weight; Units only in Profile → Settings → Units), DOC-08 / roadmap D33 (genetic records off in exports by default), DOC-09 §7.3 (blood group from a card), ST-01 OPEN-5 (medicine names on the lock screen only if turned on), R-00 v1.1 rule (show only working sections; no "Coming soon"), roadmap I06/I07/I08, Phase 25 (privacy center, export, deletion) and the V1 gate (in-app export and deletion before the first real record), rules 3, 8, 13.
+**Labels:** APPROVED · DECIDED (owner in discussion) · PROPOSED · OPEN.
 
 ## 1. Purpose
-One calm place for **who you are**, **your health basics** and **how the app behaves**. It is not a dashboard: no values judged, no charts, no scores.
+One calm place for **who you are**, **your health basics**, **your account** and **help**. Not a dashboard: no values judged, no charts, no scores.
 
-## 2. Layout (top to bottom)
-1. **Header card** (PROPOSED): initials avatar · full name · "34 years · Female" (age from date of birth; gender as chosen; "Prefer not to say" shows nothing) · **Edit** → Personal details (§4).
-2. **Complete your health profile** card — the S05 pattern (ring "5 of 8", "3 details left"), shown only while something in Health Details or allergy status is unanswered; opens only the missing items. Hidden when complete (APPROVED S05).
-3. **Your health** group:
-   | Row | Subtitle (examples) | Opens |
-   |---|---|---|
-   | Health Details | "Height 168 cm · Weight 72 kg · Blood group B+" / "Add height, weight and blood group" | PR-03 (next spec) |
-   | **Allergies & Reactions** | "2 allergies · 1 medicine reaction" / "No known allergies" / "Not answered yet" | **PR-02** |
-   **Medical Conditions is not in Profile** (owner, 2026-12-05): it lives only in Records, with Medical Timeline, designed after Profile. The Emergency card: see PR1-OD-5.
-4. **Privacy & Security** group (name fixed by A01):
-   | Row | Subtitle | Opens |
-   |---|---|---|
-   | App lock | "On · Face ID" / "Off" | A01 settings (PR-04) |
-   | Phone number | "+91 •••••• 3210" | **P01** (locked) |
-   | Recovery code | "Saved 21 Nov · Make a new code" | PR-04 (shows a new A02 code after a phone check) |
-   | Signed-in phones | "This phone and 1 other" | PR-04 (roadmap I07: device list and revoke) |
-5. **Settings** group:
-   | Row | Subtitle | Opens |
-   |---|---|---|
-   | Units | "kg · mg/dL · °C" | HM-01 H4 (locked) |
-   | Notifications | "Medicine names hidden on lock screen" | PR-05 |
-   | Appearance | "Same as phone" / Light / Dark | Inline sheet |
-6. **Help & legal** group: Help & support (support email + "Your reference AYR-7K2Q9M", copyable) · Privacy policy · Terms · "Health data consent · given 16 Nov" (view only).
-7. **Sign Out** (text button, red) → confirm "Sign out of Ayoreni on this phone?" · "Your records stay safe in your account." · **Sign Out** / **Cancel**.
-8. Footer: "Ayoreni · version 1.0.0".
+## 2. Profile tab (DECIDED structure)
+```
+Profile                              [✚ Emergency]  ← later (§3)
+Asha Test · 34 years · Female                Edit
+─ YOUR HEALTH ─────────────────────────
+  Health Details                                ›
+  Emergency contact                             ›
+  Allergies & Reactions                         ›
+─ ACCOUNT ─────────────────────────────
+  Privacy & Security                            ›
+  Settings                                      ›
+─ HELP & LEGAL ────────────────────────
+  Help & support                                ›
+  Legal & privacy                               ›
+Sign Out
+Ayoreni · version 1.0.0
+```
+| Row | Subtitle (examples) | Opens |
+|---|---|---|
+| Header | initials avatar · full name · "34 years · Female" (age from date of birth; "Prefer not to say" shows no gender) · **Edit** | Personal details (§8) |
+| Health Details | "Height 168 cm · Weight 72 kg · Blood group B+" / "Blood group not added" + "● 1 left" | PR-03 |
+| Emergency contact | "Ravi Test · Brother · +91 •••••• 4567" / "Add someone to call in an emergency" | PR-03 (small screen: name, relationship, phone, **Pick from contacts**; all optional) |
+| Allergies & Reactions | "2 allergies · 1 medicine reaction" / "No known allergies" / "Not answered yet" + "● 1 left" | **PR-02** |
+| Privacy & Security | "App lock on · Recovery code saved" | §4 |
+| Settings | "Units, notifications, your data" | §5 |
+| Help & support | — | §6 |
+| Legal & privacy | — | §7 |
+| Sign Out | red text → "Sign out of Ayoreni on this phone?" · "Your records stay safe in your account." · **Sign Out** / **Cancel** | — |
 
-## 3. Rules
-- No health values in this tab except the person’s own Health Details subtitle (APPROVED rule 8 applies to logs and notifications, not the screen). The subtitle never adds judgement ("healthy", "overweight", BMI) — PROPOSED.
-- Masked phone number always; never the full number on screen (PROPOSED, P01 pattern).
-- Rows for unbuilt features are hidden, not greyed (R-00 v1.1).
-- A01 app lock covers this tab like every other.
-- Pull to refresh; offline shows the last saved values with "Saved on this phone · updates when online" (S-RX pattern).
+**Missing details (PROPOSED, owner to confirm):** no separate "Complete your health profile" card on Profile; each incomplete row shows a small "● n left" marker. The S05 card on Today is unchanged (locked) and stays the nudge.
 
-## 4. Personal details (small screen)
-Full name · Date of birth (wheel, DD / MM / YYYY) · Gender (Female · Male · Other · Prefer not to say) · **Save**.
-- Date of birth that makes the person under 18: "You must be 18 or older to use Ayoreni." Save blocked (A04 rule; PROPOSED).
-- Phone number is **not** here; it changes only through P01.
+## 3. Not in Profile now (DECIDED)
+| Item | Decision |
+|---|---|
+| **Medical Conditions** | Records only (with Medical Timeline), designed after Profile. No row in Profile |
+| **Emergency card** | Later, after Medical Conditions. A **"✚ Emergency"** button (icon + word) at the **top right of the Profile header**, Profile only; opens a **full-page** screen: name, age, blood group, allergies, conditions, current medicines, implants, emergency contact with **Call**, **Add to your phone’s Medical ID**; large text, screen stays on, ✕ to close. Hidden until built |
+| **Family & caregivers** | Not now; hidden (no row, no "Coming soon"). Later (Phase 24, after legal review): its own group in Profile + a person switcher from the name/avatar |
+| **Connected apps** (Health Connect, Apple Health) | Not now; hidden. Later its own spec (units from other apps, "From Apple Health" source label, only the permissions shown) and a row in Settings → Preferences |
 
-## 5. States
-Default (complete) · Incomplete (profile card) · Allergy status not answered · Offline · Largest text · Dark · Sign-out confirm · Appearance sheet.
+## 4. Privacy & Security (screen; detail in PR-04)
+App lock ("On · Face ID") · Phone number ("+91 •••••• 3210" → **P01**, locked) · Recovery code ("Saved 21 Nov · Make a new code", after a phone check shows a new A02 code) · Signed-in phones ("This phone and 1 other"; sign out others). Stays directly on Profile because A01 already says "Profile → Privacy & Security".
 
-## 6. Acceptance tests
+## 5. Settings (screen; DECIDED)
+```
+Settings
+─ PREFERENCES ─────────────────
+  Units                      ›   "kg · mg/dL · °C" → HM-01 H4 (locked)
+  Notifications              ›   PR-05 (incl. medicine names on the lock screen)
+  Appearance                 ›   Same as phone · Light · Dark
+─ YOUR DATA ───────────────────
+  Download my data           ›
+  Consent & permissions      ›
+─ ACCOUNT ─────────────────────
+  Deactivate account         ›
+  Delete account             ›   (red, last)
+```
+Preferences are shown directly (no extra screen), so every item is one tap from Settings and the HM-01 path "Profile → Settings → Units" holds.
+
+### 5.1 Download my data (DECIDED; GDPR Art. 15 and 20, DPDP access)
+- One request → the file is prepared in the background ("We’ll let you know when it’s ready") → downloaded **inside the app only, after Face ID / phone PIN**; the link expires after 7 days.
+- One ZIP: **original files** · **machine-readable data** (JSON and CSV: profile, medicines and courses, doses, readings, allergies and reactions, conditions when built) · a **readable PDF summary**.
+- **Genetic reports excluded unless the person turns them on** (D33).
+- Notification text generic: "Your Ayoreni file is ready" (rule 8).
+
+### 5.2 Consent & permissions (DECIDED)
+What the person agreed to and when (health data consent, AI reading, version and date) · **Withdraw** — as easy as giving it (GDPR Art. 7(3)); the screen says what stops working if withdrawn. Phone permissions (camera, notifications) shown with **Open Settings**.
+
+### 5.3 Deactivate account (DECIDED)
+Confirm with Face ID / phone PIN → "Deactivate your account?" · reminders stop, signed out on all phones, **nothing is deleted** · sign in again to come back. Delete stays available from a deactivated account. How long an unused deactivated account may be kept: OPEN (lawyer).
+
+### 5.4 Delete account (DECIDED)
+- Available **directly** (not only after Deactivate).
+- Confirm with Face ID / phone PIN → "Download your data first?" (**Download** / **Skip**) → final message: "Your account will be permanently deleted on **4 Jan 2027**. Until then it’s deactivated. Sign in before that date to restore it. After that, your records can’t be recovered." · **Delete Account** / **Cancel**.
+- **30-day restore window:** account deactivated, no reminders, nothing visible. Signing in during the window asks **"Restore your account?"** · **Restore** / **Keep Deletion** — never restored silently.
+- Restoring needs the **new-phone checks (A03: passkey or recovery code)**, so a person who later gets a recycled phone number cannot restore someone else’s account.
+- After 30 days everything is deleted, files included; backups expire on their own schedule (lawyer to confirm).
+
+## 6. Help & support (screen)
+FAQs · **Contact support** (email; body carries only "Your reference AYR-7K2Q9M", copyable; no health data) · Report a problem.
+
+## 7. Legal & privacy (screen; DECIDED)
+| Document | Content |
+|---|---|
+| Privacy Policy | What we collect, why, how long |
+| Terms of Use | Rules of using the app |
+| Medical disclaimer | "Ayoreni organises your health information. It doesn’t give medical advice." |
+| Health data consent | The text agreed to, with the date (read-only; managed in Settings → Consent & permissions) |
+| How AI reading works | What the AI reads; results are drafts the person confirms; not used to train on their records |
+| Who processes your data | Service providers (cloud host, AI service) |
+| Contact our privacy team | Data protection officer / grievance officer; EU representative |
+| Open-source licences | Credits for code used |
+Rules: each shows its version and date ("Updated 1 Dec 2026"); opens inside the app but loads from our website (updates without an app release); a material change shows "We’ve updated our Privacy Policy" · **Review**, and a change to consent asks again; Privacy Policy and Terms stay reachable before sign-in (S01).
+
+## 8. Personal details (small screen)
+Full name · Date of birth (wheel, DD / MM / YYYY) · Gender (Female · Male · Other · Prefer not to say) · **Save**. A date of birth under 18: "You must be 18 or older to use Ayoreni." — Save blocked (A04). Phone number is not here (P01 only).
+
+## 9. Rules
+- No judgement on any value ("healthy", "overweight", BMI). Masked phone numbers everywhere.
+- Unbuilt features hidden, never greyed or "Coming soon" (R-00 v1.1).
+- Sensitive actions (download, deactivate, delete, recovery code, phone number) need the phone’s Face ID / PIN even if app lock is off (P01 C0 pattern).
+- A01 app lock covers every screen here. Offline: last saved values with "Saved on this phone · updates when online"; Download, Deactivate and Delete need a connection.
+
+## 10. States
+Profile: complete · missing markers · allergy not answered · offline · largest text · dark · sign-out confirm. Settings: default · download preparing / ready / expired · consent withdraw confirm · deactivate confirm · delete steps · restore prompt at sign-in. Legal & privacy: list · document open · "We’ve updated" notice.
+
+## 11. Acceptance tests
 | ID | Given / when | Then |
 |---|---|---|
-| AT-PR1-01 | S04 skipped | Profile card shows missing count; Allergies row "Not answered yet" |
-| AT-PR1-02 | Latest weight added in HM-01 | Health Details subtitle shows it; no weight field here |
-| AT-PR1-03 | Medical Conditions not built | No row, no "Coming soon" |
+| AT-PR1-01 | S04 skipped | "● left" markers on Health Details and Allergies; S05 card on Today unchanged |
+| AT-PR1-02 | Latest weight added in HM-01 | Health Details subtitle shows it; no weight field in Profile |
+| AT-PR1-03 | Conditions, Emergency card, Family, Connected apps not built | No rows, no "Coming soon" |
 | AT-PR1-04 | Tap Phone number | P01 starts with the phone check |
 | AT-PR1-05 | Edit DOB to under 18 | Message; nothing saved |
-| AT-PR1-06 | Sign out | Confirm; tokens cleared on this phone only |
-| AT-PR1-07 | Largest text, light and dark, screen reader | Rows read as "Allergies and Reactions, 2 allergies, 1 medicine reaction, button" |
+| AT-PR1-06 | Sign out | Confirm; this phone only |
+| AT-PR1-07 | Download my data | Face ID; file prepared; genetic excluded by default; link expires in 7 days |
+| AT-PR1-08 | Delete account | Face ID → download offer → date shown; deactivated for 30 days |
+| AT-PR1-09 | Sign in during the 30 days on a new phone | A03 checks, then Restore / Keep Deletion; never silent |
+| AT-PR1-10 | Withdraw consent | Explains effects; as few steps as giving it |
+| AT-PR1-11 | Largest text, light and dark, screen reader | Rows read with subtitles; red rows announced as destructive |
 
-## 7. Open items
+## 12. Open items
 | ID | Question | Recommendation |
 |---|---|---|
-| PR1-OD-1 | Order of groups | Your health → Privacy & Security → Settings → Help & legal |
-| PR1-OD-2 | Download my data / Delete account (DPDP) | Add as rows in Help & legal once built, after legal review; hidden until then |
+| PR1-OD-1 | Per-row "left" markers instead of the card on Profile | Yes (owner to confirm) |
+| PR1-OD-2 | Retention of a deactivated account; 30-day delete window; backup expiry | Lawyer (India + EU) |
 | PR1-OD-3 | Language row | Hidden until a second language exists |
-| PR1-OD-5 | Not-yet-built sections, one by one (owner, 2026-12-05) | Medical Conditions → **Records only, removed from Profile (DECIDED)** · Emergency contact → **its own row in Your health, below Health Details, now (DECIDED)**: name, relationship, phone, Pick from contacts, all optional · Emergency card → **later, after Medical Conditions (DECIDED)**: a button **"✚ Emergency"** (icon + word) at the **top right of the Profile tab header**, Profile only; opens a **full-page** screen (large text, screen stays on, ✕ to close; details, Call contact, Add to your phone's Medical ID); hidden until built · Family & caregivers → **not now; hidden, no row and no "Coming soon" (DECIDED)**; later (Phase 24, after legal review) a "Family & caregivers" group in Profile plus a person switcher from the name/avatar · Connected apps → **not now; hidden (DECIDED)**; later its own spec (units from other apps, "From Apple Health / Health Connect" source label, only the permissions shown) and a row in **Settings → Connected apps** next to Units · Download my data / Delete account — pending |
-| PR1-OD-4 | Specs after this | PR-02 Allergies & Reactions (with this spec) → PR-03 Health Details → PR-04 Privacy & Security → PR-05 Notifications |
+| PR1-OD-4 | Specs after this | PR-02 (with this) → PR-03 Health Details + Emergency contact → PR-04 Privacy & Security → PR-05 Notifications → Settings / Your data screens |
+| PR1-OD-5 | Europe in scope — outside design | DPO, EU representative, data location/transfer terms, medical-device check, privacy impact assessment, languages: for the owner, lead session and lawyer |
+| PR1-OD-6 | DPDP nominee (someone to act for you) | Small item in Privacy & Security later, after legal review |
