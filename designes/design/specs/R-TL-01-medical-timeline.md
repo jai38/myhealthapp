@@ -1,6 +1,7 @@
 # R-TL-01 · Medical Timeline — screen specification
 
-**Status:** SPEC DRAFT v1.0 2026-12-05 · for owner review · **Date:** 2026-12-05 · **Flow:** Records → **Medical Timeline** (first row of R-00, appears when this ships; row summary "Latest: Hospital stay · 3–7 Nov"). Each entry opens the item it came from (R-DOC-02 record, M02 medicine, R-CON-01 condition, PR-02 reaction). Roadmap **Phase 10** (R02 "uncertain dates, filters, collapsed doses"; "timeline as a view over all event types; uncertain-date group; dose summaries collapsed; filters with one Clear all; pagination with a 15-year test set").
+**Status:** SPEC DRAFT v1.1 2026-12-05 · for owner review · **Date:** 2026-12-05 · **Flow:** Records → **Medical Timeline** (first row of R-00, appears when this ships; row summary "Latest: Hospital stay · 3–7 Nov"). Each entry opens the item it came from (R-DOC-02 record, M02 medicine, R-CON-01 condition, PR-02 reaction). Roadmap **Phase 10** (R02 "uncertain dates, filters, collapsed doses"; "timeline as a view over all event types; uncertain-date group; dose summaries collapsed; filters with one Clear all; pagination with a 15-year test set").
+**v1.1 (owner: "apply 1–16", 2026-12-05, after a full review):** prescribed-not-started never creates Started; approximate M04 entries "Took … · About Mar 2024"; Resumed and Course extended; fixed filter contents; condition chips and plain titles; visible Jump to year; chips wrap; "no date" line at the top; same-day order; cross-year and ongoing stays; month labels in long years; R-CON-01 v1.5 note; filtered subtitles; help file at lock; tests.
 **Sources (APPROVED):** R-00 (order Timeline · Documents · Conditions · Measurements; working sections only); "**upload date and event date are never confused**" (roadmap trust marks); date rules — DOC-02 lab (collection date → report date → "Date unknown"), DOC-03 imaging (study date → report date), DOC-04 visit (visit date → document date; "Visit · Dr. Meera Iyer (Endocrinology) · 12 Oct 2026"; **Link as Same Visit** so documents appear together), DOC-05 hospital ("Hospital stay · Apollo Hospital · 3–7 Nov 2026" + procedures on their own day), DOC-06 vaccination (one entry per confirmed dose on its date; a dose without a date is not placed), DOC-07 bills (**never on the timeline**), DOC-08 genetic (neutral "Restricted record · date" only after unlock), DOC-09 other (document date, never upload date); S-RX-02 (staged uploads never appear); S-RX-03 (saved records appear **marked with their status**); R-DOC-02 (the same record from every entry point); ST-01 (course statuses); R-CON-01 §4 note; PR-02 (reaction "When" month/year or Not sure); HM-01 (readings have their own history and chart); rules 8, 10, 13, 15.
 **Labels:** APPROVED · PROPOSED · OPEN.
 
@@ -10,34 +11,49 @@ Your health story in date order — visits, hospital stays, tests, vaccinations,
 ## 2. Screen A · Medical Timeline
 Header: back · "Medical Timeline" · search icon (later, when Records search covers the timeline) · subtitle "Your health events in date order, from your records and what you’ve added."
 
-**Filter row** (chips, scroll sideways): **All** · **Visits** · **Hospital** · **Tests** (lab + scans) · **Medicines** · **Vaccinations** · **Conditions** · **Reactions**. More than one can be chosen; **Clear** appears when any is on (roadmap "one Clear all"). Chips for types the person has no entries of are hidden.
+**Filter row:** chips **wrap onto two lines** so all are visible (no sideways scrolling; v1.1): **All** · **Visits** · **Hospital** · **Tests** · **Medicines** · **Vaccinations** · **Conditions** · **Reactions**, and a visible **Jump to year** button. More than one filter can be chosen; **Clear** appears when any is on (roadmap "one Clear all"). Chips for types the person has no entries of are hidden. When filtered, a line under the row says what is shown: "Showing Tests: lab and scan reports".
+| Filter | Includes (v1.1) |
+|---|---|
+| Visits | visits; other doctor documents (certificates, referrals) |
+| Hospital | stays and procedures |
+| Tests | lab and scan reports |
+| Medicines | prescriptions and medicine changes |
+| Vaccinations | vaccine doses |
+| Conditions | conditions started / over |
+| Reactions | reactions |
 
-**Year groups**, newest first; the year heading stays at the top while scrolling ("2026"). A **year jump** (tap the year heading → list of years with entries) for long histories (15-year test set).
+**No-date line** (only when any exist, v1.1): at the top, "**3 records have no date** · View" — jumps to the Dates not known group.
+
+**Year groups**, newest first; the year heading stays at the top while scrolling ("2026"). **Jump to year** (button, and also by tapping the heading) lists years with entries (15-year test set). Years with more than 10 entries show small **month labels** ("October") inside (v1.1).
+
+**Same-day order** (v1.1): hospital stay · visit · procedure · tests · prescription · vaccination · medicines · conditions · reactions.
 
 **Entry row:** date on the left ("12 Oct") · small type icon · **title** · one line of detail · chevron.
 | Type | Title · detail (examples) | Date used | Opens |
 |---|---|---|---|
 | Visit | "Visit · Dr. Meera Iyer" · "Endocrinology · visit note, prescription" | visit date → document date | R-DOC-02 (or the visit group, below) |
-| Hospital stay | "Hospital stay · Apollo Hospital" · "3–7 Nov · 2 procedures" (a span) | admission–discharge | R-DOC-02 |
+| Hospital stay | "Hospital stay · Apollo Hospital" · "3–7 Nov · 2 procedures" (a span); a stay with no discharge reads "Since 3 Nov" (v1.1) | placed at the **admission** date, also when it crosses into a new year (v1.1) | R-DOC-02 |
 | Procedure | "Procedure · Appendix removal" · "During your stay at Apollo Hospital" | its own day | R-DOC-02 |
 | Lab test | "Lab report · Lipid profile" · "6 results · City Lab" | collection date → report date | R-DOC-02 |
 | Scan | "MRI · Lumbar spine" · "City Imaging" | study date → report date | R-DOC-02 |
 | Prescription | "Prescription · Dr. Rao" · "3 medicines" | prescription date | R-DOC-02 |
 | Vaccination | "Vaccination · Covishield · Dose 2" | dose date (only if written) | R-DOC-02 |
-| Medicine | "Started Testmed A 500 mg" / "Stopped Testmed B 10 mg · reason" / "Paused" / "Finished course" | the course event date | M02 |
-| Condition | "High blood pressure · started" (from **Since**) / "TB · over" (from **Until**) | the condition’s own dates only | R-CON-01 detail |
+| Medicine | "Started Testmed A 500 mg" / "Paused" / "Resumed" / "Course extended" / "Stopped Testmed B 10 mg · reason" / "Finished course" (v1.1) | the course event date | M02 |
+| Medicine taken (M04) | "Took Testmed C 250 mg" · date as recorded, e.g. "About Mar 2024" (v1.1) | the recorded date, never a made-up day | M02 |
+| Condition | "**Started:** High blood pressure" (from **Since**) / "**Over:** TB" (from **Until**), with the **Doctor confirmed** / **Not confirmed** chip (v1.1) | the condition’s own dates only | R-CON-01 detail |
 | Reaction | "Reaction · Penicillin · Rash" | the reaction’s **When** (month/year) | PR-02 detail |
 | Other document | "Medical certificate · Dr. Rao" | document date | R-DOC-02 |
 | Restricted (genetic) | "Restricted record" | report date | after unlock only (DOC-08) |
 
 - **Status:** records not fully verified show the ST-01 chip ("Unverified" / "2 of 4 checked") on the row; verified rows show nothing extra.
 - **Same visit together:** records linked as the same visit (DOC-04) show as **one Visit entry** with "visit note, prescription, lab report" in its detail line; tapping it opens a small list of those records. Records from a hospital stay show inside the stay entry the same way.
+- **Prescribed, not started** medicines (historical prescriptions, rule 11) **never create a Started entry**; only the prescription entry shows (v1.1).
 - **Partial dates:** "2019" or "Jun 2019" entries sit at the start of that year/month with the date shown as written ("2019"), never a made-up day (rule 13).
-- **Dates not known** — a last group: "These have no date in your records." Entries without a usable date (and confirmed vaccine doses ticked without a date stay with their document, not here — DOC-06).
+- **Dates not known** — a last group with the subtitle "These have no date in your records." Entries without a usable date (and confirmed vaccine doses ticked without a date stay with their document, not here — DOC-06).
 - **Private conditions** appear in your own timeline with a small lock; they are left out of anything shared later.
 
 ## 3. What is never on the timeline
-- **Upload or "added to Ayoreni" dates** as health dates. (Condition "Added" and "Marked as past" are app actions, shown in the condition’s Changes, **not** here; R-CON-01 note refined — PROPOSED.)
+- **Upload or "added to Ayoreni" dates** as health dates. (Condition "Added" and "It’s over now" taps are app actions, shown in the condition’s Changes, **not** here; recorded as **R-CON-01 v1.5** when this is approved — v1.1.)
 - **Bills and receipts** (DOC-07; they live in Records with a Bills filter).
 - **Staged or unsaved uploads** (S-RX-02).
 - **Daily doses** (Taken / Not confirmed) — Today and M02 show them; the timeline shows only course events (PROPOSED, decides roadmap "dose summaries collapsed": no dose rows at all, TL-OD-1).
@@ -60,6 +76,8 @@ Header: back · "Medical Timeline" · search icon (later, when Records search co
 - **No dose is ever shown as Missed or Taken here** (rules 14, 15) — no dose rows at all.
 - Cross-patient access returns not-found (rule 4). No timeline content in notifications or logs (rule 8).
 - Every section and screen has a one-line plain subtitle (owner wording rule).
+- **Help file** at lock: `help/medical-timeline.md` with the date rules in plain words ("A blood test shows on the day it was taken, not the day you added it").
+- Lab entries show a count of results, never values or flags.
 
 ## 6. Acceptance tests
 | ID | Given / when | Then |
@@ -76,6 +94,12 @@ Header: back · "Medical Timeline" · search icon (later, when Records search co
 | AT-TL-10 | Genetic report | "Restricted record" only after unlock |
 | AT-TL-11 | Medicine stopped 1 Dec | "Stopped Testmed B 10 mg" on 1 Dec; no dose rows |
 | AT-TL-12 | 15 years of entries | Smooth scroll, year jump works |
+| AT-TL-14 | Old prescription (prescribed, not started) | Prescription entry only; no Started entry |
+| AT-TL-15 | M04 "a few days in March 2024" | "Took … · About Mar 2024"; never a confirmed dose |
+| AT-TL-16 | Paused 1 Nov, resumed 10 Nov | Both entries |
+| AT-TL-17 | Not-confirmed condition with Since 2022 | "Started: …" with Not confirmed chip |
+| AT-TL-18 | Stay 30 Dec 2025 – 3 Jan 2026 | In 2025 at 30 Dec |
+| AT-TL-19 | 3 records without dates | Top line "3 records have no date · View" jumps to the group |
 | AT-TL-13 | Largest text, screen reader | "12 October 2026, Visit, Dr. Meera Iyer, Endocrinology" |
 
 ## 7. Open items
