@@ -44,7 +44,8 @@ Mockup: `mockups/s04-health-profile.html` (#light|#dark - default|yes|saved|no|n
 - Allergies card: "Do you have any known allergies?" Yes / No known allergies / I'm not sure (none preselected). Yes → Allergen (search + "Add as typed"), Reaction (optional), Severity Mild/Moderate/Severe/Not sure, "Save Allergy" → saved row with edit/delete + "Add Another Allergy". No → green note; Not sure → blue note (approved copy).
 - Continue always enabled (saves valid parts) → Welcome / first-time Today.
 - **Weight (owner, 2026-12-05, with HM-01 v1.1):** the weight entered here is saved as the person’s **first weight reading** in Health Measurements, and its unit (kg/lb) becomes their weight unit; afterwards weight is only added through Health Measurements (Profile shows the latest reading). No visual change to S04.
-- Decisions: height in total inches when "in" (stored as cm, exact conversion); deleting an allergy asks "Remove <allergen> from your allergies?" and keeps history; allergen suggestions tagged Medicine / Food / Environment.
+- **v1.1 (owner, 2026-12-05, with PR-03):** the height unit switch reads **cm · ft/in**; ft/in shows two small fields (ft, in) instead of total inches; stored as typed + exact cm. Same component as PR-03 Sheet B.
+- Decisions: height in total inches when "in" (superseded by v1.1) (stored as cm, exact conversion); deleting an allergy asks "Remove <allergen> from your allergies?" and keeps history; allergen suggestions tagged Medicine / Food / Environment.
 
 ### S05 · Welcome / first-time Today — LOCKED 2026-11-16
 Mockup: `mockups/s05-welcome-today.html` (#light|#dark - incomplete|sheet|complete), PNGs `mockups/s05-*.png`.
@@ -254,7 +255,7 @@ Spec: `specs/PR-01-profile-tab.md`. Header (name, age, Edit) · **Your health** 
 ### PR-02 · Allergies & Reactions — SPEC APPROVED v1.2 · design APPROVED 2026-12-05 · LOCKED (canvas boards PR-02 Allergies & Reactions and states) (two reviews applied; side effects get an information card, not the M03 tick — clinical sign-off)
 Spec: `specs/PR-02-allergies-reactions.md`. List grouped Medicines / Food / Environment & other with status card (No known allergies / Not sure / Not answered); entry = what caused it, kind (Allergy · Side effect or intolerance · Not sure), how sure (Suspected · Confirmed), reaction, severity, when, what was done, source; detail with linked medicines and history; add/edit with duplicate check; exact-name matching only; nothing added automatically; target of every "View Reaction".
 
-### PR-03 · Health Details — SPEC REVIEW v1.1 2026-12-05 (review fixes 1–10 applied)
+### PR-03 · Health Details — SPEC APPROVED v1.1 2026-12-05 · design next
 Spec: `specs/PR-03-health-details.md`. One card: Height (sheet, cm or ft/in — OPEN), Weight (latest HM-01 reading; Update → Add Reading, See History → HM-01), Blood group (chips + I don’t know; source label; card-conflict card Keep / Use). History kept; no BMI or judgement; Emergency contact already in PR-01.
 
 ### P01 · Change phone number — SPEC APPROVED 2026-12-04 · v1.3 · LOCKED 2026-12-05 (spec and design approved; canvas board P01 States)

@@ -1,6 +1,6 @@
 # PR-03 · Health Details — screen specification
 
-**Status:** REVIEW (spec) v1.1 (owner: "apply 1–10", 2026-12-05, after a user review) · **Date:** 2026-12-05 · **Flow:** Profile → Health Details (PR-01 locked); also from the S05 "Complete your health profile" card (missing items only) and from DOC-09 after-save (blood group). Roadmap **Phase 6** (I06), weight from **Phase 11** (HM-01).
+**Status:** APPROVED v1.1 2026-12-05 (owner: "approve PR-03 with recommendations": ft + in for height here and in S04 v1.1; no extra background fields now; no BMI) · design next · **Date:** 2026-12-05 · **Flow:** Profile → Health Details (PR-01 locked); also from the S05 "Complete your health profile" card (missing items only) and from DOC-09 after-save (blood group). Roadmap **Phase 6** (I06), weight from **Phase 11** (HM-01).
 **Sources (APPROVED):** S04 (height cm/in toggle, stored as typed with exact cm; blood group chips A+ … O− + "I don’t know"; all optional); `api.md` health profile (`heightValue` in `heightUnit` as typed, `heightCm` derived; limits 30–250 cm, one decimal); HM-01 §11 (weight lives only in Health Measurements; Profile shows the latest reading; **Update** opens Add Reading; units fixed, never converted); DOC-09 §7.3 / S-RX-03 v1.8 (blood group from a card only by explicit Add, labelled with the source; a different value needs Keep / Use / Decide Later); PR-01 v1.3 (row subtitle; no judgement such as BMI; plain missing text, no badges; Emergency contact is its own row and screen, already designed in PR-01); rules 8, 10, 13.
 **Labels:** APPROVED · PROPOSED · OPEN.
 
@@ -62,7 +62,7 @@ Complete · partly empty (height "Not added · Add", blood group "Not known") ·
 ## 8. Open items
 | ID | Question | Recommendation |
 |---|---|---|
-| PR3-OD-1 | Height in inches: S04 (locked) uses **total inches** ("66 in"); most people in India know height as **feet and inches** | Use **ft + in** (two small fields: 5 ft 6 in) here **and** as a small versioned change to S04 (v1.1); stored as typed + exact cm |
+| PR3-OD-1 | **DECIDED (ft + in)** · Height in inches: S04 (locked) uses **total inches** ("66 in"); most people in India know height as **feet and inches** | Use **ft + in** (two small fields: 5 ft 6 in) here **and** as a small versioned change to S04 (v1.1); stored as typed + exact cm |
 | PR3-OD-2 | More "medical background" fields (roadmap I06): e.g. smoking, alcohol, pregnancy | Not now. Pregnancy is clinically relevant but sensitive (prenatal legal review); smoking/alcohol add little until clinical features use them. Revisit with Phase 16 warnings |
 | PR3-OD-3 | Show BMI | No (PR-01: no judgement or calculated health labels) |
 | PR3-OD-4 | Blood group from lab reports (not only cards) | Later, by the same explicit Add + conflict pattern |
