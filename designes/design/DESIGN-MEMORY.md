@@ -20,7 +20,7 @@
 ## 3. Locked to date (newest first)
 | Area | Screen / spec | Locked |
 |---|---|---|
-| Profile | **PR-01 Profile tab** v1.3 (Profile, Settings, Your data, Close account, Legal & privacy, sign-in Reactivate/Restore) · **PR-02 Allergies & Reactions** v1.2 · **PR-03 Health Details** v1.1 (+ S04 v1.1 ft/in) · **PR-04 Privacy & Security** v1.2 · **PR-05 Notifications** v1.2 · **S01/S02 v1.2** | 2026-12-05 |
+| Profile | **PR-01 Profile tab** v1.3 (Profile, Settings, Your data, Close account, Legal & privacy, sign-in Reactivate/Restore) · **PR-02 Allergies & Reactions** v1.2 · **PR-03 Health Details** v1.1 (+ S04 v1.1 ft/in) · **PR-04 Privacy & Security** v1.2 · **PR-05 Notifications** v1.3 · **S01/S02 v1.2** · **R-CON-01 Medical Conditions** v1.4 | 2026-12-05 |
 | Records | **HM-01 Health Measurements** v1.3.3 (list, type detail + simple chart, Add Reading, Units) | 2026-12-05 |
 | Profile | **P01 Change phone number** v1.3.1 · **P02 Recover your account** v1.3.1 (+ S02 v1.2 link) | 2026-12-05 |
 | Records | **R-00 Records home** v1.1 revision (working sections only; Documents opens directly while it is the only section) | rev. 2026-12-05 |
@@ -49,6 +49,8 @@ Not locked: landing page (owner's review).
 
 **Profile (PR-01/PR-02):** Profile = header (Edit → Personal details incl. S03 gender chips + optional email) · **Your health** (Health Details, Allergies & Reactions, Emergency contact) · **Account** (Privacy & Security, Settings) · **Help & legal** (Help & support, Legal & privacy) · Sign Out (not red). Settings = Preferences (Units, Notifications, Appearance) · Your data (Download my data — one ZIP: originals + JSON/CSV + PDF, genetic off by default, Face ID, 7-day link; Consent & permissions — withdraw as easy as giving) · Close account (Deactivate; Delete with Face ID → download offer → 30-day restore window; restore follows A03; "This isn’t my account"). Paused periods create no doses (rule 15). No dots/badges for missing details; unbuilt features hidden (no "Coming soon"). **Launch scope includes Europe (GDPR)**. Later/hidden: Emergency card (top-right "✚ Emergency", full page), Family & caregivers, Connected apps (Settings → Preferences), DPDP nominee. Medical Conditions lives only in Records.
 
+**Medical Conditions (R-CON-01):** Records only. Current ("have now, even if they started long ago") / Past ("over: cured or resolved") / Not sure; chips Doctor confirmed / Not confirmed; add = 3 plain questions; "Check what your doctors wrote" is the only path from documents (diagnosis fields of visit notes + hospital records only; Link first when it matches; Often means from a reviewed list; Since never prefilled); detail with Your doctors’ words, disagreeing records side by side, links, Changes; It’s Over Now; Keep private warns about the Emergency card; reversible merge; restorable remove. Every section has a one-line subtitle.
+
 **Help-file material (owner, 2026-12-05):** keep plain explanations and worked examples for the user manual and in-app help in `design/help/` (one file per area; index `help/README.md`). Add to it whenever a screen’s meaning needs examples.
 
 **Notifications (PR-05):** Settings → Notifications: problem card only when blocked / Android alarms off · REMINDERS (Reminders on this phone — only with 2+ phones, names the ringing phone, rows stay usable; Medicine reminders "3 of 5" → per-medicine list with chevron + switch; Unfinished records switch; Send a Test Reminder; Reminders not arriving? with failing checks first + phone-maker article) · LOCK SCREEN (Show medicine names off by default, confirm mentions watch, "What you’ll see" preview, per phone) · ACCOUNT ALERTS always on (+ WhatsApp copy of new-phone alert). Reminders scheduled on the phone; one notification per time ("Time for your medicines" / "Open Ayoreni to see which ones"); Time Sensitive on iPhone; Today card "Reminders can’t reach you" · Fix This. No master off, no nagging, no marketing.
@@ -67,4 +69,4 @@ Not locked: landing page (owner's review).
 - Clinical sign-off: HM-01 typo ranges; M03-OD-1 reaction policy; S-RX-04 reaction override.
 - Backend change requests filed with the lead: 12b (P01), 12c (P02), M03/M04/HM needs. Build sprint paused by the owner.
 - Clinical sign-off: PR-02 kind wording and the side-effect warning split (M03-OD-1 v1.1; PR2-OD-7 for M02/Sheet W). Legal (India + EU): deactivated-account retention, 30-day delete window, backup expiry, phone-number release after deletion, under-18 DOB edit, DPO/EU representative, data location.
-- Not yet designed: Medical Timeline, Medical Conditions, in-app notification list (bell), Emergency card, family profiles, languages.
+- Not yet designed: Medical Timeline, in-app notification list (bell), Emergency card, family profiles, languages.
