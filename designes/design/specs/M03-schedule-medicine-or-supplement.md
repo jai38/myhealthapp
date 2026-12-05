@@ -69,5 +69,5 @@ Page 1 empty · Page 1 filled · Page 2 every day · How often sheet (every few 
 ## 8. Open items
 | ID | Question | Recommendation |
 |---|---|---|
-| M03-OD-1 | Reaction on record for a self-added medicine | **DECIDED 2026-12-04:** amber warning (Suspected/Confirmed, View Reaction) + unticked checkbox "I’ve checked with my doctor or pharmacist"; Confirm & Add disabled until ticked; ⚠ marker kept on the medicine (RX-MAT-09: no ordinary bypass). Clinical review may refine |
+| M03-OD-1 | Reaction on record for a self-added medicine | **v1.1 (owner, 2026-12-05, via PR-02 v1.2; pending clinical sign-off):** the tick applies to **Allergy / Not sure** entries only; a **Side effect or intolerance** entry shows an information card with View Reaction and no tick. **DECIDED 2026-12-04:** amber warning (Suspected/Confirmed, View Reaction) + unticked checkbox "I’ve checked with my doctor or pharmacist"; Confirm & Add disabled until ticked; ⚠ marker kept on the medicine (RX-MAT-09: no ordinary bypass). Clinical review may refine |
 | M03-OD-2 | Phase 2 | Stock & refill; tailored forms per medicine system; tapering; reminder sound settings (in Settings) |
