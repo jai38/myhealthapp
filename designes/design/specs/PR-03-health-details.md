@@ -67,3 +67,13 @@ Complete · partly empty (height "Not added · Add", blood group "Not known") ·
 | PR3-OD-3 | Show BMI | No (PR-01: no judgement or calculated health labels) |
 | PR3-OD-4 | Blood group from lab reports (not only cards) | Later, by the same explicit Add + conflict pattern |
 | PR3-OD-5 | Emergency contact | Already designed in PR-01 (locked); no change here |
+
+## v1.2 · Implants and devices (owner, 2026-12-05, with EM-01) — SPEC DRAFT, for review with EM-01
+**Why:** implants need a proper home; the Emergency card (EM-01) only reads them.
+- **Screen A gets a fourth row:** **Implants and devices** · "2 added" / "None added · Add" (tap → Screen D). Subtitle on the section: "Things placed in your body, like a pacemaker, stent or knee replacement."
+- **Screen D · Implants and devices (list):** each item: **what it is** · where in the body · when · source ("From your hospital record · Apollo Hospital · Nov 2026" / "Added by you"); **+ Add**. Empty: "No implants or devices added." Suggestions line when a **checked** hospital record lists implants not yet added: "**Your hospital record mentions 1 implant** · Review" → each shown as written with **Add** / **This Isn’t an Implant** (nothing added without a tap; rule 10).
+- **Add / Edit (plain questions):** **What is it? *** (chips Pacemaker · Stent · Joint replacement · Eye lens · Other, or type) · **Where in the body?** (optional, e.g. "Left knee") · **When was it put in?** (month and year, or Not sure) · **Hospital** (optional) · **Brand or model** (optional) · **Serial number** (optional; shown masked "••••1234" in lists) · Notes. From a record, the details are prefilled **as written** and the date is the procedure date shown as a suggestion the person confirms (rule 13).
+- **Remove:** "Remove Pacemaker from your implants?" reason chips Added by mistake · It was taken out · Other; history kept; restorable. "It was taken out" asks "When?" (optional).
+- **Emergency card:** shows each implant unless hidden there (EM-01 Edit Card switch).
+- **Rules:** never in notifications or logs; included in the data download; history on every change; cross-patient → not found.
+- **Tests:** AT-PR3-13 hospital record with a confirmed implant → "mentions 1 implant · Review"; nothing added until Add. AT-PR3-14 add Pacemaker → appears on the Emergency card. AT-PR3-15 serial number masked in the list.

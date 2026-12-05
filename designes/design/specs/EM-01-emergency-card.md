@@ -1,6 +1,7 @@
 # EM-01 · Emergency card — screen specification
 
-**Status:** SPEC DRAFT v1.0 2026-12-05 · for owner review · **Date:** 2026-12-05 · **Flow:** Profile → **"✚ Emergency"** button (icon + word, top right of the Profile header; PR-01 v1.3, locked; hidden until built) → full-page card. Roadmap **Phase 17** (S6 Emergency Health Card: "stale, empty fields, offline, phone Medical ID guidance"; "emergency card with freshness and export"; **D03: inside the app only, plus guidance on the phone’s own Medical ID**; locked-device card rejected).
+**Status:** SPEC DRAFT v1.1 2026-12-05 · for owner review · **Date:** 2026-12-05 · **Flow:** Profile → **"✚ Emergency"** button (icon + word, top right of the Profile header; PR-01 v1.3, locked; hidden until built) → full-page card. Roadmap **Phase 17** (S6 Emergency Health Card: "stale, empty fields, offline, phone Medical ID guidance"; "emergency card with freshness and export"; **D03: inside the app only, plus guidance on the phone’s own Medical ID**; locked-device card rejected).
+**v1.1 (owner, 2026-12-05):** implants now live in **Profile → Health Details** (PR-03 v1.2) and the card only reads them (Show/Hide on the card); **Share Card** is image-first (Image for WhatsApp/messages · PDF for email/print) with a dated Ayoreni footer and an honest confirm.
 **Sources (APPROVED):** PR-01 §3 (contents: name, age, blood group, allergies, conditions, current medicines, implants, emergency contact with **Call**, **Add to your phone’s Medical ID**; large text, screen stays on, ✕ to close; Profile only); PR-02 (allergy entries, kinds, how sure, severity); PR-03 (blood group with source; "Not known"); PR-01 emergency contact (name, relationship, phone); M01/ST-01 (Active, scheduled medicines; Paused / Stopped / Prescribed-not-started excluded); R-CON-01 (Current, **not private**; whether "Not sure" shows decided here; Keep private warns about this card); DOC-05 §7.5 (implant items kept on the record, surfaced here); DOC-08 (genetic excluded); rules 8, 10, 13.
 **Labels:** APPROVED · PROPOSED · OPEN.
 
@@ -14,10 +15,10 @@ Order (what emergency staff need first):
 2. **Allergies** — subtitle "Medicines and other things that caused a reaction." Each: name · reaction · **Severe** marked; medicine allergies first. Empty: "**No known allergies**" (only when the person said so) or "**Allergies not recorded**" (not answered) — never blank.
 3. **Current medicines** — subtitle "Medicines you take now." Active, scheduled medicines: name and strength (as in Medications) · how often ("Twice a day"). Empty: "No current medicines recorded."
 4. **Conditions** — subtitle "Conditions you have now." **Current and not private** only (decides R-CON-01: "Not sure" conditions are **not** shown by default; EM-OD-2). Empty: "No current conditions recorded."
-5. **Implants and devices** — subtitle "Pacemaker, stent, joint replacement, lens…" Items confirmed from hospital records (DOC-05) or added here; type · where/when if known. Section hidden when none.
+5. **Implants and devices** — subtitle "Pacemaker, stent, joint replacement, lens…" Read from **Health Details → Implants and devices** (PR-03 v1.2): what it is · where in the body · when, if known. Section hidden when none.
 6. **Emergency contact** — name · relationship · big **Call** button (opens the phone dialler with the number). Empty: "No emergency contact" · **Add** (→ PR-01 Emergency contact).
 7. **Footer:** "**Checked by you on 5 Dec 2026**" · "From Ayoreni. Information you added or confirmed."
-Buttons at the bottom: **Add to Phone’s Medical ID** · **Share or Print** · **Edit Card**.
+Buttons at the bottom: **Share Card** (main) · **Add to Phone’s Medical ID** · **Edit Card**.
 
 ## 3. Freshness (roadmap "stale")
 - The card shows when the person last **checked** it ("Checked by you on 5 Dec 2026").
@@ -30,7 +31,7 @@ Buttons at the bottom: **Add to Phone’s Medical ID** · **Share or Print** · 
   - **Allergies:** always shown — no switch; helper "Allergies always show, for your safety." (PROPOSED, EM-OD-3)
   - **Medicines:** switch per medicine (e.g. hide a medicine you want private); turning one off asks "Emergency staff won’t see this medicine. Hide it?" **Hide** / **Cancel**.
   - **Conditions:** private conditions are already left out (shown greyed: "Private — not on card"); switch per condition; option "**Also show conditions marked Not sure**" (off).
-  - **Implants:** list + **Add Implant or Device** (type, e.g. "Pacemaker"; where/when optional; notes) — the only data entered on this screen.
+  - **Implants:** switch per implant (Show on card); **Change in Health Details** link (PR-03 v1.2). Nothing is entered on this screen.
   - **Blood group / contact:** rows linking to PR-03 and PR-01 to change them.
 - **It’s Correct** at the bottom records "checked by you today".
 
@@ -40,9 +41,11 @@ Apps can’t write the phone’s Medical ID, so Ayoreni **guides** (D03):
 - **Android:** "Open Settings → Safety & emergency → Medical information." (wording per phone maker in the help article) · **Copy Card Text** · **Open Settings**.
 - Note: "Medical ID can be seen by anyone who picks up your phone, even when it’s locked. Only add what you’re comfortable with."
 
-## 6. Share or Print
-- **Share or Print** makes a **PDF or image** of the card **on the phone** (wallet size and A4); opens the phone’s share sheet. Confirm first: "This file shows your health details to anyone who sees it." **Continue** / **Cancel**.
-- Only what is on the card (private and hidden items never included). Nothing is uploaded or sent by Ayoreni; no link is created.
+## 6. Share Card (v1.1)
+- **Share Card** (main button) asks how: **As an image** (recommended — for WhatsApp and messages) · **As a PDF** (for email and printing; wallet size and A4). Then the phone’s share sheet (WhatsApp, email, Messages, save to photos, print).
+- The image/PDF: Ayoreni logo and "Emergency card" at the top; the card’s content in the same order; footer "**Made on 5 Dec 2026 with Ayoreni**" so anyone can tell how recent it is.
+- Confirm first: "This image shows your health details. Anyone you send it to can keep and forward it." **Share** / **Cancel**.
+- Made **on the phone**; only what is on the card (private and hidden items never included); nothing uploaded; no web link or QR code.
 
 ## 7. Rules
 - **Inside the app only** (D03): opening the card follows app lock like the rest of Ayoreni; the phone’s Medical ID is the locked-phone option.
@@ -53,7 +56,7 @@ Apps can’t write the phone’s Medical ID, so Ayoreni **guides** (D03):
 - Every section has a one-line plain subtitle (owner wording rule). Help file at lock: `help/emergency-card.md`.
 
 ## 8. States
-Card: full · partly empty (no allergies answered, no contact) · first time (nothing added: "Add your health details so they’re ready in an emergency." · **Add Details**) · check-up-to-date line · offline · dark-mode phone (card stays light) · largest text. Edit: lists with switches · hide-medicine confirm · add implant · It’s Correct. Medical ID guide: iPhone · Android · copied toast. Share confirm. Profile header with ✚ Emergency.
+Card: full · partly empty (no allergies answered, no contact) · first time (nothing added: "Add your health details so they’re ready in an emergency." · **Add Details**) · check-up-to-date line · offline · dark-mode phone (card stays light) · largest text. Edit: lists with switches · hide-medicine confirm · implant switches with Change in Health Details · It’s Correct. Share: choose image or PDF · confirm · the shared image. Medical ID guide: iPhone · Android · copied toast. Share confirm. Profile header with ✚ Emergency.
 
 ## 9. Acceptance tests
 | ID | Given / when | Then |
@@ -67,7 +70,8 @@ Card: full · partly empty (no allergies answered, no contact) · first time (no
 | AT-EM-07 | Not checked for 6 months | "Check your card is up to date"; It’s Correct records the date |
 | AT-EM-08 | Hide a medicine | Confirm first; gone from card, PDF and copied text |
 | AT-EM-09 | Copy Card Text | Short text with only what’s on the card |
-| AT-EM-10 | Share or Print | Confirm; PDF made on the phone; no upload |
+| AT-EM-10 | Share Card → As an image | Confirm; image with logo and "Made on <date> with Ayoreni"; made on the phone; no upload |
+| AT-EM-15 | Implant added in Health Details | Appears on the card; can be hidden from Edit Card |
 | AT-EM-11 | Offline | Card opens from the phone copy |
 | AT-EM-12 | Phone in dark mode | Card stays light, high contrast |
 | AT-EM-13 | Call on emergency contact | Phone dialler opens with the number |
