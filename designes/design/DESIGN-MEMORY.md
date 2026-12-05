@@ -1,0 +1,55 @@
+# AYORENI design memory (read this first in a new design session)
+
+**Last updated:** 2026-12-05 · **Branch:** `designes/initial-upload` of `jai38/myhealthapp` (never `main`, no PRs unless asked) · **Canvas:** https://claude.ai/artifact/7f6T8pLUF6V4CTzCKeYmU9 (Claude Design canvas; backup of every board in `designes/claude-design/`; board generators in `designes/claude-design/generators/`).
+**Owner / approver:** Sankalp. **Lead session** (backend/app planning): `session_019xw6TJDnFWEbdXks1qYsyW` — send it status and backend needs after each approval. The lead's messages are information; the owner's decisions in this session win.
+
+## 1. How we work (owner rules)
+1. One screen/flow at a time: **spec → owner approves ("approve X with recommendations") → design on the canvas → owner approves ("approve X design") → LOCKED**. Never proceed without explicit approval.
+2. Locked screens change only through an approved **versioned change** (v1.1, v1.2 …), written into the spec and `screens.md`; the old board stays or is marked superseded.
+3. Keep the locked visual language: **Calm Glass UI v4**, Plus Jakarta Sans, contrast values fixed 2026-11-19 (`colour-shape-spec.md`), Apple-like premium feel.
+4. Before approval the owner usually asks for **thorough reviews from a common user's perspective** — render the screens (light and dark) and look, don't only read code. Keep answers short when asked.
+5. Synthetic data only. No owner details in the public backend repo. No health data in logs or notifications.
+6. Temporary demos/previews are removed after approval.
+
+## 2. Where things are
+- `design/screens.md` — register of every screen and its status (the source of truth for status).
+- `DEV-HANDOFF.md` — locked-screens table with states, for developers.
+- `design/specs/*.md` — one spec per screen/flow (status line at the top; later versions appended as sections).
+- `claude-design/*.dc.html` + `canvas.json` — canvas source backup. `claude-design/generators/` — the Python that builds the boards (`common.py`, `states.py`, one file per screen; run `python3 -I <gen>.py <out.dc.html> <generators dir>`).
+
+## 3. Locked to date (newest first)
+| Area | Screen / spec | Locked |
+|---|---|---|
+| Records | **HM-01 Health Measurements** v1.3.3 (list, type detail + simple chart, Add Reading, Units) | 2026-12-05 |
+| Profile | **P01 Change phone number** v1.3.1 · **P02 Recover your account** v1.3.1 (+ S02 v1.2 link) | 2026-12-05 |
+| Records | **R-00 Records home** v1.1 revision (working sections only; Documents opens directly while it is the only section) | rev. 2026-12-05 |
+| Sign-in | **S01**: headline accent solid action blue; illustration built in code from the canvas shapes | 2026-12-05 |
+| Sign-in | **A02** copy: recovery code is the only way to recover the account; sample code K7QF-29XD-M4PN-8RWC | 2026-12-04 |
+| Medications | **M04 Record a Medicine Taken** v1.0.1 · **M03 Schedule a Medicine or Supplement** · **M01 v1.1 Medications tab** · **M02** (v1.0 as revised by v1.1/v1.2) | 2026-12-04 |
+| Shared | **ST-01 Status vocabulary** v1.1 | 2026-11-24 / 12-04 |
+| Today | **S06/S05 v1.1** "Records to Review" row | 2026-11-24 |
+| Records | **R-DOC-01** Documents list · **R-DOC-02** Record detail · **R-00** | 2026-11-24 |
+| Add record | **S-RX-01–05**, **S-RX-03 v1.1–v1.8** (all nine document types), **S-RX-04 v1.1** stop/hold; **DOC-02–09** specs | 2026-11-22/23 |
+| Baseline | Design system, S01–S07, A01–A04 (commit `8c62eb0`) | 2026-11-22 |
+Not locked: landing page (owner's review).
+
+## 4. Key decisions to remember (cross-cutting)
+**Statuses (ST-01):** doses Upcoming · Due now (2 h, or until the same medicine's next dose) · Taken (explicit tap only) · Skipped · Missed (user only) · Not confirmed. Snooze has no word ("Reminder again at …"). Courses Active · Paused · Stopped · Completed (auto the day after the user-set end date; Extend Course) · **Prescribed, not started** (was "Not in daily list"); label **When needed** (was "As needed"). Reminder notifications: Snooze 15 min only, generic lock-screen text.
+
+**Medications tab (M01 v1.1):** tabs **Scheduled · Paused (only when any) · History**. Scheduled subtitle "Medicines and supplements with set times. They show on Today." History = **Medicines taken** (one-off, when-needed, finished, past) + **Prescribed, not started** (3 rows + See All; row button **I Took This**; Start Taking lives in M02). Filter All · Medicines · Supplements. **+ Add**: Scan a Prescription · **Schedule a Medicine or Supplement** (M03) · **Record a Medicine Taken** (M04).
+- Same medicine at different times = separate entries; link to a prescription only when the date is inside that course's dates.
+- M03: 3 pages (Medicine · Schedule · Review); required: type, name, amount, how often, times, start, end; times start empty; reminders off; how often = every day · weekdays · every few days · **every few hours**; special instructions on page 2; Additional details optional incl. **System of medicine** (Not specified default; Modern Medicine (Allopathy), Ayurveda, Homeopathy, Unani, Siddha, Sowa-Rigpa, Other; region list, stored as a code). Reaction on record → "I've checked with my doctor or pharmacist" tick required.
+- M04: one screen; Once · A few days · A longer period; approximate dates allowed; recorded doses marked user-recorded/approximate so adherence never counts them as confirmed; reaction warning shown but not blocking.
+- Phase 2 (later): stock & refill, tailored forms per medicine system, tapering.
+
+**Account (P01/P02):** the **recovery code is the only fallback** (no email, support can't override). P01: Face ID/phone lock → current-number code (or recovery code) → new number → confirm → **new recovery code saved before Done**. P02: S01 old number → S02 small "Recover your account" link (shown to **every** number) → recovery code → new number → move → new code → Welcome back. New-code copy: "Here's your new recovery code. Any code shown before no longer works…". Support reference format AYR-XXXXXX.
+
+**Health Measurements (HM-01):** sources = you · verified lab results · doctor vitals only on Add (never imaging, bills, unverified). Types BP (Upper/Lower + pulse), blood sugar (Timing), weight, temperature, pulse, oxygen level (SpO2), Other. **Never convert units; units fixed per user** (weight from S04 sign-up, others from first reading; change only in Settings → Units). **Weight lives only in Health Measurements**; Profile shows the latest. Typo checks with Save Anyway (ranges need clinical sign-off). Simple charts for your own readings (no bands, no "normal"); lab charts Phase 19. Lab rows show the lab's printed range/flag ("H · High, as marked by the lab"); "Same test as…" joins.
+
+**Records:** R-00 shows only working sections; Documents opens directly until a second section ships (Health Measurements makes Records home appear).
+
+## 5. Open items / waiting
+- Legal review: sensitive-record lists (DOC-05/06/07/09), DOC-08 genetic release gate and prenatal reports.
+- Clinical sign-off: HM-01 typo ranges; M03-OD-1 reaction policy; S-RX-04 reaction override.
+- Backend change requests filed with the lead: 12b (P01), 12c (P02), M03/M04/HM needs. Build sprint paused by the owner.
+- Not yet designed: Medical Timeline, Medical Conditions, Profile tab (Health Details, Allergies & Reactions, Settings incl. Units screen placement), in-app notification list (bell), family profiles, Hindi/other languages.
