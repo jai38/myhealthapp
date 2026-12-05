@@ -664,6 +664,27 @@
       "w": 3592,
       "h": 2064,
       "title": "PR-05 · states B (light / dark)"
+    },
+    "RCConditions.dc.html": {
+      "x": 0,
+      "y": 120468,
+      "w": 402,
+      "h": 874,
+      "title": "R-CON-01 · Medical Conditions"
+    },
+    "RCStatesA.dc.html": {
+      "x": 482,
+      "y": 120468,
+      "w": 2708,
+      "h": 2064,
+      "title": "R-CON-01 · states A (light / dark)"
+    },
+    "RCStatesB.dc.html": {
+      "x": 482,
+      "y": 122652,
+      "w": 2708,
+      "h": 2064,
+      "title": "R-CON-01 · states B (light / dark)"
     }
   },
   "createdOnFiles": {
@@ -964,6 +985,13 @@
       "text": "Profile · PR-05 Notifications (v1.3) · design APPROVED 2026-12-05 · LOCKED",
       "kind": "title1",
       "maxW": 4074
+    },
+    "t44": {
+      "x": 0,
+      "y": 120208,
+      "text": "Records · R-CON-01 Medical Conditions (v1.2) · spec APPROVED · design REVIEW",
+      "kind": "title1",
+      "maxW": 3190
     }
   },
   "order": [
@@ -1060,7 +1088,10 @@
     "S02v12States.dc.html",
     "PNNotifications.dc.html",
     "PNStatesA.dc.html",
-    "PNStatesB.dc.html"
+    "PNStatesB.dc.html",
+    "RCConditions.dc.html",
+    "RCStatesA.dc.html",
+    "RCStatesB.dc.html"
   ],
   "pages": [
     {

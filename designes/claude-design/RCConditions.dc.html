@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>R-CON-01 Medical Conditions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.rc{--bg:#F7FAFC;--card:rgba(255,255,255,.72);--bd:rgba(255,255,255,.95);--hair:#E7EEF5;--sh:0 8px 24px rgba(20,60,120,.08);
+--t1:#0F172A;--t2:#5B6B7F;--t3:#647387;--act:#0062DB;--err:#D0101F;--errb:rgba(208,16,31,.10);--field:#FFFFFF;--fbd:#D9E3EE;--off:#EBEFF4;--offt:#5B6B7F;
+--btint:#E4F0FC;--ttint:#E6F8F3;--tl:#007358;--ok:#097539;--okb:#E3F5EA;--info:#0060D6;--infob:#E4F0FC;--amb:#9A5B00;--ambb:#FFF1DB;
+--m1:rgba(0,128,252,.16);--m2:rgba(0,198,156,.20);--home:#0F172A;
+width:402px;height:874px;background:var(--bg);overflow:hidden;position:relative;font-family:'Plus Jakarta Sans',sans-serif;color:var(--t1);-webkit-font-smoothing:antialiased}
+.rc.dark{--bg:#07111F;--card:rgba(16,37,58,.72);--bd:rgba(46,144,255,.16);--hair:rgba(46,144,255,.16);--sh:0 8px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05);
+--t1:#F7FAFF;--t2:#B7C4D6;--t3:#8EA0B5;--act:#2E90FF;--err:#FF6B76;--errb:rgba(255,107,118,.14);--field:rgba(7,17,31,.55);--fbd:rgba(183,196,214,.22);--off:rgba(255,255,255,.08);--offt:#B7C4D6;
+--btint:rgba(46,144,255,.16);--ttint:rgba(32,215,197,.12);--tl:#20D7C5;--ok:#5FD38D;--okb:rgba(95,211,141,.14);--info:#7DB8FF;--infob:rgba(46,144,255,.14);--amb:#F5B84A;--ambb:rgba(245,184,74,.14);
+--m1:rgba(46,144,255,.20);--m2:rgba(32,215,197,.13);--home:#F7FAFF}
+.rc *{box-sizing:border-box;margin:0}
+.rc .mesh{position:absolute;border-radius:50%;filter:blur(48px)}
+.rc .sbar{position:absolute;top:0;left:0;width:402px;height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 44px;font:600 17px -apple-system,sans-serif;color:var(--t1);z-index:5}
+.rc .island{position:absolute;left:138px;top:11px;width:126px;height:37px;border-radius:20px;background:#000}
+.rc .sic{display:flex;gap:6px;align-items:center}
+.rc .top{position:absolute;top:58px;left:20px;width:362px;display:flex;align-items:center;justify-content:space-between;height:44px}
+.rc .back{width:44px;height:44px;padding:0;border-radius:50%;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(20px);display:flex;align-items:center;justify-content:center;color:var(--t1);cursor:pointer}
+.rc .mini{display:flex;align-items:center;gap:7px;font-weight:700;letter-spacing:.22em;font-size:12px;color:var(--t2)}
+.rc .mini img{width:30px}
+.rc .main{position:absolute;top:122px;left:20px;width:362px}
+.rc .ic{width:56px;height:56px;border-radius:18px;background:linear-gradient(135deg,#0058E6,#0068EE 60%,#00B894 140%);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 22px rgba(0,96,252,.26);margin-bottom:18px;color:#fff}
+.rc.dark .ic{box-shadow:0 0 0 1px rgba(108,231,216,.18),0 10px 22px rgba(0,96,252,.2)}
+.rc h1{font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.025em}
+.rc .sub{font-size:16px;line-height:23px;color:var(--t2);margin-top:8px;letter-spacing:-.005em}
+.rc .card{margin-top:20px;border-radius:22px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(24px);padding:6px 16px}
+.rc:not(.dark) .card{outline:1px solid var(--hair);outline-offset:-1px}
+.rc .row{display:flex;gap:12px;align-items:center;min-height:64px;padding:10px 0}
+.rc .row+.row{border-top:1px solid var(--hair)}
+.rc .mi{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.rc .mb{background:var(--btint);color:var(--act)}.rc .ms{background:var(--ttint);color:var(--tl)}
+.rc .rx{flex:1;min-width:0}.rc .rt{font-size:17px;font-weight:600;line-height:22px;letter-spacing:-.015em}.rc .rs{font-size:14px;line-height:20px;color:var(--t2);margin-top:1px}
+.rc .chev{color:var(--t3);flex:none}
+.rc .tog{width:51px;height:31px;border-radius:999px;background:var(--act);position:relative;flex:none}
+.rc .tog:after{content:"";position:absolute;right:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.rc .note{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:14px;font-size:14px;line-height:20px}
+.rc .note svg{flex:none;margin-top:2px}.rc .note b{display:block;font-size:15px;font-weight:600;color:var(--t1);margin-bottom:2px}
+.rc .n-info{background:var(--infob);color:var(--info)}.rc .n-err{background:var(--errb);color:var(--err)}.rc .n-amb{background:var(--ambb);color:var(--amb)}.rc .n-ok{background:var(--okb);color:var(--ok)}
+.rc .cta{position:absolute;left:20px;width:362px;bottom:40px;display:flex;flex-direction:column;gap:4px}
+.rc .btn{width:100%;border:0;padding:0;font-family:inherit;cursor:pointer;height:52px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:17px;font-weight:600;letter-spacing:-.01em;background:linear-gradient(180deg,#006AE6,#0058E8);color:#fff;box-shadow:0 8px 18px rgba(0,96,252,.32)}
+.rc.dark .btn{box-shadow:none}
+.rc .btn.off{background:var(--off);color:var(--offt);box-shadow:none}
+.rc .btn2{width:100%;border:0;background:none;font-family:inherit;cursor:pointer;height:48px;border-radius:999px;font-size:17px;font-weight:600;color:var(--act);letter-spacing:-.01em}
+.rc .home{position:absolute;bottom:8px;left:134px;width:134px;height:5px;border-radius:3px;background:var(--home);z-index:9}
+.rc .ck{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:20px;color:var(--t1);margin-top:16px;padding:0 4px}
+.rc .bx{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--t3);flex:none;display:flex;align-items:center;justify-content:center;color:#fff}
+.rc .bx svg{display:none}.rc .ck.on .bx{background:var(--act);border-color:var(--act)}.rc .ck.on .bx svg{display:block}
+.rc .toast{position:absolute;left:16px;width:370px;bottom:156px;z-index:22;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:rgba(15,23,42,.92);color:#fff;backdrop-filter:blur(20px);box-shadow:0 12px 28px rgba(0,0,0,.25);font-size:15px}
+.rc.dark .toast{background:rgba(247,250,255,.94);color:#0F172A}
+.rc .toast .tk{width:28px;height:28px;border-radius:50%;background:#16A34A;display:flex;align-items:center;justify-content:center;flex:none;color:#fff}
+
+.rc{--tk:#097539;--tkb:#E3F5EA;--upb:#EEF2F7;--up:#5B6B7F}
+.rc.dark{--tk:#5FD38D;--tkb:rgba(95,211,141,.14);--upb:rgba(255,255,255,.07);--up:#B7C4D6}
+.rc .top .ttl{font-size:17px;font-weight:600;letter-spacing:-.015em}
+.rc .orig{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--bd);background:var(--card);box-shadow:var(--sh);color:var(--act);font-family:inherit;font-size:14px;font-weight:600}
+.rc .scroll{position:absolute;top:110px;left:0;right:0;bottom:0;overflow:hidden;padding:0 20px}
+.rc .prog{border-radius:18px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);padding:12px 14px}
+.rc .prog p{font-size:14px;font-weight:600}.rc .prog p span{color:var(--amb)}
+.rc .pbar{height:6px;border-radius:3px;background:var(--off);margin-top:9px;overflow:hidden}.rc .pbar i{display:block;height:100%;width:44%;border-radius:3px;background:linear-gradient(90deg,#006AE6,#00B894)}
+.rc .disc{font-size:12px;line-height:17px;color:var(--t2);margin:8px 4px 0}
+.rc .gh{display:flex;justify-content:space-between;align-items:center;margin:14px 4px 7px}
+.rc .gt{font-size:16px;font-weight:700;letter-spacing:-.015em}.rc .gt small{display:block;font-size:12px;font-weight:500;color:var(--t2);margin-top:1px}
+.rc .mini{height:32px;padding:0 12px;border-radius:999px;border:0;background:var(--btint);color:var(--act);font-family:inherit;font-size:13px;font-weight:700}
+.rc .gc{border-radius:18px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(24px);overflow:hidden}
+.rc:not(.dark) .gc{outline:1px solid var(--hair);outline-offset:-1px}
+.rc .kv{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;font-size:14px}
+.rc .kv+.kv{border-top:1px solid var(--hair)}.rc .kv span{color:var(--t2)}.rc .kv b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.rc .it{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px 10px 14px;min-height:50px;border:0;background:none;font-family:inherit;color:var(--t1);text-align:left}
+.rc .it+.it{border-top:1px solid var(--hair)}
+.rc .ix{flex:1;min-width:0}.rc .ix b{display:block;font-size:15px;font-weight:600}.rc .ix small{display:block;font-size:12px;color:var(--t2);margin-top:1px}
+.rc .tg{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--upb);color:var(--up);margin-left:6px;vertical-align:1px}
+.rc .ri{width:22px;height:22px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.rc .ri.ok{background:var(--tkb);color:var(--tk)}.rc .ri.nc{background:var(--upb);color:var(--up)}.rc .ri.at{background:var(--ambb);color:var(--amb)}
+.rc .mi{width:34px;height:34px;border-radius:10px}
+.rc .chg{display:flex;align-items:center;gap:8px;padding:9px 14px;font-size:12px;color:var(--amb);background:var(--ambb);font-weight:600}
+.rc .warn{padding:12px 14px;font:400 14px/1.55 Georgia,serif}
+.rc .rcra{padding:11px 14px;font:400 14px/1.55 Georgia,serif;border-top:1px solid var(--hair)}
+.rc .rcra b{font:700 12px 'Plus Jakarta Sans',sans-serif;color:var(--t2);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:2px}
+.rc .coll{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;font-size:15px;font-weight:600}
+.rc .coll small{display:block;font-size:12px;font-weight:500;color:var(--t2)}
+.rc .cta{bottom:30px;padding-top:24px;z-index:5}
+.rc .cta:before{content:"";position:absolute;left:-20px;right:-20px;top:-30px;bottom:-30px;background:linear-gradient(transparent,var(--bg) 32%);z-index:-1}
+.rc .scrim{position:absolute;inset:0;background:rgba(15,23,42,.36);z-index:30}
+.rc.dark .scrim{background:rgba(0,0,0,.55)}
+.rc .sheet{position:absolute;left:0;right:0;bottom:0;z-index:31;border-radius:30px 30px 0 0;background:#FFFFFF;padding:10px 20px 34px;box-shadow:0 -12px 30px rgba(0,0,0,.18)}
+.rc.dark .sheet{background:#0C1B2D}
+.rc .grab{width:38px;height:5px;border-radius:3px;background:var(--fbd);margin:0 auto 14px}
+.rc .sht{font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.02em}
+.rc .shs{font-size:15px;line-height:21px;color:var(--t2);margin-top:6px}
+.rc .sbtns{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.rc .btn.alt{background:var(--btint);color:var(--act);box-shadow:none}
+.rc .lk{display:flex;gap:12px;align-items:center;margin-top:14px;padding:14px;border-radius:16px;background:var(--off)}
+.rc .lk b{display:block;font-size:16px}.rc .lk small{font-size:13px;color:var(--t2)}
+.rc .ck{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--hair);border-radius:16px;margin-top:8px;font-size:15px;width:100%;background:var(--field);font-family:inherit;color:var(--t1);text-align:left}
+.rc .ck small{display:block;font-size:12px;color:var(--t2)}
+.rc .bx{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--t3);flex:none}
+.rc .plist{margin-top:14px;border-radius:16px;border:1px solid var(--hair);overflow:hidden}
+.rc .pl{display:flex;align-items:center;gap:10px;padding:11px 12px;font-size:14px}.rc .pl+.pl{border-top:1px solid var(--hair)}
+.rc .pl span{flex:1}.rc .pl small{color:var(--t2);font-size:12px}
+
+.rc .hdr{position:absolute;top:58px;left:0;right:0;padding:0 16px;display:flex;align-items:center;gap:10px;z-index:4}
+.rc .hdr h1{flex:1;font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.02em}
+.rc .ib{width:44px;height:44px;border-radius:50%;border:1px solid var(--bd);background:var(--card);box-shadow:var(--sh);color:var(--t1);display:flex;align-items:center;justify-content:center;position:relative}
+.rc .ib i{position:absolute;top:6px;right:6px;min-width:16px;height:16px;border-radius:8px;background:var(--act);color:#fff;font:700 10px/16px 'Plus Jakarta Sans',sans-serif;font-style:normal;text-align:center;padding:0 4px}
+.rc .lst{position:absolute;top:112px;left:0;right:0;bottom:0;overflow:hidden;padding:0 16px}
+.rc .seg{display:flex;padding:3px;border-radius:999px;background:var(--off);gap:2px}
+.rc .seg button{flex:1;height:36px;border:0;border-radius:999px;background:none;font-family:inherit;font-size:13px;font-weight:600;color:var(--t2);white-space:nowrap;padding:0 6px}
+.rc .seg button.on{background:var(--card);color:var(--t1);box-shadow:0 2px 8px rgba(20,60,120,.12)}
+.rc.dark .seg button.on{background:rgba(255,255,255,.12)}
+.rc .seg button b{display:inline-block;min-width:18px;height:18px;border-radius:9px;background:var(--ambb);color:var(--amb);font-size:11px;line-height:18px;margin-left:4px;padding:0 5px}
+.rc .chips{display:flex;gap:6px;margin-top:10px;align-items:center;flex-wrap:wrap}
+.rc .chp{height:30px;padding:0 10px;border-radius:999px;background:var(--btint);color:var(--act);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.rc .chips a{font-size:13px;font-weight:700;color:var(--act);text-decoration:none;margin-left:4px}
+.rc .ctx{font-size:13px;color:var(--t2);margin:10px 4px 0}
+.rc .mon{font-size:13px;font-weight:700;color:var(--t2);letter-spacing:.02em;margin:16px 4px 7px}
+.rc .rw{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:10px 12px 10px 12px;border:0;background:none;font-family:inherit;color:var(--t1);text-align:left}
+.rc .rw+.rw{border-top:1px solid var(--hair)}
+.rc .rw.new{background:var(--btint)}
+.rc .tile{width:40px;height:40px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--btint);color:var(--act)}
+.rc .tile.lk{background:var(--off);color:var(--t2)}
+.rc .rx2{flex:1;min-width:0}
+.rc .rx2 b{display:block;font-size:15px;font-weight:600;line-height:20px}
+.rc .rx2 small{display:block;font-size:13px;color:var(--t2);margin-top:1px;font-variant-numeric:tabular-nums}
+.rc .st{display:inline-flex;align-items:center;gap:4px;margin-top:5px;font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px}
+.rc .st.v{background:var(--tkb);color:var(--tk)}.rc .st.p{background:var(--ambb);color:var(--amb)}.rc .st.u{background:var(--upb);color:var(--up)}
+.rc .mk{font-size:11px;font-weight:700;color:var(--t2);margin-left:6px}
+.rc .act{flex:none;height:32px;padding:0 11px;border-radius:999px;border:0;background:var(--btint);color:var(--act);font-family:inherit;font-size:12px;font-weight:700;max-width:118px;line-height:14px}
+.rc .fab{position:absolute;right:16px;bottom:112px;height:48px;padding:0 18px;border-radius:999px;border:0;background:linear-gradient(135deg,#006AE6,#0058E8);color:#fff;font-family:inherit;font-size:15px;font-weight:700;box-shadow:0 10px 24px rgba(0,98,219,.32);z-index:19;display:flex;align-items:center;gap:6px}
+.rc .nav{position:absolute;left:16px;width:370px;bottom:30px;height:68px;border-radius:34px;background:var(--nav);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--bd);box-shadow:var(--navsh);display:flex;justify-content:space-around;align-items:center;font-size:10.5px;font-weight:600;color:var(--t3);z-index:20;letter-spacing:.01em}
+.rc .tab{display:flex;flex-direction:column;align-items:center;gap:3px}
+.rc .tab .pl{padding:5px 16px;border-radius:999px;display:flex}
+.rc .tab.a{color:var(--act)}.rc .tab.a .pl{background:var(--btint)}
+.rc .empty{margin-top:24px;padding:28px 20px;border-radius:22px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);text-align:center}
+.rc .empty .tile{margin:0 auto 12px;width:52px;height:52px;border-radius:16px}
+.rc .empty b{display:block;font-size:17px;line-height:22px}
+.rc .empty p{font-size:14px;line-height:20px;color:var(--t2);margin-top:6px}
+.rc .empty .btn{position:static;margin-top:16px;width:100%}
+.rc .ban{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--off);font-size:13px;line-height:18px;color:var(--t1)}
+.rc .ban b{font-weight:700}
+.rc .srch{display:flex;align-items:center;gap:8px;flex:1;height:44px;border-radius:999px;background:var(--field);border:1.5px solid var(--act);padding:0 14px;font-size:16px}
+.rc .srch span{flex:1}.rc .srch a{font-size:14px;font-weight:600;color:var(--act);text-decoration:none}
+.rc .cncl{font-size:15px;font-weight:600;color:var(--act)}
+.rc .fsec{font-size:13px;font-weight:700;color:var(--t2);margin:14px 0 8px}
+.rc .fch{display:flex;flex-wrap:wrap;gap:6px}
+.rc .fch span{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--fbd);font-size:13px;font-weight:600;display:inline-flex;align-items:center}
+.rc .fch span.on{background:var(--act);border-color:var(--act);color:#fff}
+.rc .frow{display:flex;gap:8px;margin-top:16px}.rc .frow .btn{flex:1}.rc .frow .btn2{flex:none;width:96px}
+.rc .fid{position:absolute;left:50%;top:330px;transform:translateX(-50%);width:200px;padding:22px 16px;border-radius:24px;background:rgba(250,250,252,.94);text-align:center;z-index:32;box-shadow:0 20px 40px rgba(0,0,0,.25);color:#0F172A}
+.rc.dark .fid{background:rgba(40,44,52,.94);color:#F7FAFF}
+.rc .fid svg{color:#0062DB}.rc .fid b{display:block;font-size:15px;margin-top:10px}.rc .fid small{font-size:12px;color:#5B6B7F}
+.rc.dark .fid small{color:#B7C4D6}
+
+.rc .seg button:nth-child(2){flex:2}
+
+.rc{--tk:#097539;--tkb:#E3F5EA;--upb:#EEF2F7;--up:#5B6B7F}
+.rc.dark{--tk:#5FD38D;--tkb:rgba(95,211,141,.14);--upb:rgba(255,255,255,.07);--up:#B7C4D6}
+.rc .top .ttl{font-size:17px;font-weight:600;letter-spacing:-.015em}
+.rc .orig{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--bd);background:var(--card);box-shadow:var(--sh);color:var(--act);font-family:inherit;font-size:14px;font-weight:600}
+.rc .scroll{position:absolute;top:110px;left:0;right:0;bottom:0;overflow:hidden;padding:0 20px}
+.rc .prog{border-radius:18px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);padding:12px 14px}
+.rc .prog p{font-size:14px;font-weight:600}.rc .prog p span{color:var(--amb)}
+.rc .pbar{height:6px;border-radius:3px;background:var(--off);margin-top:9px;overflow:hidden}.rc .pbar i{display:block;height:100%;width:44%;border-radius:3px;background:linear-gradient(90deg,#006AE6,#00B894)}
+.rc .disc{font-size:12px;line-height:17px;color:var(--t2);margin:8px 4px 0}
+.rc .gh{display:flex;justify-content:space-between;align-items:center;margin:14px 4px 7px}
+.rc .gt{font-size:16px;font-weight:700;letter-spacing:-.015em}.rc .gt small{display:block;font-size:12px;font-weight:500;color:var(--t2);margin-top:1px}
+.rc .mini{height:32px;padding:0 12px;border-radius:999px;border:0;background:var(--btint);color:var(--act);font-family:inherit;font-size:13px;font-weight:700}
+.rc .gc{border-radius:18px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(24px);overflow:hidden}
+.rc:not(.dark) .gc{outline:1px solid var(--hair);outline-offset:-1px}
+.rc .kv{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;font-size:14px}
+.rc .kv+.kv{border-top:1px solid var(--hair)}.rc .kv span{color:var(--t2)}.rc .kv b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.rc .it{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px 10px 14px;min-height:50px;border:0;background:none;font-family:inherit;color:var(--t1);text-align:left}
+.rc .it+.it{border-top:1px solid var(--hair)}
+.rc .ix{flex:1;min-width:0}.rc .ix b{display:block;font-size:15px;font-weight:600}.rc .ix small{display:block;font-size:12px;color:var(--t2);margin-top:1px}
+.rc .tg{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--upb);color:var(--up);margin-left:6px;vertical-align:1px}
+.rc .ri{width:22px;height:22px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.rc .ri.ok{background:var(--tkb);color:var(--tk)}.rc .ri.nc{background:var(--upb);color:var(--up)}.rc .ri.at{background:var(--ambb);color:var(--amb)}
+.rc .mi{width:34px;height:34px;border-radius:10px}
+.rc .chg{display:flex;align-items:center;gap:8px;padding:9px 14px;font-size:12px;color:var(--amb);background:var(--ambb);font-weight:600}
+.rc .warn{padding:12px 14px;font:400 14px/1.55 Georgia,serif}
+.rc .rcra{padding:11px 14px;font:400 14px/1.55 Georgia,serif;border-top:1px solid var(--hair)}
+.rc .rcra b{font:700 12px 'Plus Jakarta Sans',sans-serif;color:var(--t2);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:2px}
+.rc .coll{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;font-size:15px;font-weight:600}
+.rc .coll small{display:block;font-size:12px;font-weight:500;color:var(--t2)}
+.rc .cta{bottom:30px;padding-top:24px;z-index:5}
+.rc .cta:before{content:"";position:absolute;left:-20px;right:-20px;top:-30px;bottom:-30px;background:linear-gradient(transparent,var(--bg) 32%);z-index:-1}
+.rc .scrim{position:absolute;inset:0;background:rgba(15,23,42,.36);z-index:30}
+.rc.dark .scrim{background:rgba(0,0,0,.55)}
+.rc .sheet{position:absolute;left:0;right:0;bottom:0;z-index:31;border-radius:30px 30px 0 0;background:#FFFFFF;padding:10px 20px 34px;box-shadow:0 -12px 30px rgba(0,0,0,.18)}
+.rc.dark .sheet{background:#0C1B2D}
+.rc .grab{width:38px;height:5px;border-radius:3px;background:var(--fbd);margin:0 auto 14px}
+.rc .sht{font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.02em}
+.rc .shs{font-size:15px;line-height:21px;color:var(--t2);margin-top:6px}
+.rc .sbtns{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.rc .btn.alt{background:var(--btint);color:var(--act);box-shadow:none}
+.rc .lk{display:flex;gap:12px;align-items:center;margin-top:14px;padding:14px;border-radius:16px;background:var(--off)}
+.rc .lk b{display:block;font-size:16px}.rc .lk small{font-size:13px;color:var(--t2)}
+.rc .ck{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--hair);border-radius:16px;margin-top:8px;font-size:15px;width:100%;background:var(--field);font-family:inherit;color:var(--t1);text-align:left}
+.rc .ck small{display:block;font-size:12px;color:var(--t2)}
+.rc .bx{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--t3);flex:none}
+.rc .plist{margin-top:14px;border-radius:16px;border:1px solid var(--hair);overflow:hidden}
+.rc .pl{display:flex;align-items:center;gap:10px;padding:11px 12px;font-size:14px}.rc .pl+.pl{border-top:1px solid var(--hair)}
+.rc .pl span{flex:1}.rc .pl small{color:var(--t2);font-size:12px}
+
+.rc .top .ttl{font-size:17px}
+.rc .scroll{top:104px}
+.rc .lab{font-size:13px;font-weight:700;color:var(--t2);margin:14px 4px 6px}
+.rc .two{display:flex;gap:8px}
+.rc .two button{flex:1;height:48px;border-radius:16px;border:1.5px solid var(--fbd);background:var(--field);font-family:inherit;font-size:16px;font-weight:600;color:var(--t1)}
+.rc .two button.on{border-color:var(--act);background:var(--btint);color:var(--act)}
+.rc .inp{height:50px;border-radius:16px;border:1px solid var(--fbd);background:var(--field);display:flex;align-items:center;padding:0 14px;font-size:16px;color:var(--t1)}
+.rc .inp.ph{color:var(--t3)}
+.rc .row2{display:flex;gap:8px}.rc .row2 .inp{flex:1}
+.rc .hint{font-size:12px;color:var(--t2);margin:5px 4px 0}
+.rc .slot{flex:1;height:44px;border-radius:14px;border:1.5px dashed var(--fbd);display:flex;align-items:center;padding:0 12px;color:var(--t3);font-size:15px}
+.rc .more{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:16px;padding:14px;border-radius:16px;border:1px solid var(--hair);background:var(--card);font-family:inherit;font-size:16px;font-weight:600;color:var(--t1);text-align:left}
+.rc .more small{display:block;font-size:12px;font-weight:500;color:var(--t2);margin-top:2px}
+.rc .mbox{margin-top:16px;border-radius:16px;border:1px solid var(--hair);background:var(--card);padding:6px 14px 14px}
+.rc .mbox .hd2{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:16px;font-weight:600}
+.rc .chips{display:flex;flex-wrap:wrap;gap:6px}
+.rc .chips span{height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--fbd);font-size:14px;font-weight:600;display:inline-flex;align-items:center;color:var(--t1)}
+.rc .chips span.on{background:var(--act);border-color:var(--act);color:#fff}
+.rc .ann{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--ambb);color:var(--t1);font-size:12px;line-height:17px}
+.rc .ann b{color:var(--amb)}
+
+.rc .scroll{top:104px;bottom:120px}
+.rc .stp{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 6px}
+.rc .stp div{display:flex;flex-direction:column;align-items:center;gap:4px;width:84px;font-size:12px;font-weight:600;color:var(--t3)}
+.rc .stp i{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--fbd);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:700;background:var(--card)}
+.rc .stp div.on{color:var(--act)}.rc .stp div.on i{background:var(--act);border-color:var(--act);color:#fff}
+.rc .stp div.dn{color:var(--t2)}.rc .stp div.dn i{background:var(--btint);border-color:var(--btint);color:var(--act)}
+.rc .stp b{flex:1;height:2px;max-width:40px;background:var(--hair);margin-top:-18px}
+.rc .for{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:14px;background:var(--off);font-size:14px;color:var(--t2)}.rc .for b{color:var(--t1)}
+.rc .two button{display:flex;align-items:center;justify-content:center;gap:8px}
+.rc .inp .ic2{color:var(--t3);margin-right:8px;display:flex}
+.rc .sel{justify-content:space-between}
+.rc .tslot{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.rc .tslot .slot{flex:1}
+.rc .tslot .del{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--t3);background:var(--off)}
+.rc .addt{display:inline-flex;align-items:center;gap:6px;margin-top:4px;font-size:15px;font-weight:700;color:var(--act)}
+.rc .tog{width:51px;height:31px;border-radius:999px;background:var(--fbd);position:relative;flex:none}
+.rc .tog:after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.rc .remrow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;border:1px solid var(--fbd);background:var(--field)}
+.rc .remrow div{flex:1}.rc .remrow b{display:block;font-size:15px}.rc .remrow small{font-size:12px;color:var(--t2)}
+.rc .cta{display:flex;gap:8px}.rc .cta .btn2{flex:none;width:110px}.rc .cta .btn{flex:1}
+.rc .opt2{display:flex;gap:12px;padding:11px 2px;border-bottom:1px solid var(--hair);align-items:flex-start}
+.rc .opt2 .rd{width:22px;height:22px;border-radius:50%;border:2px solid var(--fbd);flex:none;margin-top:1px}
+.rc .opt2 .rd.on{border:7px solid var(--act)}
+.rc .opt2 b{display:block;font-size:15px}.rc .opt2 small{display:block;font-size:12px;color:var(--t2);margin-top:1px}
+.rc .stepper{display:flex;align-items:center;gap:10px;margin:6px 0 0 34px}
+.rc .stepper span{width:36px;height:36px;border-radius:50%;border:1px solid var(--fbd);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:var(--act)}
+.rc .stepper b{font-size:18px;min-width:22px;text-align:center}
+.rc .exm{margin:6px 0 0 34px;padding:8px 10px;border-radius:10px;background:var(--btint);font-size:12px;color:var(--t1)}
+.rc .rv{border-radius:20px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);overflow:hidden}
+.rc .rvh{display:flex;gap:12px;align-items:center;padding:14px;border-bottom:1px solid var(--hair)}
+.rc .rvh b{display:block;font-size:18px}.rc .rvh small{font-size:13px;color:var(--t2)}
+.rc .rvr{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;font-size:14px}.rc .rvr+.rvr{border-top:1px solid var(--hair)}
+.rc .rvr span{color:var(--t2)}.rc .rvr b{text-align:right;font-weight:600}
+.rc .dup{display:flex;gap:10px;margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--tkb);font-size:13px;line-height:18px}.rc .dup b{display:block;color:var(--tk);font-size:14px}
+.rc .adr{display:flex;align-items:center;gap:12px;padding:11px 12px}.rc .adr+.adr{border-top:1px solid var(--hair)}
+.rc .adr .mi{width:34px;height:34px;border-radius:10px;flex:none}
+.rc .adr div{flex:1}.rc .adr b{display:block;font-size:15px}.rc .adr small{font-size:12px;color:var(--t2)}
+.rc .req{font-size:12px;color:var(--t2);margin:2px 4px 0}
+.rc .miss{text-align:center;font-size:12px;color:var(--t2);margin-bottom:6px;width:100%}
+.rc .cta{flex-wrap:wrap}
+.rc .inp.fill{color:var(--t1)}
+.rc .two button.on{border-color:var(--act);background:var(--btint);color:var(--act)}
+.rc .slot.set{border-style:solid;border-color:var(--fbd);color:var(--t1)}
+.rc .dup.am{background:var(--ambb)}.rc .dup.am b{color:var(--amb)}.rc .dup a{color:var(--act);font-weight:700;text-decoration:none}
+.rc .tbox{min-height:50px;border-radius:16px;border:1px solid var(--fbd);background:var(--field);padding:12px 14px;font-size:15px;color:var(--t3);margin-top:8px}
+.rc .dlg{position:absolute;left:28px;right:28px;top:300px;z-index:31;border-radius:24px;background:#FFFFFF;padding:22px 20px 16px;box-shadow:0 20px 40px rgba(0,0,0,.25)}
+.rc.dark .dlg{background:#0C1B2D}
+.rc .dlg b{display:block;font-size:19px;line-height:25px}.rc .dlg p{font-size:15px;line-height:21px;color:var(--t2);margin-top:6px}
+.rc .dlg .btn.red{background:#D0101F;box-shadow:none;margin-top:16px}.rc.dark .dlg .btn.red{background:#FF6B76;color:#07111F}
+.rc .rxc{display:flex;gap:10px;margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--ambb);font-size:13px;line-height:18px}
+.rc .rxc b{display:block;color:var(--amb);font-size:14px}.rc .rxc a{color:var(--act);font-weight:700;text-decoration:none}
+.rc .ack{display:flex;gap:12px;align-items:center;margin-top:10px;padding:12px 14px;border-radius:16px;border:1px solid var(--fbd);background:var(--field);font-size:15px;width:100%;font-family:inherit;color:var(--t1);text-align:left}
+.rc .ack i{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--t3);flex:none}
+.rc .unused{position:absolute;left:12px;right:12px;bottom:96px;z-index:6;padding:7px 10px;border-radius:10px;background:#F5A524;color:#0F172A;font-size:11px;font-weight:700;text-align:center}
+
+
+.rc .rc{display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:72px}.rc .rc+.rc{border-top:1px solid var(--hair)}
+.rc .rc .tile{width:40px;height:40px;border-radius:12px;background:var(--btint);color:var(--act);display:flex;align-items:center;justify-content:center;flex:none}
+.rc .rc .tx{flex:1;min-width:0}.rc .rc .tx b{display:block;font-size:15px;font-weight:600}.rc .rc .tx small{display:block;font-size:12px;color:var(--t2);margin-top:2px}
+.rc .rc .v{text-align:right;font-variant-numeric:tabular-nums}.rc .rc .v b{display:block;font-size:17px;font-weight:700}.rc .rc .v small{font-size:12px;color:var(--t2)}
+.rc .rcn{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;font-size:15px;font-weight:700}.rc .rcn+.rcn,.rc .rc+.rcn,.rc .rcn+.rc{border-top:1px solid var(--hair)}
+.rc .rcn span{font-size:12px;font-weight:600;color:var(--t2)}
+.rc .lf{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:var(--amb);background:var(--ambb);border-radius:999px;padding:1px 7px}
+.rc .big{margin:2px 4px 0}.rc .big b{font-size:34px;line-height:40px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.rc .big span{font-size:15px;color:var(--t2);margin-left:6px}
+.rc .big small{display:block;font-size:13px;color:var(--t2)}
+.rc .rng{display:flex;gap:4px;margin:12px 0 6px;padding:3px;border-radius:999px;background:var(--off)}
+.rc .rng span{flex:1;text-align:center;height:30px;line-height:30px;border-radius:999px;font-size:13px;font-weight:600;color:var(--t2)}
+.rc .rng span.on{background:var(--card);color:var(--t1);box-shadow:0 2px 8px rgba(20,60,120,.12)}
+.rc .chart{border-radius:20px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);padding:12px 12px 8px}
+.rc .leg{display:flex;gap:14px;font-size:12px;color:var(--t2);margin:6px 4px 0}.rc .leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.rc .hr2{display:flex;justify-content:space-between;padding:11px 14px;font-size:14px}.rc .hr2+.hr2{border-top:1px solid var(--hair)}
+.rc .hr2 b{font-variant-numeric:tabular-nums}.rc .hr2 small{display:block;font-size:12px;color:var(--t2)}
+.rc .one{padding:18px 12px;text-align:center;font-size:13px;color:var(--t2)}
+.rc .unitl{display:flex;align-items:center;height:50px;padding:0 14px;border-radius:16px;background:var(--off);font-size:16px;font-weight:700;color:var(--t2)}
+.rc .chk{margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--ambb);font-size:14px;line-height:20px}.rc .chk b{display:block;color:var(--amb)}
+.rc .chk .acts{display:flex;gap:8px;margin-top:8px}.rc .chk .acts button{height:34px;padding:0 14px;border-radius:999px;border:0;background:var(--card);color:var(--act);font-family:inherit;font-size:14px;font-weight:700}
+.rc .uopt{display:flex;justify-content:space-between;align-items:center;padding:14px;font-size:16px}.rc .uopt+.uopt{border-top:1px solid var(--hair)}
+.rc .seg2{display:flex;padding:3px;border-radius:999px;background:var(--off)}.rc .seg2 span{width:70px;text-align:center;height:32px;line-height:32px;border-radius:999px;font-size:14px;font-weight:600;color:var(--t2)}
+.rc .seg2 span.on{background:var(--card);color:var(--t1);box-shadow:0 2px 8px rgba(20,60,120,.12)}
+.rc .two3{display:flex;gap:8px}.rc .two3 .inp{flex:1;font-size:20px;font-weight:700}
+.rc .fab{bottom:112px}
+.rc .inp .sfx{margin-left:auto;font-size:15px;font-weight:600;color:var(--t3)}
+.rc .see{display:flex;align-items:center;min-height:44px;padding:0 14px;font-size:15px;font-weight:700;color:var(--act);text-decoration:none;border-top:1px solid var(--hair)}
+.rc .lrow{display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:0 14px;font-size:15px;font-weight:700;color:var(--act);text-decoration:none}
+.rc .lrow+.lrow{border-top:1px solid var(--hair)}
+.rc .cta{flex-direction:column;flex-wrap:nowrap;gap:6px}
+.rc .cta .btn{flex:none;width:100%;height:52px}
+.rc .cta .btn2{width:100%;height:46px}
+.rc .hdr h1{font-size:24px;line-height:30px;white-space:nowrap}
+.rc .hr2 span{flex:1;min-width:0;padding-right:10px}.rc .hr2 b{white-space:nowrap;flex:none}
+.rc .rc .v{flex:none;white-space:nowrap}
+.rc .l3{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px;font-size:12px;color:var(--t2)}
+.rc .l3 .lf{margin-left:0}
+
+.rc .btn.red{background:#D0101F;box-shadow:none;color:#fff}
+.rc .phd{display:flex;align-items:center;gap:14px;padding:14px;border-radius:20px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(24px)}
+.rc:not(.dark) .phd{outline:1px solid var(--hair);outline-offset:-1px}
+.rc .av{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#0058E6,#0068EE 60%,#00B894 140%);color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700;flex:none}
+.rc .phd .tx{flex:1;min-width:0}.rc .phd b{display:block;font-size:18px;line-height:23px;font-weight:700;letter-spacing:-.015em}.rc .phd small{display:block;font-size:14px;color:var(--t2);margin-top:1px}
+.rc .edit{height:34px;padding:0 14px;border-radius:999px;border:0;background:var(--btint);color:var(--act);font-family:inherit;font-size:14px;font-weight:700;flex:none}
+.rc .pr{display:flex;align-items:center;gap:12px;padding:9px 12px 9px 14px;min-height:58px}
+.rc .pr+.pr{border-top:1px solid var(--hair)}
+.rc .pr .tile{width:34px;height:34px;border-radius:10px;background:var(--btint);color:var(--act);display:flex;align-items:center;justify-content:center;flex:none}
+.rc .pr .tile.t{background:var(--ttint);color:var(--tl)}.rc .pr .tile.a{background:var(--ambb);color:var(--amb)}.rc .pr .tile.r{background:var(--errb);color:var(--err)}
+.rc .pr .tx{flex:1;min-width:0}.rc .pr .tx b{display:block;font-size:16px;line-height:21px;font-weight:600;letter-spacing:-.01em}
+.rc .pr .tx small{display:block;font-size:13px;line-height:18px;color:var(--t2);margin-top:1px}
+.rc .pr .tx small.miss{color:var(--t1)}
+.rc .pr .val{font-size:14px;color:var(--t2);flex:none;white-space:nowrap}
+.rc .pr.red .tx b{color:var(--err)}
+.rc .pr.lnk .tx b{color:var(--act)}
+.rc .mon{margin:14px 4px 6px}
+.rc .so{display:block;width:100%;height:46px;margin-top:10px;border:0;background:none;font-family:inherit;font-size:16px;font-weight:700;color:var(--act)}
+.rc .ver{text-align:center;font-size:12px;color:var(--t3);margin-top:0}
+.rc .ttl{font-size:34px;line-height:40px}
+.rc .ban{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:16px;background:var(--ambb);font-size:14px;line-height:20px;color:var(--t1);margin-top:4px}
+.rc .ban b{display:block;color:var(--amb)}.rc .ban .acts{display:flex;gap:8px;margin-top:8px}
+.rc .ban .acts button{height:32px;padding:0 13px;border-radius:999px;border:0;background:var(--card);color:var(--act);font-family:inherit;font-size:13px;font-weight:700}
+.rc .hero{display:flex;flex-direction:column;align-items:flex-start;margin:4px 4px 0}
+.rc .hero .ic{margin-bottom:14px}
+.rc .hero h2{font-size:26px;line-height:32px;font-weight:700;letter-spacing:-.02em}
+.rc .hero p{font-size:15px;line-height:22px;color:var(--t2);margin-top:6px}
+.rc .li{display:flex;gap:12px;align-items:flex-start;padding:11px 14px;font-size:15px;line-height:21px}
+.rc .li+.li{border-top:1px solid var(--hair)}.rc .li svg{flex:none;margin-top:2px;color:var(--act)}
+.rc .li small{display:block;font-size:13px;color:var(--t2)}
+.rc .cmp{display:flex;gap:8px}.rc .cmp div{flex:1;padding:12px;border-radius:16px;background:var(--off);font-size:13px;line-height:18px;color:var(--t2)}
+.rc .cmp b{display:block;font-size:15px;color:var(--t1);margin-bottom:3px}.rc .cmp div.on{background:var(--btint)}
+.rc .sw{width:46px;height:28px;border-radius:999px;background:var(--off);position:relative;flex:none;border:1.5px solid var(--t3)}
+.rc .sw:after{content:"";position:absolute;left:2px;top:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.rc .cta{bottom:34px}
+.rc .err{font-size:13px;color:var(--err);margin:6px 4px 0;font-weight:600}
+.rc .inp.bad{border-color:var(--err)}
+.rc .cpy{display:inline-flex;align-items:center;gap:4px;color:var(--act);font-weight:700}
+.rc .tdy{border-radius:20px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);padding:16px}
+.rc .tdy b{display:block;font-size:17px;line-height:22px}.rc .tdy p{font-size:14px;line-height:20px;color:var(--t2);margin:4px 0 12px}
+.rc .tdy .btn{height:44px;font-size:15px}
+.rc .ghost{opacity:.45}
+.rc .slink{display:block;text-align:center;font-size:15px;font-weight:700;color:var(--act);margin-top:14px;text-decoration:none}
+.rc .sheet .hint{margin-top:10px}
+.rc .sheet .slk{font-size:14px;color:var(--t2);margin-top:10px}.rc .sheet .slk a{color:var(--act);font-weight:700;text-decoration:none}
+
+.rc .ar{display:flex;align-items:flex-start;gap:12px;padding:12px 12px 12px 14px;position:relative}
+.rc .ar+.ar{border-top:1px solid var(--hair)}
+.rc .ar.sev:before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 3px 3px 0;background:var(--amb)}
+.rc .ar .tx{flex:1;min-width:0}.rc .ar .tx b{display:block;font-size:16px;line-height:21px;font-weight:600}
+.rc .ar .tx small{display:block;font-size:13px;line-height:18px;color:var(--t2);margin-top:3px}
+.rc .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.rc .tg2{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--off);color:var(--t2)}
+.rc .tg2.c{background:var(--btint);color:var(--act)}.rc .tg2.s{background:var(--ambb);color:var(--amb)}
+.rc .src{font-size:12px;color:var(--t2);margin-top:3px}
+.rc .ar .chev{margin-top:4px}
+.rc .gnote{font-size:12px;line-height:17px;color:var(--t2);margin:6px 4px 0}
+.rc .foot{font-size:12px;line-height:17px;color:var(--t2);margin:14px 4px 0;padding:10px 12px;border-radius:14px;background:var(--off)}
+.rc .rmv{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;font-size:15px;font-weight:600;color:var(--t2)}
+.rc .rmv span{color:var(--act);font-size:14px;font-weight:700}
+.rc .stc{border-radius:20px;padding:16px;margin-top:4px}
+.rc .stc b{display:block;font-size:17px;line-height:22px}.rc .stc p{font-size:14px;line-height:20px;margin:4px 0 12px;color:var(--t2)}
+.rc .stc.ok{background:var(--okb)}.rc .stc.ok b{color:var(--ok)}
+.rc .stc.inf{background:var(--infob)}.rc .stc.inf b{color:var(--info)}
+.rc .stc.neu{background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh)}
+.rc .stc .bb{display:flex;flex-direction:column;gap:6px}
+.rc .stc .btn{height:44px;font-size:15px}.rc .stc .btn.alt{background:var(--card);color:var(--act);box-shadow:none}
+.rc .stc.neu .btn.alt{background:var(--btint)}
+.rc .dh{margin:2px 4px 0}.rc .dh h2{font-size:26px;line-height:32px;font-weight:700;letter-spacing:-.02em}
+.rc .rx2{padding:12px 14px}.rc .rx2+.rx2{border-top:1px solid var(--hair)}
+.rc .rx2 b{display:block;font-size:15px;font-weight:600}.rc .rx2 small{display:block;font-size:13px;line-height:18px;color:var(--t2);margin-top:2px}
+.rc .addr{display:flex;align-items:center;gap:6px;padding:12px 14px;font-size:15px;font-weight:700;color:var(--act);border-top:1px solid var(--hair)}
+.rc .acts2{display:flex;gap:8px;margin-top:14px}.rc .acts2 button{flex:1;height:46px;border-radius:999px;border:0;font-family:inherit;font-size:15px;font-weight:700;background:var(--btint);color:var(--act)}
+.rc .acts2 button.r{background:var(--errb);color:var(--err)}
+.rc .seg3{display:flex;gap:6px;flex-wrap:wrap}.rc .seg3 span{padding:9px 13px;border-radius:999px;border:1px solid var(--fbd);background:var(--field);font-size:14px;font-weight:600}
+.rc .seg3 span.on{background:var(--act);border-color:var(--act);color:#fff}
+.rc .ok2{color:var(--ok)}
+
+.rc .found{border-radius:20px;background:var(--infob);padding:14px;margin-bottom:12px}
+.rc .found b{display:block;font-size:16px;color:var(--t1)}.rc .found p{font-size:14px;line-height:20px;color:var(--t2);margin-top:3px}
+.rc .found .bt{display:inline-block;margin-top:10px;height:34px;line-height:34px;padding:0 15px;border-radius:999px;background:var(--card);color:var(--act);font-size:14px;font-weight:700}
+.rc .cr{display:flex;align-items:flex-start;gap:12px;padding:12px 12px 12px 14px}
+.rc .cr+.cr{border-top:1px solid var(--hair)}
+.rc .cr .tx{flex:1;min-width:0}.rc .cr .tx b{display:block;font-size:16px;line-height:21px;font-weight:600}
+.rc .cr .tx small{display:block;font-size:13px;line-height:18px;color:var(--t2);margin-top:4px}
+.rc .cr .chev{margin-top:4px}
+.rc .pv2{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:700;color:var(--t2)}
+.rc .sg{border-radius:18px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);padding:14px;margin-top:8px}
+.rc .sg .w{font-size:20px;font-weight:700;letter-spacing:-.01em}
+.rc .sg .om{font-size:14px;color:var(--t2);margin-top:2px}.rc .sg .om b{color:var(--t1)}
+.rc .sg .ba{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.rc .sg .ba button{height:42px;border-radius:999px;border:0;font-family:inherit;font-size:15px;font-weight:700;background:var(--btint);color:var(--act)}
+.rc .sg .ba button.p{background:linear-gradient(180deg,#006AE6,#0058E8);color:#fff}
+.rc .sg .ba button.q{background:none;color:var(--t2);height:34px}
+.rc .gh{display:flex;justify-content:space-between;align-items:baseline;margin:16px 4px 0;gap:10px}
+.rc .gh b{font-size:13px;font-weight:700;color:var(--t2)}.rc .gh a{font-size:13px;font-weight:700;color:var(--act);text-decoration:none;white-space:nowrap}
+.rc .aw{padding:11px 14px}.rc .aw+.aw{border-top:1px solid var(--hair)}
+.rc .aw b{display:block;font-size:15px}.rc .aw small{display:block;font-size:13px;color:var(--t2);margin-top:2px}
+.rc .cfl2{border-radius:18px;background:var(--infob);padding:14px;margin-top:12px}
+.rc .cfl2 b{display:block;font-size:15px;color:var(--t1)}.rc .cfl2 ul{margin:6px 0 0 18px;padding:0;font-size:14px;line-height:21px;color:var(--t1)}
+.rc .cfl2 p{font-size:13px;line-height:18px;color:var(--t2);margin-top:8px}
+.rc .wr{font-size:13px;color:var(--t2);margin:6px 4px 0}.rc .wr b{color:var(--t1)}
+.rc .sw{width:46px;height:28px;border-radius:999px;background:var(--off);position:relative;flex:none;border:1.5px solid var(--t3)}
+.rc .sw:after{content:"";position:absolute;left:2px;top:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.rc .rdr{display:flex;align-items:center;gap:12px;padding:12px 2px;font-size:16px}
+.rc .rd{width:22px;height:22px;border-radius:50%;border:2px solid var(--fbd);flex:none}.rc .rd.on{border:7px solid var(--act)}
+
+</style>
+</helmet>
+<div class="{{rootCls}}">
+<div class="mesh" style="width: 300px; height: 300px; right: -120px; top: -90px; background: var(--m2)"></div>
+<div class="mesh" style="width: 280px; height: 280px; left: -150px; top: 340px; background: var(--m1)"></div>
+<div class="mesh" style="width: 260px; height: 260px; right: -130px; top: 640px; background: var(--m2)"></div>
+<div class="sbar" aria-hidden="true"><span>11:20</span><div class="island"></div>
+<div class="sic"><svg width="19" height="12" viewBox="0 0 19 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"></rect><rect x="5" y="5.5" width="3" height="6.5" rx="1"></rect><rect x="10" y="3" width="3" height="9" rx="1"></rect><rect x="15" y="0" width="3" height="12" rx="1"></rect></svg>
+<svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><path d="M8.5 2.2c2.4 0 4.6.9 6.2 2.5l1.2-1.2A10.4 10.4 0 008.5.5 10.4 10.4 0 001.1 3.5l1.2 1.2A8.7 8.7 0 018.5 2.2zm0 3.4c1.5 0 2.8.6 3.8 1.5l1.2-1.2a7 7 0 00-10 0l1.2 1.2c1-.9 2.3-1.5 3.8-1.5zm0 3.4c.6 0 1.2.2 1.6.6L8.5 11.2 6.9 9.6c.4-.4 1-.6 1.6-.6z"></path></svg>
+<svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x=".5" y=".5" width="23" height="12" rx="3.5" stroke="currentColor" opacity=".4"></rect><rect x="2" y="2" width="17" height="9" rx="2" fill="currentColor"></rect><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" fill="currentColor" opacity=".4"></path></svg></div></div><sc-if value="{{is_list}}" hint-placeholder-val="{{ true }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Medical Conditions</h1><button type="button" style="height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--btint); color: var(--act); font-family: inherit; font-size: 15px; font-weight: 700; flex: none">+ Add</button></div><div class="lst" style="top: 116px; bottom: 0"><div class="found"><b>Found in your records (2)</b><p>Your records mention 2 conditions that aren’t in your list.</p><span class="bt">Review</span></div><p class="mon" style="margin-top: 4px">CURRENT</p><div class="gc"><div class="cr"><span class="tx"><b>High blood pressure</b><div class="tags"><span class="tg2 c">Diagnosed</span></div><small>Since 2019 · 3 records</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="cr"><span class="tx"><b>Type 2 diabetes</b><div class="tags"><span class="tg2 c">Diagnosed</span></div><small>Since 2021 · 2 records</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="cr"><span class="tx"><b>Anxiety</b><div class="tags"><span class="tg2 c">Diagnosed</span><span class="pv2" style="margin-left: 6px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"></rect><path d="M8 10.5V7.5a4 4 0 018 0v3"></path></svg>Private</span></div><small>Since 2023 · 1 record</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="cr"><span class="tx"><b>Migraine</b><div class="tags"><span class="tg2 s">Suspected</span><span class="tg2 ">Not sure</span></div><small>Added by you</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div><div class="gc" style="margin-top: 14px"><div class="rmv">Past (4)<span>Show</span></div></div><div class="gc" style="margin-top: 10px"><div class="rmv">Removed (1)<span>Show</span></div></div><p class="foot">Ayoreni keeps what you and your records say. It doesn’t diagnose or explain conditions.</p><div style="height: 130px"></div></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_empty}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Medical Conditions</h1><button type="button" style="height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--btint); color: var(--act); font-family: inherit; font-size: 15px; font-weight: 700; flex: none">+ Add</button></div><div class="lst" style="top: 116px; bottom: 0"><div class="stc neu"><b>No conditions added</b><p>Add any long-term or past health conditions, or add records from your doctor and we’ll show any conditions your doctors wrote down.</p><div class="bb"><button class="btn" type="button">Add Condition</button><button class="btn alt" type="button">Add Record</button></div></div></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_records}}" hint-placeholder-val="{{ false }}"><div class="hdr"><h1 class="ttl">Records</h1></div><div class="lst" style="top: 116px; bottom: 0"><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Documents</b><small>24 records</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v5c0 4.4-3.4 8.2-8 9-4.6-.8-8-4.6-8-9V7z"></path><path d="M12 8v5M12 16h.01"></path></svg></span><span class="tx"><b>Medical Conditions</b><small>3 current · <b style="display: inline; color: var(--act); font-size: 13px">2 to review</b></small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="2"></rect><path d="M7 8v3M11 8v4M15 8v3M19 8v2"></path></svg></span><span class="tx"><b>Health Measurements</b><small>Weight, blood pressure</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_sugg}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Found in your records</h1></div><div class="lst" style="top: 116px; bottom: 0"><p class="hint" style="margin: 0 4px 4px">Conditions your doctors wrote down. Nothing is added until you choose.</p><div class="gh"><b>Visit note · Dr. Meera Iyer · 12 Oct 2026</b><a href="#">None of These</a></div><div class="sg"><p class="w">HTN</p><p class="om">Often means: <b>High blood pressure</b></p><div class="ba"><button class="p" type="button">Link to High blood pressure</button><button class="" type="button">Add as Condition</button><button class="q" type="button">Not a Condition</button></div></div><div class="sg"><p class="w">T2DM</p><p class="om">Often means: <b>Type 2 diabetes</b></p><div class="ba"><button class="p" type="button">Link to Type 2 diabetes</button><button class="" type="button">Add as Condition</button><button class="q" type="button">Not a Condition</button></div></div><div class="gh"><b>Hospital record · City Hospital · 3 Mar 2025</b><a href="#">None of These</a></div><div class="sg"><p class="w">? Dengue</p><div class="ba"><button class="p" type="button">Add as Condition</button><button class="" type="button">Link to a Condition</button><button class="q" type="button">Not a Condition</button></div></div><div class="gc" style="margin-top: 16px"><div class="rmv">Dismissed (2)<span>Show</span></div></div><div style="height: 130px"></div></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_detail}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button></div><div class="lst" style="top: 116px; bottom: 0"><div class="dh"><h2>High blood pressure</h2><div class="tags"><span class="tg2 ">Current</span><span class="tg2 c">Diagnosed</span></div></div><p class="mon">DETAILS</p><div class="gc"><div class="aw"><b>Since</b><small>2019</small></div><div class="aw"><b>Source</b><small>From your visit note · Dr. Meera Iyer · 12 Oct 2026</small></div></div><p class="mon">AS WRITTEN IN YOUR RECORDS</p><div class="gc"><div class="aw"><b>HTN</b><small>Visit note · Dr. Meera Iyer · 12 Oct 2026</small></div><div class="aw"><b>Hypertension stage 1</b><small>Hospital record · City Hospital · 3 Mar 2025</small></div></div><p class="mon">LINKED RECORDS</p><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Visit note</b><small>Dr. Meera Iyer · 12 Oct 2026</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Hospital record</b><small>City Hospital · 3 Mar 2025</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Lab report</b><small>Lipid profile · 2 Feb 2026</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="addr">+ Link a Record</div></div><p class="mon">MEDICINES FOR THIS</p><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"></rect><path d="M10.5 18h3"></path></svg></span><span class="tx"><b>Testmed A 500 mg</b><small>8:00 AM · 8:00 PM</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="addr">+ Link a Medicine</div></div><p class="mon">HISTORY</p><div class="gc"><div class="aw"><b>Added by you</b><small>3 Dec 2026</small></div><div class="aw"><b>Linked 2 records</b><small>5 Dec 2026</small></div></div><button class="btn alt" type="button" style="margin-top: 14px; height: 46px; font-size: 15px">Edit</button><button class="btn alt" type="button" style="margin-top: 8px; height: 46px; font-size: 15px">Mark as Past</button><button class="so" type="button" style="color: var(--err); margin-top: 2px">Remove</button><div style="height: 130px"></div></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_conflict}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button></div><div class="lst" style="top: 116px; bottom: 0"><div class="dh"><h2>Type 2 diabetes</h2><div class="tags"><span class="tg2 ">Current</span><span class="tg2 c">Diagnosed</span></div></div><div class="cfl2"><b>Different records say different things</b><ul><li>Prediabetes · Visit note · Dr. Rao · 4 Jan 2021</li><li>T2DM · Visit note · Dr. Meera Iyer · 12 Oct 2026</li></ul><p>Ayoreni doesn’t decide which is right. Ask your doctor if you’re unsure.</p></div><p class="mon">DETAILS</p><div class="gc"><div class="aw"><b>Since</b><small>2021</small></div><div class="aw"><b>Source</b><small>Added by you</small></div></div><p class="mon">AS WRITTEN IN YOUR RECORDS</p><div class="gc"><div class="aw"><b>Prediabetes</b><small>Visit note · Dr. Rao · 4 Jan 2021</small></div><div class="aw"><b>T2DM</b><small>Visit note · Dr. Meera Iyer · 12 Oct 2026</small></div></div><p class="mon">LINKED RECORDS</p><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Visit note</b><small>Dr. Rao · 4 Jan 2021</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Visit note</b><small>Dr. Meera Iyer · 12 Oct 2026</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="addr">+ Link a Record</div></div><p class="mon">HISTORY</p><div class="gc"><div class="aw"><b>Added by you</b><small>3 Dec 2026</small></div><div class="aw"><b>Linked 2 records</b><small>5 Dec 2026</small></div></div><button class="btn alt" type="button" style="margin-top: 14px; height: 46px; font-size: 15px">Edit</button><button class="btn alt" type="button" style="margin-top: 8px; height: 46px; font-size: 15px">Mark as Past</button><button class="so" type="button" style="color: var(--err); margin-top: 2px">Remove</button><div style="height: 130px"></div></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_little}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button></div><div class="lst" style="top: 116px; bottom: 0"><div class="dh"><h2>Migraine</h2><div class="tags"><span class="tg2 ">Not sure</span><span class="tg2 s">Suspected</span></div></div><p class="mon">DETAILS</p><div class="gc"><div class="aw"><b>Since</b><small>Not sure</small></div><div class="aw"><b>Source</b><small>Added by you</small></div></div><p class="mon">LINKED RECORDS</p><div class="gc"><div class="aw"><small>No linked records yet.</small></div><div class="addr">+ Link a Record</div></div><p class="mon">HISTORY</p><div class="gc"><div class="aw"><b>Added by you</b><small>3 Dec 2026</small></div><div class="aw"><b>Linked 2 records</b><small>5 Dec 2026</small></div></div><button class="btn alt" type="button" style="margin-top: 14px; height: 46px; font-size: 15px">Edit</button><button class="btn alt" type="button" style="margin-top: 8px; height: 46px; font-size: 15px">Mark as Past</button><button class="so" type="button" style="color: var(--err); margin-top: 2px">Remove</button><div style="height: 130px"></div></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_add}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Add Condition</h1></div><div class="lst" style="top: 116px; bottom: 130px"><p class="lab">Name *</p><div class="inp fill">High blood pressure</div><p class="wr">As written: <b>HTN</b> · Visit note · 12 Oct 2026</p><p class="lab">Now or before *</p><div class="seg3"><span class="">Current</span><span class="">Past</span><span class="">Not sure</span></div><p class="lab">How sure *</p><div class="seg3"><span class="on">Diagnosed by a doctor</span><span class="">Suspected</span></div><p class="hint">Choose Suspected if a doctor hasn’t confirmed it.</p><p class="lab">Since</p><div class="inp">Month and year, or Not sure</div><p class="hint">First mentioned in your records: 12 Oct 2026</p><p class="lab">Notes</p><div class="inp" style="height: 70px"></div><div class="gc" style="margin-top: 16px"><div class="pr"><span class="tile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"></rect><path d="M8 10.5V7.5a4 4 0 018 0v3"></path></svg></span><span class="tx"><b>Keep private</b><small>This hides the condition. Records that mention it follow their own privacy settings.</small></span><span class="sw"></span></div></div><p class="hint">Fields marked * are required.</p><div style="height: 20px"></div></div><div class="cta"><button class="btn" type="button">Save</button></div></sc-if><sc-if value="{{is_dup}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Add Condition</h1></div><div class="lst" style="top: 116px; bottom: 130px"><p class="lab">Name *</p><div class="inp fill">High blood pressure</div><div class="cfl2" style="margin-top: 10px"><b>High blood pressure is already in your list</b><div style="display: flex; gap: 8px; margin-top: 10px"><span class="bt" style="height: 34px; line-height: 34px; padding: 0 15px; border-radius: 999px; background: var(--card); color: var(--act); font-size: 14px; font-weight: 700">View</span><span style="height: 34px; line-height: 34px; padding: 0 15px; border-radius: 999px; background: var(--card); color: var(--act); font-size: 14px; font-weight: 700">Add Anyway</span></div></div><p class="lab">Now or before *</p><div class="seg3"><span class="">Current</span><span class="">Past</span><span class="">Not sure</span></div><p class="lab">How sure *</p><div class="seg3"><span class="on">Diagnosed by a doctor</span><span class="">Suspected</span></div><p class="hint">Choose Suspected if a doctor hasn’t confirmed it.</p><p class="lab">Since</p><div class="inp">Month and year, or Not sure</div><p class="hint">First mentioned in your records: 12 Oct 2026</p><p class="lab">Notes</p><div class="inp" style="height: 70px"></div><div class="gc" style="margin-top: 16px"><div class="pr"><span class="tile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"></rect><path d="M8 10.5V7.5a4 4 0 018 0v3"></path></svg></span><span class="tx"><b>Keep private</b><small>This hides the condition. Records that mention it follow their own privacy settings.</small></span><span class="sw"></span></div></div><p class="hint">Fields marked * are required.</p><div style="height: 20px"></div></div><div class="cta"><button class="btn" type="button">Save</button></div></sc-if><sc-if value="{{is_merge}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button></div><div class="lst" style="top: 116px; bottom: 0"><div class="dh"><h2>High blood pressure</h2><div class="tags"><span class="tg2 ">Current</span><span class="tg2 c">Diagnosed</span></div></div><p class="mon">DETAILS</p><div class="gc"><div class="aw"><b>Since</b><small>2019</small></div><div class="aw"><b>Source</b><small>From your visit note · Dr. Meera Iyer · 12 Oct 2026</small></div></div><p class="mon">AS WRITTEN IN YOUR RECORDS</p><div class="gc"><div class="aw"><b>HTN</b><small>Visit note · Dr. Meera Iyer · 12 Oct 2026</small></div><div class="aw"><b>Hypertension stage 1</b><small>Hospital record · City Hospital · 3 Mar 2025</small></div></div><p class="mon">LINKED RECORDS</p><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Visit note</b><small>Dr. Meera Iyer · 12 Oct 2026</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Hospital record</b><small>City Hospital · 3 Mar 2025</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Lab report</b><small>Lipid profile · 2 Feb 2026</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="addr">+ Link a Record</div></div><p class="mon">MEDICINES FOR THIS</p><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"></rect><path d="M10.5 18h3"></path></svg></span><span class="tx"><b>Testmed A 500 mg</b><small>8:00 AM · 8:00 PM</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="addr">+ Link a Medicine</div></div><p class="mon">HISTORY</p><div class="gc"><div class="aw"><b>Added by you</b><small>3 Dec 2026</small></div><div class="aw"><b>Linked 2 records</b><small>5 Dec 2026</small></div></div><button class="btn alt" type="button" style="margin-top: 14px; height: 46px; font-size: 15px">Edit</button><button class="btn alt" type="button" style="margin-top: 8px; height: 46px; font-size: 15px">Mark as Past</button><button class="so" type="button" style="color: var(--err); margin-top: 2px">Remove</button><div style="height: 130px"></div></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav><div class="scrim"></div><div class="sheet" role="dialog" aria-label="Merge ‘Hypertension’ into ‘High blood pressure’?"><div class="grab"></div><p class="sht">Merge ‘Hypertension’ into ‘High blood pressure’?</p><p class="shs">All wordings, records and history come together. You can undo this from History.</p><p class="lab">These say different things. Keep which?</p><div class="rdr"><span class="rd on"></span>Diagnosed by a doctor</div><div class="rdr"><span class="rd"></span>Suspected</div><div class="sbtns"><button class="btn" type="button">Merge</button><button class="btn2" type="button">Cancel</button></div></div></sc-if><sc-if value="{{is_private}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Medical Conditions</h1><button type="button" style="height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--btint); color: var(--act); font-family: inherit; font-size: 15px; font-weight: 700; flex: none">+ Add</button></div><div class="lst" style="top: 116px; bottom: 0"><div class="found"><b>Found in your records (2)</b><p>Your records mention 2 conditions that aren’t in your list.</p><span class="bt">Review</span></div><p class="mon" style="margin-top: 4px">CURRENT</p><div class="gc"><div class="cr"><span class="tx"><b>High blood pressure</b><div class="tags"><span class="tg2 c">Diagnosed</span></div><small>Since 2019 · 3 records</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="cr"><span class="tx"><b>Type 2 diabetes</b><div class="tags"><span class="tg2 c">Diagnosed</span></div><small>Since 2021 · 2 records</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="cr"><span class="tx"><b>Anxiety</b><div class="tags"><span class="tg2 c">Diagnosed</span><span class="pv2" style="margin-left: 6px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"></rect><path d="M8 10.5V7.5a4 4 0 018 0v3"></path></svg>Private</span></div><small>Since 2023 · 1 record</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="cr"><span class="tx"><b>Migraine</b><div class="tags"><span class="tg2 s">Suspected</span><span class="tg2 ">Not sure</span></div><small>Added by you</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div><div class="gc" style="margin-top: 14px"><div class="rmv">Past (4)<span>Show</span></div></div><div class="gc" style="margin-top: 10px"><div class="rmv">Removed (1)<span>Show</span></div></div><p class="foot">Ayoreni keeps what you and your records say. It doesn’t diagnose or explain conditions.</p><div style="height: 130px"></div></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav><div class="scrim"></div><div class="sheet" role="dialog" aria-label="Keep Anxiety private?"><div class="grab"></div><p class="sht">Keep Anxiety private?</p><p class="shs">Emergency staff won’t see this on your Emergency card. It also won’t appear in anything you share.</p><div class="sbtns"><button class="btn" type="button">Keep Private</button><button class="btn2" type="button">Cancel</button></div></div></sc-if><sc-if value="{{is_remove}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button></div><div class="lst" style="top: 116px; bottom: 0"><div class="dh"><h2>High blood pressure</h2><div class="tags"><span class="tg2 ">Current</span><span class="tg2 c">Diagnosed</span></div></div><p class="mon">DETAILS</p><div class="gc"><div class="aw"><b>Since</b><small>2019</small></div><div class="aw"><b>Source</b><small>From your visit note · Dr. Meera Iyer · 12 Oct 2026</small></div></div><p class="mon">AS WRITTEN IN YOUR RECORDS</p><div class="gc"><div class="aw"><b>HTN</b><small>Visit note · Dr. Meera Iyer · 12 Oct 2026</small></div><div class="aw"><b>Hypertension stage 1</b><small>Hospital record · City Hospital · 3 Mar 2025</small></div></div><p class="mon">LINKED RECORDS</p><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Visit note</b><small>Dr. Meera Iyer · 12 Oct 2026</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Hospital record</b><small>City Hospital · 3 Mar 2025</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Lab report</b><small>Lipid profile · 2 Feb 2026</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="addr">+ Link a Record</div></div><p class="mon">MEDICINES FOR THIS</p><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"></rect><path d="M10.5 18h3"></path></svg></span><span class="tx"><b>Testmed A 500 mg</b><small>8:00 AM · 8:00 PM</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="addr">+ Link a Medicine</div></div><p class="mon">HISTORY</p><div class="gc"><div class="aw"><b>Added by you</b><small>3 Dec 2026</small></div><div class="aw"><b>Linked 2 records</b><small>5 Dec 2026</small></div></div><button class="btn alt" type="button" style="margin-top: 14px; height: 46px; font-size: 15px">Edit</button><button class="btn alt" type="button" style="margin-top: 8px; height: 46px; font-size: 15px">Mark as Past</button><button class="so" type="button" style="color: var(--err); margin-top: 2px">Remove</button><div style="height: 130px"></div></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav><div class="scrim"></div><div class="sheet" role="dialog" aria-label="Remove High blood pressure from your conditions?"><div class="grab"></div><p class="sht">Remove High blood pressure from your conditions?</p><p class="shs">It stays in your history, and you can restore it. Linked records stay.</p><p class="lab">Reason (optional)</p><div class="chips"><span>Added by mistake</span><span class="on">A doctor ruled it out</span><span>Other</span></div><div class="sbtns"><button class="btn red" type="button">Remove</button><button class="btn2" type="button">Cancel</button></div></div></sc-if>
+<div class="home"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"state":{"editor":"enum","options":["list", "empty", "records", "sugg", "detail", "conflict", "little", "add", "dup", "merge", "private", "remove"],"default":"list"},"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const t = this.props.theme ?? 'light';
+    const s = this.props.state ?? 'list';
+    return {
+      rootCls: 'rc' + (t === 'dark' ? ' dark' : ''),
+      is_list: s === 'list',
+      is_empty: s === 'empty',
+      is_records: s === 'records',
+      is_sugg: s === 'sugg',
+      is_detail: s === 'detail',
+      is_conflict: s === 'conflict',
+      is_little: s === 'little',
+      is_add: s === 'add',
+      is_dup: s === 'dup',
+      is_merge: s === 'merge',
+      is_private: s === 'private',
+      is_remove: s === 'remove',
+    };
+  }
+}
+</script>
+</body>
+</html>
