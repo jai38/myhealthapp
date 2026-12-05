@@ -38,7 +38,7 @@ Tapping the card opens **only the missing items** as a short sequence of the sam
 - **Height and blood group** are profile fields, all optional, edited only here (and at S04 sign-up).
 - Every change keeps history (who, when, previous value, source). Removing sets the field to "Not added"; history kept.
 - From documents: only **blood group** (DOC-09 card, and later lab reports by explicit Add). Nothing is read from a document without the person tapping Add (rule 10).
-- No values in notifications or logs (rule 8). Offline: last saved values with "Saved on this phone · updates when online"; edits queue.
+- No values in notifications or logs (rule 8). Offline: last saved values with "Saved on this phone · updates when online"; edits queue. **Until Phase 17 (lead, 2026-12-05):** edits are not queued; saving offline shows the app’s standard error "Couldn’t save. Check your connection and try again." with **Try Again**, and the sheet keeps what was typed. Queueing replaces this in Phase 17; no new screen.
 
 ## 6. States
 Complete · partly empty (height "Not added · Add", blood group "Not known") · old weight reading (year shown) · all empty (first time) · blood group conflict card · Height sheet (cm, ft/in, out of range) · Blood group sheet (from card → change confirm) · S05 missing-items sequence (height → blood group → allergies, Skip) · offline · largest text · dark.
