@@ -76,3 +76,9 @@ Reads counts, latest-entry type/date and the 3 newest documents for the selected
 | R00-OD-4 | Pending count on the Documents row | No — Today’s row and the Documents filter already cover it (keeps verification off the landing, RX-VER-07) |
 | R00-OD-5 | Tapping Records tab again | Returns to R-00 from anywhere inside Records |
 | R00-OD-6 | Search scope | Documents only for now; widen when the other sections exist |
+
+
+## v1.1 revision (2026-12-05, owner: "5 confirm with direct open"; owner decision of 29 Nov relayed by the lead)
+- **Show only sections that work.** No "Coming soon" rows (R00-OD-1 replaced). At launch the only section is **Documents**; Medical Timeline, Health Measurements and Medical Conditions appear when their phases ship (10, 11, 20).
+- **While Documents is the only section, the Records tab opens R-DOC-01 (Documents, All) directly.** R-00 Records home appears once a second section exists; rows are then added in the approved order with no other change.
+- Records-tab-again rule (R00-OD-5) applies to whichever screen is the Records landing at the time.

@@ -744,7 +744,7 @@
     "t28": {
       "x": 0,
       "y": 68096,
-      "text": "Flow 6 · R-00 Records home · spec APPROVED · design APPROVED 2026-11-24 · LOCKED",
+      "text": "Flow 6 · R-00 Records home · LOCKED 2026-11-24 · REVISED 2026-12-05 (owner): show only working sections — at launch Documents only, no “Coming soon” rows; while Documents is the only section, the Records tab opens the Documents list directly. The “Coming soon” rows drawn below are superseded.",
       "kind": "title1",
       "maxW": 3190
     },

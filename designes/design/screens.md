@@ -14,6 +14,7 @@ Mockup: `mockups/s01-mobile-number.html` (#light|#dark - default|ready|error|sen
 - Continue enabled only with valid number + ticked box.
 - Valid number: 10 digits starting 6–9; strip pasted +91 / leading 0 / spaces. Display as "98765 43210".
 - Country picker visible; launch India (+91) only.
+- **Headline accent (owner, 2026-12-05):** the accent line is built in **solid action blue** (#0062DB light / #2E90FF dark), not gradient text — gradient teal fails text contrast and isn’t used for text elsewhere. The canvas gradient is superseded for the build.
 - **WhatsApp update — LOCKED 2026-11-21** (canvas board S01, state `nowhatsapp`). Sign-in is WhatsApp only. Helper line is now "We’ll send a 6-digit code on WhatsApp." New state **No WhatsApp on this number** (when the request returns `422 WHATSAPP_UNAVAILABLE` straight away): number stays filled, calm blue note under the field, "No WhatsApp on this number" / "We send codes on WhatsApp only for now. Try a number that uses WhatsApp."; Continue disabled until the number changes. Not an error colour: the number itself is valid.
 - States: default, ready, invalid ("Enter a valid 10-digit mobile number."), sending ("Sending code…"), no WhatsApp (above), no internet ("No internet connection. Check your connection and try again."), rate limit ("Too many attempts. Please try again in 10 minutes."), keyboard open (illustration hides, logo shrinks; not yet drawn).
 
@@ -231,6 +232,7 @@ Change spec: `specs/S-RX-03-v1.8-other-document-review.md`. Replaces only the Ot
 ## Flow 6 · Records → Documents
 
 ### R-00 · Records home — SPEC APPROVED 2026-11-24 · design APPROVED 2026-11-24 · LOCKED (canvas boards R00 and R00 States)
+**Revised 2026-12-05 (v1.1):** only working sections are shown (no "Coming soon"); while Documents is the only section, the Records tab opens the Documents list directly.
 Spec: `specs/R-00-records-home.md`. Records tab landing: Medical Timeline · Documents · Medical Conditions · Health Measurements (approved order), Recently added (3), + Add Record; no verification filters (RX-VER-07). Unbuilt sections shown as "Coming soon".
 
 ### R-DOC-01 · Documents list — SPEC APPROVED 2026-11-24 · design APPROVED 2026-11-24 · LOCKED (canvas boards RD01 and RD01 States)
