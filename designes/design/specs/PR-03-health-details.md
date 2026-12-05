@@ -68,7 +68,7 @@ Complete · partly empty (height "Not added · Add", blood group "Not known") ·
 | PR3-OD-4 | Blood group from lab reports (not only cards) | Later, by the same explicit Add + conflict pattern |
 | PR3-OD-5 | Emergency contact | Already designed in PR-01 (locked); no change here |
 
-## v1.2 · Implants and devices (owner, 2026-12-05, with EM-01) — APPROVED with EM-01 ("approve Emergency card with recommendations") · design next
+## v1.2 · Implants and devices (owner, 2026-12-05, with EM-01) — APPROVED with EM-01 · design APPROVED 2026-12-05 ("approve Emergency card design") · LOCKED
 **Why:** implants need a proper home; the Emergency card (EM-01) only reads them.
 - **Screen A gets a fourth row:** **Implants and devices** · "2 added" / "None added · Add" (tap → Screen D). Subtitle on the section: "Things placed in your body, like a pacemaker, stent or knee replacement."
 - **Screen D · Implants and devices (list):** each item: **what it is** · where in the body · when · source ("From your hospital record · Apollo Hospital · Nov 2026" / "Added by you"); **+ Add**. Empty: "No implants or devices added." Suggestions line when a **checked** hospital record lists implants not yet added: "**Your hospital record mentions 1 implant** · Review" → each shown as written with **Add** / **This Isn’t an Implant** (nothing added without a tap; rule 10).

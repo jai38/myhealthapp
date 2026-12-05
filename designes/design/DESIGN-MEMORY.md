@@ -24,6 +24,7 @@
 ## 3. Locked to date (newest first)
 | Area | Screen / spec | Locked |
 |---|---|---|
+| Profile | **EM-01 Emergency card** v1.3 + **PR-03 v1.2 Implants and devices** (help `help/emergency-card.md`) | 2026-12-05 |
 | Records | **R-TL-01 Medical Timeline** v1.4 (help `help/medical-timeline.md`) | 2026-12-05 |
 | Records | **R-CON-01 Medical Conditions** v1.5 (help text `help/medical-conditions.md`) | 2026-12-05 |
 | Sign-in | **S01/S02 v1.2** country code picker + SMS backup (SMS off on the server until DLT + provider) | 2026-12-05 |
@@ -60,6 +61,8 @@ Not locked: landing page (owner's review).
 
 **Medical Timeline (R-TL-01):** a view only; every entry at its own health date (never upload/app dates; partial dates as written; "Dates not known" group); search; type chips (40 pt, wrap) + Needs checking + Condition filter (counts card, tap a count to filter, "2 more records mention…"), Clear; calendar button on each year heading = jump to year; one notice line "2 need checking · 3 have no date"; tap entry = preview sheet (Open Full Record / Check Now for unchecked); tap date = day view; not-checked records = dashed outline + lighter icon + ○ Not checked yet / ◐ n of m checked; never bills, staged uploads, daily doses, own readings, prescribed-not-started as Started. AI: groundwork only, Ask reserved and hidden (Phase 21; answers only from checked info).
 
+**Emergency card (EM-01):** Profile ✚ Emergency (+ app-icon shortcut); full page, always white/large text, screen on; name, born date (age), gender (hideable), blood group, allergies (always; kind · how sure · severity), current medicines incl. "As needed", current non-private conditions (Not confirmed marked; Not sure off by default), implants (from Health Details, with model), emergency contact + Call; "Reviewed by you on…" + Review your card (6 months or on change). Edit Card = choose what shows (allergies always). Medical ID guides (iPhone/Android, Copy per field). Share Card image-first/PDF, made on phone, dated footer, ticks for contact and DOB. Inside the app only (D03). Implants live in Health Details (PR-03 v1.2): added only by tap; "Where" never prefilled; serial masked.
+
 **Help-file material (owner, 2026-12-05):** keep plain explanations and worked examples for the user manual and in-app help in `design/help/` (one file per area; index `help/README.md`). Add to it whenever a screen’s meaning needs examples.
 
 **Notifications (PR-05, v1.3 with lead decisions):** reminders are local, scheduled a rolling few days ahead; last one "Open Ayoreni to keep your reminders going"; no record-reminder switch (record reminders only set by hand); WhatsApp copy of the new-phone alert once WhatsApp is live.  Settings → Notifications: problem card only when blocked / Android alarms off · REMINDERS (Reminders on this phone — only with 2+ phones, names the ringing phone, rows stay usable; Medicine reminders "3 of 5" → per-medicine list with chevron + switch; Send a Test Reminder; Reminders not arriving? with failing checks first + phone-maker article) · LOCK SCREEN (Show medicine names off by default, confirm mentions watch, "What you’ll see" preview, per phone) · ACCOUNT ALERTS always on (+ WhatsApp copy of new-phone alert). Reminders scheduled on the phone; one notification per time ("Time for your medicines" / "Open Ayoreni to see which ones"); Time Sensitive on iPhone; Today card "Reminders can’t reach you" · Fix This. No master off, no nagging, no marketing.
@@ -83,7 +86,7 @@ Not locked: landing page (owner's review).
 - Clinical sign-off: R-CON-01 condition name list, "Often means" abbreviation list (shared with S-RX-03 link sheet), remission / comes-and-goes wording.
 - Legal: R-CON-01 sensitive conditions defaulting to private; PR-05 always-on account alerts as necessary service messages; PR-04 removed-phone retention (90 days).
 - **Owner tasks:** TRAI DLT registration (sender ID + templates) and SMS provider before SMS is switched on; WhatsApp template for the new-phone alert; phone-maker battery help articles (Help & support) before launch.
-- Not yet designed: in-app notification list (bell), Emergency card, family profiles, languages.
+- Not yet designed: in-app notification list (bell), family profiles, languages.
 
 ## 6. Next
-**Emergency card** (Profile top-right ✚ Emergency, full page; decide whether "Not sure" conditions show), bell (in-app notification list), family profiles, languages. EU sign-in question is settled (S01/S02 v1.2).
+**Bell** (in-app notification list) (in-app notification list), family profiles, languages. EU sign-in question is settled (S01/S02 v1.2).
