@@ -50,7 +50,7 @@ Key tile · "Recovery code" · "If you lose your phone or number, this code prov
 
 ## 5. Screen D · Signed-in phones
 Top line: "**Lost a phone?** Sign it out here, then make a new recovery code." (v1.1)
-List from `GET /auth/devices`, most recent first. Row: icon (iPhone / Android / globe) · **model from the phone** ("iPhone 15", "Pixel 7"; via `expo-device` model name, since iOS no longer gives apps the phone’s own name) · "**This phone**" pill or "Active today" / "Last used 2 Dec" · line 2 "Signed in 16 Nov". No location or IP address (privacy). **Web sign-ins** show "Web browser" with a globe icon (only if the web build stays a product; else the backend leaves them out — lead’s call, PR4-OD-8). Tap → sheet.
+List from `GET /auth/devices`, most recent first. Row: icon (iPhone / Android / globe) · **model from the phone** ("iPhone 15", "Pixel 7"; via `expo-device` model name, since iOS no longer gives apps the phone’s own name) · "**This phone**" pill or "Active today" / "Last used 2 Dec" · line 2 "Signed in 16 Nov". No location or IP address (privacy). **Web sign-ins** show "Web browser" with a globe icon (always shown — PR4-OD-8 decided). Tap → sheet.
 - **Sheet (another phone):** model · "Signed in 16 Nov · Last used 2 Dec" · **Sign Out Pixel 7** (red text; the button always names the phone, never "this phone") → confirm "Sign out Pixel 7?" / "Anyone using Pixel 7 will need to sign in again." **Sign Out** / **Cancel** → re-check (§6). Toast "Pixel 7 signed out".
 - **This phone’s row:** not tappable (no chevron; its dates are already on the row); sign-out lives on Profile.
 - **Sign Out All Other Phones** (button under the list, only when others exist) → confirm "Sign out 2 other phones?" / "Pixel 7 and Web browser will need to sign in again." → re-check (§6) → toast.
@@ -112,6 +112,6 @@ A: all good (values as subtitles) · no recovery code · code used up · code no
 | PR4-OD-5 | Rooted / jailbroken warning | Information only, never blocks (people on budget phones keep access); Phase 17 |
 | PR4-OD-6 | DPDP nominee | Later, here, after legal review (PR1-OD-6) |
 | PR4-OD-7 | iPhone screenshots | Verify `expo-screen-capture` on iOS in SDK 57; show the row if it can block, else hide it; app-switcher blur always |
-| PR4-OD-8 | Web sign-ins in the list | Show as "Web browser" if the web build is a product; otherwise leave out (lead) |
+| PR4-OD-8 | **DECIDED (lead, 2026-12-05)** Web sign-ins in the list | Always shown as "Web browser" (a live session is never hidden, so it can always be signed out). Sign out all = one server call; the on-phone check is enough. Model name is a label only, max 64 characters |
 | PR4-OD-9 | Retention of removed phones | Delete after 90 days; audit keeps IDs and times only (legal review) |
 | PR4-OD-10 | New code: pending until confirmed (backend change) vs replace at once with "not confirmed" state | Replace at once + no back on A02 + "not confirmed" state (no backend change beyond a confirmed flag) |
