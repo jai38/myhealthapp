@@ -1,6 +1,6 @@
 # HM-01 · Health Measurements — screen specification (list, type detail, Add Reading)
 
-**Status:** REVIEW v1.1 (spec only; owner on 2026-12-05: "approve weight rule with fixed units, apply 1–9 and add simple charts now" — §11 changes applied; awaiting final spec approval) · **Date:** 2026-12-05 · **Flow:** Records → Health Measurements; Today → Quick Actions → Add Reading. Roadmap **Phase 11** (R16 Measurements list and detail; R17 Add measurement — "unit choice, unusual-value check"; "validation messages, with no diagnosis wording").
+**Status:** REVIEW v1.2 (spec only; owner on 2026-12-05: "approve weight rule with fixed units, apply 1–9 and add simple charts now" — §11 changes applied; awaiting final spec approval) · **Date:** 2026-12-05 · **Flow:** Records → Health Measurements; Today → Quick Actions → Add Reading. Roadmap **Phase 11** (R16 Measurements list and detail; R17 Add measurement — "unit choice, unusual-value check"; "validation messages, with no diagnosis wording").
 **Sources (APPROVED):** DOC-02 §10.1 (only **Verified** lab results become measurements; each links to its record, page and line), §8 (Ayoreni never says normal/abnormal/high/low; only the lab’s printed flag and range, labelled "from the lab"), §9 (no unit conversion), §10.2 (trends in Phase 19: same test + same unit only; each lab’s own range per point), §11 (same test, same time from two documents = one measurement, two sources); DOC-04 §7.3 (doctor-written vitals added only by explicit **Add**, labelled "Recorded by Dr …", dated at the visit); DOC-03 §7.5 (nothing from imaging); DOC-07 (nothing from bills); ST-01; R-00 v1.1 (a second Records section makes Records home appear); locked S05/S06 Quick Action **Add Reading**; rules 8, 10, 13; roadmap D21 (values, units and dates always confirmed by the person).
 **Labels:** APPROVED · PROPOSED · OPEN.
 
@@ -115,3 +115,14 @@ Pulse entered on a BP reading is saved once and also appears in **Pulse** histor
 
 ### 11.7 Decisions now settled
 HM-OD-1 types as recommended · HM-OD-2 replaced by §11.3 fixed units · HM-OD-3 typo check (clinical sign-off of ranges before release) · **HM-OD-4 charts: simple charts for your own readings now; lab charts in Phase 19** · HM-OD-5 no reminders now · HM-OD-6 verified lab results as their own group.
+
+
+## 12. v1.2 changes (2026-12-05, owner: "apply 1–8")
+1. **H4 · Units screen** (Profile → Settings → Units): Weight kg / lb · Blood sugar mg/dL / mmol/L · Temperature °C / °F. Footnote "Changes apply to new readings. Past readings stay as you entered them." The only place units change.
+2. **Fixing a wrong unit:** Edit on a reading **added by you** can correct its unit label (no conversion — it fixes a mistake). If it’s the person’s first reading of that type, Ayoreni also asks "Use kg from now on?" **Yes** / **No**.
+3. **Chart with few readings:** 0 → no chart; 1 → the single point and "Add more readings to see a line."
+4. **"Same test as…" sheet:** title "Join HbA1c with which test?"; list of the person’s other lab tests with their units; note "Only join if it’s the same test."; history keeps each result’s own printed name ("Glycated Haemoglobin · 20 Nov"); **Separate Tests** (undo) on the test screen.
+5. **Weight change check (typo check, not a judgement):** if a new weight differs from the last by more than 20% — "This is very different from your last reading (72 kg). Check the number." · Edit · Save Anyway.
+6. **"Earlier today"** opens a time picker for today, preset to one hour ago.
+7. **Delete a reading** (own readings only): "Delete this reading? It will be removed from your history and chart." · Delete · Cancel, then toast with Undo.
+8. **"Other" readings:** list only, no chart (names and units vary).
