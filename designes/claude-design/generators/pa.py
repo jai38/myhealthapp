@@ -50,7 +50,7 @@ def lst(removed=False):
     if removed:
         return '<p class="mon" style="margin-top: 4px">FOOD</p><div class="gc">'+PNT+'</div><p class="mon">ENVIRONMENT &amp; OTHER</p><div class="gc">'+DUST+'</div>'+GN+'<div class="gc" style="margin-top: 14px"><div class="rmv">Removed (1)<span>Hide</span></div><div class="ar" style="border-top: 1px solid var(--hair)"><span class="tx"><b style="color: var(--t2)">Aspirin</b><small>Removed 2 Dec · A doctor ruled it out</small></span><button class="edit" type="button">Restore</button></div></div>'+FOOTN
     r='<div class="gc" style="margin-top: 14px"><div class="rmv">Removed (1)<span>'+('Hide' if removed else 'Show')+'</span></div>'+(('<div class="ar" style="border-top: 1px solid var(--hair)"><span class="tx"><b style="color: var(--t2)">Aspirin</b><small>Removed 2 Dec · A doctor ruled it out</small></span><button class="edit" type="button">Restore</button></div>') if removed else '')+'</div>'
-    return '<p class="mon" style="margin-top: 4px">MEDICINES</p><div class="gc">'+PEN+MET+AMX+'</div><p class="mon">FOOD</p><div class="gc">'+PNT+'</div><p class="mon">ENVIRONMENT &amp; OTHER</p><div class="gc">'+DUST+'</div>'+GN+r+FOOTN
+    return '<p class="mon" style="margin-top: 4px">MEDICINES</p><div class="gc">'+PEN+MET+AMX+'</div><p class="mon">FOOD</p><div class="gc">'+PNT+'</div><p class="mon">ENVIRONMENT &amp; OTHER</p><div class="gc">'+DUST+'</div>'+GN+r+FOOTN+'<div style="height: 130px"></div>'
 def stc(cls,t,p,btns):
     return f'<div class="stc {cls}"><b>{t}</b><p>{p}</p><div class="bb">'+''.join(f'<button class="btn{"" if i==0 else " alt"}" type="button">{b}</button>' for i,b in enumerate(btns))+'</div></div>'+FOOTN
 NOKNOWN=stc('ok','No known allergies','You told us on 16 Nov 2026.',['Add One'])
@@ -60,11 +60,12 @@ DETAIL='''<div class="dh"><h2>Penicillin</h2>'''+tags(('Confirmed','c'),('Allerg
 <p class="mon">REACTIONS</p><div class="gc"><div class="rx2"><b>Swelling · Severe</b><small>Jun 2019 · Treated by a doctor</small></div><div class="rx2"><b>Rash · Moderate</b><small>2015 · Stopped it</small></div><div class="addr">+ Add Another Reaction</div></div>
 <p class="mon">MEDICINES WITH THIS NAME</p><div class="gc"><div class="pr"><span class="tile a">'''+ic('<rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect>',18)+'''</span><span class="tx"><b>Penicillin 250 mg</b><small>⚠ Reaction on record · History</small></span>'''+CHEVR+'''</div></div>
 <p class="mon">SOURCE &amp; HISTORY</p><div class="gc"><div class="rx2"><b>Added by you</b><small>Added 16 Nov 2026 · Edited 3 Dec 2026</small></div></div>
-<div class="acts2"><button type="button">Edit</button><button class="r" type="button">Remove</button></div>'''
+<button class="btn alt" type="button" style="margin-top: 14px; height: 46px; font-size: 15px">Edit</button><button class="so" type="button" style="color: var(--err); margin-top: 2px">Remove</button>'''
 def form(dup=False):
-    name='<div class="inp fill">Penicillin<span class="sfx">Medicine</span></div>'
+    name='<div class="inp fill">Penicillin</div>'
     d='<div class="chk" style="background: var(--infob)"><b style="color: var(--info)">Penicillin is already in your list</b>Add this reaction to it instead.<div class="acts"><button type="button">Add Another Reaction to It</button><button type="button">View</button></div></div>' if dup else ''
     return f'''<p class="lab">What caused it *</p>{name}<p class="hint">Add the medicine name exactly as on the strip or prescription.</p>{d}
+<p class="lab">Type *</p><div class="seg3"><span class="on">Medicine</span><span>Food</span><span>Environment</span><span>Other</span></div>
 <p class="lab">What kind *</p><div class="seg3"><span class="on">Allergy</span><span>Side effect or intolerance</span><span>Not sure</span></div>
 <p class="hint">An allergy is your body’s immune reaction, like hives or swelling. A side effect is an unwanted effect, like nausea.</p>
 <p class="lab">How sure *</p><div class="seg3"><span class="on">Suspected</span><span>Confirmed by a doctor or test</span></div><p class="hint">Choose Suspected if you’re not sure.</p>
@@ -73,7 +74,7 @@ def form(dup=False):
 <p class="lab">When</p><div class="inp fill">June 2019</div>'''
 SCHED='''<div class="scrim"></div><div class="sheet" role="dialog" aria-label="You're taking this medicine"><div class="grab"></div><p class="sht">You’re taking Penicillin 250 mg on a schedule</p><p class="shs">Talk to your doctor or pharmacist about it. Your schedule hasn’t changed.</p><div class="sbtns"><button class="btn" type="button">View Medicine</button><button class="btn2" type="button">OK</button></div></div>'''
 REMOVE='''<div class="scrim"></div><div class="sheet" role="dialog" aria-label="Remove Penicillin"><div class="grab"></div><p class="sht">Remove Penicillin from your allergies?</p><p class="shs">Warnings for this name will stop. It stays in your history, and you can restore it.</p><p class="lab">Reason (optional)</p><div class="chips"><span>Added by mistake</span><span class="on">A doctor ruled it out</span><span>Other</span></div><div class="sbtns"><button class="btn red" type="button">Remove</button><button class="btn2" type="button">Cancel</button></div></div>'''
-ADDB='<button class="ib" type="button" aria-label="Add" style="font-size: 26px; font-weight: 500; color: var(--act)">+</button>'
+ADDB='<button type="button" style="height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--btint); color: var(--act); font-family: inherit; font-size: 15px; font-weight: 700; flex: none">+ Add</button>'
 def scr(k,title,content,nav=True,cta='',add=False,cta2=''):
     hdr=f'<div class="hdr">{BACKB}<h1>{title}</h1>{ADDB if add else ""}</div>'
     c=(f'<div class="cta"><button class="btn" type="button">{cta}</button>'+(f'<button class="btn2" type="button">{cta2}</button>' if cta2 else '')+'</div>') if cta else ''
