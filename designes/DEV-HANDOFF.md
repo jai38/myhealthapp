@@ -30,6 +30,8 @@ Paste this at the start of a development session.
 | S07 Dose update sheet + Mark as Taken toast | Locked 2026-11-19 | ask, taken, other, skipped |
 | S01/S02 WhatsApp update (copy, Paste, no-WhatsApp state) | Locked 2026-11-21 | S01 +nowhatsapp, S02 +nowhatsapp |
 | A01 App lock · A02 Recovery code · A03 New-device check · A04 Under 18 | Locked 2026-11-21 | see `screens.md` Flow 3 |
+| P01 Change phone number (Profile; old number, else recovery code only) | Locked 2026-12-05 (spec `designes/design/specs/P01-change-phone-number.md`; backend 12b) | c1, c1code, rec, cant, c2, c2nowa, c2code, confirm, cancelled, newcode, done |
+| P02 Recover your account (S02 link; recovery code only) + S02 v1.2 link | Locked 2026-12-05 (spec `designes/design/specs/P02-recover-account-new-number.md`; backend 12c) | p02s02, p02r1, p02wrong, p02none, p02new, p02newcode, p02move, newcode, p02done |
 | M01 v1.1 Medications tab (Scheduled · Paused · History) | Locked 2026-12-04 (spec `designes/design/specs/M01-v1.1-medications-tab.md`) | scheduled, supplements, paused, history, add, nopaused, first |
 | M04 Record a Medicine Taken | Locked 2026-12-04 (spec `designes/design/specs/M04-record-a-medicine-taken.md`) | empty, once, notsure, fewdays, longer, samename, reaction, saved |
 | M03 Schedule a Medicine or Supplement | Locked 2026-12-04 (spec `designes/design/specs/M03-schedule-medicine-or-supplement.md`) | empty, filled, schedule, howoften, enddate, review, duplicate, reaction, details, discard |

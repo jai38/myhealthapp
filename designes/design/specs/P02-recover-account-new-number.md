@@ -1,6 +1,6 @@
 # P02 · Recover your account (lost phone and number) — screen specification
 
-**Status:** APPROVED 2026-12-04 (owner: "approve case I flow, keep recovery code") · design REVIEW · **Flow:** sign-in (S01 → S02) for someone who lost their old number and is not signed in anywhere.
+**Status:** APPROVED 2026-12-04 (owner: "approve case I flow, keep recovery code") · design APPROVED 2026-12-05 ("approve P01 and P02 design") · LOCKED · **Flow:** sign-in (S01 → S02) for someone who lost their old number and is not signed in anywhere.
 **Owner decisions (2026-12-04):** the **recovery code is the only way** to recover or move an account when the old number is lost — no email, no other fallback; the entry is **one small link** on S02 and nothing else on the sign-in screens mentions recovery; the person types their **old** number on S01; the word stays **"recovery code"** (as A02).
 **Sources (APPROVED):** locked S01, S02 (code page), A02 (recovery code entry: 16 characters, dashes added, Paste), A01 (app lock offer), P01 (change number when signed in), lead 2026-12-04 (error codes; support reference AYR-xxxxxx); rule 8.
 **Labels:** APPROVED · BACKEND CHANGE.
