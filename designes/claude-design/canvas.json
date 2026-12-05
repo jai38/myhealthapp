@@ -661,7 +661,7 @@
     "PNStatesB.dc.html": {
       "x": 482,
       "y": 117844,
-      "w": 3150,
+      "w": 3592,
       "h": 2064,
       "title": "PR-05 · states B (light / dark)"
     }
@@ -961,7 +961,7 @@
     "t43": {
       "x": 0,
       "y": 115400,
-      "text": "Profile · PR-05 Notifications (v1.2) · design APPROVED 2026-12-05 · LOCKED",
+      "text": "Profile · PR-05 Notifications (v1.3) · design APPROVED 2026-12-05 · LOCKED",
       "kind": "title1",
       "maxW": 4074
     }

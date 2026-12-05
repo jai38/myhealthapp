@@ -267,7 +267,7 @@ Spec: `specs/PR-03-health-details.md`. One card: Height (sheet, cm or ft/in), We
 ### PR-04 · Privacy & Security — v1.2 LOCKED 2026-12-05 (canvas boards PR-04 Privacy & Security, states A and B)
 Spec: `specs/PR-04-privacy-security.md`. Rows: App lock (lock after, Android screenshots, no-screen-lock state) · Phone number → P01 · Recovery code (set up / not set up / used up; Make a New Code → A02) · Signed-in phones (sign out one or all) · Download or delete your data. Re-check (Face ID / PIN, else WhatsApp code) before risky actions. Passkeys hidden until built.
 
-### PR-05 · Notifications — v1.2 LOCKED 2026-12-05 (canvas boards PR-05 Notifications, states A and B; includes S06 v1.2 Today card)
+### PR-05 · Notifications — v1.3 LOCKED 2026-12-05 (v1.3: lead decisions — Unfinished records switch dropped, keep-going notification) (canvas boards PR-05 Notifications, states A and B; includes S06 v1.2 Today card)
 Spec: `specs/PR-05-notifications.md`. Settings → Notifications: delivery-problem card (notifications off, Android alarms) · Reminders (Reminders on this phone; Medicine reminders → per-medicine list; Record checking switch) · one notification per time, scheduled on the phone, Time Sensitive on iPhone · Today card when blocked (S06 v1.2) · Lock screen (Show medicine names, off by default, preview + confirm, per phone) · Account alerts (always on) · Help (Send a Test Reminder; Reminders not arriving? with phone-maker battery steps). No master off switch, no marketing.
 
 ### P01 · Change phone number — SPEC APPROVED 2026-12-04 · v1.3 · LOCKED 2026-12-05 (spec and design approved; canvas board P01 States)

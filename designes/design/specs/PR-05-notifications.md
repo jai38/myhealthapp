@@ -3,6 +3,7 @@
 **Status:** APPROVED v1.1 2026-12-05 · v1.2 design-review fixes (owner: "approve PR-05 with recommendations"; open items PR5-OD-1 to OD-12 accepted as recommended) · design APPROVED 2026-12-05 ("approve PR-05 design"; canvas boards PR-05 Notifications, states A and B) · LOCKED · **Date:** 2026-12-05 · **Flow:** Profile → Settings → Preferences → **Notifications** (PR-01 v1.3 §5, locked). Also from the Today "Reminders can’t reach you" card (S06 v1.2, below), and from M03 / M02 / R-DOC-02 "notifications are off" notices. Roadmap **Phase 5–8** (reminders), **Phase 17** (device privacy, sync), **Phase 23** (engagement nudges, D31).
 **v1.1 (owner: "apply 1–18", 2026-12-05, after a full review):** reminders per phone; medicine reminders scheduled on the phone (names never pass through push servers); one notification per time; Today card when reminders are blocked; Time Sensitive on iPhone; record-reminder switch shown on R-DOC-02; "3 of 5"; Every-few-hours default; display name + watch note; phone preview setting note; WhatsApp copy of the new-phone alert; maker help as an updatable article; Settings row problem subtitle; real-format test; plain "may arrive late"; app-lock order; tests and open items added.
 **v1.2 (owner: "apply 1–14", 2026-12-05, design review):** test and help rows moved into REMINDERS (no HELP heading); second phone keeps all rows usable and names the ringing phone; names-off notification adds "Open Ayoreni to see which ones"; the test banner shows even with Ayoreni open; "Every dose · Change" link; chevron on each medicine; "Unfinished records"; failing help checks first; singular/plural text; "What you’ll see" label.
+**v1.3 (lead decisions recorded 2026-12-05, after lock):** PR5-OD-11 yes — reminders are local, scheduled a **rolling few days ahead**; if the app isn’t opened, the last scheduled one reads "**Open Ayoreni to keep your reminders going**" / "Your reminders are set up to 7 Dec." so reminders never stop silently (new lock-screen state). PR5-OD-10 yes — WhatsApp new-phone alert once WhatsApp is live (template in the owner’s queue). PR5-OD-12 — **Unfinished records switch dropped**: verification reminders are only set by hand (S-RX-05 opt-in, off by default, and R-DOC-02).
 **Sources (APPROVED):** ST-01 §5–6 (lock-screen text generic: "Time for your medicine", names only if the person turns them on; one action **Snooze 15 min**; no Taken button; delivery, dismissal or snooze never mark Taken; blocked notifications are said, never implied; no counts or statuses on the lock screen; the bell list is a later spec); M03 row 13 (reminders per medicine, off by default, permission asked when first turned on; Every few hours: Every dose · First dose only; M03-OD-2 sound settings later); R-DOC-02 (one verification reminder per record, 9:00 AM default, "You have a record to finish checking", warning when notifications are off; reminder opens after app unlock); PR-01 (Settings row "Medicine names hidden on lock screen"; download ready "Your Ayoreni file is ready"; deactivate stops reminders; reminders stay off after coming back until Check Schedule; unbuilt features hidden); PR-04 (app lock per phone; PR4-OD-3 new-phone alert); HM-01 (no measurement reminders now); roadmap device privacy, D31 (opt-in nudges, no streaks); rules 8, 12, 14, 15.
 **Labels:** APPROVED · PROPOSED · OPEN.
 
@@ -22,12 +23,11 @@ Header: back · "Notifications".
 |---|---|---|
 | **Reminders on this phone** | switch · "Medicine and record reminders ring on this phone" | — |
 | **Medicine reminders** | "On for 3 of 5 medicines" / "Off for all medicines" | Screen B |
-| **Unfinished records** | "Reminds you about records you haven’t finished checking" · switch, **on** | — |
 | **Send a Test Reminder** | — | sends a test (§4) |
 | **Reminders not arriving?** | — | Screen C |
 - **Reminders on this phone** (v1.1): **on** for the first phone where a reminder is turned on; **off by default on any other phone** (a tablet, a second phone) so doses don’t ring twice or on a shared device. When off, its subtitle names the phone that rings ("Reminders ring on iPhone 15"); **Medicine reminders and Unfinished records stay fully usable**, because which medicines remind is an account setting (v1.2). Shown only when more than one phone is signed in; otherwise the phone simply rings.
 - **No master "all medicine reminders off" switch:** each medicine is switched on its own (Screen B).
-- **Unfinished records off** → each record’s reminder card on R-DOC-02 says "Record reminders are off in Settings" · **Turn On** (v1.1). If record reminders turn out to be only ever set by hand (lead to confirm), this switch is dropped.
+- **No record-reminder switch** (v1.3): record reminders are only set by hand on S-RX-05 / R-DOC-02 and removed there.
 - Vaccination due reminders (DOC-06) and measurement reminders (HM-OD-5) are **hidden** until those features exist.
 
 **2. LOCK SCREEN**
@@ -72,7 +72,7 @@ Header: back · "Notifications".
 When at least one medicine has reminders on **and** this phone blocks Ayoreni’s notifications (or Reminders on this phone is off while it’s the only phone): a card on Today under the hero, "**Reminders can’t reach you**" / "Notifications are off for Ayoreni on this phone." · **Fix This** (→ Screen C). Dismiss hides it for 7 days; it returns while the problem remains. No dose status changes.
 
 ## 5. Rules
-- **Reminders are scheduled on the phone** (v1.1, PROPOSED, PR5-OD-11): medicine and record reminders are local notifications, so they work offline and **medicine names never pass through Apple’s or Google’s push servers**; the names setting never leaves the phone. Server push is used only for account alerts (generic).
+- **Reminders are scheduled on the phone** (v1.1; DECIDED v1.3): scheduled a rolling few days ahead and topped up whenever Ayoreni opens; the last scheduled notification is "Open Ayoreni to keep your reminders going" / "Your reminders are set up to <date>." (no medicine names, rule 8); medicine and record reminders are local notifications, so they work offline and **medicine names never pass through Apple’s or Google’s push servers**; the names setting never leaves the phone. Server push is used only for account alerts (generic).
 - **One notification per time** (v1.1): medicines due at the same time share one notification. Names off: "Time for your medicine" (one) or "Time for your medicines" (several), second line "Open Ayoreni to see which ones" (no count) (v1.2). Names on: "Time for Testmed A 500 mg", second line "and 2 more" when several. Tap opens Today at that time. One action **Snooze 15 min** (snoozes all of them).
 - **iPhone:** medicine reminders use the **Time Sensitive** level (passes Focus unless the person disallows it); no critical alerts.
 - **Android channels:** "Medicine reminders" (high importance), "Record reminders", "Account and security".
@@ -94,7 +94,7 @@ A: all well · notifications off (amber card) · Android alarms off · second ph
 | AT-PR5-03 | Names off (default) | Lock screen shows "Time for your medicine" only |
 | AT-PR5-04 | Turn off one medicine in Screen B | Still on Today; no notification at its time; M02 "reminders off" |
 | AT-PR5-05 | Paused medicine | Not listed; no reminder |
-| AT-PR5-06 | Record checking off | R-DOC-02 card says "Record reminders are off in Settings" · Turn On |
+| AT-PR5-06 | App not opened for days | Last scheduled notification "Open Ayoreni to keep your reminders going"; opening tops reminders up |
 | AT-PR5-07 | Send a Test Reminder | Arrives ~5 s, real format with "(test)"; no dose changed |
 | AT-PR5-08 | New phone signs in | Other phones get the alert; WhatsApp message to the number; can’t be turned off |
 | AT-PR5-09 | Snooze or dismiss | No dose Taken (rule 14) |
@@ -121,6 +121,6 @@ A: all well · notifications off (amber card) · Android alarms off · second ph
 | PR5-OD-7 | Account alerts can’t be turned off | Yes; legal confirms they are necessary service messages |
 | PR5-OD-8 | Travel / time-zone change | Local clock time of the new zone; Phase 7 time-zone rules |
 | PR5-OD-9 | Bell (in-app notification list) | Separate later spec |
-| PR5-OD-10 | WhatsApp copy of the new-phone alert | Yes (generic text; one message per new phone) — lead (template, cost) |
-| PR5-OD-11 | Where reminders are scheduled | On the phone (local notifications); push only for account alerts — lead |
-| PR5-OD-12 | Record-checking switch | Keep if record reminders can be created automatically; drop if only set by hand — lead to confirm |
+| PR5-OD-10 | WhatsApp copy of the new-phone alert | **DECIDED (lead):** yes, once WhatsApp is live; template in the owner’s queue |
+| PR5-OD-11 | Where reminders are scheduled | **DECIDED (lead):** local, rolling few days ahead, with the keep-going notification |
+| PR5-OD-12 | Record-checking switch | **DECIDED (lead):** dropped; reminders only set by hand |

@@ -44,7 +44,6 @@ def rem(multi=False,thison=True,meds='On for 3 of 5 medicines',test=True):
     rows=[]
     if multi: rows.append(swrow('phone','Reminders on this phone','Medicine and record reminders ring on this phone' if thison else 'Reminders ring on iPhone 15',on=thison))
     rows.append(pr('bell','Medicine reminders',meds))
-    rows.append(swrow('doc','Unfinished records','Reminds you about records you haven’t finished checking',on=True))
     if test: rows.append(pr('bell','Send a Test Reminder',cls='lnk',chev=False))
     rows.append(pr('help','Reminders not arriving?'))
     return grp('REMINDERS',rows)
@@ -69,7 +68,10 @@ HELPA='<div class="gc">'+chk('no','Alarms &amp; reminders not allowed','Reminder
 HELPI='<div class="gc">'+chk('i','Focus or Do Not Disturb can silence notifications','Medicine reminders are marked Time Sensitive, so they come through unless you turn that off for Ayoreni.','Open Phone Settings')+chk('ok','Notifications are on for Ayoreni')+'</div>'+grp('',[pr('bell','Send a Test Reminder',cls='lnk',chev=False)])
 SETR=settings().replace('Medicine names hidden on lock screen','<span class="amb">Off for Ayoreni on this phone</span>')
 TODAY='<div class="tdy"><b>Good morning, Asha</b><p>2 of 6 taken · next at 2:00 PM</p></div><div class="tdy2">'+I['bell'].replace('width="18"','width="18" style="flex:none;margin-top:2px;color:var(--amb)"')+'<div><b>Reminders can’t reach you</b><p>Notifications are off for Ayoreni on this phone.</p><div class="acts"><span>Fix This</span><span class="q">Not Now</span></div></div></div>'
-def lock(names):
+def lock(names,keep=False):
+    if keep:
+        n=nprev('Open Ayoreni to keep your reminders going','Your reminders are set up to 7 Dec.','9:00 PM')
+        return f'<div class="lk"></div><div class="lki"></div><div class="lkt"><small>Sunday 7 December</small><b>9:00</b></div><div class="lkn" style="top: 560px">{n}</div>'
     n=nprev('Time for Testmed A 500 mg','and 2 more','8:00 AM') if names else nprev('Time for your medicines','Open Ayoreni to see which ones','8:00 AM')
     return f'<div class="lk"></div><div class="lki"></div><div class="lkt"><small>Friday 5 December</small><b>8:00</b></div><div class="lkn" style="top: 560px">{n}</div>'
 def raw(k,html):
@@ -91,6 +93,7 @@ S=[
  ('today','Today card (S06 v1.2)',hscr('today','Today',TODAY,navh=NAVT,big=True,back=False)),
  ('lockoff','Lock screen · names off (one per time; Snooze 15 min on long-press)',raw('lockoff',lock(False))),
  ('lockon','Lock screen · names on (same time, grouped)',raw('lockon',lock(True))),
+ ('lockkeep','Lock screen · app not opened (last scheduled reminder)',raw('lockkeep',lock(False,True))),
 ]
 keys=[x[0] for x in S]; assert len(set(keys))==len(keys)
 body='<div class="{{rootCls}}">\n'+MESH+'\n'+SBAR.format(t='11:20')+''.join(x[2] for x in S)+'\n<div class="home"></div>\n</div>'
