@@ -273,7 +273,7 @@ Spec: `specs/PR-04-privacy-security.md`. Rows: App lock (lock after, Android scr
 ### PR-05 · Notifications — v1.3 LOCKED 2026-12-05 (v1.3: lead decisions — Unfinished records switch dropped, keep-going notification) (canvas boards PR-05 Notifications, states A and B; includes S06 v1.2 Today card)
 Spec: `specs/PR-05-notifications.md`. Settings → Notifications: delivery-problem card (notifications off, Android alarms) · Reminders (Reminders on this phone; Medicine reminders → per-medicine list; Record checking switch) · one notification per time, scheduled on the phone, Time Sensitive on iPhone · Today card when blocked (S06 v1.2) · Lock screen (Show medicine names, off by default, preview + confirm, per phone) · Account alerts (always on) · Help (Send a Test Reminder; Reminders not arriving? with phone-maker battery steps). No master off switch, no marketing.
 
-### EM-01 · Emergency card — SPEC APPROVED v1.2 2026-12-05 · design next (with PR-03 v1.2 Implants and devices)
+### EM-01 · Emergency card — SPEC APPROVED v1.2 2026-12-05 · design REVIEW (canvas boards EM-01 Emergency card, states A and B, incl. PR-03 v1.2 Implants)
 Spec: `specs/EM-01-emergency-card.md`. Profile → ✚ Emergency (Phase 17): full-page, always-light, large-text card — name, age, blood group, allergies (always shown), current medicines, current non-private conditions, implants, emergency contact with Call; "Checked by you on…" freshness; Edit (choose what shows, add implants); Add to Phone’s Medical ID (guided, Copy Card Text); Share or Print (made on the phone). Inside the app only; works offline.
 
 ### P01 · Change phone number — SPEC APPROVED 2026-12-04 · v1.3 · LOCKED 2026-12-05 (spec and design approved; canvas board P01 States)

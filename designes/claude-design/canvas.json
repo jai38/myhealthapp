@@ -706,6 +706,27 @@
       "w": 3592,
       "h": 2064,
       "title": "R-TL-01 · states B (light / dark)"
+    },
+    "EMCard.dc.html": {
+      "x": 0,
+      "y": 130084,
+      "w": 402,
+      "h": 874,
+      "title": "EM-01 · Emergency card"
+    },
+    "EMStatesA.dc.html": {
+      "x": 482,
+      "y": 130084,
+      "w": 3592,
+      "h": 2064,
+      "title": "EM-01 · states A (light / dark)"
+    },
+    "EMStatesB.dc.html": {
+      "x": 482,
+      "y": 132268,
+      "w": 3150,
+      "h": 2064,
+      "title": "EM-01 · states B + Implants (light / dark)"
     }
   },
   "createdOnFiles": {
@@ -1020,6 +1041,13 @@
       "text": "Records · R-TL-01 Medical Timeline (v1.4) · design APPROVED 2026-12-05 · LOCKED",
       "kind": "title1",
       "maxW": 4516
+    },
+    "t46": {
+      "x": 0,
+      "y": 129824,
+      "text": "Profile · EM-01 Emergency card (v1.2) + PR-03 v1.2 Implants · spec APPROVED · design REVIEW",
+      "kind": "title1",
+      "maxW": 4074
     }
   },
   "order": [
@@ -1122,7 +1150,10 @@
     "RCStatesB.dc.html",
     "RTTimeline.dc.html",
     "RTStatesA.dc.html",
-    "RTStatesB.dc.html"
+    "RTStatesB.dc.html",
+    "EMCard.dc.html",
+    "EMStatesA.dc.html",
+    "EMStatesB.dc.html"
   ],
   "pages": [
     {
