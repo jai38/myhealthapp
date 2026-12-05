@@ -1,6 +1,6 @@
 # PR-03 · Health Details — screen specification
 
-**Status:** APPROVED v1.1 2026-12-05 (owner: "approve PR-03 with recommendations": ft + in for height here and in S04 v1.1; no extra background fields now; no BMI) · design next · **Date:** 2026-12-05 · **Flow:** Profile → Health Details (PR-01 locked); also from the S05 "Complete your health profile" card (missing items only) and from DOC-09 after-save (blood group). Roadmap **Phase 6** (I06), weight from **Phase 11** (HM-01).
+**Status:** APPROVED v1.1 2026-12-05 (owner: "approve PR-03 with recommendations": ft + in for height here and in S04 v1.1; no extra background fields now; no BMI) · design APPROVED 2026-12-05 ("approve PR-03 design"; canvas boards PR-03 Health Details and states) · LOCKED · **Date:** 2026-12-05 · **Flow:** Profile → Health Details (PR-01 locked); also from the S05 "Complete your health profile" card (missing items only) and from DOC-09 after-save (blood group). Roadmap **Phase 6** (I06), weight from **Phase 11** (HM-01).
 **Sources (APPROVED):** S04 (height cm/in toggle, stored as typed with exact cm; blood group chips A+ … O− + "I don’t know"; all optional); `api.md` health profile (`heightValue` in `heightUnit` as typed, `heightCm` derived; limits 30–250 cm, one decimal); HM-01 §11 (weight lives only in Health Measurements; Profile shows the latest reading; **Update** opens Add Reading; units fixed, never converted); DOC-09 §7.3 / S-RX-03 v1.8 (blood group from a card only by explicit Add, labelled with the source; a different value needs Keep / Use / Decide Later); PR-01 v1.3 (row subtitle; no judgement such as BMI; plain missing text, no badges; Emergency contact is its own row and screen, already designed in PR-01); rules 8, 10, 13.
 **Labels:** APPROVED · PROPOSED · OPEN.
 
@@ -20,7 +20,7 @@ Header: back · "Health Details". One card, three rows:
 - Values show exactly as entered, in the unit entered (no conversion on display; `heightValue` + `heightUnit`).
 
 ## 3. Sheet B · Height
-Title "Height". Number field + unit switch **cm · ft/in** (OPEN PR3-OD-1). Hint: "As measured, without shoes." **Save** / **Cancel**. **Remove Height** (red text, only when set).
+Title "Height". Number field + unit switch **cm · ft/in** (DECIDED PR3-OD-1; ft/in = two fields). Hint: "As measured, without shoes." **Save** / **Cancel**. **Remove Height** (red text, only when set).
 - Range check (api.md: 30–250 cm): "Check this number. 1680 cm looks unusual for height." **Edit** / **Save Anyway** is not offered for height — out of range is rejected, as in S04 (PROPOSED: height has hard limits, unlike readings).
 - The sheet shows one history line when the value has changed before: "Last changed 3 Dec · was 167 cm".
 
