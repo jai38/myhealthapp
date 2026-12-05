@@ -10,6 +10,10 @@
 4. Before approval the owner usually asks for **thorough reviews from a common user's perspective** — render the screens (light and dark) and look, don't only read code. Keep answers short when asked.
 5. Synthetic data only. No owner details in the public backend repo. No health data in logs or notifications.
 6. Temporary demos/previews are removed after approval.
+7. **Review cadence the owner uses:** "thoroughly review X" → numbered findings (Must fix / Should fix / Small / What's good) → "apply 1–N" → "are you happy with X" (honest answer, list non-blocking leftovers) → "approve X design" → lock (spec status, screens.md, DEV-HANDOFF row, this memory, canvas note via `edits`, backup `claude-design/`, ayoreni-docs STATUS + plan.json, message the lead with backend needs).
+8. **Wording:** plain words any age understands; **every section gets a one-line subtitle**; questions instead of labels on forms ("Do you have it now?"); no designer notes or platform names drawn inside screens (put them in board labels).
+9. **Help files:** save explanations and worked examples for the manual in `design/help/` as screens are designed.
+10. **Render check before every publish:** tools in `claude-design/generators/tools/` (see its README).
 
 ## 2. Where things are
 - `design/screens.md` — register of every screen and its status (the source of truth for status).
@@ -20,7 +24,9 @@
 ## 3. Locked to date (newest first)
 | Area | Screen / spec | Locked |
 |---|---|---|
-| Profile | **PR-01 Profile tab** v1.3 (Profile, Settings, Your data, Close account, Legal & privacy, sign-in Reactivate/Restore) · **PR-02 Allergies & Reactions** v1.2 · **PR-03 Health Details** v1.1 (+ S04 v1.1 ft/in) · **PR-04 Privacy & Security** v1.2 · **PR-05 Notifications** v1.3 · **S01/S02 v1.2** · **R-CON-01 Medical Conditions** v1.4 | 2026-12-05 |
+| Records | **R-CON-01 Medical Conditions** v1.4 (help text `help/medical-conditions.md`) | 2026-12-05 |
+| Sign-in | **S01/S02 v1.2** country code picker + SMS backup (SMS off on the server until DLT + provider) | 2026-12-05 |
+| Profile | **PR-01 Profile tab** v1.3 (Profile, Settings, Your data, Close account, Legal & privacy, sign-in Reactivate/Restore) · **PR-02 Allergies & Reactions** v1.2 · **PR-03 Health Details** v1.1 (+ S04 v1.1 ft/in) · **PR-04 Privacy & Security** v1.2 · **PR-05 Notifications** v1.3 | 2026-12-05 |
 | Records | **HM-01 Health Measurements** v1.3.3 (list, type detail + simple chart, Add Reading, Units) | 2026-12-05 |
 | Profile | **P01 Change phone number** v1.3.1 · **P02 Recover your account** v1.3.1 (+ S02 v1.2 link) | 2026-12-05 |
 | Records | **R-00 Records home** v1.1 revision (working sections only; Documents opens directly while it is the only section) | rev. 2026-12-05 |
@@ -53,11 +59,13 @@ Not locked: landing page (owner's review).
 
 **Help-file material (owner, 2026-12-05):** keep plain explanations and worked examples for the user manual and in-app help in `design/help/` (one file per area; index `help/README.md`). Add to it whenever a screen’s meaning needs examples.
 
-**Notifications (PR-05):** Settings → Notifications: problem card only when blocked / Android alarms off · REMINDERS (Reminders on this phone — only with 2+ phones, names the ringing phone, rows stay usable; Medicine reminders "3 of 5" → per-medicine list with chevron + switch; Unfinished records switch; Send a Test Reminder; Reminders not arriving? with failing checks first + phone-maker article) · LOCK SCREEN (Show medicine names off by default, confirm mentions watch, "What you’ll see" preview, per phone) · ACCOUNT ALERTS always on (+ WhatsApp copy of new-phone alert). Reminders scheduled on the phone; one notification per time ("Time for your medicines" / "Open Ayoreni to see which ones"); Time Sensitive on iPhone; Today card "Reminders can’t reach you" · Fix This. No master off, no nagging, no marketing.
+**Notifications (PR-05, v1.3 with lead decisions):** reminders are local, scheduled a rolling few days ahead; last one "Open Ayoreni to keep your reminders going"; no record-reminder switch (record reminders only set by hand); WhatsApp copy of the new-phone alert once WhatsApp is live.  Settings → Notifications: problem card only when blocked / Android alarms off · REMINDERS (Reminders on this phone — only with 2+ phones, names the ringing phone, rows stay usable; Medicine reminders "3 of 5" → per-medicine list with chevron + switch; Send a Test Reminder; Reminders not arriving? with failing checks first + phone-maker article) · LOCK SCREEN (Show medicine names off by default, confirm mentions watch, "What you’ll see" preview, per phone) · ACCOUNT ALERTS always on (+ WhatsApp copy of new-phone alert). Reminders scheduled on the phone; one notification per time ("Time for your medicines" / "Open Ayoreni to see which ones"); Time Sensitive on iPhone; Today card "Reminders can’t reach you" · Fix This. No master off, no nagging, no marketing.
 
 **Sign-in v1.2 (S01/S02):** any allowed country (India + EU/EEA + UK); +91 default unless the phone’s region is on the list; picker COMMON + ALL COUNTRIES, everyday-name search, no flags; number checked on Continue. WhatsApp always first; **no channel choice up front**; SMS only at 3 moments (no WhatsApp at request, late WhatsApp failure, code not arrived after 30 s) as 48 pt pills; after SMS: Resend by SMS · Try WhatsApp Again; cool-down → Contact Support. "SMS" wording, never "text message". Limits shared across channels; SMS spend cap; SMS behind a server switch (owner: DLT + provider).
 
 **Privacy & Security (PR-04):** rows App lock · Phone number · Recovery code · Signed-in phones (values as subtitles) + link to Your data. App lock: lock after Right away (default) / 1 / 5 min; Ayoreni’s own pickers don’t start the timer; Android screenshots blocked by default ("Blocked on health screens"), A02 always blocked; no screen lock → disabled + Open Phone Settings. Recovery code: set up (quiet button) / not set up / used up / not confirmed (amber, main button); A02 from here has no back. Phones by model, "Lost a phone?" line, sheet button names the phone, signed-out phone wipes local data; after A03 new-phone sign-in, inline Sign Out per phone. Every risky action: **confirm first, then Face ID** (WhatsApp code if no screen lock). Turn-off: Keep On main, Turn Off red text. No platform names or annotations inside screens. Passkeys hidden until built.
+
+**Lead decisions (2026-12-05):** PR-03 heightUnit cm | ft_in stored as typed + exact heightCm; sign-up weight becomes the first HM reading; offline edits show "Couldn’t save… Try Again" until Phase 17 queueing. PR-04 sign out all other phones = one server call (on-phone check only); web sessions always listed as "Web browser"; recovery-code "unconfirmed" uses the P01/P02 flag; model name label ≤ 64 chars. Sign-in: any allowed country (E.164), WhatsApp first, SMS only after WhatsApp tried, per-country server switch, shared limits, SMS spend cap.
 
 **Health Details (PR-03):** Height (as typed, cm or ft+in, stored with exact cm, 30–250 cm hard limit, no source line) · Weight read-only from HM-01 latest reading (row → weight detail, Update → Add Reading; year shown when not this year) · Blood group (chips + I don’t know; source label; card value changes need confirm; conflict card Keep / Use / View Card; Profile subtitle "Blood group: choose which to keep"). History on every change. No BMI. Today’s S05 card opens only missing items: Height → Blood group → Allergies status, one bottom Skip each.
 **Allergies:** entry = what caused it + Type (Medicine/Food/Environment/Other) + kind (Allergy · Side effect or intolerance · Not sure) + how sure (Suspected · Confirmed, never merged; S04 entries = Suspected) + one or more reactions. Exact-name matching on every entry; nothing added automatically; never auto-pause. Allergy/Not sure → M03 tick; side effect → information card only (clinical sign-off; same split proposed for M02/Sheet W).
@@ -69,4 +77,10 @@ Not locked: landing page (owner's review).
 - Clinical sign-off: HM-01 typo ranges; M03-OD-1 reaction policy; S-RX-04 reaction override.
 - Backend change requests filed with the lead: 12b (P01), 12c (P02), M03/M04/HM needs. Build sprint paused by the owner.
 - Clinical sign-off: PR-02 kind wording and the side-effect warning split (M03-OD-1 v1.1; PR2-OD-7 for M02/Sheet W). Legal (India + EU): deactivated-account retention, 30-day delete window, backup expiry, phone-number release after deletion, under-18 DOB edit, DPO/EU representative, data location.
+- Clinical sign-off: R-CON-01 condition name list, "Often means" abbreviation list (shared with S-RX-03 link sheet), remission / comes-and-goes wording.
+- Legal: R-CON-01 sensitive conditions defaulting to private; PR-05 always-on account alerts as necessary service messages; PR-04 removed-phone retention (90 days).
+- **Owner tasks:** TRAI DLT registration (sender ID + templates) and SMS provider before SMS is switched on; WhatsApp template for the new-phone alert; phone-maker battery help articles (Help & support) before launch.
 - Not yet designed: Medical Timeline, in-app notification list (bell), Emergency card, family profiles, languages.
+
+## 6. Next
+**Medical Timeline** (Records; R-CON-01 §4 note: conditions appear as Added / Marked as past / the record each wording came from). Then: Emergency card (Profile top-right ✚ Emergency, full page; decide whether "Not sure" conditions show), bell (in-app notification list), family profiles, languages. EU sign-in question is settled (S01/S02 v1.2).
