@@ -102,6 +102,6 @@ Card: full (incl. As needed, allergy kinds, Not confirmed condition, implant mod
 | EM-OD-6 | Organ donor, pregnancy, advance directive | Not now; pregnancy needs legal review |
 | EM-OD-7 | Review interval | 6 months, or sooner when something on the card changes |
 | EM-OD-8 | Emergency guidance text | None until clinician-approved wording (Phase 16) |
-| EM-OD-9 | "As needed" medicines as current | Lead to confirm the medication model marks current when-needed medicines; until then they are chosen in Edit Card from Medications |
+| EM-OD-9 | "As needed" medicines as current | **DECIDED (lead, 2026-12-05):** a when-needed medicine is a course with the same lifecycle; "current" = ACTIVE for scheduled and when-needed alike (built in Phase 12). Until then, the Edit Card pick is the fallback |
 | EM-OD-10 | Second emergency contact | Later (PR-01 allows one now) |
 | EM-OD-11 | Call an emergency number (112 / 108) from the card | Not on the card; the person showing it is already getting help, and any emergency guidance needs clinician wording (EM-OD-8) |
