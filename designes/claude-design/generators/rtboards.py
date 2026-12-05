@@ -3,7 +3,7 @@ import sys,json
 P,G=sys.argv[1],sys.argv[2]
 sys.path.insert(0,G); from states import board
 sys.argv=['rt.py',P+'/RTTimeline.dc.html',G]; ns={'__name__':'x'}; exec(open(G+'/rt.py').read(),ns); st=ns['LABELS']
-A,B=st[:8],st[8:]
+A,B=st[:9],st[9:]
 WA,H,ha=board('R-TL-01 Medical Timeline states A','RTTimeline',A,874); open(P+'/RTStatesA.dc.html','w').write(ha)
 WB,H,hb=board('R-TL-01 Medical Timeline states B','RTTimeline',B,874); open(P+'/RTStatesB.dc.html','w').write(hb)
 cj=json.load(open(P+'/canvas.json'))

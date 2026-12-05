@@ -50,6 +50,14 @@ extra=g['extra'].replace('.pf','.rt')+'''
 .rt .cl{padding:12px 2px;border-top:1px solid var(--hair);font-size:16px;display:flex;justify-content:space-between}.rt .cl small{color:var(--t2);font-size:13px}
 .rt mark{background:rgba(255,200,0,.35);color:inherit;border-radius:3px;padding:0 1px}
 .rt.dark mark{background:rgba(255,200,0,.3)}
+.rt .te.unv{outline:1.5px dashed var(--fbd);outline-offset:-5px;border-radius:16px}
+.rt .te.unv .ti{opacity:.55}
+.rt .st{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;margin-top:4px}
+.rt .st.n{background:var(--infob);color:var(--info)}.rt .st.p{background:var(--ambb);color:var(--amb)}
+.rt .nck{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:10px 14px;border-radius:14px;background:var(--infob);font-size:14px;color:var(--t1)}
+.rt .nck a{color:var(--act);font-weight:700;text-decoration:none}
+.rt .dban{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--infob);color:var(--info);font-size:13px;line-height:18px;font-weight:600;margin:6px 0 4px}
+.rt .nct{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:999px;background:var(--infob);color:var(--info);margin-left:6px;vertical-align:1px}
 .rt .dsub{font-size:14px;color:var(--t2);margin:0 4px 6px}
 '''
 def ico(p): return ic(p,18)
@@ -63,37 +71,38 @@ IC={'v':ico('<path d="M8 3v5a4 4 0 008 0V3"></path><path d="M12 12v3a5 5 0 0010 
     'd':ico('<path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path>')}
 TYW={'v':'Visit','h':'Hospital','t':'Test','m':'Medicine','x':'Vaccination','c':'Condition','r':'Reaction','d':'Document'}
 TYC={'v':'act','h':'pur','t':'tl','m':'ora','x':'ok','c':'ind','r':'amb','d':'t2'}
-def te(day,mon,k,title,det,chip='',kind='',yr=False,nodt=False):
+def te(day,mon,k,title,det,chip='',kind='',yr=False,nodt=False,unv=''):
     cls='c-'+(k if k!='d' else 'v')
     dt=f'<span class="dt{" y" if yr else ""}{" n" if day=="—" else ""}"><b>{day}</b><small>{mon}</small></span>'
     ch={'b':f'<span class="chp b">{chip}</span>','a':f'<span class="chp a">{chip}</span>','':f'<span class="chp">{chip}</span>'}[kind] if chip else ''
     if nodt: dt=''
-    return f'<div class="te">{dt}<span class="ti {cls}">{IC[k]}</span><span class="tx"><span class="ty" style="color: var(--{TYC[k]})">{TYW[k]}</span><b>{title}{ch}</b><small>{det}</small></span>{CHEVR}</div>'
+    stc=('<span class="st n">○ Not checked yet</span>' if unv=='n' else (f'<span class="st p">◐ {unv} checked</span>' if unv else ''))
+    return f'<div class="te{" unv" if unv else ""}">{dt}<span class="ti {cls}">{IC[k]}</span><span class="tx"><span class="ty" style="color: var(--{TYC[k]})">{TYW[k]}</span><b>{title}{ch}</b><small>{det}</small>{stc}</span>{CHEVR}</div>'
 def card(*r): return '<div class="gc">'+''.join(r)+'</div>'
 def yr(y,n): return f'<div class="yr"><b>{y}</b><small>{n} event{"" if n=="1" else "s"}</small></div>'
 SRCH=lambda q='': f'<div class="srch{" on" if q else ""}">'+ico('<circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path>')+(f'<span>{q}</span><span class="x">×</span>' if q else '<span>Search your timeline</span>')+'</div>'
 def fl(on=(),cond=''):
     ch=['Visits','Hospital','Tests','Medicines','Vaccinations','Conditions','Reactions']
     s=''.join(f'<span class="{"on" if c in on else ""}">{c}</span>' for c in ch)
-    s+=f'<span class="{"on" if cond else ""}">{"Condition: "+cond if cond else "Condition ▾"}</span><span class="jy">Jump to year</span>'
+    s+=f'<span class="{"on" if "Needs checking" in on else ""}">Needs checking (2)</span><span class="{"on" if cond else ""}">{"Condition: "+cond if cond else "Condition ▾"}</span><span class="jy">Jump to year</span>'
     if on or cond: s+='<span class="clr">Clear</span>'
     return f'<div class="fl">{s}</div>'
 INTRO='<p class="dsub">Your health events in date order, from your records and what you’ve added.</p>'
-NOD='<div class="nod"><span><b>3 records</b> have no date</span><a href="#">View</a></div>'
-E26=[te('7','Dec','v','Visit · Dr. Rao','General medicine · visit note, prescription, lab report'),
+NOD='<div class="nck"><span><b>2 records</b> need checking</span><a href="#">Review</a></div><div class="nod"><span><b>3 records</b> have no date</span><a href="#">View</a></div>'
+E26=[te('7','Dec','v','Visit · Dr. Rao','General medicine · visit note, prescription, lab report',unv='n'),
      te('1','Dec','m','Stopped Testmed B 10 mg','Reason: side effects'),
      te('3','Nov','h','Hospital stay · Apollo Hospital','3–7 Nov · 1 procedure'),
      te('12','Oct','v','Visit · Dr. Meera Iyer','Endocrinology · visit note, prescription'),
      te('12','Oct','m','Started Testmed A 500 mg','Prescribed by Dr. Meera Iyer'),
-     te('2','Feb','t','Lab report · Lipid profile','6 results · City Lab','2 of 6 checked','a')]
+     te('2','Feb','t','Lab report · Lipid profile','6 results · City Lab',unv='2 of 6')]
 E25=[te('14','Jun','x','Vaccination · Influenza','Dose 1 · City Clinic'),
      te('3','Mar','v','Visit · Dr. Shah','Pulmonology · visit note')]
 MAIN=INTRO+SRCH()+fl()+NOD+yr('2026','6')+'<p class="mo">DECEMBER</p>'+card(*E26[:2])+'<p class="mo">NOVEMBER</p>'+card(E26[2])+'<p class="mo">OCTOBER</p>'+card(*E26[3:5])+'<p class="mo">FEBRUARY</p>'+card(E26[5])+yr('2025','2')+card(*E25)+'<div style="height: 130px"></div>'
 FILT=SRCH()+fl(on=('Tests',))+'<p class="shw">Showing <b>Tests</b>: lab and scan reports</p>'+yr('2026','2')+card(E26[5],te('9','Jan','t','Scan · Chest X-ray','City Imaging'))+yr('2024','1')+card(te('20','May','t','Lab report · Thyroid profile','3 results · City Lab'))+'<div style="height: 130px"></div>'
 COND=(SRCH()+fl(cond='Asthma')+'<p class="shw">Showing everything linked to <b>Asthma</b></p>'
  +'<div class="cc"><h3>Asthma</h3><p>Since 2010 · <span class="chp b" style="margin-left: 0">Doctor confirmed</span></p><div class="cnt"><div><b>6</b><small>Visits</small></div><div><b>2</b><small>Hospital</small></div><div><b>4</b><small>Medicines</small></div><div><b>3</b><small>Tests</small></div></div></div>'
- +'<div class="more"><span><b>2 more records</b> mention asthma</span><a href="#">Review</a></div>'
- +yr('2025','3')+card(te('3','Mar','v','Visit · Dr. Shah','Pulmonology · visit note'),te('3','Mar','m','Started Testmed E inhaler','Prescribed by Dr. Shah'),te('10','Jan','h','Hospital stay · City Hospital','10–12 Jan · asthma attack (as written)'))
+ +'<p class="shw" style="margin: 8px 4px 0">Includes <b>2 records not checked yet</b>.</p><div class="more"><span><b>2 more records</b> mention asthma</span><a href="#">Review</a></div>'
+ +yr('2025','3')+card(te('3','Mar','v','Visit · Dr. Shah','Pulmonology · visit note',unv='n'),te('3','Mar','m','Started Testmed E inhaler','Prescribed by Dr. Shah'),te('10','Jan','h','Hospital stay · City Hospital','10–12 Jan · asthma attack (as written)'))
  +yr('2010','1')+card(te('2010','','c','Started: Asthma','From your visit note · Dr. Kumar','Doctor confirmed','b',yr=True))+'<div style="height: 130px"></div>')
 def sheet(t,body,b1='',b2='Close',cls=''):
     b=f'<button class="btn" type="button">{b1}</button>' if b1 else ''
@@ -102,12 +111,14 @@ def kv(k,v): return f'<div class="kv2"><small>{k}</small><b>{v}</b></div>'
 PVV=sheet('Visit · Dr. Meera Iyer','<p class="shs" style="margin-top: 0">Monday 12 October 2026 · Endocrinology · City Hospital</p>'+kv('YOUR DOCTOR’S WORDS','k/c/o HTN, T2DM')+kv('MEDICINES PRESCRIBED','Testmed A 500 mg · Testmed D 5 mg')+kv('RECORDS FROM THIS VISIT','Visit note · Prescription'),'Open Full Record',cls='tall')
 PVH=sheet('Hospital stay · Apollo Hospital','<p class="shs" style="margin-top: 0">3–7 November 2026 · 5 days</p>'+kv('PROCEDURE','Appendix removal · 4 Nov')+kv('MEDICINES AT DISCHARGE','Testmed F 500 mg · 5 days')+kv('RECORDS FROM THIS STAY','Discharge summary · Procedure note'),'Open Full Record',cls='tall')
 DAY=('<p class="dsub">Everything from this day in your records.</p>'
- +card(te('12','Oct','v','Visit · Dr. Meera Iyer','Endocrinology · City Hospital',nodt=True),te('12','Oct','t','Lab report · HbA1c','1 result · City Lab',nodt=True),te('12','Oct','m','Prescription · Dr. Meera Iyer','2 medicines',nodt=True),te('12','Oct','m','Started Testmed A 500 mg','Prescribed by Dr. Meera Iyer',nodt=True))+'<div style="height: 130px"></div>')
+ +card(te('12','Oct','v','Visit · Dr. Meera Iyer','Endocrinology · City Hospital',nodt=True),te('12','Oct','t','Lab report · HbA1c','1 result · City Lab',nodt=True,unv='n'),te('12','Oct','m','Prescription · Dr. Meera Iyer','2 medicines',nodt=True),te('12','Oct','m','Started Testmed A 500 mg','Prescribed by Dr. Meera Iyer',nodt=True))+'<div style="height: 130px"></div>')
 SRES=(SRCH('thyroid')+'<p class="shw"><b>3 results</b> for “thyroid”</p>'+yr('2026','1')
  +card(te('12','Oct','v','Visit · Dr. Meera Iyer','Doctor’s words: <mark>Hypothyroid</mark>'))+yr('2024','2')
  +card(te('20','May','t','Lab report · <mark>Thyroid</mark> profile','3 results · City Lab'),te('20','May','m','Started Testmed G 50 mcg','For <mark>thyroid</mark> · Prescribed by Dr. Rao'))+'<div style="height: 130px"></div>')
 JUMP=sheet('Jump to year','<div class="yl">'+''.join(f'<span class="{"on" if y=="2026" else ""}">{y}</span>' for y in ['2026','2025','2024','2022','2019','2015','2012','2010'])+'</div><p class="shs" style="margin-top: 10px">Only years with events are shown.</p>','','Close')
 CPICK=sheet('Show one condition','<p class="shs" style="margin-top: 0">See everything linked to a condition.</p><p class="lab">CURRENT</p>'+''.join(f'<div class="cl"><span>{a}</span><small>{b}</small></div>' for a,b in [('Asthma','since 2010'),('High blood pressure','since 2019'),('Type 2 diabetes','since 2021')])+'<p class="lab">PAST</p><div class="cl"><span>TB</span><small>2015 – 2016</small></div>','','Cancel',cls='tall')
+NEEDS=(SRCH()+fl(on=('Needs checking',))+'<p class="shw">Showing <b>records not fully checked</b>. Check them to make your history reliable.</p>'+yr('2026','2')+card(te('7','Dec','v','Visit · Dr. Rao','General medicine · visit note, prescription, lab report',unv='n'),te('2','Feb','t','Lab report · Lipid profile','6 results · City Lab',unv='2 of 6'))+'<div style="height: 130px"></div>')
+PVU=sheet('Visit · Dr. Rao','<div class="dban">○ Read from your document. Not checked by you yet.</div><p class="shs" style="margin-top: 2px">Monday 7 December 2026<span class="nct">Not checked</span> · General medicine</p>'+kv('YOUR DOCTOR’S WORDS','Viral fever<span class="nct">Not checked</span>')+kv('MEDICINES ON THE PRESCRIPTION','Testmed F 500 mg<span class="nct">Not checked</span>')+kv('RECORDS FROM THIS VISIT','Visit note · Prescription · Lab report'),'Check Now','Open Full Record',cls='tall')
 NODATE=('<p class="dsub" style="font-weight: 600; color: var(--t1)">Dates not known</p><p class="dsub">These have no date in your records.</p>'
  +card(te('—','','d','Medical certificate · Dr. Rao','No date written'),te('—','','t','Lab report · Blood group','No date written'),te('—','','x','Vaccination · Hepatitis B · Dose 1','On your vaccination card · no date written'))+'<div style="height: 130px"></div>')
 OLD=(SRCH()+fl()+yr('2019','3')+card(te('2019','','r','Reaction · Penicillin','Rash · Severe','','',yr=True),te('2019','','c','Started: High blood pressure','Added by you','Not confirmed','',yr=True),te('8','Aug','v','Visit · Dr. Kumar','General medicine · visit note'))+yr('2015','1')+card(te('2015','','c','Started: TB','From your hospital record','Doctor confirmed','b',yr=True))+'<div style="height: 130px"></div><div class="btop">↑ Back to top</div>')
@@ -129,6 +140,8 @@ S=[
  ('condition','Filtered by condition · Asthma',scr('condition',T,COND)),
  ('previewv','Tap an entry · visit preview',scr('previewv',T,MAIN,over=PVV)),
  ('previewh','Tap an entry · stay preview',scr('previewh',T,MAIN,over=PVH)),
+ ('previewu','Not checked yet · preview with Check Now',scr('previewu',T,MAIN,over=PVU)),
+ ('needs','Filter · Needs checking',scr('needs',T,NEEDS)),
  ('day','Tap a date · day view',scr('day','Monday 12 October 2026',DAY)),
  ('search','Search · “thyroid”',scr('search',T,SRES)),
  ('jump','Jump to year',scr('jump',T,MAIN,over=JUMP)),

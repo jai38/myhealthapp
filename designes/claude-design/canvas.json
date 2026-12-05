@@ -696,14 +696,14 @@
     "RTStatesA.dc.html": {
       "x": 482,
       "y": 125276,
-      "w": 3592,
+      "w": 4034,
       "h": 2064,
       "title": "R-TL-01 · states A (light / dark)"
     },
     "RTStatesB.dc.html": {
       "x": 482,
       "y": 127460,
-      "w": 3150,
+      "w": 3592,
       "h": 2064,
       "title": "R-TL-01 · states B (light / dark)"
     }
@@ -1019,7 +1019,7 @@
       "y": 125016,
       "text": "Records · R-TL-01 Medical Timeline (v1.2) · spec APPROVED · design REVIEW",
       "kind": "title1",
-      "maxW": 4074
+      "maxW": 4516
     }
   },
   "order": [
