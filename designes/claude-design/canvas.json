@@ -643,6 +643,27 @@
       "w": 2708,
       "h": 2064,
       "title": "S02 v1.2 · states (light / dark)"
+    },
+    "PNNotifications.dc.html": {
+      "x": 0,
+      "y": 115660,
+      "w": 402,
+      "h": 874,
+      "title": "PR-05 · Notifications"
+    },
+    "PNStatesA.dc.html": {
+      "x": 482,
+      "y": 115660,
+      "w": 3592,
+      "h": 2064,
+      "title": "PR-05 · states A (light / dark)"
+    },
+    "PNStatesB.dc.html": {
+      "x": 482,
+      "y": 117844,
+      "w": 3150,
+      "h": 2064,
+      "title": "PR-05 · states B (light / dark)"
     }
   },
   "createdOnFiles": {
@@ -936,6 +957,13 @@
       "text": "Sign in · S01/S02 v1.2 country code + SMS backup (SMS switched off on the server until ready) · design APPROVED 2026-12-05 · LOCKED",
       "kind": "title1",
       "maxW": 3190
+    },
+    "t43": {
+      "x": 0,
+      "y": 115400,
+      "text": "Profile · PR-05 Notifications (v1.1) · spec APPROVED · design REVIEW",
+      "kind": "title1",
+      "maxW": 4074
     }
   },
   "order": [
@@ -1029,7 +1057,10 @@
     "S01v12.dc.html",
     "S01v12States.dc.html",
     "S02v12.dc.html",
-    "S02v12States.dc.html"
+    "S02v12States.dc.html",
+    "PNNotifications.dc.html",
+    "PNStatesA.dc.html",
+    "PNStatesB.dc.html"
   ],
   "pages": [
     {

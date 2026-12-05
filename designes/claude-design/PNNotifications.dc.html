@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PR-05 Notifications</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.pn{--bg:#F7FAFC;--card:rgba(255,255,255,.72);--bd:rgba(255,255,255,.95);--hair:#E7EEF5;--sh:0 8px 24px rgba(20,60,120,.08);
+--t1:#0F172A;--t2:#5B6B7F;--t3:#647387;--act:#0062DB;--err:#D0101F;--errb:rgba(208,16,31,.10);--field:#FFFFFF;--fbd:#D9E3EE;--off:#EBEFF4;--offt:#5B6B7F;
+--btint:#E4F0FC;--ttint:#E6F8F3;--tl:#007358;--ok:#097539;--okb:#E3F5EA;--info:#0060D6;--infob:#E4F0FC;--amb:#9A5B00;--ambb:#FFF1DB;
+--m1:rgba(0,128,252,.16);--m2:rgba(0,198,156,.20);--home:#0F172A;
+width:402px;height:874px;background:var(--bg);overflow:hidden;position:relative;font-family:'Plus Jakarta Sans',sans-serif;color:var(--t1);-webkit-font-smoothing:antialiased}
+.pn.dark{--bg:#07111F;--card:rgba(16,37,58,.72);--bd:rgba(46,144,255,.16);--hair:rgba(46,144,255,.16);--sh:0 8px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05);
+--t1:#F7FAFF;--t2:#B7C4D6;--t3:#8EA0B5;--act:#2E90FF;--err:#FF6B76;--errb:rgba(255,107,118,.14);--field:rgba(7,17,31,.55);--fbd:rgba(183,196,214,.22);--off:rgba(255,255,255,.08);--offt:#B7C4D6;
+--btint:rgba(46,144,255,.16);--ttint:rgba(32,215,197,.12);--tl:#20D7C5;--ok:#5FD38D;--okb:rgba(95,211,141,.14);--info:#7DB8FF;--infob:rgba(46,144,255,.14);--amb:#F5B84A;--ambb:rgba(245,184,74,.14);
+--m1:rgba(46,144,255,.20);--m2:rgba(32,215,197,.13);--home:#F7FAFF}
+.pn *{box-sizing:border-box;margin:0}
+.pn .mesh{position:absolute;border-radius:50%;filter:blur(48px)}
+.pn .sbar{position:absolute;top:0;left:0;width:402px;height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 44px;font:600 17px -apple-system,sans-serif;color:var(--t1);z-index:5}
+.pn .island{position:absolute;left:138px;top:11px;width:126px;height:37px;border-radius:20px;background:#000}
+.pn .sic{display:flex;gap:6px;align-items:center}
+.pn .top{position:absolute;top:58px;left:20px;width:362px;display:flex;align-items:center;justify-content:space-between;height:44px}
+.pn .back{width:44px;height:44px;padding:0;border-radius:50%;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(20px);display:flex;align-items:center;justify-content:center;color:var(--t1);cursor:pointer}
+.pn .mini{display:flex;align-items:center;gap:7px;font-weight:700;letter-spacing:.22em;font-size:12px;color:var(--t2)}
+.pn .mini img{width:30px}
+.pn .main{position:absolute;top:122px;left:20px;width:362px}
+.pn .ic{width:56px;height:56px;border-radius:18px;background:linear-gradient(135deg,#0058E6,#0068EE 60%,#00B894 140%);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 22px rgba(0,96,252,.26);margin-bottom:18px;color:#fff}
+.pn.dark .ic{box-shadow:0 0 0 1px rgba(108,231,216,.18),0 10px 22px rgba(0,96,252,.2)}
+.pn h1{font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.025em}
+.pn .sub{font-size:16px;line-height:23px;color:var(--t2);margin-top:8px;letter-spacing:-.005em}
+.pn .card{margin-top:20px;border-radius:22px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(24px);padding:6px 16px}
+.pn:not(.dark) .card{outline:1px solid var(--hair);outline-offset:-1px}
+.pn .row{display:flex;gap:12px;align-items:center;min-height:64px;padding:10px 0}
+.pn .row+.row{border-top:1px solid var(--hair)}
+.pn .mi{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.pn .mb{background:var(--btint);color:var(--act)}.pn .ms{background:var(--ttint);color:var(--tl)}
+.pn .rx{flex:1;min-width:0}.pn .rt{font-size:17px;font-weight:600;line-height:22px;letter-spacing:-.015em}.pn .rs{font-size:14px;line-height:20px;color:var(--t2);margin-top:1px}
+.pn .chev{color:var(--t3);flex:none}
+.pn .tog{width:51px;height:31px;border-radius:999px;background:var(--act);position:relative;flex:none}
+.pn .tog:after{content:"";position:absolute;right:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.pn .note{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:14px;font-size:14px;line-height:20px}
+.pn .note svg{flex:none;margin-top:2px}.pn .note b{display:block;font-size:15px;font-weight:600;color:var(--t1);margin-bottom:2px}
+.pn .n-info{background:var(--infob);color:var(--info)}.pn .n-err{background:var(--errb);color:var(--err)}.pn .n-amb{background:var(--ambb);color:var(--amb)}.pn .n-ok{background:var(--okb);color:var(--ok)}
+.pn .cta{position:absolute;left:20px;width:362px;bottom:40px;display:flex;flex-direction:column;gap:4px}
+.pn .btn{width:100%;border:0;padding:0;font-family:inherit;cursor:pointer;height:52px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:17px;font-weight:600;letter-spacing:-.01em;background:linear-gradient(180deg,#006AE6,#0058E8);color:#fff;box-shadow:0 8px 18px rgba(0,96,252,.32)}
+.pn.dark .btn{box-shadow:none}
+.pn .btn.off{background:var(--off);color:var(--offt);box-shadow:none}
+.pn .btn2{width:100%;border:0;background:none;font-family:inherit;cursor:pointer;height:48px;border-radius:999px;font-size:17px;font-weight:600;color:var(--act);letter-spacing:-.01em}
+.pn .home{position:absolute;bottom:8px;left:134px;width:134px;height:5px;border-radius:3px;background:var(--home);z-index:9}
+.pn .ck{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:20px;color:var(--t1);margin-top:16px;padding:0 4px}
+.pn .bx{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--t3);flex:none;display:flex;align-items:center;justify-content:center;color:#fff}
+.pn .bx svg{display:none}.pn .ck.on .bx{background:var(--act);border-color:var(--act)}.pn .ck.on .bx svg{display:block}
+.pn .toast{position:absolute;left:16px;width:370px;bottom:156px;z-index:22;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:rgba(15,23,42,.92);color:#fff;backdrop-filter:blur(20px);box-shadow:0 12px 28px rgba(0,0,0,.25);font-size:15px}
+.pn.dark .toast{background:rgba(247,250,255,.94);color:#0F172A}
+.pn .toast .tk{width:28px;height:28px;border-radius:50%;background:#16A34A;display:flex;align-items:center;justify-content:center;flex:none;color:#fff}
+
+.pn{--tk:#097539;--tkb:#E3F5EA;--upb:#EEF2F7;--up:#5B6B7F}
+.pn.dark{--tk:#5FD38D;--tkb:rgba(95,211,141,.14);--upb:rgba(255,255,255,.07);--up:#B7C4D6}
+.pn .top .ttl{font-size:17px;font-weight:600;letter-spacing:-.015em}
+.pn .orig{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--bd);background:var(--card);box-shadow:var(--sh);color:var(--act);font-family:inherit;font-size:14px;font-weight:600}
+.pn .scroll{position:absolute;top:110px;left:0;right:0;bottom:0;overflow:hidden;padding:0 20px}
+.pn .prog{border-radius:18px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);padding:12px 14px}
+.pn .prog p{font-size:14px;font-weight:600}.pn .prog p span{color:var(--amb)}
+.pn .pbar{height:6px;border-radius:3px;background:var(--off);margin-top:9px;overflow:hidden}.pn .pbar i{display:block;height:100%;width:44%;border-radius:3px;background:linear-gradient(90deg,#006AE6,#00B894)}
+.pn .disc{font-size:12px;line-height:17px;color:var(--t2);margin:8px 4px 0}
+.pn .gh{display:flex;justify-content:space-between;align-items:center;margin:14px 4px 7px}
+.pn .gt{font-size:16px;font-weight:700;letter-spacing:-.015em}.pn .gt small{display:block;font-size:12px;font-weight:500;color:var(--t2);margin-top:1px}
+.pn .mini{height:32px;padding:0 12px;border-radius:999px;border:0;background:var(--btint);color:var(--act);font-family:inherit;font-size:13px;font-weight:700}
+.pn .gc{border-radius:18px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(24px);overflow:hidden}
+.pn:not(.dark) .gc{outline:1px solid var(--hair);outline-offset:-1px}
+.pn .kv{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;font-size:14px}
+.pn .kv+.kv{border-top:1px solid var(--hair)}.pn .kv span{color:var(--t2)}.pn .kv b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.pn .it{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px 10px 14px;min-height:50px;border:0;background:none;font-family:inherit;color:var(--t1);text-align:left}
+.pn .it+.it{border-top:1px solid var(--hair)}
+.pn .ix{flex:1;min-width:0}.pn .ix b{display:block;font-size:15px;font-weight:600}.pn .ix small{display:block;font-size:12px;color:var(--t2);margin-top:1px}
+.pn .tg{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--upb);color:var(--up);margin-left:6px;vertical-align:1px}
+.pn .ri{width:22px;height:22px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.pn .ri.ok{background:var(--tkb);color:var(--tk)}.pn .ri.nc{background:var(--upb);color:var(--up)}.pn .ri.at{background:var(--ambb);color:var(--amb)}
+.pn .mi{width:34px;height:34px;border-radius:10px}
+.pn .chg{display:flex;align-items:center;gap:8px;padding:9px 14px;font-size:12px;color:var(--amb);background:var(--ambb);font-weight:600}
+.pn .warn{padding:12px 14px;font:400 14px/1.55 Georgia,serif}
+.pn .para{padding:11px 14px;font:400 14px/1.55 Georgia,serif;border-top:1px solid var(--hair)}
+.pn .para b{font:700 12px 'Plus Jakarta Sans',sans-serif;color:var(--t2);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:2px}
+.pn .coll{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;font-size:15px;font-weight:600}
+.pn .coll small{display:block;font-size:12px;font-weight:500;color:var(--t2)}
+.pn .cta{bottom:30px;padding-top:24px;z-index:5}
+.pn .cta:before{content:"";position:absolute;left:-20px;right:-20px;top:-30px;bottom:-30px;background:linear-gradient(transparent,var(--bg) 32%);z-index:-1}
+.pn .scrim{position:absolute;inset:0;background:rgba(15,23,42,.36);z-index:30}
+.pn.dark .scrim{background:rgba(0,0,0,.55)}
+.pn .sheet{position:absolute;left:0;right:0;bottom:0;z-index:31;border-radius:30px 30px 0 0;background:#FFFFFF;padding:10px 20px 34px;box-shadow:0 -12px 30px rgba(0,0,0,.18)}
+.pn.dark .sheet{background:#0C1B2D}
+.pn .grab{width:38px;height:5px;border-radius:3px;background:var(--fbd);margin:0 auto 14px}
+.pn .sht{font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.02em}
+.pn .shs{font-size:15px;line-height:21px;color:var(--t2);margin-top:6px}
+.pn .sbtns{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.pn .btn.alt{background:var(--btint);color:var(--act);box-shadow:none}
+.pn .lk{display:flex;gap:12px;align-items:center;margin-top:14px;padding:14px;border-radius:16px;background:var(--off)}
+.pn .lk b{display:block;font-size:16px}.pn .lk small{font-size:13px;color:var(--t2)}
+.pn .ck{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--hair);border-radius:16px;margin-top:8px;font-size:15px;width:100%;background:var(--field);font-family:inherit;color:var(--t1);text-align:left}
+.pn .ck small{display:block;font-size:12px;color:var(--t2)}
+.pn .bx{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--t3);flex:none}
+.pn .plist{margin-top:14px;border-radius:16px;border:1px solid var(--hair);overflow:hidden}
+.pn .pl{display:flex;align-items:center;gap:10px;padding:11px 12px;font-size:14px}.pn .pl+.pl{border-top:1px solid var(--hair)}
+.pn .pl span{flex:1}.pn .pl small{color:var(--t2);font-size:12px}
+
+.pn .hdr{position:absolute;top:58px;left:0;right:0;padding:0 16px;display:flex;align-items:center;gap:10px;z-index:4}
+.pn .hdr h1{flex:1;font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.02em}
+.pn .ib{width:44px;height:44px;border-radius:50%;border:1px solid var(--bd);background:var(--card);box-shadow:var(--sh);color:var(--t1);display:flex;align-items:center;justify-content:center;position:relative}
+.pn .ib i{position:absolute;top:6px;right:6px;min-width:16px;height:16px;border-radius:8px;background:var(--act);color:#fff;font:700 10px/16px 'Plus Jakarta Sans',sans-serif;font-style:normal;text-align:center;padding:0 4px}
+.pn .lst{position:absolute;top:112px;left:0;right:0;bottom:0;overflow:hidden;padding:0 16px}
+.pn .seg{display:flex;padding:3px;border-radius:999px;background:var(--off);gap:2px}
+.pn .seg button{flex:1;height:36px;border:0;border-radius:999px;background:none;font-family:inherit;font-size:13px;font-weight:600;color:var(--t2);white-space:nowrap;padding:0 6px}
+.pn .seg button.on{background:var(--card);color:var(--t1);box-shadow:0 2px 8px rgba(20,60,120,.12)}
+.pn.dark .seg button.on{background:rgba(255,255,255,.12)}
+.pn .seg button b{display:inline-block;min-width:18px;height:18px;border-radius:9px;background:var(--ambb);color:var(--amb);font-size:11px;line-height:18px;margin-left:4px;padding:0 5px}
+.pn .chips{display:flex;gap:6px;margin-top:10px;align-items:center;flex-wrap:wrap}
+.pn .chp{height:30px;padding:0 10px;border-radius:999px;background:var(--btint);color:var(--act);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.pn .chips a{font-size:13px;font-weight:700;color:var(--act);text-decoration:none;margin-left:4px}
+.pn .ctx{font-size:13px;color:var(--t2);margin:10px 4px 0}
+.pn .mon{font-size:13px;font-weight:700;color:var(--t2);letter-spacing:.02em;margin:16px 4px 7px}
+.pn .rw{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:10px 12px 10px 12px;border:0;background:none;font-family:inherit;color:var(--t1);text-align:left}
+.pn .rw+.rw{border-top:1px solid var(--hair)}
+.pn .rw.new{background:var(--btint)}
+.pn .tile{width:40px;height:40px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--btint);color:var(--act)}
+.pn .tile.lk{background:var(--off);color:var(--t2)}
+.pn .rx2{flex:1;min-width:0}
+.pn .rx2 b{display:block;font-size:15px;font-weight:600;line-height:20px}
+.pn .rx2 small{display:block;font-size:13px;color:var(--t2);margin-top:1px;font-variant-numeric:tabular-nums}
+.pn .st{display:inline-flex;align-items:center;gap:4px;margin-top:5px;font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px}
+.pn .st.v{background:var(--tkb);color:var(--tk)}.pn .st.p{background:var(--ambb);color:var(--amb)}.pn .st.u{background:var(--upb);color:var(--up)}
+.pn .mk{font-size:11px;font-weight:700;color:var(--t2);margin-left:6px}
+.pn .act{flex:none;height:32px;padding:0 11px;border-radius:999px;border:0;background:var(--btint);color:var(--act);font-family:inherit;font-size:12px;font-weight:700;max-width:118px;line-height:14px}
+.pn .fab{position:absolute;right:16px;bottom:112px;height:48px;padding:0 18px;border-radius:999px;border:0;background:linear-gradient(135deg,#006AE6,#0058E8);color:#fff;font-family:inherit;font-size:15px;font-weight:700;box-shadow:0 10px 24px rgba(0,98,219,.32);z-index:19;display:flex;align-items:center;gap:6px}
+.pn .nav{position:absolute;left:16px;width:370px;bottom:30px;height:68px;border-radius:34px;background:var(--nav);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--bd);box-shadow:var(--navsh);display:flex;justify-content:space-around;align-items:center;font-size:10.5px;font-weight:600;color:var(--t3);z-index:20;letter-spacing:.01em}
+.pn .tab{display:flex;flex-direction:column;align-items:center;gap:3px}
+.pn .tab .pl{padding:5px 16px;border-radius:999px;display:flex}
+.pn .tab.a{color:var(--act)}.pn .tab.a .pl{background:var(--btint)}
+.pn .empty{margin-top:24px;padding:28px 20px;border-radius:22px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);text-align:center}
+.pn .empty .tile{margin:0 auto 12px;width:52px;height:52px;border-radius:16px}
+.pn .empty b{display:block;font-size:17px;line-height:22px}
+.pn .empty p{font-size:14px;line-height:20px;color:var(--t2);margin-top:6px}
+.pn .empty .btn{position:static;margin-top:16px;width:100%}
+.pn .ban{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--off);font-size:13px;line-height:18px;color:var(--t1)}
+.pn .ban b{font-weight:700}
+.pn .srch{display:flex;align-items:center;gap:8px;flex:1;height:44px;border-radius:999px;background:var(--field);border:1.5px solid var(--act);padding:0 14px;font-size:16px}
+.pn .srch span{flex:1}.pn .srch a{font-size:14px;font-weight:600;color:var(--act);text-decoration:none}
+.pn .cncl{font-size:15px;font-weight:600;color:var(--act)}
+.pn .fsec{font-size:13px;font-weight:700;color:var(--t2);margin:14px 0 8px}
+.pn .fch{display:flex;flex-wrap:wrap;gap:6px}
+.pn .fch span{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--fbd);font-size:13px;font-weight:600;display:inline-flex;align-items:center}
+.pn .fch span.on{background:var(--act);border-color:var(--act);color:#fff}
+.pn .frow{display:flex;gap:8px;margin-top:16px}.pn .frow .btn{flex:1}.pn .frow .btn2{flex:none;width:96px}
+.pn .fid{position:absolute;left:50%;top:330px;transform:translateX(-50%);width:200px;padding:22px 16px;border-radius:24px;background:rgba(250,250,252,.94);text-align:center;z-index:32;box-shadow:0 20px 40px rgba(0,0,0,.25);color:#0F172A}
+.pn.dark .fid{background:rgba(40,44,52,.94);color:#F7FAFF}
+.pn .fid svg{color:#0062DB}.pn .fid b{display:block;font-size:15px;margin-top:10px}.pn .fid small{font-size:12px;color:#5B6B7F}
+.pn.dark .fid small{color:#B7C4D6}
+
+.pn .seg button:nth-child(2){flex:2}
+
+.pn{--tk:#097539;--tkb:#E3F5EA;--upb:#EEF2F7;--up:#5B6B7F}
+.pn.dark{--tk:#5FD38D;--tkb:rgba(95,211,141,.14);--upb:rgba(255,255,255,.07);--up:#B7C4D6}
+.pn .top .ttl{font-size:17px;font-weight:600;letter-spacing:-.015em}
+.pn .orig{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--bd);background:var(--card);box-shadow:var(--sh);color:var(--act);font-family:inherit;font-size:14px;font-weight:600}
+.pn .scroll{position:absolute;top:110px;left:0;right:0;bottom:0;overflow:hidden;padding:0 20px}
+.pn .prog{border-radius:18px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);padding:12px 14px}
+.pn .prog p{font-size:14px;font-weight:600}.pn .prog p span{color:var(--amb)}
+.pn .pbar{height:6px;border-radius:3px;background:var(--off);margin-top:9px;overflow:hidden}.pn .pbar i{display:block;height:100%;width:44%;border-radius:3px;background:linear-gradient(90deg,#006AE6,#00B894)}
+.pn .disc{font-size:12px;line-height:17px;color:var(--t2);margin:8px 4px 0}
+.pn .gh{display:flex;justify-content:space-between;align-items:center;margin:14px 4px 7px}
+.pn .gt{font-size:16px;font-weight:700;letter-spacing:-.015em}.pn .gt small{display:block;font-size:12px;font-weight:500;color:var(--t2);margin-top:1px}
+.pn .mini{height:32px;padding:0 12px;border-radius:999px;border:0;background:var(--btint);color:var(--act);font-family:inherit;font-size:13px;font-weight:700}
+.pn .gc{border-radius:18px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(24px);overflow:hidden}
+.pn:not(.dark) .gc{outline:1px solid var(--hair);outline-offset:-1px}
+.pn .kv{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;font-size:14px}
+.pn .kv+.kv{border-top:1px solid var(--hair)}.pn .kv span{color:var(--t2)}.pn .kv b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.pn .it{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px 10px 14px;min-height:50px;border:0;background:none;font-family:inherit;color:var(--t1);text-align:left}
+.pn .it+.it{border-top:1px solid var(--hair)}
+.pn .ix{flex:1;min-width:0}.pn .ix b{display:block;font-size:15px;font-weight:600}.pn .ix small{display:block;font-size:12px;color:var(--t2);margin-top:1px}
+.pn .tg{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--upb);color:var(--up);margin-left:6px;vertical-align:1px}
+.pn .ri{width:22px;height:22px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.pn .ri.ok{background:var(--tkb);color:var(--tk)}.pn .ri.nc{background:var(--upb);color:var(--up)}.pn .ri.at{background:var(--ambb);color:var(--amb)}
+.pn .mi{width:34px;height:34px;border-radius:10px}
+.pn .chg{display:flex;align-items:center;gap:8px;padding:9px 14px;font-size:12px;color:var(--amb);background:var(--ambb);font-weight:600}
+.pn .warn{padding:12px 14px;font:400 14px/1.55 Georgia,serif}
+.pn .para{padding:11px 14px;font:400 14px/1.55 Georgia,serif;border-top:1px solid var(--hair)}
+.pn .para b{font:700 12px 'Plus Jakarta Sans',sans-serif;color:var(--t2);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:2px}
+.pn .coll{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;font-size:15px;font-weight:600}
+.pn .coll small{display:block;font-size:12px;font-weight:500;color:var(--t2)}
+.pn .cta{bottom:30px;padding-top:24px;z-index:5}
+.pn .cta:before{content:"";position:absolute;left:-20px;right:-20px;top:-30px;bottom:-30px;background:linear-gradient(transparent,var(--bg) 32%);z-index:-1}
+.pn .scrim{position:absolute;inset:0;background:rgba(15,23,42,.36);z-index:30}
+.pn.dark .scrim{background:rgba(0,0,0,.55)}
+.pn .sheet{position:absolute;left:0;right:0;bottom:0;z-index:31;border-radius:30px 30px 0 0;background:#FFFFFF;padding:10px 20px 34px;box-shadow:0 -12px 30px rgba(0,0,0,.18)}
+.pn.dark .sheet{background:#0C1B2D}
+.pn .grab{width:38px;height:5px;border-radius:3px;background:var(--fbd);margin:0 auto 14px}
+.pn .sht{font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.02em}
+.pn .shs{font-size:15px;line-height:21px;color:var(--t2);margin-top:6px}
+.pn .sbtns{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.pn .btn.alt{background:var(--btint);color:var(--act);box-shadow:none}
+.pn .lk{display:flex;gap:12px;align-items:center;margin-top:14px;padding:14px;border-radius:16px;background:var(--off)}
+.pn .lk b{display:block;font-size:16px}.pn .lk small{font-size:13px;color:var(--t2)}
+.pn .ck{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--hair);border-radius:16px;margin-top:8px;font-size:15px;width:100%;background:var(--field);font-family:inherit;color:var(--t1);text-align:left}
+.pn .ck small{display:block;font-size:12px;color:var(--t2)}
+.pn .bx{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--t3);flex:none}
+.pn .plist{margin-top:14px;border-radius:16px;border:1px solid var(--hair);overflow:hidden}
+.pn .pl{display:flex;align-items:center;gap:10px;padding:11px 12px;font-size:14px}.pn .pl+.pl{border-top:1px solid var(--hair)}
+.pn .pl span{flex:1}.pn .pl small{color:var(--t2);font-size:12px}
+
+.pn .top .ttl{font-size:17px}
+.pn .scroll{top:104px}
+.pn .lab{font-size:13px;font-weight:700;color:var(--t2);margin:14px 4px 6px}
+.pn .two{display:flex;gap:8px}
+.pn .two button{flex:1;height:48px;border-radius:16px;border:1.5px solid var(--fbd);background:var(--field);font-family:inherit;font-size:16px;font-weight:600;color:var(--t1)}
+.pn .two button.on{border-color:var(--act);background:var(--btint);color:var(--act)}
+.pn .inp{height:50px;border-radius:16px;border:1px solid var(--fbd);background:var(--field);display:flex;align-items:center;padding:0 14px;font-size:16px;color:var(--t1)}
+.pn .inp.ph{color:var(--t3)}
+.pn .row2{display:flex;gap:8px}.pn .row2 .inp{flex:1}
+.pn .hint{font-size:12px;color:var(--t2);margin:5px 4px 0}
+.pn .slot{flex:1;height:44px;border-radius:14px;border:1.5px dashed var(--fbd);display:flex;align-items:center;padding:0 12px;color:var(--t3);font-size:15px}
+.pn .more{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:16px;padding:14px;border-radius:16px;border:1px solid var(--hair);background:var(--card);font-family:inherit;font-size:16px;font-weight:600;color:var(--t1);text-align:left}
+.pn .more small{display:block;font-size:12px;font-weight:500;color:var(--t2);margin-top:2px}
+.pn .mbox{margin-top:16px;border-radius:16px;border:1px solid var(--hair);background:var(--card);padding:6px 14px 14px}
+.pn .mbox .hd2{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:16px;font-weight:600}
+.pn .chips{display:flex;flex-wrap:wrap;gap:6px}
+.pn .chips span{height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--fbd);font-size:14px;font-weight:600;display:inline-flex;align-items:center;color:var(--t1)}
+.pn .chips span.on{background:var(--act);border-color:var(--act);color:#fff}
+.pn .ann{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--ambb);color:var(--t1);font-size:12px;line-height:17px}
+.pn .ann b{color:var(--amb)}
+
+.pn .scroll{top:104px;bottom:120px}
+.pn .stp{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 6px}
+.pn .stp div{display:flex;flex-direction:column;align-items:center;gap:4px;width:84px;font-size:12px;font-weight:600;color:var(--t3)}
+.pn .stp i{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--fbd);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:700;background:var(--card)}
+.pn .stp div.on{color:var(--act)}.pn .stp div.on i{background:var(--act);border-color:var(--act);color:#fff}
+.pn .stp div.dn{color:var(--t2)}.pn .stp div.dn i{background:var(--btint);border-color:var(--btint);color:var(--act)}
+.pn .stp b{flex:1;height:2px;max-width:40px;background:var(--hair);margin-top:-18px}
+.pn .for{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:14px;background:var(--off);font-size:14px;color:var(--t2)}.pn .for b{color:var(--t1)}
+.pn .two button{display:flex;align-items:center;justify-content:center;gap:8px}
+.pn .inp .ic2{color:var(--t3);margin-right:8px;display:flex}
+.pn .sel{justify-content:space-between}
+.pn .tslot{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.pn .tslot .slot{flex:1}
+.pn .tslot .del{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--t3);background:var(--off)}
+.pn .addt{display:inline-flex;align-items:center;gap:6px;margin-top:4px;font-size:15px;font-weight:700;color:var(--act)}
+.pn .tog{width:51px;height:31px;border-radius:999px;background:var(--fbd);position:relative;flex:none}
+.pn .tog:after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.pn .remrow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;border:1px solid var(--fbd);background:var(--field)}
+.pn .remrow div{flex:1}.pn .remrow b{display:block;font-size:15px}.pn .remrow small{font-size:12px;color:var(--t2)}
+.pn .cta{display:flex;gap:8px}.pn .cta .btn2{flex:none;width:110px}.pn .cta .btn{flex:1}
+.pn .opt2{display:flex;gap:12px;padding:11px 2px;border-bottom:1px solid var(--hair);align-items:flex-start}
+.pn .opt2 .rd{width:22px;height:22px;border-radius:50%;border:2px solid var(--fbd);flex:none;margin-top:1px}
+.pn .opt2 .rd.on{border:7px solid var(--act)}
+.pn .opt2 b{display:block;font-size:15px}.pn .opt2 small{display:block;font-size:12px;color:var(--t2);margin-top:1px}
+.pn .stepper{display:flex;align-items:center;gap:10px;margin:6px 0 0 34px}
+.pn .stepper span{width:36px;height:36px;border-radius:50%;border:1px solid var(--fbd);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:var(--act)}
+.pn .stepper b{font-size:18px;min-width:22px;text-align:center}
+.pn .exm{margin:6px 0 0 34px;padding:8px 10px;border-radius:10px;background:var(--btint);font-size:12px;color:var(--t1)}
+.pn .rv{border-radius:20px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);overflow:hidden}
+.pn .rvh{display:flex;gap:12px;align-items:center;padding:14px;border-bottom:1px solid var(--hair)}
+.pn .rvh b{display:block;font-size:18px}.pn .rvh small{font-size:13px;color:var(--t2)}
+.pn .rvr{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;font-size:14px}.pn .rvr+.rvr{border-top:1px solid var(--hair)}
+.pn .rvr span{color:var(--t2)}.pn .rvr b{text-align:right;font-weight:600}
+.pn .dup{display:flex;gap:10px;margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--tkb);font-size:13px;line-height:18px}.pn .dup b{display:block;color:var(--tk);font-size:14px}
+.pn .adr{display:flex;align-items:center;gap:12px;padding:11px 12px}.pn .adr+.adr{border-top:1px solid var(--hair)}
+.pn .adr .mi{width:34px;height:34px;border-radius:10px;flex:none}
+.pn .adr div{flex:1}.pn .adr b{display:block;font-size:15px}.pn .adr small{font-size:12px;color:var(--t2)}
+.pn .req{font-size:12px;color:var(--t2);margin:2px 4px 0}
+.pn .miss{text-align:center;font-size:12px;color:var(--t2);margin-bottom:6px;width:100%}
+.pn .cta{flex-wrap:wrap}
+.pn .inp.fill{color:var(--t1)}
+.pn .two button.on{border-color:var(--act);background:var(--btint);color:var(--act)}
+.pn .slot.set{border-style:solid;border-color:var(--fbd);color:var(--t1)}
+.pn .dup.am{background:var(--ambb)}.pn .dup.am b{color:var(--amb)}.pn .dup a{color:var(--act);font-weight:700;text-decoration:none}
+.pn .tbox{min-height:50px;border-radius:16px;border:1px solid var(--fbd);background:var(--field);padding:12px 14px;font-size:15px;color:var(--t3);margin-top:8px}
+.pn .dlg{position:absolute;left:28px;right:28px;top:300px;z-index:31;border-radius:24px;background:#FFFFFF;padding:22px 20px 16px;box-shadow:0 20px 40px rgba(0,0,0,.25)}
+.pn.dark .dlg{background:#0C1B2D}
+.pn .dlg b{display:block;font-size:19px;line-height:25px}.pn .dlg p{font-size:15px;line-height:21px;color:var(--t2);margin-top:6px}
+.pn .dlg .btn.red{background:#D0101F;box-shadow:none;margin-top:16px}.pn.dark .dlg .btn.red{background:#FF6B76;color:#07111F}
+.pn .rxc{display:flex;gap:10px;margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--ambb);font-size:13px;line-height:18px}
+.pn .rxc b{display:block;color:var(--amb);font-size:14px}.pn .rxc a{color:var(--act);font-weight:700;text-decoration:none}
+.pn .ack{display:flex;gap:12px;align-items:center;margin-top:10px;padding:12px 14px;border-radius:16px;border:1px solid var(--fbd);background:var(--field);font-size:15px;width:100%;font-family:inherit;color:var(--t1);text-align:left}
+.pn .ack i{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--t3);flex:none}
+.pn .unused{position:absolute;left:12px;right:12px;bottom:96px;z-index:6;padding:7px 10px;border-radius:10px;background:#F5A524;color:#0F172A;font-size:11px;font-weight:700;text-align:center}
+
+
+.pn .rc{display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:72px}.pn .rc+.rc{border-top:1px solid var(--hair)}
+.pn .rc .tile{width:40px;height:40px;border-radius:12px;background:var(--btint);color:var(--act);display:flex;align-items:center;justify-content:center;flex:none}
+.pn .rc .tx{flex:1;min-width:0}.pn .rc .tx b{display:block;font-size:15px;font-weight:600}.pn .rc .tx small{display:block;font-size:12px;color:var(--t2);margin-top:2px}
+.pn .rc .v{text-align:right;font-variant-numeric:tabular-nums}.pn .rc .v b{display:block;font-size:17px;font-weight:700}.pn .rc .v small{font-size:12px;color:var(--t2)}
+.pn .pan{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;font-size:15px;font-weight:700}.pn .pan+.pan,.pn .rc+.pan,.pn .pan+.rc{border-top:1px solid var(--hair)}
+.pn .pan span{font-size:12px;font-weight:600;color:var(--t2)}
+.pn .lf{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:var(--amb);background:var(--ambb);border-radius:999px;padding:1px 7px}
+.pn .big{margin:2px 4px 0}.pn .big b{font-size:34px;line-height:40px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.pn .big span{font-size:15px;color:var(--t2);margin-left:6px}
+.pn .big small{display:block;font-size:13px;color:var(--t2)}
+.pn .rng{display:flex;gap:4px;margin:12px 0 6px;padding:3px;border-radius:999px;background:var(--off)}
+.pn .rng span{flex:1;text-align:center;height:30px;line-height:30px;border-radius:999px;font-size:13px;font-weight:600;color:var(--t2)}
+.pn .rng span.on{background:var(--card);color:var(--t1);box-shadow:0 2px 8px rgba(20,60,120,.12)}
+.pn .chart{border-radius:20px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);padding:12px 12px 8px}
+.pn .leg{display:flex;gap:14px;font-size:12px;color:var(--t2);margin:6px 4px 0}.pn .leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.pn .hr2{display:flex;justify-content:space-between;padding:11px 14px;font-size:14px}.pn .hr2+.hr2{border-top:1px solid var(--hair)}
+.pn .hr2 b{font-variant-numeric:tabular-nums}.pn .hr2 small{display:block;font-size:12px;color:var(--t2)}
+.pn .one{padding:18px 12px;text-align:center;font-size:13px;color:var(--t2)}
+.pn .unitl{display:flex;align-items:center;height:50px;padding:0 14px;border-radius:16px;background:var(--off);font-size:16px;font-weight:700;color:var(--t2)}
+.pn .chk{margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--ambb);font-size:14px;line-height:20px}.pn .chk b{display:block;color:var(--amb)}
+.pn .chk .acts{display:flex;gap:8px;margin-top:8px}.pn .chk .acts button{height:34px;padding:0 14px;border-radius:999px;border:0;background:var(--card);color:var(--act);font-family:inherit;font-size:14px;font-weight:700}
+.pn .uopt{display:flex;justify-content:space-between;align-items:center;padding:14px;font-size:16px}.pn .uopt+.uopt{border-top:1px solid var(--hair)}
+.pn .seg2{display:flex;padding:3px;border-radius:999px;background:var(--off)}.pn .seg2 span{width:70px;text-align:center;height:32px;line-height:32px;border-radius:999px;font-size:14px;font-weight:600;color:var(--t2)}
+.pn .seg2 span.on{background:var(--card);color:var(--t1);box-shadow:0 2px 8px rgba(20,60,120,.12)}
+.pn .two3{display:flex;gap:8px}.pn .two3 .inp{flex:1;font-size:20px;font-weight:700}
+.pn .fab{bottom:112px}
+.pn .inp .sfx{margin-left:auto;font-size:15px;font-weight:600;color:var(--t3)}
+.pn .see{display:flex;align-items:center;min-height:44px;padding:0 14px;font-size:15px;font-weight:700;color:var(--act);text-decoration:none;border-top:1px solid var(--hair)}
+.pn .lrow{display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:0 14px;font-size:15px;font-weight:700;color:var(--act);text-decoration:none}
+.pn .lrow+.lrow{border-top:1px solid var(--hair)}
+.pn .cta{flex-direction:column;flex-wrap:nowrap;gap:6px}
+.pn .cta .btn{flex:none;width:100%;height:52px}
+.pn .cta .btn2{width:100%;height:46px}
+.pn .hdr h1{font-size:24px;line-height:30px;white-space:nowrap}
+.pn .hr2 span{flex:1;min-width:0;padding-right:10px}.pn .hr2 b{white-space:nowrap;flex:none}
+.pn .rc .v{flex:none;white-space:nowrap}
+.pn .l3{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px;font-size:12px;color:var(--t2)}
+.pn .l3 .lf{margin-left:0}
+
+.pn .btn.red{background:#D0101F;box-shadow:none;color:#fff}
+.pn .phd{display:flex;align-items:center;gap:14px;padding:14px;border-radius:20px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(24px)}
+.pn:not(.dark) .phd{outline:1px solid var(--hair);outline-offset:-1px}
+.pn .av{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#0058E6,#0068EE 60%,#00B894 140%);color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700;flex:none}
+.pn .phd .tx{flex:1;min-width:0}.pn .phd b{display:block;font-size:18px;line-height:23px;font-weight:700;letter-spacing:-.015em}.pn .phd small{display:block;font-size:14px;color:var(--t2);margin-top:1px}
+.pn .edit{height:34px;padding:0 14px;border-radius:999px;border:0;background:var(--btint);color:var(--act);font-family:inherit;font-size:14px;font-weight:700;flex:none}
+.pn .pr{display:flex;align-items:center;gap:12px;padding:9px 12px 9px 14px;min-height:58px}
+.pn .pr+.pr{border-top:1px solid var(--hair)}
+.pn .pr .tile{width:34px;height:34px;border-radius:10px;background:var(--btint);color:var(--act);display:flex;align-items:center;justify-content:center;flex:none}
+.pn .pr .tile.t{background:var(--ttint);color:var(--tl)}.pn .pr .tile.a{background:var(--ambb);color:var(--amb)}.pn .pr .tile.r{background:var(--errb);color:var(--err)}
+.pn .pr .tx{flex:1;min-width:0}.pn .pr .tx b{display:block;font-size:16px;line-height:21px;font-weight:600;letter-spacing:-.01em}
+.pn .pr .tx small{display:block;font-size:13px;line-height:18px;color:var(--t2);margin-top:1px}
+.pn .pr .tx small.miss{color:var(--t1)}
+.pn .pr .val{font-size:14px;color:var(--t2);flex:none;white-space:nowrap}
+.pn .pr.red .tx b{color:var(--err)}
+.pn .pr.lnk .tx b{color:var(--act)}
+.pn .mon{margin:14px 4px 6px}
+.pn .so{display:block;width:100%;height:46px;margin-top:10px;border:0;background:none;font-family:inherit;font-size:16px;font-weight:700;color:var(--act)}
+.pn .ver{text-align:center;font-size:12px;color:var(--t3);margin-top:0}
+.pn .ttl{font-size:34px;line-height:40px}
+.pn .ban{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:16px;background:var(--ambb);font-size:14px;line-height:20px;color:var(--t1);margin-top:4px}
+.pn .ban b{display:block;color:var(--amb)}.pn .ban .acts{display:flex;gap:8px;margin-top:8px}
+.pn .ban .acts button{height:32px;padding:0 13px;border-radius:999px;border:0;background:var(--card);color:var(--act);font-family:inherit;font-size:13px;font-weight:700}
+.pn .hero{display:flex;flex-direction:column;align-items:flex-start;margin:4px 4px 0}
+.pn .hero .ic{margin-bottom:14px}
+.pn .hero h2{font-size:26px;line-height:32px;font-weight:700;letter-spacing:-.02em}
+.pn .hero p{font-size:15px;line-height:22px;color:var(--t2);margin-top:6px}
+.pn .li{display:flex;gap:12px;align-items:flex-start;padding:11px 14px;font-size:15px;line-height:21px}
+.pn .li+.li{border-top:1px solid var(--hair)}.pn .li svg{flex:none;margin-top:2px;color:var(--act)}
+.pn .li small{display:block;font-size:13px;color:var(--t2)}
+.pn .cmp{display:flex;gap:8px}.pn .cmp div{flex:1;padding:12px;border-radius:16px;background:var(--off);font-size:13px;line-height:18px;color:var(--t2)}
+.pn .cmp b{display:block;font-size:15px;color:var(--t1);margin-bottom:3px}.pn .cmp div.on{background:var(--btint)}
+.pn .sw{width:46px;height:28px;border-radius:999px;background:var(--off);position:relative;flex:none;border:1.5px solid var(--t3)}
+.pn .sw:after{content:"";position:absolute;left:2px;top:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.pn .cta{bottom:34px}
+.pn .err{font-size:13px;color:var(--err);margin:6px 4px 0;font-weight:600}
+.pn .inp.bad{border-color:var(--err)}
+.pn .cpy{display:inline-flex;align-items:center;gap:4px;color:var(--act);font-weight:700}
+.pn .tdy{border-radius:20px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);padding:16px}
+.pn .tdy b{display:block;font-size:17px;line-height:22px}.pn .tdy p{font-size:14px;line-height:20px;color:var(--t2);margin:4px 0 12px}
+.pn .tdy .btn{height:44px;font-size:15px}
+.pn .ghost{opacity:.45}
+.pn .slink{display:block;text-align:center;font-size:15px;font-weight:700;color:var(--act);margin-top:14px;text-decoration:none}
+.pn .sheet .hint{margin-top:10px}
+.pn .sheet .slk{font-size:14px;color:var(--t2);margin-top:10px}.pn .sheet .slk a{color:var(--act);font-weight:700;text-decoration:none}
+
+.pn .sw.on{background:var(--act);border-color:var(--act)}.pn .sw.on:after{left:20px}
+.pn .sw.dis{opacity:.4}
+.pn .rdr{display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:52px;font-size:16px;font-weight:500}
+.pn .rdr+.rdr{border-top:1px solid var(--hair)}
+.pn .rd{width:22px;height:22px;border-radius:50%;border:2px solid var(--fbd);flex:none}
+.pn .rd.on{border:7px solid var(--act)}
+.pn .rdr small{display:block;font-size:13px;color:var(--t2);font-weight:400}
+.pn .amb{color:var(--amb);font-weight:600}
+.pn .tp{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--btint);color:var(--act);font-size:12px;font-weight:700;vertical-align:2px}
+.pn .note .nb{display:inline-block;margin-top:8px;height:32px;line-height:32px;padding:0 13px;border-radius:999px;background:var(--card);color:var(--act);font-size:13px;font-weight:700}
+.pn .foot{font-size:13px;line-height:18px;color:var(--t2);margin:10px 4px 0}
+.pn .sysp{position:absolute;left:50%;top:330px;transform:translateX(-50%);width:230px;padding:22px 18px 18px;border-radius:26px;background:rgba(245,247,250,.96);backdrop-filter:blur(30px);z-index:30;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.25);color:#0F172A}
+.pn.dark .sysp{background:rgba(40,44,52,.96);color:#F1F5F9}
+.pn .sysp .fi{display:flex;justify-content:center;color:#0068EE;margin-bottom:10px}
+.pn .sysp b{display:block;font-size:16px}.pn .sysp p{font-size:13px;line-height:18px;margin-top:6px;opacity:.75}
+.pn .pill{height:32px;padding:0 13px;border-radius:999px;border:0;background:var(--btint);color:var(--act);font-family:inherit;font-size:14px;font-weight:700;flex:none}
+.pn .done{font-size:14px;color:var(--t2);font-weight:600;flex:none}
+.pn .btn.quiet{background:var(--btint);color:var(--act);box-shadow:none}
+.pn .sysl{position:absolute;left:0;right:0;top:560px;text-align:center;font-size:12px;color:#fff;z-index:30;opacity:.85}
+
+.pn .ghost2{opacity:.45}
+.pn .nprev{margin:10px 2px 0;padding:12px 14px;border-radius:20px;background:rgba(240,243,248,.92);border:1px solid var(--hair);display:flex;gap:11px;align-items:flex-start;color:#0F172A}
+.pn.dark .nprev{background:rgba(52,58,70,.85);color:#F1F5F9;border-color:transparent}
+.pn .nprev img{width:34px;height:34px;border-radius:9px;background:#fff;padding:3px;flex:none}
+.pn .nprev .nt{flex:1;min-width:0}.pn .nprev .nh{display:flex;justify-content:space-between;font-size:12px;opacity:.6;font-weight:600;letter-spacing:.02em}
+.pn .nprev b{display:block;font-size:15px;margin-top:2px}.pn .nprev small{display:block;font-size:13px;opacity:.75;margin-top:1px}
+.pn .plab2{font-size:12px;font-weight:600;color:var(--t2);margin:12px 4px 0}
+.pn .ckr{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;font-size:15px;line-height:21px}
+.pn .ckr+.chk{border-top:1px solid var(--hair)}
+.pn .ckr .ci{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;margin-top:-1px}
+.pn .ckr .ci.ok{background:var(--okb);color:var(--ok)}.pn .ckr .ci.no{background:var(--ambb);color:var(--amb)}.pn .ckr .ci.i{background:var(--btint);color:var(--act)}
+.pn .ckr small{display:block;font-size:13px;color:var(--t2);margin-top:1px}
+.pn .ckr .nb2{display:inline-block;margin-top:7px;height:32px;line-height:32px;padding:0 13px;border-radius:999px;background:var(--btint);color:var(--act);font-size:13px;font-weight:700}
+.pn .lk{position:absolute;inset:0;background:linear-gradient(160deg,#1B3B6F,#0A1A33 55%,#0D3B3A);z-index:6}
+.pn .lki{position:absolute;left:138px;top:11px;width:126px;height:37px;border-radius:20px;background:#000;z-index:7}
+.pn .lkt{position:absolute;left:0;right:0;top:110px;text-align:center;color:#fff;z-index:7}
+.pn .lkt small{display:block;font-size:18px;font-weight:600;opacity:.85}.pn .lkt b{display:block;font-size:84px;line-height:92px;font-weight:700;letter-spacing:-.02em}
+.pn .lkn{position:absolute;left:12px;right:12px;z-index:7}
+.pn .lkn .nprev{background:rgba(255,255,255,.72);backdrop-filter:blur(30px);color:#0F172A;margin:0 0 8px}
+.pn .lkl{position:absolute;left:0;right:0;z-index:2;text-align:center;font-size:12px;color:rgba(255,255,255,.75)}
+.pn .tdy2{border-radius:18px;background:var(--ambb);padding:14px;margin-top:12px;display:flex;gap:10px}
+.pn .tdy2 b{display:block;font-size:15px;color:var(--t1)}.pn .tdy2 p{font-size:14px;line-height:20px;color:var(--t2);margin-top:2px}
+.pn .tdy2 .acts{display:flex;gap:8px;margin-top:10px}.pn .tdy2 .acts span{height:32px;line-height:32px;padding:0 13px;border-radius:999px;background:var(--card);color:var(--act);font-size:13px;font-weight:700}
+.pn .tdy2 .acts span.q{background:none;color:var(--t2)}
+
+</style>
+</helmet>
+<div class="{{rootCls}}">
+<div class="mesh" style="width: 300px; height: 300px; right: -120px; top: -90px; background: var(--m2)"></div>
+<div class="mesh" style="width: 280px; height: 280px; left: -150px; top: 340px; background: var(--m1)"></div>
+<div class="mesh" style="width: 260px; height: 260px; right: -130px; top: 640px; background: var(--m2)"></div>
+<div class="sbar" aria-hidden="true"><span>11:20</span><div class="island"></div>
+<div class="sic"><svg width="19" height="12" viewBox="0 0 19 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"></rect><rect x="5" y="5.5" width="3" height="6.5" rx="1"></rect><rect x="10" y="3" width="3" height="9" rx="1"></rect><rect x="15" y="0" width="3" height="12" rx="1"></rect></svg>
+<svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><path d="M8.5 2.2c2.4 0 4.6.9 6.2 2.5l1.2-1.2A10.4 10.4 0 008.5.5 10.4 10.4 0 001.1 3.5l1.2 1.2A8.7 8.7 0 018.5 2.2zm0 3.4c1.5 0 2.8.6 3.8 1.5l1.2-1.2a7 7 0 00-10 0l1.2 1.2c1-.9 2.3-1.5 3.8-1.5zm0 3.4c.6 0 1.2.2 1.6.6L8.5 11.2 6.9 9.6c.4-.4 1-.6 1.6-.6z"></path></svg>
+<svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x=".5" y=".5" width="23" height="12" rx="3.5" stroke="currentColor" opacity=".4"></rect><rect x="2" y="2" width="17" height="9" rx="2" fill="currentColor"></rect><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" fill="currentColor" opacity=".4"></path></svg></div></div><sc-if value="{{is_main}}" hint-placeholder-val="{{ true }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Notifications</h1></div><div class="lst" style="top: 116px; bottom: 0"><p class="mon">REMINDERS</p><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 20a2 2 0 004 0"></path></svg></span><span class="tx"><b>Medicine reminders</b><small>On for 3 of 5 medicines</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Record checking</b><small>Reminds you to finish checking a record</small></span><span class="sw on"></span></div></div><p class="mon">LOCK SCREEN</p><div class="gc"><div class="pr"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"></rect><path d="M8 10.5V7.5a4 4 0 018 0v3"></path></svg></span><span class="tx"><b>Show medicine names</b><small>Off</small></span><span class="sw"></span></div></div><p class="plab2">PREVIEW</p><div class="nprev"><img src="/_blob/e4f41c853a2d63dfe718d8db35175a37" alt=""><div class="nt"><div class="nh"><span>AYORENI</span><span>now</span></div><b>Time for your medicine</b></div></div><p class="foot">Your phone’s own preview settings also apply.</p><p class="mon">ACCOUNT ALERTS</p><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"></path><path d="M9 12l2 2 4-4"></path></svg></span><span class="tx"><b>Security and account</b><small>New-phone sign-ins, your download being ready</small></span><span class="val">Always on</span></div></div><p class="foot">These keep your account safe, so they can’t be turned off.</p><p class="mon">HELP</p><div class="gc"><div class="pr lnk"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 20a2 2 0 004 0"></path></svg></span><span class="tx"><b>Send a Test Reminder</b></span></div><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.5 2.5 0 015 .5c0 1.5-2.5 2-2.5 3.5M12 17h.01"></path></svg></span><span class="tx"><b>Reminders not arriving?</b></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div><p class="foot">Sound and vibration follow your phone’s settings for Ayoreni.</p><p class="foot">Ayoreni never sends marketing or promotional notifications.</p><div style="height: 120px"></div></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_blocked}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Notifications</h1></div><div class="lst" style="top: 116px; bottom: 0"><div style="margin-bottom: 12px"><div class="note n-amb"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 20a2 2 0 004 0"></path></svg><span><b>Reminders can’t reach you</b>Turn on notifications for Ayoreni in your phone’s settings.<br><span class="nb">Open Phone Settings</span></span></div></div><p class="mon">REMINDERS</p><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 20a2 2 0 004 0"></path></svg></span><span class="tx"><b>Medicine reminders</b><small>On for 3 of 5 medicines</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Record checking</b><small>Reminds you to finish checking a record</small></span><span class="sw on"></span></div></div><p class="mon">LOCK SCREEN</p><div class="gc"><div class="pr"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"></rect><path d="M8 10.5V7.5a4 4 0 018 0v3"></path></svg></span><span class="tx"><b>Show medicine names</b><small>Off</small></span><span class="sw"></span></div></div><p class="plab2">PREVIEW</p><div class="nprev"><img src="/_blob/e4f41c853a2d63dfe718d8db35175a37" alt=""><div class="nt"><div class="nh"><span>AYORENI</span><span>now</span></div><b>Time for your medicine</b></div></div><p class="foot">Your phone’s own preview settings also apply.</p><p class="mon">ACCOUNT ALERTS</p><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"></path><path d="M9 12l2 2 4-4"></path></svg></span><span class="tx"><b>Security and account</b><small>New-phone sign-ins, your download being ready</small></span><span class="val">Always on</span></div></div><p class="foot">These keep your account safe, so they can’t be turned off.</p><p class="mon">HELP</p><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.5 2.5 0 015 .5c0 1.5-2.5 2-2.5 3.5M12 17h.01"></path></svg></span><span class="tx"><b>Reminders not arriving?</b></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div><p class="foot">Sound and vibration follow your phone’s settings for Ayoreni.</p><p class="foot">Ayoreni never sends marketing or promotional notifications.</p><div style="height: 120px"></div></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_late}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Notifications</h1></div><div class="lst" style="top: 116px; bottom: 0"><div style="margin-bottom: 12px"><div class="note n-amb"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 20a2 2 0 004 0"></path></svg><span><b>Reminders may arrive late on this phone</b>Allow Ayoreni to set alarms and reminders.<br><span class="nb">Open Phone Settings</span></span></div></div><p class="mon">REMINDERS</p><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 20a2 2 0 004 0"></path></svg></span><span class="tx"><b>Medicine reminders</b><small>On for 3 of 5 medicines</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Record checking</b><small>Reminds you to finish checking a record</small></span><span class="sw on"></span></div></div><p class="mon">LOCK SCREEN</p><div class="gc"><div class="pr"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"></rect><path d="M8 10.5V7.5a4 4 0 018 0v3"></path></svg></span><span class="tx"><b>Show medicine names</b><small>Off</small></span><span class="sw"></span></div></div><p class="plab2">PREVIEW</p><div class="nprev"><img src="/_blob/e4f41c853a2d63dfe718d8db35175a37" alt=""><div class="nt"><div class="nh"><span>AYORENI</span><span>now</span></div><b>Time for your medicine</b></div></div><p class="foot">Your phone’s own preview settings also apply.</p><p class="mon">ACCOUNT ALERTS</p><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"></path><path d="M9 12l2 2 4-4"></path></svg></span><span class="tx"><b>Security and account</b><small>New-phone sign-ins, your download being ready</small></span><span class="val">Always on</span></div></div><p class="foot">These keep your account safe, so they can’t be turned off.</p><p class="mon">HELP</p><div class="gc"><div class="pr lnk"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 20a2 2 0 004 0"></path></svg></span><span class="tx"><b>Send a Test Reminder</b></span></div><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.5 2.5 0 015 .5c0 1.5-2.5 2-2.5 3.5M12 17h.01"></path></svg></span><span class="tx"><b>Reminders not arriving?</b></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div><p class="foot">Sound and vibration follow your phone’s settings for Ayoreni.</p><p class="foot">Ayoreni never sends marketing or promotional notifications.</p><div style="height: 120px"></div></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_second}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Notifications</h1></div><div class="lst" style="top: 116px; bottom: 0"><p class="mon">REMINDERS</p><div class="gc"><div class="pr"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"></rect><path d="M10.5 18h3"></path></svg></span><span class="tx"><b>Reminders on this phone</b><small>Reminders ring on your other phone</small></span><span class="sw"></span></div><div class="pr ghost2"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 20a2 2 0 004 0"></path></svg></span><span class="tx"><b>Medicine reminders</b><small>On for 3 of 5 medicines</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="pr ghost2"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Record checking</b><small>Reminds you to finish checking a record</small></span><span class="sw on"></span></div></div><p class="mon">LOCK SCREEN</p><div class="gc"><div class="pr"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"></rect><path d="M8 10.5V7.5a4 4 0 018 0v3"></path></svg></span><span class="tx"><b>Show medicine names</b><small>Off</small></span><span class="sw"></span></div></div><p class="plab2">PREVIEW</p><div class="nprev"><img src="/_blob/e4f41c853a2d63dfe718d8db35175a37" alt=""><div class="nt"><div class="nh"><span>AYORENI</span><span>now</span></div><b>Time for your medicine</b></div></div><p class="foot">Your phone’s own preview settings also apply.</p><p class="mon">ACCOUNT ALERTS</p><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"></path><path d="M9 12l2 2 4-4"></path></svg></span><span class="tx"><b>Security and account</b><small>New-phone sign-ins, your download being ready</small></span><span class="val">Always on</span></div></div><p class="foot">These keep your account safe, so they can’t be turned off.</p><p class="mon">HELP</p><div class="gc"><div class="pr lnk"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 20a2 2 0 004 0"></path></svg></span><span class="tx"><b>Send a Test Reminder</b></span></div><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.5 2.5 0 015 .5c0 1.5-2.5 2-2.5 3.5M12 17h.01"></path></svg></span><span class="tx"><b>Reminders not arriving?</b></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div><p class="foot">Sound and vibration follow your phone’s settings for Ayoreni.</p><p class="foot">Ayoreni never sends marketing or promotional notifications.</p><div style="height: 120px"></div></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_nameson}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Notifications</h1></div><div class="lst" style="top: 116px; bottom: 0"><p class="mon">REMINDERS</p><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 20a2 2 0 004 0"></path></svg></span><span class="tx"><b>Medicine reminders</b><small>On for 3 of 5 medicines</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Record checking</b><small>Reminds you to finish checking a record</small></span><span class="sw on"></span></div></div><p class="mon">LOCK SCREEN</p><div class="gc"><div class="pr"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"></rect><path d="M8 10.5V7.5a4 4 0 018 0v3"></path></svg></span><span class="tx"><b>Show medicine names</b><small>On</small></span><span class="sw on"></span></div></div><p class="plab2">PREVIEW</p><div class="nprev"><img src="/_blob/e4f41c853a2d63dfe718d8db35175a37" alt=""><div class="nt"><div class="nh"><span>AYORENI</span><span>now</span></div><b>Time for Testmed A 500 mg</b></div></div><p class="foot">Your phone’s own preview settings also apply.</p><p class="mon">ACCOUNT ALERTS</p><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"></path><path d="M9 12l2 2 4-4"></path></svg></span><span class="tx"><b>Security and account</b><small>New-phone sign-ins, your download being ready</small></span><span class="val">Always on</span></div></div><p class="foot">These keep your account safe, so they can’t be turned off.</p><p class="mon">HELP</p><div class="gc"><div class="pr lnk"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 20a2 2 0 004 0"></path></svg></span><span class="tx"><b>Send a Test Reminder</b></span></div><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.5 2.5 0 015 .5c0 1.5-2.5 2-2.5 3.5M12 17h.01"></path></svg></span><span class="tx"><b>Reminders not arriving?</b></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div><p class="foot">Sound and vibration follow your phone’s settings for Ayoreni.</p><p class="foot">Ayoreni never sends marketing or promotional notifications.</p><div style="height: 120px"></div></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_namesconfirm}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Notifications</h1></div><div class="lst" style="top: 116px; bottom: 0"><p class="mon">REMINDERS</p><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 20a2 2 0 004 0"></path></svg></span><span class="tx"><b>Medicine reminders</b><small>On for 3 of 5 medicines</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Record checking</b><small>Reminds you to finish checking a record</small></span><span class="sw on"></span></div></div><p class="mon">LOCK SCREEN</p><div class="gc"><div class="pr"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"></rect><path d="M8 10.5V7.5a4 4 0 018 0v3"></path></svg></span><span class="tx"><b>Show medicine names</b><small>Off</small></span><span class="sw"></span></div></div><p class="plab2">PREVIEW</p><div class="nprev"><img src="/_blob/e4f41c853a2d63dfe718d8db35175a37" alt=""><div class="nt"><div class="nh"><span>AYORENI</span><span>now</span></div><b>Time for your medicine</b></div></div><p class="foot">Your phone’s own preview settings also apply.</p><p class="mon">ACCOUNT ALERTS</p><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"></path><path d="M9 12l2 2 4-4"></path></svg></span><span class="tx"><b>Security and account</b><small>New-phone sign-ins, your download being ready</small></span><span class="val">Always on</span></div></div><p class="foot">These keep your account safe, so they can’t be turned off.</p><p class="mon">HELP</p><div class="gc"><div class="pr lnk"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 20a2 2 0 004 0"></path></svg></span><span class="tx"><b>Send a Test Reminder</b></span></div><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.5 2.5 0 015 .5c0 1.5-2.5 2-2.5 3.5M12 17h.01"></path></svg></span><span class="tx"><b>Reminders not arriving?</b></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div><p class="foot">Sound and vibration follow your phone’s settings for Ayoreni.</p><p class="foot">Ayoreni never sends marketing or promotional notifications.</p><div style="height: 120px"></div></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav><div class="scrim"></div><div class="sheet" role="dialog" aria-label="Show medicine names on the lock screen?"><div class="grab"></div><p class="sht">Show medicine names on the lock screen?</p><p class="shs">Anyone who sees your phone, or your watch, could see which medicines you take.</p><div class="sbtns"><button class="btn" type="button">Show Names</button><button class="btn2" type="button">Keep Hidden</button></div></div></sc-if><sc-if value="{{is_testsent}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Notifications</h1></div><div class="lst" style="top: 116px; bottom: 0"><p class="mon">REMINDERS</p><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 20a2 2 0 004 0"></path></svg></span><span class="tx"><b>Medicine reminders</b><small>On for 3 of 5 medicines</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 12h7M9 16h5"></path></svg></span><span class="tx"><b>Record checking</b><small>Reminds you to finish checking a record</small></span><span class="sw on"></span></div></div><p class="mon">LOCK SCREEN</p><div class="gc"><div class="pr"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"></rect><path d="M8 10.5V7.5a4 4 0 018 0v3"></path></svg></span><span class="tx"><b>Show medicine names</b><small>Off</small></span><span class="sw"></span></div></div><p class="plab2">PREVIEW</p><div class="nprev"><img src="/_blob/e4f41c853a2d63dfe718d8db35175a37" alt=""><div class="nt"><div class="nh"><span>AYORENI</span><span>now</span></div><b>Time for your medicine</b></div></div><p class="foot">Your phone’s own preview settings also apply.</p><p class="mon">ACCOUNT ALERTS</p><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"></path><path d="M9 12l2 2 4-4"></path></svg></span><span class="tx"><b>Security and account</b><small>New-phone sign-ins, your download being ready</small></span><span class="val">Always on</span></div></div><p class="foot">These keep your account safe, so they can’t be turned off.</p><p class="mon">HELP</p><div class="gc"><div class="pr lnk"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 20a2 2 0 004 0"></path></svg></span><span class="tx"><b>Send a Test Reminder</b></span></div><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.5 2.5 0 015 .5c0 1.5-2.5 2-2.5 3.5M12 17h.01"></path></svg></span><span class="tx"><b>Reminders not arriving?</b></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div><p class="foot">Sound and vibration follow your phone’s settings for Ayoreni.</p><p class="foot">Ayoreni never sends marketing or promotional notifications.</p><div style="height: 120px"></div></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav><div class="toast"><span class="tk"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span>Test sent. Check your notifications.</div></sc-if><sc-if value="{{is_settingsrow}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Settings</h1></div><div class="lst" style="top: 116px; bottom: 0"><p class="mon">PREFERENCES</p><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h6"></path></svg></span><span class="tx"><b>Units</b></span><span class="val">kg · mg/dL · °C</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 20a2 2 0 004 0"></path></svg></span><span class="tx"><b>Notifications</b><small><span class="amb">Off for Ayoreni on this phone</span></small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14A8 8 0 1110 4a6.5 6.5 0 0010 10z"></path></svg></span><span class="tx"><b>Appearance</b></span><span class="val">Same as phone</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div><p class="mon">YOUR DATA</p><div class="gc"><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg></span><span class="tx"><b>Download my data</b><small>A copy of your records and files</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="pr "><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"></path><path d="M9 12l2 2 4-4"></path></svg></span><span class="tx"><b>Consent &amp; permissions</b><small>What you agreed to, and when</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div><p class="mon">CLOSE ACCOUNT</p><div class="gc"><div class="pr "><span class="tile a"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M10 9v6M14 9v6"></path></svg></span><span class="tx"><b>Deactivate account</b><small>Pause on all phones. Your data is kept.</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div><div class="pr red"><span class="tile r"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path></svg></span><span class="tx"><b>Delete account</b><small>Permanently, after 30 days.</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div></div></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_meds}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Medicine reminders</h1></div><div class="lst" style="top: 116px; bottom: 0"><div class="gc"><div class="pr"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 20a2 2 0 004 0"></path></svg></span><span class="tx"><b>Testmed A 500 mg</b><small>8:00 AM · 8:00 PM</small></span><span class="sw on"></span></div><div class="pr"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 20a2 2 0 004 0"></path></svg></span><span class="tx"><b>Testmed B 10 mg</b><small>9:00 PM</small></span><span class="sw on"></span></div><div class="pr"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 20a2 2 0 004 0"></path></svg></span><span class="tx"><b>Testmed C 250 mg</b><small>Every 6 hours · Every dose · change in medicine details</small></span><span class="sw on"></span></div><div class="pr"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 20a2 2 0 004 0"></path></svg></span><span class="tx"><b>Vitamin D3 1000 IU</b><small>8:00 AM</small></span><span class="sw"></span></div><div class="pr"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 20a2 2 0 004 0"></path></svg></span><span class="tx"><b>Testmed D 5 mg</b><small>2:00 PM</small></span><span class="sw"></span></div></div><p class="foot">Only medicines you take on a schedule are listed. Tap a name to change its times.</p></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_medsempty}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Medicine reminders</h1></div><div class="lst" style="top: 116px; bottom: 0"><div class="gc" style="padding: 26px 18px; text-align: center"><p style="font-size: 16px; font-weight: 600">No medicines with a schedule yet.</p><span class="nb2" style="display: inline-block; margin-top: 12px; height: 36px; line-height: 36px; padding: 0 16px; border-radius: 999px; background: var(--btint); color: var(--act); font-size: 14px; font-weight: 700">Add Medicine</span></div></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_helpa}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Reminders not arriving?</h1></div><div class="lst" style="top: 116px; bottom: 0"><div class="gc"><div class="ckr"><span class="ci ok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span><span>Notifications are on for Ayoreni</span></div><div class="ckr"><span class="ci no">!</span><span>Alarms &amp; reminders not allowed<small>Reminders may arrive late.</small><br><span class=nb2>Open Phone Settings</span></span></div><div class="ckr"><span class="ci ok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span><span>Reminders on this phone</span></div><div class="ckr"><span class="ci i">i</span><span>Battery saver can stop reminders on some phones<br><span class=nb2>Steps for Xiaomi phones</span></span></div></div><div class="gc"><div class="pr lnk"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 20a2 2 0 004 0"></path></svg></span><span class="tx"><b>Send a Test Reminder</b></span></div></div></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_helpi}}" hint-placeholder-val="{{ false }}"><div class="hdr"><button class="back" type="button" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1>Reminders not arriving?</h1></div><div class="lst" style="top: 116px; bottom: 0"><div class="gc"><div class="ckr"><span class="ci ok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span><span>Notifications are on for Ayoreni</span></div><div class="ckr"><span class="ci ok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span><span>Reminders on this phone</span></div><div class="ckr"><span class="ci i">i</span><span>Focus or Do Not Disturb can silence notifications<small>Medicine reminders are marked Time Sensitive, so they come through unless you turn that off for Ayoreni.</small><br><span class=nb2>Open Phone Settings</span></span></div></div><div class="gc"><div class="pr lnk"><span class="tile "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 20a2 2 0 004 0"></path></svg></span><span class="tx"><b>Send a Test Reminder</b></span></div></div></div><nav class="nav">
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_today}}" hint-placeholder-val="{{ false }}"><div class="hdr"><h1 class="ttl">Today</h1></div><div class="lst" style="top: 116px; bottom: 0"><div class="tdy"><b>Good morning, Asha</b><p>2 of 6 taken · next at 2:00 PM</p></div><div class="tdy2"><svg width="18" style="flex:none;margin-top:2px;color:var(--amb)" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 20a2 2 0 004 0"></path></svg><div><b>Reminders can’t reach you</b><p>Notifications are off for Ayoreni on this phone.</p><div class="acts"><span>Fix This</span><span class="q">Not Now</span></div></div></div></div><nav class="nav">
+<div class="tab a"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg></div>Today</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path></svg></div>Records</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect></svg></div>Medications</div>
+<div class="tab"><div class="pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></div>Profile</div>
+</nav></sc-if><sc-if value="{{is_lockoff}}" hint-placeholder-val="{{ false }}"><div class="lk"></div><div class="lki"></div><div class="lkt"><small>Friday 5 December</small><b>8:00</b></div><div class="lkn" style="top: 560px"><div class="nprev"><img src="/_blob/e4f41c853a2d63dfe718d8db35175a37" alt=""><div class="nt"><div class="nh"><span>AYORENI</span><span>8:00 AM</span></div><b>Time for your medicines</b></div></div></div></sc-if><sc-if value="{{is_lockon}}" hint-placeholder-val="{{ false }}"><div class="lk"></div><div class="lki"></div><div class="lkt"><small>Friday 5 December</small><b>8:00</b></div><div class="lkn" style="top: 560px"><div class="nprev"><img src="/_blob/e4f41c853a2d63dfe718d8db35175a37" alt=""><div class="nt"><div class="nh"><span>AYORENI</span><span>8:00 AM</span></div><b>Time for Testmed A 500 mg</b><small>and 2 more</small></div></div></div></sc-if>
+<div class="home"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"state":{"editor":"enum","options":["main", "blocked", "late", "second", "nameson", "namesconfirm", "testsent", "settingsrow", "meds", "medsempty", "helpa", "helpi", "today", "lockoff", "lockon"],"default":"main"},"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const t = this.props.theme ?? 'light';
+    const s = this.props.state ?? 'main';
+    return {
+      rootCls: 'pn' + (t === 'dark' ? ' dark' : ''),
+      is_main: s === 'main',
+      is_blocked: s === 'blocked',
+      is_late: s === 'late',
+      is_second: s === 'second',
+      is_nameson: s === 'nameson',
+      is_namesconfirm: s === 'namesconfirm',
+      is_testsent: s === 'testsent',
+      is_settingsrow: s === 'settingsrow',
+      is_meds: s === 'meds',
+      is_medsempty: s === 'medsempty',
+      is_helpa: s === 'helpa',
+      is_helpi: s === 'helpi',
+      is_today: s === 'today',
+      is_lockoff: s === 'lockoff',
+      is_lockon: s === 'lockon',
+    };
+  }
+}
+</script>
+</body>
+</html>
