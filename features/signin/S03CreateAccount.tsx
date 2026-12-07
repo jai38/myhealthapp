@@ -11,13 +11,17 @@ import { radius, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { StringKey } from '../../design/strings';
-import { maskIndianMobile, validateS03 } from './signinModel';
+import { validateS03 } from './signinModel';
+import { maskMobile } from './phoneNumber';
+import type { Region } from './countries';
 import type { Gender, S03Field, S03Form } from './signinModel';
 import { CheckRow, ErrorNote, Field, Lead, SigninLayout, Title } from './SigninParts';
 
 export type S03Status = 'idle' | 'saving' | 'saveFailed';
 
 export interface S03Props {
+  /** The verified number's country (+91 when not given). */
+  region?: Region;
   phone: string;
   form: S03Form;
   onChange: (next: S03Form) => void;
@@ -73,7 +77,7 @@ function DobWheel({
   );
 }
 
-export function S03CreateAccount({ phone, form, onChange, showErrors, status, onContinue, today, dobOpen, onDobOpenChange }: S03Props) {
+export function S03CreateAccount({ region = 'IN', phone, form, onChange, showErrors, status, onContinue, today, dobOpen, onDobOpenChange }: S03Props) {
   const { color: c } = useTheme();
   const [localDobOpen, setLocalDobOpen] = useState(false);
   const open = dobOpen ?? localDobOpen;
@@ -106,7 +110,7 @@ export function S03CreateAccount({ phone, form, onChange, showErrors, status, on
       <View style={[styles.pill, { backgroundColor: c.dose.taken.bg }]} testID="s03-phone">
         <Icon name="checkmark-circle" size="sm" color={c.dose.taken.fg} />
         <Text variant="chip" tabular style={{ color: c.dose.taken.fg }}>
-          {`${maskIndianMobile(phone)} · ${t('s03.verified')}`}
+          {`${maskMobile(region, phone)} · ${t('s03.verified')}`}
         </Text>
       </View>
 

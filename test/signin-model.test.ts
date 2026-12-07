@@ -42,10 +42,11 @@ describe('S01 mobile number', () => {
     expect(mobileFieldDigits('98765432109999')).toBe('9876543210');
   });
 
-  it('Continue needs a valid number and the Terms box', () => {
+  it('Continue needs a number typed and the Terms box; the number is checked on Continue', () => {
     expect(canContinueS01('9876543210', true)).toBe(true);
     expect(canContinueS01('9876543210', false)).toBe(false);
-    expect(canContinueS01('12345', true)).toBe(false);
+    expect(canContinueS01('12345', true)).toBe(true);
+    expect(canContinueS01('', true)).toBe(false);
   });
 });
 

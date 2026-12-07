@@ -1,43 +1,88 @@
 // S01 Mobile Number (LOCKED 2026-11-16, WhatsApp update LOCKED 2026-11-21; screens.md).
 // A view: the flow container owns the number, the box and the status.
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { GlassCard, PrimaryButton } from '../../design/components/Glass';
+import { Icon } from '../../design/components/Foundations/Icon';
 import { Text } from '../../design/components/Foundations/Text';
 import { radius, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
-import { canContinueS01, formatIndianMobile } from './signinModel';
+import { canContinueS01 } from './signinModel';
+import { CountryPicker } from './CountryPicker';
+import { countryName, countryShortName, dialCode } from './countries';
+import type { Region } from './countries';
+import { formatNational } from './phoneNumber';
 import { BrandBlock, CheckRow, ErrorNote, Field, InfoNote, Lead, SigninLayout } from './SigninParts';
 
 export type S01Status = 'idle' | 'sending' | 'invalid' | 'noInternet' | 'rateLimited' | 'unavailable' | 'noWhatsapp' | 'failed';
 
 export interface S01Props {
-  /** Digits only, at most 10. */
+  /** The country of the number (+91 India unless the user, or the phone's region, says otherwise). */
+  region: Region;
+  onRegionChange: (region: Region) => void;
+  /** Digits only. */
   phone: string;
   onPhoneChange: (text: string) => void;
   termsAccepted: boolean;
   onToggleTerms: () => void;
   status: S01Status;
+  /** WhatsApp has been tried for this number and the server says SMS may be offered. */
+  smsOffered?: boolean;
+  /** Which channel the spinner is for: "Sending code…" or "Sending code by SMS…". */
+  sendingBy?: 'WHATSAPP' | 'SMS';
   onContinue: () => void;
+  onSendSms?: () => void;
+  /** Control the country sheet from outside (the dev preview opens it). */
+  pickerOpen?: boolean;
+  onPickerOpenChange?: (open: boolean) => void;
+  pickerQuery?: string;
 }
 
-export function S01MobileNumber({ phone, onPhoneChange, termsAccepted, onToggleTerms, status, onContinue }: S01Props) {
+export function S01MobileNumber({
+  region,
+  onRegionChange,
+  phone,
+  onPhoneChange,
+  termsAccepted,
+  onToggleTerms,
+  status,
+  smsOffered = false,
+  sendingBy = 'WHATSAPP',
+  onContinue,
+  onSendSms,
+  pickerOpen,
+  onPickerOpenChange,
+  pickerQuery,
+}: S01Props) {
   const { color: c } = useTheme();
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = pickerOpen ?? localOpen;
+  const setOpen = onPickerOpenChange ?? setLocalOpen;
   const sending = status === 'sending';
-  // "No WhatsApp on this number": Continue stays off until the number changes.
-  const enabled = canContinueS01(phone, termsAccepted) && !sending && status !== 'noWhatsapp';
+  const showSms = status === 'noWhatsapp' && smsOffered;
+  // "No WhatsApp on this number": without SMS, Continue stays off until the number changes.
+  const enabled = canContinueS01(phone, termsAccepted) && !sending && (status !== 'noWhatsapp' || showSms);
+  const invalidText = region === 'IN' ? t('s01.invalid') : t('s01.invalidCountry', { country: countryShortName(region) });
+  const footer = showSms || (sending && sendingBy === 'SMS') ? (
+    <PrimaryButton
+      testID="s01-send-sms"
+      label={sending ? t('s01.sendingSms') : t('s01.sendBySms')}
+      onPress={() => onSendSms?.()}
+      disabled={!enabled}
+    />
+  ) : (
+    <PrimaryButton
+      testID="s01-continue"
+      label={sending ? t('s01.sending') : t('s01.continue')}
+      onPress={onContinue}
+      disabled={!enabled}
+    />
+  );
   return (
     <SigninLayout
       testID="s01"
-      footer={
-        <PrimaryButton
-          testID="s01-continue"
-          label={sending ? t('s01.sending') : t('s01.continue')}
-          onPress={onContinue}
-          disabled={!enabled}
-        />
-      }
+      footer={footer}
     >
       <BrandBlock tagline={t('s01.tagline')} />
       <View style={styles.heading}>
@@ -59,26 +104,33 @@ export function S01MobileNumber({ phone, onPhoneChange, termsAccepted, onToggleT
         <Field
           testID="s01-number"
           label={t('s01.numberLabel')}
-          value={formatIndianMobile(phone)}
+          value={formatNational(region, phone)}
           onChangeText={onPhoneChange}
           placeholder={t('s01.numberPlaceholder')}
           keyboardType="phone-pad"
           textContentType="telephoneNumber"
           autoComplete="tel"
-          maxLength={11}
+          maxLength={16}
           editable={!sending}
-          error={status === 'invalid' ? t('s01.invalid') : null}
+          error={status === 'invalid' ? invalidText : null}
           leading={
-            <View style={[styles.cc, { backgroundColor: c.bg.surface, borderColor: c.bg.divider }]} accessible accessibilityLabel={t('s01.countryCode')}>
-              <Text variant="bodyStrong" tabular style={{ color: c.text.primary }}>
-                {t('s01.countryCode')}
+            <Pressable
+              testID="s01-country"
+              accessibilityRole="button"
+              accessibilityLabel={t('s01.countryButton', { country: countryName(region), code: dialCode(region) })}
+              onPress={() => !sending && setOpen(true)}
+              style={[styles.cc, { backgroundColor: c.bg.surface, borderColor: c.bg.divider }]}
+            >
+              <Text variant="bodyStrong" tabular style={{ color: c.text.primary }} testID="s01-country-code">
+                {dialCode(region)}
               </Text>
-            </View>
+              <Icon name="chevron-down" size="sm" color={c.text.secondary} />
+            </Pressable>
           }
         />
         {status === 'noWhatsapp' ? (
           <View style={styles.note}>
-            <InfoNote testID="s01-no-whatsapp" title={t('s01.noWhatsappTitle')} body={t('s01.noWhatsappBody')} />
+            <InfoNote testID="s01-no-whatsapp" title={t('s01.noWhatsappTitle')} body={showSms ? t('s01.noWhatsappSmsBody') : t('s01.noWhatsappBody')} />
           </View>
         ) : null}
         {status === 'noInternet' ? (
@@ -103,12 +155,22 @@ export function S01MobileNumber({ phone, onPhoneChange, termsAccepted, onToggleT
         ) : null}
         <CheckRow testID="s01-terms" checked={termsAccepted} onToggle={onToggleTerms} label={t('s01.terms')} />
       </GlassCard>
+      <CountryPicker
+        visible={open}
+        selected={region}
+        initialQuery={pickerQuery}
+        onClose={() => setOpen(false)}
+        onSelect={(next) => {
+          onRegionChange(next);
+          setOpen(false);
+        }}
+      />
     </SigninLayout>
   );
 }
 
 const styles = StyleSheet.create({
   heading: { gap: space.xs },
-  cc: { width: 72, height: 52, borderRadius: radius.input, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  cc: { minWidth: 84, height: 52, borderRadius: radius.input, borderWidth: 1.5, paddingHorizontal: space.sm, flexDirection: 'row', gap: space.xs, alignItems: 'center', justifyContent: 'center' },
   note: { marginTop: space.md },
 });

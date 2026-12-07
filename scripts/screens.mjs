@@ -9,6 +9,9 @@
 //   node scripts/screens.mjs --only today,medicines   -> some screens only
 //   node scripts/screens.mjs --state today:allDone    -> one state only (repeatable)
 //   node scripts/screens.mjs --themes light,dark      -> each theme (default light); dark files end -dark
+//   node scripts/screens.mjs --only signin       -> the sign-in screens (S01–S03, A01–A04): states come from
+//                                                   features/dev-preview/SigninPreview.tsx
+//   node scripts/screens.mjs --variants 360,430,360-fs2   -> only these sizes (default: 360, 402, 360-fs2)
 //   node scripts/screens.mjs --check-labels           -> exit 5 if a button or tab label spills out of
 //                                                       its button or wraps (04b task 10)
 //
@@ -31,11 +34,14 @@ const BASE_URL = process.env.SCREENSHOT_BASE_URL || 'http://localhost:8081';
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_OUT = resolve(projectRoot, '..', 'docs', 'phases', '04b-screens', 'before');
 
-const VARIANTS = [
+const ALL_VARIANTS = [
   { name: '360', width: 360, height: 800, fontScale: 1 },
   { name: '402', width: 402, height: 874, fontScale: 1 },
+  { name: '430', width: 430, height: 932, fontScale: 1 },
   { name: '360-fs2', width: 360, height: 800, fontScale: 2 },
 ];
+
+const DEFAULT_VARIANTS = ['360', '402', '360-fs2'];
 
 // Extra URL parts and user steps that reach a state. Everything else is just ?state=<state>.
 const tapSave = (waitFor) => ({
@@ -77,16 +83,21 @@ async function loadStates() {
   for (const m of block[1].matchAll(/(\w+):\s*\[([\s\S]*?)\]/g)) {
     states[m[1]] = [...m[2].matchAll(/'([^']+)'/g)].map((s) => s[1]);
   }
+  // The sign-in screens have their own route, /dev/preview/signin, with their own state list.
+  const signin = await readFile(join(projectRoot, 'features', 'dev-preview', 'SigninPreview.tsx'), 'utf8');
+  const block2 = /SIGNIN_PREVIEW_STATES:[^\n]*> = \{([\s\S]*?)\n\};/.exec(signin);
+  if (block2) states.signin = [...block2[1].matchAll(/^\s{2}'?([\w-]+)'?: \(\) =>/gm)].map((m) => m[1]);
   return states;
 }
 
 function parseArgs(argv) {
-  const args = { out: DEFAULT_OUT, only: null, states: [], themes: ['light'], checkLabels: false };
+  const args = { out: DEFAULT_OUT, only: null, states: [], themes: ['light'], checkLabels: false, variants: DEFAULT_VARIANTS };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--out') args.out = resolve(argv[++i]);
     else if (argv[i] === '--only') args.only = argv[++i].split(',');
     else if (argv[i] === '--state') args.states.push(argv[++i]);
     else if (argv[i] === '--themes') args.themes = argv[++i].split(',');
+    else if (argv[i] === '--variants') args.variants = argv[++i].split(',');
     else if (argv[i] === '--check-labels') args.checkLabels = true;
     else throw new Error(`Unknown argument ${argv[i]}`);
   }
@@ -218,7 +229,7 @@ async function main() {
   const outsideRequests = new Set();
   try {
     for (const theme of args.themes)
-    for (const variant of VARIANTS) {
+    for (const variant of ALL_VARIANTS.filter((v) => args.variants.includes(v.name))) {
       const context = await browser.newContext({
         viewport: { width: variant.width, height: variant.height },
         deviceScaleFactor: 2,

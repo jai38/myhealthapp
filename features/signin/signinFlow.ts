@@ -3,6 +3,7 @@
 //   Same phone, known:   S01 → S02 → done (or S03 if the profile isn't finished)
 //   New phone:           S01 → S02 → A03 check → A02 enter → done (A02 show if the code was used up)
 //                        S02 → A03 records hidden (no recovery code, unused 90+ days)
+// S01/S02 v1.2: the number carries its country, and a code has the channel it travelled by.
 // No React, no network, no clock reads: the screens dispatch events with the API results.
 
 export type SigninStep =
@@ -18,12 +19,21 @@ export type SigninStep =
   | 'A03_HIDDEN'
   | 'DONE';
 
+import type { Region } from './countries';
+import type { OtpChannel } from '../../services/auth/phone-auth-client';
+
 export type WithoutCode = 'RECORDS_HIDDEN' | 'CONTACT_SUPPORT';
 
 export interface SigninState {
   step: SigninStep;
-  /** 10-digit national number, once S01 has sent a code. */
+  /** National digits (10 for India), once S01 has sent a code. */
   phone: string | null;
+  /** The number's country (+91 India unless the user picked another). */
+  region: Region;
+  /** How the current code was sent. Each sign-in starts on WhatsApp again. */
+  channel: OtpChannel;
+  /** The server said SMS may be offered for this number right now (never assumed). */
+  smsAvailable: boolean;
   requestId: string | null;
   /** Epoch ms the current code was sent, and the server's resend gap. */
   sentAtMs: number | null;
@@ -40,6 +50,9 @@ export interface SigninState {
 export const INITIAL_SIGNIN: SigninState = {
   step: 'S01',
   phone: null,
+  region: 'IN',
+  channel: 'WHATSAPP',
+  smsAvailable: false,
   requestId: null,
   sentAtMs: null,
   resendAfterSeconds: 30,
@@ -50,8 +63,19 @@ export const INITIAL_SIGNIN: SigninState = {
 };
 
 export type SigninEvent =
-  | { type: 'CODE_SENT'; phone: string; requestId: string; sentAtMs: number; resendAfterSeconds: number }
+  | {
+      type: 'CODE_SENT';
+      phone: string;
+      region?: Region;
+      channel?: OtpChannel;
+      smsAvailable?: boolean;
+      requestId: string;
+      sentAtMs: number;
+      resendAfterSeconds: number;
+    }
   | { type: 'CHANGE_NUMBER' }
+  /** The server says whether SMS may be offered for this number (a later poll can change it). */
+  | { type: 'SMS_AVAILABILITY'; value: boolean }
   | { type: 'SIGNED_IN'; isNewUser: boolean; profileComplete: boolean; recoveryCodeUsed?: boolean }
   | { type: 'SECOND_FACTOR'; secondFactorToken: string; withoutCode: WithoutCode }
   | { type: 'SUPPORT_REQUIRED' }
@@ -79,9 +103,21 @@ function afterSignIn(state: SigninState, e: Extract<SigninEvent, { type: 'SIGNED
 export function signinReducer(state: SigninState, e: SigninEvent): SigninState {
   switch (e.type) {
     case 'CODE_SENT':
-      return { ...state, step: 'S02', phone: e.phone, requestId: e.requestId, sentAtMs: e.sentAtMs, resendAfterSeconds: e.resendAfterSeconds };
+      return {
+        ...state,
+        step: 'S02',
+        phone: e.phone,
+        region: e.region ?? state.region,
+        channel: e.channel ?? 'WHATSAPP',
+        smsAvailable: e.smsAvailable ?? false,
+        requestId: e.requestId,
+        sentAtMs: e.sentAtMs,
+        resendAfterSeconds: e.resendAfterSeconds,
+      };
+    case 'SMS_AVAILABILITY':
+      return { ...state, smsAvailable: e.value };
     case 'CHANGE_NUMBER':
-      return { ...INITIAL_SIGNIN, phone: state.phone };
+      return { ...INITIAL_SIGNIN, phone: state.phone, region: state.region };
     case 'SIGNED_IN':
       return state.step === 'S02' || state.step === 'A02_ENTER' ? afterSignIn(state, e) : state;
     case 'SECOND_FACTOR':
@@ -98,9 +134,9 @@ export function signinReducer(state: SigninState, e: SigninEvent): SigninState {
       if (state.step !== 'A02_ENTER' && state.step !== 'A03_CHECK') return state;
       return state.withoutCode === 'RECORDS_HIDDEN' ? { ...state, step: 'A03_HIDDEN' } : state;
     case 'BACK':
-      if (state.step === 'S02') return { ...INITIAL_SIGNIN, phone: state.phone };
+      if (state.step === 'S02') return { ...INITIAL_SIGNIN, phone: state.phone, region: state.region };
       if (state.step === 'A02_ENTER') return { ...state, step: 'A03_CHECK' };
-      if (state.step === 'A03_CHECK' || state.step === 'A03_HIDDEN') return { ...INITIAL_SIGNIN, phone: state.phone };
+      if (state.step === 'A03_CHECK' || state.step === 'A03_HIDDEN') return { ...INITIAL_SIGNIN, phone: state.phone, region: state.region };
       if (state.step === 'A04') return { ...state, step: 'S03' };
       return state;
     case 'UNDER_18':

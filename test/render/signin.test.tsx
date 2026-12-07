@@ -16,7 +16,7 @@ function makeDeps(over: Partial<SigninDeps['client']> = {}) {
   let session: Record<string, unknown> | null = null;
   const client = {
     requestCode: vi.fn(async () => ({ requestId: 'req-1', codeLength: 6, expiresInSeconds: 600, resendAfterSeconds: 30, channel: 'WHATSAPP' })),
-    delivery: vi.fn(async () => 'DELIVERED' as const),
+    delivery: vi.fn(async (): Promise<{ delivery: 'DELIVERED' | 'WHATSAPP_UNAVAILABLE' | 'PENDING'; smsAvailable?: boolean }> => ({ delivery: 'DELIVERED' })),
     verify: vi.fn(async () => SIGNED_IN),
     secondFactor: vi.fn(async () => ({ ...SIGNED_IN, isNewUser: false, profileComplete: true, recoveryCodeUsed: true })),
     me: vi.fn(async () => ({ userId: 'u1', patientProfileId: 'p1', phone: '+919876543210', profileComplete: false })),
@@ -68,7 +68,7 @@ describe('S01', () => {
     await fireEvent.press(screen.getByTestId('s01-terms'));
     expect(off()).toBe(false);
     await fireEvent.press(screen.getByTestId('s01-continue'));
-    await waitFor(() => expect(client.requestCode).toHaveBeenCalledWith('9876543210', expect.any(String), expect.any(String)));
+    await waitFor(() => expect(client.requestCode).toHaveBeenCalledWith({ phone: '+919876543210', installId: expect.any(String), termsVersion: expect.any(String), channel: 'WHATSAPP' }));
   });
 
   it('too many attempts and no internet show their notes', async () => {
@@ -98,7 +98,7 @@ describe('S02', () => {
   });
 
   it('"no WhatsApp on this number" arrives late and offers Use Another Number', async () => {
-    const { deps } = makeDeps({ delivery: vi.fn(async () => 'WHATSAPP_UNAVAILABLE' as const) });
+    const { deps } = makeDeps({ delivery: vi.fn(async () => ({ delivery: 'WHATSAPP_UNAVAILABLE' as const })) });
     await toS02(deps);
     expect(await screen.findByTestId('s02-no-whatsapp')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('s02-use-another'));
