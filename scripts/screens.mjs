@@ -58,8 +58,6 @@ const EXTRA = {
       await page.waitForTimeout(400);
     },
   },
-  // The real Records screen reads ?view= from the URL, as it does in the app.
-  'records:reports': { query: '&view=reports' },
   // "Filtered with no results" is reached the way a person reaches it: by typing a search.
   'records:filteredEmpty': {
     steps: async (page) => {

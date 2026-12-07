@@ -31,7 +31,7 @@ export const PREVIEW_STATES = {
     'update-failed',
     'update-offline',
   ],
-  records: ['timeline', 'filteredEmpty', 'reports'],
+  records: ['timeline', 'filteredEmpty'],
   medicines: ['list', 'empty'],
   profile: ['signedIn'],
 } as const satisfies Record<PreviewScreen, readonly string[]>;

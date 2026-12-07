@@ -5,7 +5,7 @@ import { t } from '../../design/strings';
 
 // First use: the existing first-run Today stays until S05 (Phase 6), on the new tokens.
 export interface TodayNewUserProps {
-  onScan: () => void;
+  onScan?: () => void;
   onAddManual: () => void;
 }
 
@@ -16,7 +16,7 @@ export function TodayNewUser({ onScan, onAddManual }: TodayNewUserProps) {
         icon="medkit"
         title={t('today.newUserTitle')}
         body={t('today.newUserBody')}
-        action={{ label: t('today.scanPrescription'), onPress: onScan }}
+        action={onScan ? { label: t('today.scanPrescription'), onPress: onScan } : undefined}
         secondaryAction={{ label: t('today.addManually'), onPress: onAddManual }}
         testID="today-new-user-state"
       />

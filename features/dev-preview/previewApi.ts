@@ -76,21 +76,6 @@ export function answer(
       pagination: { totalCount: matching.length, limit, offset, hasMore: offset + data.length < matching.length },
     });
   }
-  if (method === 'POST' && path === '/reports/export-data') {
-    const timelineEventsCount = scenario.events.length;
-    const medicationsCount = scenario.medications.length;
-    return json(200, {
-      data: {
-        patient: { patientProfileId: 'preview-patient', fullName: 'Asha Test' },
-        reportTitle: 'Preview report',
-        generatedAt: new Date().toISOString(),
-        dateRange: { startDate: null, endDate: null, label: 'All Historical Records' },
-        summary: { timelineEventsCount, medicationsCount, totalRecords: timelineEventsCount + medicationsCount },
-        timelineEvents: scenario.events,
-        medications: scenario.medications,
-      },
-    });
-  }
   return json(404, { error: { code: 'NOT_FOUND', message: 'Not part of the preview.' } });
 }
 

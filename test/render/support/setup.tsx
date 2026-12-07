@@ -87,7 +87,6 @@ vi.mock('expo-constants', () => ({
 }));
 
 vi.mock('expo-status-bar', () => ({ StatusBar: () => null }));
-vi.mock('expo-sharing', () => ({ isAvailableAsync: async () => false, shareAsync: async () => {} }));
 vi.mock('expo-file-system/legacy', () => ({
   documentDirectory: 'file:///test/',
   cacheDirectory: 'file:///test-cache/',

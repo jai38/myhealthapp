@@ -16,14 +16,11 @@ import { BottomSheet } from '../../design/components/Containers/BottomSheet';
 import { NoticeSlot } from '../../design/components/Glass';
 import { space } from '../../design/tokens';
 import { t } from '../../design/strings';
-import { DocumentPickerModal } from '../documents/DocumentPickerModal';
-import { ReviewPrescriptionScreen } from '../prescriptions/ReviewPrescriptionScreen';
 import { ManualAddMedicationModal } from '../medications/ManualAddMedicationModal';
 import { medicationStore } from '../../services/medications/medication-store';
 import { medicineOpenTarget } from '../shell/tabs';
-import { previewDoseUpdate } from '../dev-preview/previewSeam';
+import { initialProcessingStatus, previewDoseUpdate } from '../dev-preview/previewSeam';
 import { useToday } from './useToday';
-import { usePrescriptionUpload } from './usePrescriptionUpload';
 import { useDoseActions } from './useDoseActions';
 import type { TodayDose } from './todayModel';
 import { asNeededMedications, formatTodayTime } from './todaySections';
@@ -57,7 +54,6 @@ const SAVED_NOTICE_MS = 4000;
 
 export default function HomeScreen() {
   const router = useRouter();
-  const [isPickerVisible, setIsPickerVisible] = useState(false);
   const [isManualAddVisible, setIsManualAddVisible] = useState(false);
   const [expanded, setExpanded] = useState<ReadonlySet<DayPart>>(new Set());
   const [undo, setUndo] = useState<{ doseId: string; message: string } | null>(null);
@@ -81,17 +77,11 @@ export default function HomeScreen() {
     session,
     loadDashboardData,
   } = useToday();
-  const {
-    isProcessing,
-    processingStatus,
-    activeReviewData,
-    setActiveReviewData,
-    confirmationNotice,
-    setConfirmationNotice,
-    uploadError,
-    handleFileSelected,
-    handleConfirmPrescription,
-  } = usePrescriptionUpload({ session, onPrescriptionChanged: loadDashboardData });
+  // Dev preview only (null in release): an upload can already be showing in the notice slot.
+  // The real upload flow returns with the staged capture (P4/P5).
+  const [confirmationNotice, setConfirmationNotice] = useState<string | null>(null);
+  const uploading = initialProcessingStatus();
+  const isProcessing = uploading !== null;
   const { actionNotice, handleRecordAsNeededDose } = useDoseActions(medications);
 
   // Dev preview only (null in release): open S07 for one dose once it has loaded.
@@ -105,22 +95,6 @@ export default function HomeScreen() {
       setUpdating(item);
     }
   }, [previewSheet, previewOpened, groups]);
-
-  if (activeReviewData) {
-    return (
-      <ReviewPrescriptionScreen
-        jobId={activeReviewData.jobId}
-        documentId={activeReviewData.documentId}
-        documentFilename={activeReviewData.documentFilename}
-        documentMimeType={activeReviewData.documentMimeType}
-        signedUrl={activeReviewData.signedUrl}
-        localUri={activeReviewData.localUri}
-        initialExtraction={activeReviewData.extractedPayload}
-        onConfirm={handleConfirmPrescription}
-        onDiscard={() => setActiveReviewData(null)}
-      />
-    );
-  }
 
   const medicationFor = (id: string) =>
     medications.find((m) => m.id === id) ?? medicationStore.getMedicationById(id);
@@ -139,14 +113,16 @@ export default function HomeScreen() {
   const notices = todayNotices({
     toastVisible: undo !== null,
     loadError: screenState === 'error' ? t('feedback.errorBody') : null,
-    uploadError,
-    uploading: isProcessing ? processingStatus : null,
+    uploadError: null,
+    uploading,
     saved: savedNotice ?? confirmationNotice ?? actionNotice,
   });
 
   // Phase 8 (dev switch): Upload Record opens S-RX-01, the one entry for every upload.
+  // With the switch off there is no upload entry: the tiles, the scan action and the
+  // Get Started "record" option are hidden rather than leading to a redirect.
   const pending = usePendingRecords();
-  const openUpload = () => (pending.enabled ? router.push('/add-record') : setIsPickerVisible(true));
+  const openUpload = pending.enabled ? () => router.push('/add-record') : undefined;
   const reviewRow = (
     <RecordsToReviewRow
       count={pending.count}
@@ -338,20 +314,18 @@ export default function HomeScreen() {
       <GetStartedSheet
         visible={getStartedOpen}
         onClose={() => setGetStartedOpen(false)}
-        onRecord={() => {
-          setGetStartedOpen(false);
-          openUpload();
-        }}
+        onRecord={
+          openUpload
+            ? () => {
+                setGetStartedOpen(false);
+                openUpload();
+              }
+            : undefined
+        }
         onMedication={() => {
           setGetStartedOpen(false);
           openManualAdd();
         }}
-      />
-
-      <DocumentPickerModal
-        visible={isPickerVisible}
-        onClose={() => setIsPickerVisible(false)}
-        onFileSelected={handleFileSelected}
       />
 
       <ManualAddMedicationModal

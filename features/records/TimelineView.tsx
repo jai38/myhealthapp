@@ -12,7 +12,6 @@ import {
   formatMedicalEventDate,
 } from '../../services/timeline/timeline-service';
 import { TimelineDetailModal } from '../../features/timeline/TimelineDetailModal';
-import { ReportExportModal } from '../../features/reports/ReportExportModal';
 import { authService } from '../../services/auth/auth-service';
 import { TimelineDateStrip } from './TimelineDateStrip';
 import { TimelineEventRow } from './TimelineEventRow';
@@ -38,9 +37,6 @@ export default function TimelineView() {
   // Detail Modal
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [modalVisible, setModalVisible] = useState<boolean>(false);
-
-  // Report Export Modal
-  const [exportModalVisible, setExportModalVisible] = useState<boolean>(false);
 
   const fetchTimelineData = useCallback(
     async (isRefresh = false, isLoadMore = false) => {
@@ -227,16 +223,6 @@ export default function TimelineView() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.actionRow}>
-        <Button
-          label={t('records.timeline.sharePdf')}
-          variant="secondary"
-          icon="document-text-outline"
-          onPress={() => setExportModalVisible(true)}
-          testID="timeline-share"
-        />
-      </View>
-
       <TimelineDateStrip />
 
       <TimelineFilters
@@ -258,12 +244,6 @@ export default function TimelineView() {
         eventId={selectedEventId}
         onClose={() => setModalVisible(false)}
       />
-
-      {/* Report Export Modal */}
-      <ReportExportModal
-        visible={exportModalVisible}
-        onClose={() => setExportModalVisible(false)}
-      />
     </View>
   );
 }
@@ -272,10 +252,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     paddingHorizontal: space.lg,
-  },
-  actionRow: {
-    alignItems: 'flex-end',
-    marginBottom: space.sm,
   },
   content: {
     flex: 1,

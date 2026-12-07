@@ -54,7 +54,7 @@ describe('Medication store: no fabricated adherence history', () => {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
     const adherence = medicationStore.getAdherenceForDate(toLocalDateString(yesterday), Date.now());
-    expect(adherence).toMatchObject({ percentage: null, taken: 0, total: 0 });
+    expect(adherence).toMatchObject({ taken: 0, total: 0 });
   });
 
   it('only an explicit TAKEN action changes a dose to TAKEN', async () => {

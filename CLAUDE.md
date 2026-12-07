@@ -22,7 +22,7 @@ The dev-only screen preview at `/dev/preview/<today|records|medicines|profile>?s
 
 ## Deploys
 
-A push to `main` deploys GitHub Pages and builds an Android APK. Work on the phase branch (`phase-N/...`), open a PR, and merge only when the owner says.
+A push to `main` deploys GitHub Pages and builds an Android APK. Work on the phase branch (`phase-N/...`) and open a PR. Inside a phase the lead session merges to `main` once typecheck, tests and CI are green and its review is clean; the owner approves each finished phase (see `ayoreni-docs` `docs/WORKING-AGREEMENT.md`).
 
 ## Rules you will touch most here
 

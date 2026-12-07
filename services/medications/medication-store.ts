@@ -18,8 +18,6 @@ export interface AdherenceCounts {
   /** Not yet due, due now, or snoozed. */
   upcoming: number;
   total: number;
-  /** Recorded doses only; null when nothing is recorded. */
-  percentage: number | null;
 }
 
 const STORAGE_KEYS = {
@@ -452,9 +450,8 @@ class MedicationStore {
   /**
    * Honest dose counts for a date (CLAUDE.md rule 15). An unrecorded dose is never
    * counted as missed: it is `upcoming` until its due window ends, then `notConfirmed`.
-   * `percentage` covers recorded doses only (taken / (taken + skipped + missed by the
-   * user)), and is null when nothing is recorded. Doses of paused or stopped medicines
-   * are left out, as on Today.
+   * Counts only, no percentage: nothing here is a score. Doses of paused or stopped
+   * medicines are left out, as on Today.
    */
   getAdherenceForDate(dateString: string, nowMs: number): AdherenceCounts {
     const counts: AdherenceCounts = {
@@ -464,7 +461,6 @@ class MedicationStore {
       notConfirmed: 0,
       upcoming: 0,
       total: 0,
-      percentage: null,
     };
     for (const dose of this.getDosesForDate(dateString)) {
       const state = doseDisplayStateFor(
@@ -494,8 +490,6 @@ class MedicationStore {
       }
       counts.total++;
     }
-    const recorded = counts.taken + counts.skipped + counts.missed;
-    counts.percentage = recorded > 0 ? Math.round((counts.taken / recorded) * 100) : null;
     return counts;
   }
 

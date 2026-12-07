@@ -5,7 +5,6 @@ import { ErrorState } from '../../design/components/Feedback/ErrorState';
 import { Screen } from '../../design/components/Foundations/Screen';
 import { Text } from '../../design/components/Foundations/Text';
 import { t } from '../../design/strings';
-import type { StringKey } from '../../design/strings';
 import { color, radius, space } from '../../design/tokens';
 import { toLocalDateString } from '../../services/medications/medication-store';
 import { medicationStore } from '../../services/medications/medication-store';
@@ -17,20 +16,9 @@ import { useMedicationsData } from './useMedicationsData';
 import { NextDoseCard } from './NextDoseCard';
 import { hasScheduledTime, pickNextDose } from '../today/todayModel';
 import { formatDoseClock } from './dose-display';
-import { WeeklyAdherenceCard } from './WeeklyAdherenceCard';
 import { DaySchedule } from './DaySchedule';
 import { MedicationList, type TabType } from './MedicationList';
 import { useTabBarClearance } from '../../design/components/Navigation/TabBarClearance';
-
-const DAY_KEYS: StringKey[] = [
-  'medicines.day.mon',
-  'medicines.day.tue',
-  'medicines.day.wed',
-  'medicines.day.thu',
-  'medicines.day.fri',
-  'medicines.day.sat',
-  'medicines.day.sun',
-];
 
 // The Medicines tab header and safe area come from the tab shell, so this screen has no title of its own.
 export default function MedicationsScreen() {
@@ -100,10 +88,8 @@ export default function MedicationsScreen() {
   const dayDoses = medicationStore.getDosesForDate(selectedDate);
   const nowMs = Date.now();
   const {
-    percentage: adherencePct,
     taken: takenDosesCount,
     total: totalDosesCount,
-    notConfirmed: notConfirmedCount,
   } = medicationStore.getAdherenceForDate(selectedDate, nowMs);
 
   const actionableDoses = dayDoses.filter(
@@ -122,30 +108,6 @@ export default function MedicationsScreen() {
       ? formatDoseClock(new Date(nextDose.scheduledTime))
       : t('status.timeUnknown')
     : '';
-
-  // Weekly Adherence calculation for Monday - Sunday
-  const today = new Date();
-  const currentDayOfWeek = today.getDay();
-  const distanceToMonday = currentDayOfWeek === 0 ? -6 : 1 - currentDayOfWeek;
-  const monday = new Date(today);
-  monday.setDate(today.getDate() + distanceToMonday);
-
-  const weekDays = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(monday);
-    d.setDate(monday.getDate() + i);
-    const dateString = toLocalDateString(d);
-    const { percentage } = medicationStore.getAdherenceForDate(dateString, nowMs);
-    const isToday = dateString === todayDateStr;
-    const isSelected = dateString === selectedDate;
-    return {
-      dayLabel: t(DAY_KEYS[i]),
-      dateNumber: d.getDate(),
-      dateString,
-      percentage,
-      isToday,
-      isSelected,
-    };
-  });
 
   const isSelectedToday = selectedDate === todayDateStr;
   const selectedDateObj = new Date(selectedDate + 'T00:00:00');
@@ -216,12 +178,6 @@ export default function MedicationsScreen() {
                 actionableDoses={actionableDoses}
                 actionDoseId={actionDoseId}
                 handleRecordDoseAction={handleRecordDoseAction}
-              />
-              <WeeklyAdherenceCard
-                weekDays={weekDays}
-                setSelectedDate={setSelectedDate}
-                adherencePct={adherencePct}
-                notConfirmedCount={notConfirmedCount}
               />
               <DaySchedule
                 isSelectedToday={isSelectedToday}
