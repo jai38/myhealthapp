@@ -285,7 +285,7 @@ export function PillButton({ label, onPress, testID, disabled = false }: { label
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  pill: { flexGrow: 1, flexBasis: 140, minHeight: size.touchMin, borderRadius: radius.full, paddingHorizontal: space.lg, paddingVertical: space.sm, alignItems: 'center', justifyContent: 'center' },
+  pill: { alignSelf: 'stretch', minHeight: size.touchMin, borderRadius: radius.full, paddingHorizontal: space.lg, paddingVertical: space.sm, alignItems: 'center', justifyContent: 'center' },
   content: { flexGrow: 1, paddingHorizontal: 20, paddingTop: space.sm, paddingBottom: space.xl, gap: space.lg },
   footer: { paddingHorizontal: 20, paddingTop: space.sm, gap: space.sm },
   brand: { alignItems: 'center', gap: 2, marginTop: space.md },

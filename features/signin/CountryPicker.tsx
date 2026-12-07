@@ -58,7 +58,7 @@ export function CountryPicker({ visible, selected, onSelect, onClose, initialQue
           testID="country-search"
           value={query}
           onChangeText={setQuery}
-          placeholder={t('s01.pickerSearch')}
+          placeholder={t('s01.pickerSearchHint')}
           label={t('s01.pickerSearch')}
           autoCapitalize="none"
           autoCorrect={false}

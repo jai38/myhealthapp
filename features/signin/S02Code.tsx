@@ -255,13 +255,13 @@ export function S02Code({
 const styles = StyleSheet.create({
   heading: { gap: space.xs, alignItems: 'center' },
   boxes: { flexDirection: 'row', justifyContent: 'center', gap: space.sm, position: 'relative' },
-  box: { width: 48, height: 58, borderRadius: radius.input, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  gap: { marginLeft: space.md },
+  box: { flex: 1, maxWidth: 48, minWidth: 36, height: 58, borderRadius: radius.input, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  gap: { marginLeft: space.sm },
   hiddenInput: { position: 'absolute', opacity: 0, width: 1, height: 1, left: 0, top: 0 },
   timerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: size.touchMin },
   paste: { flexDirection: 'row', alignItems: 'center', gap: space.xs, borderWidth: 1, borderRadius: radius.full, paddingHorizontal: space.md, minHeight: 36 },
   verified: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
   stack: { gap: space.xs },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  pills: { gap: space.sm },
   supportRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs },
 });

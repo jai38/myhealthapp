@@ -179,6 +179,7 @@ export const en = {
   's01.countryButton': 'Country code, {country}, {code}',
   's01.pickerTitle': 'Country code',
   's01.pickerSearch': 'Search country or code, like UK or +44',
+  's01.pickerSearchHint': 'UK or +44',
   's01.pickerCommon': 'COMMON',
   's01.pickerAll': 'ALL COUNTRIES',
   's01.pickerNone': 'No country found. Try a different name or code.',
