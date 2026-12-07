@@ -81,6 +81,177 @@ describe('S01', () => {
   });
 });
 
+const sent = (over: Record<string, unknown> = {}) => ({ requestId: 'req-1', codeLength: 6, expiresInSeconds: 600, resendAfterSeconds: 30, channel: 'WHATSAPP' as const, ...over });
+
+async function s01Fill(text: string) {
+  await fireEvent.changeText(screen.getByTestId('s01-number'), text);
+  await fireEvent.press(screen.getByTestId('s01-terms'));
+}
+
+describe('S01 v1.2 country picker and Terms', () => {
+  it('opens on +91, and the Terms tick is needed before Continue', async () => {
+    const { deps } = makeDeps();
+    await render(<SigninFlow deps={deps} />);
+    expect(screen.getByTestId('s01-country-code')).toHaveTextContent('+91');
+    expect(screen.getByTestId('s01-country').props.accessibilityLabel).toBe('Country code, India, +91');
+    await fireEvent.changeText(screen.getByTestId('s01-number'), '9876543210');
+    expect(screen.getByTestId('s01-continue').props.accessibilityState?.disabled).toBe(true);
+    await fireEvent.press(screen.getByTestId('s01-terms'));
+    expect(screen.getByTestId('s01-continue').props.accessibilityState?.disabled).toBe(false);
+  });
+
+  it('a UK phone opens on +44', async () => {
+    const { deps } = makeDeps();
+    await render(<SigninFlow deps={{ ...deps, region: () => 'GB' }} />);
+    expect(screen.getByTestId('s01-country-code')).toHaveTextContent('+44');
+  });
+
+  it('the picker lists COMMON and ALL COUNTRIES, finds UK by search and ticks the choice', async () => {
+    const { deps } = makeDeps();
+    await render(<SigninFlow deps={deps} />);
+    await fireEvent.press(screen.getByTestId('s01-country'));
+    expect(await screen.findByText('COMMON')).toBeTruthy();
+    expect(screen.getByText('ALL COUNTRIES')).toBeTruthy();
+    expect(screen.getByTestId('country-IN').props.accessibilityState?.selected).toBe(true);
+    await fireEvent.changeText(screen.getByTestId('country-search'), 'uk');
+    expect(screen.queryByTestId('country-DE')).toBeNull();
+    await fireEvent.press(screen.getByTestId('country-GB'));
+    expect(screen.getByTestId('s01-country-code')).toHaveTextContent('+44');
+    expect(screen.getByTestId('s01-country').props.accessibilityLabel).toBe('Country code, United Kingdom, +44');
+  });
+
+  it('a pasted +44 number switches the picker; a bad UK number is only judged on Continue', async () => {
+    const { deps, client } = makeDeps();
+    await render(<SigninFlow deps={deps} />);
+    await s01Fill('+44 7911 123456');
+    expect(screen.getByTestId('s01-country-code')).toHaveTextContent('+44');
+    expect(screen.getByTestId('s01-number').props.value).toBe('7911 123456');
+    await fireEvent.changeText(screen.getByTestId('s01-number'), '791112');
+    expect(screen.queryByTestId('s01-number-error')).toBeNull();
+    await fireEvent.press(screen.getByTestId('s01-continue'));
+    expect(screen.getByTestId('s01-number-error')).toHaveTextContent('Enter a valid UK mobile number.');
+    expect(client.requestCode).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByTestId('s01-number'), '7911123456');
+    await fireEvent.press(screen.getByTestId('s01-continue'));
+    await waitFor(() => expect(client.requestCode).toHaveBeenCalledWith(expect.objectContaining({ phone: '+447911123456', channel: 'WHATSAPP' })));
+    expect(await screen.findByTestId('s02')).toHaveTextContent(/\+44 7911 123456/);
+  });
+
+  it('India still says 10-digit', async () => {
+    const { deps } = makeDeps();
+    await render(<SigninFlow deps={deps} />);
+    await s01Fill('12345');
+    await fireEvent.press(screen.getByTestId('s01-continue'));
+    expect(screen.getByTestId('s01-number-error')).toHaveTextContent('Enter a valid 10-digit mobile number.');
+  });
+});
+
+describe('SMS backup only after WhatsApp was tried', () => {
+  it('first screen has no SMS choice; no WhatsApp straight away offers Send Code by SMS when SMS is on', async () => {
+    const calls: string[] = [];
+    const { deps, client } = makeDeps({
+      requestCode: vi.fn(async (r: { channel: string }) => {
+        calls.push(r.channel);
+        if (r.channel === 'WHATSAPP') throw new PhoneAuthError('WHATSAPP_UNAVAILABLE', 422, { smsAvailable: true });
+        return sent({ channel: 'SMS', smsAvailable: true });
+      }) as never,
+    });
+    await render(<SigninFlow deps={deps} />);
+    expect(screen.queryByTestId('s01-send-sms')).toBeNull();
+    await s01Fill('9876543210');
+    await fireEvent.press(screen.getByTestId('s01-continue'));
+    expect(await screen.findByTestId('s01-no-whatsapp')).toHaveTextContent(/send your code by SMS instead/);
+    await fireEvent.press(screen.getByTestId('s01-send-sms'));
+    expect(await screen.findByTestId('s02')).toHaveTextContent(/We sent a code by SMS to \+91 98765 43210/);
+    expect(calls).toEqual(['WHATSAPP', 'SMS']);
+    expect(client.requestCode).toHaveBeenCalledTimes(2);
+  });
+
+  it('with SMS switched off, no WhatsApp keeps the locked note and no SMS button', async () => {
+    const { deps } = makeDeps({ requestCode: vi.fn(async () => { throw new PhoneAuthError('WHATSAPP_UNAVAILABLE', 422, {}); }) as never });
+    await render(<SigninFlow deps={deps} />);
+    await s01Fill('9876543210');
+    await fireEvent.press(screen.getByTestId('s01-continue'));
+    expect(await screen.findByTestId('s01-no-whatsapp')).toHaveTextContent(/WhatsApp only for now/);
+    expect(screen.queryByTestId('s01-send-sms')).toBeNull();
+    expect(screen.getByTestId('s01-continue').props.accessibilityState?.disabled).toBe(true);
+  });
+
+  it('S02: the choice appears once the timer ends, SMS switches the channel, then Try WhatsApp Again', async () => {
+    const { deps, client } = makeDeps({
+      requestCode: vi.fn(async (r: { channel: string }) => sent({ resendAfterSeconds: r.channel === 'WHATSAPP' ? 0 : 0, channel: r.channel, smsAvailable: true })) as never,
+    });
+    await toS02(deps);
+    expect(await screen.findByTestId('s02-choices')).toBeTruthy();
+    expect(screen.getByTestId('s02-didnt-get')).toBeTruthy();
+    expect(screen.getByTestId('s02-paste')).toBeTruthy();
+    expect(screen.getByTestId('s02-resend-whatsapp')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('s02-get-sms'));
+    await waitFor(() => expect(client.requestCode).toHaveBeenLastCalledWith(expect.objectContaining({ channel: 'SMS', phone: '+919876543210' })));
+    expect(await screen.findByTestId('s02-resend-sms')).toBeTruthy();
+    expect(screen.getByTestId('s02')).toHaveTextContent(/We sent a code by SMS/);
+    await fireEvent.press(screen.getByTestId('s02-try-whatsapp'));
+    await waitFor(() => expect(client.requestCode).toHaveBeenLastCalledWith(expect.objectContaining({ channel: 'WHATSAPP' })));
+    expect(await screen.findByTestId('s02-get-sms')).toBeTruthy();
+  });
+
+  it('S02 timer: no SMS button while the 30 s timer runs; the timer names the channel', async () => {
+    const { deps } = makeDeps({ requestCode: vi.fn(async () => sent({ smsAvailable: true })) as never });
+    await toS02(deps);
+    expect(screen.queryByTestId('s02-choices')).toBeNull();
+    expect(screen.getByTestId('s02-timer')).toHaveTextContent('Resend code in 0:30');
+  });
+
+  it('S02 with SMS switched off: a plain Resend code link, no SMS choice (AT-S12-09)', async () => {
+    const { deps } = makeDeps({ requestCode: vi.fn(async () => sent({ resendAfterSeconds: 0 })) as never });
+    await toS02(deps);
+    expect(await screen.findByTestId('s02-resend')).toBeTruthy();
+    expect(screen.queryByTestId('s02-choices')).toBeNull();
+    expect(screen.queryByTestId('s02-get-sms')).toBeNull();
+  });
+
+  it('late WhatsApp failure: "We tried…", Send Code by SMS, Use Another Number below', async () => {
+    const { deps, client } = makeDeps({
+      delivery: vi.fn(async () => ({ delivery: 'WHATSAPP_UNAVAILABLE' as const, smsAvailable: true })) as never,
+    });
+    await toS02(deps);
+    expect(await screen.findByTestId('s02-no-whatsapp')).toHaveTextContent(/couldn’t deliver to this number\. We can send it by SMS/);
+    expect(screen.getByTestId('s02')).toHaveTextContent(/We tried to send a code on WhatsApp to \+91 98765 43210/);
+    expect(screen.getByTestId('s02-use-another')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('s02-send-sms'));
+    await waitFor(() => expect(client.requestCode).toHaveBeenLastCalledWith(expect.objectContaining({ channel: 'SMS' })));
+  });
+
+  it('cool-down: "Too many attempts. Try again in 9:40." then Still no code? Contact Support', async () => {
+    let n = 0;
+    const { deps } = makeDeps({
+      requestCode: vi.fn(async () => {
+        if (n++ === 0) return sent({ resendAfterSeconds: 0 });
+        throw new PhoneAuthError('RATE_LIMITED', 429, { reason: 'TOO_MANY_CODES', retryAfterSeconds: 580 });
+      }) as never,
+    });
+    await toS02(deps);
+    await fireEvent.press(await screen.findByTestId('s02-resend'));
+    expect(await screen.findByTestId('s02-cooldown')).toHaveTextContent('Too many attempts. Try again in 9:40.');
+    await fireEvent.press(screen.getByTestId('s02-contact-support'));
+    expect(deps.openSupport).toHaveBeenCalled();
+    expect(screen.getByTestId('s02-verify').props.accessibilityState?.disabled).toBe(true);
+  });
+
+  it('the next sign-in starts on WhatsApp again after SMS was used (AT-S12-10)', async () => {
+    const { deps, client } = makeDeps({
+      requestCode: vi.fn(async (r: { channel: string }) => sent({ resendAfterSeconds: 0, channel: r.channel, smsAvailable: true })) as never,
+    });
+    await toS02(deps);
+    await fireEvent.press(await screen.findByTestId('s02-get-sms'));
+    await screen.findByTestId('s02-resend-sms');
+    await fireEvent.press(screen.getByTestId('s02-change-number'));
+    await screen.findByTestId('s01');
+    await fireEvent.press(screen.getByTestId('s01-continue'));
+    await waitFor(() => expect(client.requestCode).toHaveBeenLastCalledWith(expect.objectContaining({ channel: 'WHATSAPP' })));
+  });
+});
+
 describe('S02', () => {
   it('Paste fills all six boxes and verifies at once', async () => {
     const { deps, client } = makeDeps();
@@ -130,6 +301,29 @@ describe('Phase 6 switch on: S03 → S04 → A01', () => {
     await fireEvent.press(screen.getByTestId('s04-skip'));
     await screen.findByTestId('a01-offer');
     expect(api.save).toHaveBeenCalledWith({ bloodGroup: 'AB_NEG' });
+  });
+});
+
+describe('S03 consent record', () => {
+  it('posts the consent version with the account, and never a patient id', async () => {
+    const { deps, client } = makeDeps();
+    await toS02(deps);
+    await fireEvent.press(screen.getByTestId('s02-paste'));
+    await screen.findByTestId('s03', {}, { timeout: 3000 });
+    await fireEvent.changeText(screen.getByTestId('s03-name'), 'Asha Test');
+    await fireEvent.press(screen.getByTestId('s03-dob'));
+    await fireEvent.press(screen.getByTestId('s03-dob-sheet-confirm'));
+    await fireEvent.press(screen.getByTestId('s03-gender-FEMALE'));
+    // Consent unticked: nothing is sent.
+    await fireEvent.press(screen.getByTestId('s03-continue'));
+    expect(screen.getByTestId('s03-consent-error')).toBeTruthy();
+    expect(client.saveAccount).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('s03-consent'));
+    await fireEvent.press(screen.getByTestId('s03-continue'));
+    await waitFor(() => expect(client.saveAccount).toHaveBeenCalled());
+    const body = ((client.saveAccount as unknown as { mock: { calls: [string, Record<string, unknown>][] } }).mock.calls[0]!)[1];
+    expect(body.healthDataConsentVersion).toMatch(/health-data/);
+    expect(JSON.stringify(body)).not.toMatch(/patientProfileId/);
   });
 });
 
@@ -237,7 +431,7 @@ describe('A01 app lock gate', () => {
 describe('sign-in preview states', () => {
   it('every state renders in light and dark', async () => {
     const { SigninPreview, SIGNIN_PREVIEW_NAMES } = await import('../../features/dev-preview/SigninPreview');
-    expect(SIGNIN_PREVIEW_NAMES.length).toBeGreaterThanOrEqual(30);
+    expect(SIGNIN_PREVIEW_NAMES.length).toBeGreaterThanOrEqual(45);
     const rootFor = (state: string) =>
       state.startsWith('s01') ? 's01'
       : state.startsWith('s02') ? 's02'

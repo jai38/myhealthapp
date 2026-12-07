@@ -76,3 +76,17 @@ describe('sign-in flow', () => {
     expect(run([{ type: 'RECOVERY_CODE_SAVED' }]).step).toBe('S01');
   });
 });
+
+describe('S01/S02 v1.2 flow state', () => {
+  it('keeps the country and channel of the code, and WhatsApp starts every sign-in', () => {
+    let s = run([{ ...sent, region: 'GB', phone: '7911123456', channel: 'SMS', smsAvailable: true }]);
+    expect(s).toMatchObject({ step: 'S02', region: 'GB', channel: 'SMS', smsAvailable: true });
+    s = run([{ type: 'CHANGE_NUMBER' }], s);
+    expect(s).toMatchObject({ step: 'S01', region: 'GB', channel: 'WHATSAPP', smsAvailable: false });
+    expect(run([sent]).channel).toBe('WHATSAPP');
+    expect(run([sent]).smsAvailable).toBe(false);
+  });
+  it('a later poll can switch SMS availability', () => {
+    expect(run([sent, { type: 'SMS_AVAILABILITY', value: true }]).smsAvailable).toBe(true);
+  });
+});
