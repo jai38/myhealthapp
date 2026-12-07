@@ -230,6 +230,17 @@ export const phoneAuthClient = {
   saveAccount(token: string, body: unknown, doFetch?: Fetch) {
     return call('/auth/account', { method: 'PUT', body, token }, z.object({ profileComplete: z.boolean() }), doFetch);
   },
+  /**
+   * PROPOSED (ui-needs): the person ticked "I've saved my recovery code" and went on. Until the
+   * backend has the route (404), this is a no-op, so sign-in never waits on a missing endpoint.
+   */
+  async confirmRecoveryCode(token: string, doFetch?: Fetch): Promise<void> {
+    try {
+      await call('/auth/recovery-code/confirm', { method: 'POST', token }, z.object({ confirmed: z.boolean() }), doFetch);
+    } catch (e) {
+      if (!(e instanceof PhoneAuthError && e.status === 404)) throw e;
+    }
+  },
   /** A02 "show": the code is shown once. */
   async createRecoveryCode(token: string, doFetch?: Fetch): Promise<string> {
     const r = await call('/auth/recovery-code', { method: 'POST', token }, z.object({ recoveryCode: z.string() }), doFetch);

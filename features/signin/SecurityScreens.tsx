@@ -23,6 +23,7 @@ import {
   InfoNote,
   Lead,
   LinkButton,
+  PillButton,
   SigninLayout,
   Title,
 } from './SigninParts';
@@ -189,6 +190,8 @@ export function A02Show({
   saved,
   copied,
   usedUp,
+  submitting = false,
+  error = null,
   onCopy,
   onToggleSaved,
   onContinue,
@@ -198,6 +201,9 @@ export function A02Show({
   copied: boolean;
   /** The old code was used to sign in, so this one replaces it. */
   usedUp?: boolean;
+  /** Continue is being sent (the save is confirmed with the server first). */
+  submitting?: boolean;
+  error?: string | null;
   onCopy: () => void;
   onToggleSaved: () => void;
   onContinue: () => void;
@@ -206,7 +212,7 @@ export function A02Show({
   return (
     <SigninLayout
       testID="a02-show"
-      footer={<PrimaryButton testID="a02-continue" label={t('a02.continue')} onPress={onContinue} disabled={!saved || !code} />}
+      footer={<PrimaryButton testID="a02-continue" label={t('a02.continue')} onPress={onContinue} disabled={!saved || !code || submitting} />}
     >
       <HeroIcon name="key-outline" />
       <View style={styles.heading}>
@@ -233,6 +239,7 @@ export function A02Show({
       </GlassCard>
       <CautionNote testID="a02-note" body={t('a02.note')} />
       <CheckRow testID="a02-saved" checked={saved} onToggle={onToggleSaved} label={t('a02.saved')} />
+      {error ? <ErrorNote testID="a02-error" body={error} /> : null}
     </SigninLayout>
   );
 }
@@ -247,7 +254,15 @@ export function A02Enter({
   onSubmit,
   onBack,
   onNoCode,
+  onPaste,
+  extra,
+  copy,
 }: {
+  /** Fills the box from the clipboard (shown while it is empty). */
+  onPaste?: () => void;
+  /** Under the field's message (R1: Contact Support after a no-match). */
+  extra?: React.ReactNode;
+  copy?: { stepLabel?: string; title?: string; lead?: string; noCodeLabel?: string; submitLabel?: string };
   value: string;
   onChange: (formatted: string) => void;
   error: string | null;
@@ -263,7 +278,7 @@ export function A02Enter({
       footer={
         <PrimaryButton
           testID="a02-submit"
-          label={submitting ? t('s02.verifying') : t('a02.continue')}
+          label={submitting ? t('s02.verifying') : (copy?.submitLabel ?? t('a02.continue'))}
           onPress={onSubmit}
           disabled={!isCompleteRecoveryCode(value) || submitting}
         />
@@ -271,8 +286,13 @@ export function A02Enter({
     >
       <BackBar onBack={onBack} testID="a02-back" />
       <View style={styles.headingLeft}>
-        <Title align="left">{t('a02.enterTitle')}</Title>
-        <Lead align="left">{t('a02.enterBody')}</Lead>
+        {copy?.stepLabel ? (
+          <Text variant="caption" style={{ color: c.text.secondary }} testID="a02-step">
+            {copy.stepLabel}
+          </Text>
+        ) : null}
+        <Title align="left">{copy?.title ?? t('a02.enterTitle')}</Title>
+        <Lead align="left">{copy?.lead ?? t('a02.enterBody')}</Lead>
       </View>
       <View style={styles.group}>
         <TextInput
@@ -300,7 +320,9 @@ export function A02Enter({
           </Text>
         )}
       </View>
-      <LinkButton testID="a02-no-code" label={t('a02.noCode')} onPress={onNoCode} />
+      {extra}
+      {onPaste && value.length === 0 ? <PillButton testID="a02-paste" label={t('s02.paste')} onPress={onPaste} /> : null}
+      <LinkButton testID="a02-no-code" label={copy?.noCodeLabel ?? t('a02.noCode')} onPress={onNoCode} />
     </SigninLayout>
   );
 }

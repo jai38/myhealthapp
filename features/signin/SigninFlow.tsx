@@ -3,13 +3,14 @@
 // Reached only behind the dev switch (services/config/phoneSignIn.ts) until backend PR #12 is
 // live. Nothing here logs: numbers, codes, names and recovery codes never reach a log (rule 8).
 import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { Linking, Platform } from 'react-native';
+import { Linking } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { t } from '../../design/strings';
 import { authService } from '../../services/auth/auth-service';
 import { getInstallId } from '../../services/auth/install-id';
 import { PhoneAuthError, phoneAuthClient } from '../../services/auth/phone-auth-client';
-import type { DeviceInfo, OtpChannel, SignedIn } from '../../services/auth/phone-auth-client';
+import type { OtpChannel, SignedIn } from '../../services/auth/phone-auth-client';
+import { currentDevice } from '../../services/auth/device-info';
 import { SUPPORT_EMAIL } from '../../services/config/support';
 import { setAppLock } from '../../services/security/app-lock';
 import { INITIAL_SIGNIN, signinReducer } from './signinFlow';
@@ -72,12 +73,6 @@ const defaultDeps: SigninDeps = {
   pollMs: 5000,
   healthProfile: { enabled: isHealthProfileEnabled() },
 };
-
-function deviceInfo(installId: string): DeviceInfo {
-  const platform = Platform.OS === 'ios' || Platform.OS === 'android' || Platform.OS === 'web' ? Platform.OS : 'other';
-  const name = platform === 'ios' ? 'iPhone' : platform === 'android' ? 'Android phone' : platform === 'web' ? 'Web browser' : 'Device';
-  return { installId, name, platform };
-}
 
 /** A number from its country and national digits (what the flow state keeps). */
 function toPhone(region: Region, national: string): PhoneNumber {
@@ -302,7 +297,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit }: SigninFl
       if (value.length !== CODE_LENGTH || !state.requestId) return;
       setS02({ kind: 'verifying' });
       try {
-        const r = await d.client.verify(state.requestId, value, deviceInfo(await d.installId()));
+        const r = await d.client.verify(state.requestId, value, currentDevice(await d.installId()));
         if (r.status === 'SIGNED_IN') {
           setS02({ kind: 'verified' });
           // "Mobile number verified" for about 0.6 s, then on.

@@ -252,11 +252,11 @@ export function CautionNote({ body, testID }: { body: string; testID?: string })
 }
 
 /** A text button (Change number, Not Now, I don't have my code). */
-export function LinkButton({ label, onPress, testID, tone = 'link' }: { label: string; onPress: () => void; testID?: string; tone?: 'link' | 'secondary' }) {
+export function LinkButton({ label, onPress, testID, tone = 'link' }: { label: string; onPress: () => void; testID?: string; tone?: 'link' | 'secondary' | 'danger' }) {
   const { color: c } = useTheme();
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.link}>
-      <Text variant="bodyStrong" style={{ color: tone === 'link' ? c.text.link : c.text.secondary }}>
+      <Text variant="bodyStrong" style={{ color: tone === 'link' ? c.text.link : tone === 'danger' ? c.text.error : c.text.secondary }}>
         {label}
       </Text>
     </Pressable>

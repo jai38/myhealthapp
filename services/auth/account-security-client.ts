@@ -106,7 +106,7 @@ export function createAccountSecurityClient(deps: SecurityDeps = defaultDeps) {
     },
     /** PROPOSED: the person ticked "I've saved my recovery code" and went on. Clears "unconfirmed". */
     async confirmRecoveryCode(): Promise<void> {
-      await authed((token) => call('/auth/recovery-code/confirm', { method: 'POST', token }, z.object({ confirmed: z.boolean() }), f));
+      await authed((token) => phoneAuthClient.confirmRecoveryCode(token, f));
     },
     async devices(): Promise<SignedInDevice[]> {
       const rows = await authed((token) => call('/auth/devices', { method: 'GET', token }, z.array(DeviceSchema), f));
