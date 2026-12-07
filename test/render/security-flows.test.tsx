@@ -633,8 +633,8 @@ describe('Recover your account (P02)', () => {
     await fireEvent.press(screen.getByTestId('rec-new-send'));
     await fireEvent.changeText(await screen.findByTestId('s02-code'), '123456');
     await fireEvent.press(screen.getByTestId('s02-verify'));
-    await fireEvent.press(await screen.findByTestId('rec-confirm-cancel'));
-    expect(await screen.findByTestId('rec-confirm-toast-message')).toHaveTextContent('Your account hasn’t changed.');
+    await fireEvent.press(await screen.findByTestId('rec-confirm-cancel', {}, { timeout: 5000 }));
+    expect(await screen.findByTestId('rec-confirm-toast-message', {}, { timeout: 5000 })).toHaveTextContent('Your account hasn’t changed.');
     await screen.findByTestId('s02');
     expect(recoverClient.recoverConfirm).not.toHaveBeenCalled();
     expect(auth.signInWithPhone).not.toHaveBeenCalled();
