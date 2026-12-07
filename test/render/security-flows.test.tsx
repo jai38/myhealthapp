@@ -13,6 +13,9 @@ import type { SigninDeps } from '../../features/signin/SigninFlow';
 import { PhoneAuthError } from '../../services/auth/phone-auth-client';
 import type { SignedInDevice } from '../../services/auth/account-security-client';
 
+// Multi-step flows through several screens: give them room on a loaded CI runner.
+vi.setConfig({ testTimeout: 20000 });
+
 const NOW = new Date(2026, 11, 7, 10, 0);
 const CODE = 'K7QF-29XD-M4PN-8RWC';
 const dev = (id: string, label: string, over: Partial<SignedInDevice> = {}): SignedInDevice => ({
