@@ -91,6 +91,7 @@ export const SIGNIN_PREVIEW_STATES: Record<string, () => React.ReactElement> = {
   's01-invalid': () => s01('invalid', '12345'),
   's01-sending': () => s01('sending'),
   's01-no-whatsapp': () => s01('noWhatsapp'),
+  's01-country-unsupported': () => s01('countryUnsupported', UK_PHONE, true, { region: 'GB' }),
   's01-no-internet': () => s01('noInternet'),
   's01-rate-limited': () => s01('rateLimited'),
   // S01 v1.2: country picker (COMMON, ALL COUNTRIES, a search), another country, its error, SMS backup.

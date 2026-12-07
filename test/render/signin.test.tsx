@@ -79,6 +79,17 @@ describe('S01', () => {
     await fireEvent.press(screen.getByTestId('s01-continue'));
     expect(await screen.findByTestId('s01-rate-limited')).toBeTruthy();
   });
+
+  it('a number from a country the server does not serve shows a calm note, not "invalid"', async () => {
+    const { deps } = makeDeps({ requestCode: vi.fn(async () => { throw new PhoneAuthError('COUNTRY_NOT_SUPPORTED', 422); }) });
+    await render(<SigninFlow deps={deps} />);
+    await fireEvent.changeText(screen.getByTestId('s01-number'), '+44 7911 123456');
+    await fireEvent.press(screen.getByTestId('s01-terms'));
+    await fireEvent.press(screen.getByTestId('s01-continue'));
+    expect(await screen.findByTestId('s01-country-unsupported')).toBeTruthy();
+    expect(screen.getByText('Ayoreni isn’t available for numbers from this country yet.')).toBeTruthy();
+    expect(screen.queryByTestId('s01-number-error')).toBeNull();
+  });
 });
 
 const sent = (over: Record<string, unknown> = {}) => ({ requestId: 'req-1', codeLength: 6, expiresInSeconds: 600, resendAfterSeconds: 30, channel: 'WHATSAPP' as const, ...over });

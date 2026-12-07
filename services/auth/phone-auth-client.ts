@@ -8,6 +8,7 @@ import { resolveApiBaseUrl } from '../config/environment';
 
 export type PhoneAuthErrorCode =
   | 'INVALID_PHONE'
+  | 'COUNTRY_NOT_SUPPORTED'
   | 'VALIDATION_ERROR'
   | 'RATE_LIMITED'
   | 'OTP_UNAVAILABLE'
@@ -42,6 +43,7 @@ export class PhoneAuthError extends Error {
 
 const KNOWN: ReadonlySet<string> = new Set<PhoneAuthErrorCode>([
   'INVALID_PHONE',
+  'COUNTRY_NOT_SUPPORTED',
   'VALIDATION_ERROR',
   'RATE_LIMITED',
   'OTP_UNAVAILABLE',

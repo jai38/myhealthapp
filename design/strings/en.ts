@@ -149,6 +149,7 @@ export const en = {
   's01.invalid': 'Enter a valid 10-digit mobile number.',
   's01.noInternet': 'No internet connection. Check your connection and try again.',
   's01.rateLimited': 'Too many attempts. Please try again in 10 minutes.',
+  's01.countryUnsupported': 'Ayoreni isn’t available for numbers from this country yet.',
   's01.unavailable': 'Sign-in by WhatsApp isn’t switched on yet. Please try again later.',
   's01.noWhatsappTitle': 'No WhatsApp on this number',
   's01.noWhatsappBody': 'We send codes on WhatsApp only for now. Try a number that uses WhatsApp.',
