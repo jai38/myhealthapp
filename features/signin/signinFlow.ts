@@ -3,6 +3,7 @@
 //   Same phone, known:   S01 → S02 → done (or S03 if the profile isn't finished)
 //   New phone:           S01 → S02 → A03 check → A02 enter → done (A02 show if the code was used up)
 //                        S02 → A03 records hidden (no recovery code, unused 90+ days)
+//   Lost old number:     S02 → RECOVER (R1–R3, P02) → A02 show → A01 offer → done
 // S01/S02 v1.2: the number carries its country, and a code has the channel it travelled by.
 // No React, no network, no clock reads: the screens dispatch events with the API results.
 
@@ -17,6 +18,10 @@ export type SigninStep =
   | 'A03_CHECK'
   | 'A02_ENTER'
   | 'A03_HIDDEN'
+  /** P02: "Recover your account", from S02. */
+  | 'RECOVER'
+  /** PR-04 §5: after a new-phone sign-in, sign out phones you no longer have. */
+  | 'A03_OTHERS'
   | 'DONE';
 
 import type { Region } from './countries';
@@ -45,6 +50,8 @@ export interface SigninState {
   isNewUser: boolean;
   /** The recovery code was used to sign in, so A02 shows a new one. */
   recoveryCodeUsed: boolean;
+  /** P02: the account was moved to this number, so a new code (A02) and the app lock offer (A01) follow. */
+  recovered: boolean;
 }
 
 export const INITIAL_SIGNIN: SigninState = {
@@ -60,6 +67,7 @@ export const INITIAL_SIGNIN: SigninState = {
   withoutCode: null,
   isNewUser: false,
   recoveryCodeUsed: false,
+  recovered: false,
 };
 
 export type SigninEvent =
@@ -76,7 +84,8 @@ export type SigninEvent =
   | { type: 'CHANGE_NUMBER' }
   /** The server says whether SMS may be offered for this number (a later poll can change it). */
   | { type: 'SMS_AVAILABILITY'; value: boolean }
-  | { type: 'SIGNED_IN'; isNewUser: boolean; profileComplete: boolean; recoveryCodeUsed?: boolean }
+  | { type: 'SIGNED_IN'; isNewUser: boolean; profileComplete: boolean; recoveryCodeUsed?: boolean; recovered?: boolean }
+  | { type: 'OPEN_RECOVER' }
   | { type: 'SECOND_FACTOR'; secondFactorToken: string; withoutCode: WithoutCode }
   | { type: 'SUPPORT_REQUIRED' }
   | { type: 'CHOOSE_RECOVERY_CODE' }
@@ -88,12 +97,14 @@ export type SigninEvent =
   | { type: 'ACCOUNT_SAVED'; healthProfile?: boolean }
   | { type: 'HEALTH_PROFILE_DONE' }
   | { type: 'APP_LOCK_DECIDED' }
-  | { type: 'RECOVERY_CODE_SAVED' }
+  /** hasOtherPhones: a new-phone sign-in with other phones listed. */
+  | { type: 'RECOVERY_CODE_SAVED'; hasOtherPhones?: boolean }
+  | { type: 'OTHERS_DONE' }
   | { type: 'RESTART' };
 
 /** Where a signed-in user goes next. */
 function afterSignIn(state: SigninState, e: Extract<SigninEvent, { type: 'SIGNED_IN' }>): SigninState {
-  const base = { ...state, secondFactorToken: null, isNewUser: e.isNewUser, recoveryCodeUsed: Boolean(e.recoveryCodeUsed) };
+  const base = { ...state, secondFactorToken: null, isNewUser: e.isNewUser, recoveryCodeUsed: Boolean(e.recoveryCodeUsed), recovered: Boolean(e.recovered) };
   if (!e.profileComplete) return { ...base, step: 'S03' };
   // The recovery code was spent signing in: it no longer works, so make a new one now.
   if (e.recoveryCodeUsed) return { ...base, step: 'A02_SHOW' };
@@ -119,7 +130,9 @@ export function signinReducer(state: SigninState, e: SigninEvent): SigninState {
     case 'CHANGE_NUMBER':
       return { ...INITIAL_SIGNIN, phone: state.phone, region: state.region };
     case 'SIGNED_IN':
-      return state.step === 'S02' || state.step === 'A02_ENTER' ? afterSignIn(state, e) : state;
+      return state.step === 'S02' || state.step === 'A02_ENTER' || state.step === 'RECOVER' ? afterSignIn(state, e) : state;
+    case 'OPEN_RECOVER':
+      return state.step === 'S02' ? { ...state, step: 'RECOVER' } : state;
     case 'SECOND_FACTOR':
       return state.step === 'S02'
         ? { ...state, step: 'A03_CHECK', secondFactorToken: e.secondFactorToken, withoutCode: e.withoutCode }
@@ -135,6 +148,7 @@ export function signinReducer(state: SigninState, e: SigninEvent): SigninState {
       return state.withoutCode === 'RECORDS_HIDDEN' ? { ...state, step: 'A03_HIDDEN' } : state;
     case 'BACK':
       if (state.step === 'S02') return { ...INITIAL_SIGNIN, phone: state.phone, region: state.region };
+      if (state.step === 'RECOVER') return { ...state, step: 'S02' };
       if (state.step === 'A02_ENTER') return { ...state, step: 'A03_CHECK' };
       if (state.step === 'A03_CHECK' || state.step === 'A03_HIDDEN') return { ...INITIAL_SIGNIN, phone: state.phone, region: state.region };
       if (state.step === 'A04') return { ...state, step: 'S03' };
@@ -152,9 +166,14 @@ export function signinReducer(state: SigninState, e: SigninEvent): SigninState {
       // Continue or Skip on S04: the app lock offer follows, as for any new account.
       return state.step === 'S04' ? { ...state, step: 'A01_OFFER' } : state;
     case 'APP_LOCK_DECIDED':
-      return state.step === 'A01_OFFER' ? { ...state, step: 'A02_SHOW' } : state;
+      // A recovered account already has its new code by now: the app opens after the lock offer.
+      return state.step === 'A01_OFFER' ? { ...state, step: state.recovered ? 'DONE' : 'A02_SHOW' } : state;
     case 'RECOVERY_CODE_SAVED':
-      return state.step === 'A02_SHOW' ? { ...state, step: 'DONE' } : state;
+      if (state.step !== 'A02_SHOW') return state;
+      if (state.recovered) return { ...state, step: 'A01_OFFER' };
+      return { ...state, step: state.recoveryCodeUsed && e.hasOtherPhones ? 'A03_OTHERS' : 'DONE' };
+    case 'OTHERS_DONE':
+      return state.step === 'A03_OTHERS' ? { ...state, step: 'DONE' } : state;
     case 'RESTART':
       return INITIAL_SIGNIN;
   }

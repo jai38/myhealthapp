@@ -1406,9 +1406,8 @@ export const en = {
   'rec.sameNumber': 'That’s already the number on your account.',
   'rec.exitToast': 'Your account hasn’t changed.',
   'rec.timedOut': 'This has timed out. Start again.',
+  'rec.supportSubject': 'Help recovering my account',
   'rec.moveFailed': 'That didn’t work. Your account hasn’t moved. Try again.',
-  'rec.doneTitle': 'Welcome back',
-  'rec.doneBody': 'Your account is now on {phone}.',
 
   'profile.versionUnknown': 'Unknown',
 } as const;

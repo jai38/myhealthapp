@@ -39,6 +39,11 @@ import type { S02Status } from './S02Code';
 import { S03CreateAccount } from './S03CreateAccount';
 import type { S03Status } from './S03CreateAccount';
 import { A01Offer, A02Enter, A02Show, A03Check, A03Hidden, A04Under18 } from './SecurityScreens';
+import { accountSecurity } from '../../services/auth/account-security-client';
+import type { AccountSecurityClient, SignedInDevice } from '../../services/auth/account-security-client';
+import { SignOutOthers } from '../security/SignOutOthers';
+import { RecoverFlow } from '../security/RecoverFlow';
+import type { RecoverDeps } from '../security/RecoverFlow';
 import { HealthProfileFlow } from '../healthProfile/HealthProfileFlow';
 import { isHealthProfileEnabled } from '../../services/config/healthProfile';
 import type { HealthProfileStore } from '../../services/profile/health-profile-service';
@@ -58,6 +63,10 @@ export interface SigninDeps {
   pollMs: number;
   /** Phase 6: S04 after S03 for a new account, behind its own dev switch. */
   healthProfile?: { enabled: boolean; store?: HealthProfileStore };
+  /** P02: the recover flow's own calls, for tests. */
+  recover?: Partial<RecoverDeps>;
+  /** PR-04 §5: the signed-in phones, after a new-phone sign-in. */
+  security: Pick<AccountSecurityClient, 'devices' | 'signOutDevice'>;
 }
 
 const defaultDeps: SigninDeps = {
@@ -72,6 +81,7 @@ const defaultDeps: SigninDeps = {
   region: deviceRegion,
   pollMs: 5000,
   healthProfile: { enabled: isHealthProfileEnabled() },
+  security: accountSecurity,
 };
 
 /** A number from its country and national digits (what the flow state keeps). */
@@ -134,6 +144,11 @@ export function SigninFlow({ deps: overrides, resume = false, onExit }: SigninFl
   const [enterValue, setEnterValue] = useState('');
   const [enterError, setEnterError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [savingCode, setSavingCode] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [others, setOthers] = useState<SignedInDevice[]>([]);
+  const [signedOutIds, setSignedOutIds] = useState<ReadonlySet<string>>(new Set());
+  const [confirmingOther, setConfirmingOther] = useState<SignedInDevice | null>(null);
 
   // The S02 timer.
   useEffect(() => {
@@ -273,7 +288,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit }: SigninFl
 
   // ---- S02 ----------------------------------------------------------------------------------
 
-  const finishSignIn = useCallback(async (r: SignedIn) => {
+  const finishSignIn = useCallback(async (r: SignedIn, opts: { recovered?: boolean } = {}) => {
     const d = depsRef.current;
     const me = await d.client.me(r.accessToken);
     const pending = r.isNewUser || !r.profileComplete || Boolean(r.recoveryCodeUsed);
@@ -288,7 +303,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit }: SigninFl
       profileComplete: r.profileComplete,
       onboarding: pending ? 'pending' : 'done',
     });
-    dispatch({ type: 'SIGNED_IN', isNewUser: r.isNewUser, profileComplete: r.profileComplete, recoveryCodeUsed: r.recoveryCodeUsed });
+    dispatch({ type: 'SIGNED_IN', isNewUser: r.isNewUser, profileComplete: r.profileComplete, recoveryCodeUsed: r.recoveryCodeUsed, recovered: opts.recovered });
   }, []);
 
   const verify = useCallback(
@@ -404,6 +419,46 @@ export function SigninFlow({ deps: overrides, resume = false, onExit }: SigninFl
     }
   };
 
+  /** A02 Continue: tell the server the code is saved (PR-04 "not confirmed"), then on. */
+  const onCodeSaved = async () => {
+    const d = depsRef.current;
+    const token = d.auth.getSession()?.accessToken;
+    setSavingCode(true);
+    setSaveFailed(false);
+    try {
+      if (token) await d.client.confirmRecoveryCode?.(token);
+      setRecoveryCode(null);
+      // After a new-phone sign-in, other signed-in phones may be ones the person no longer has.
+      let list: SignedInDevice[] = [];
+      if (state.recoveryCodeUsed && !state.recovered) {
+        try {
+          list = (await d.security.devices()).filter((x) => !x.current);
+        } catch {
+          list = [];
+        }
+      }
+      setOthers(list);
+      dispatch({ type: 'RECOVERY_CODE_SAVED', hasOtherPhones: list.length > 0 });
+    } catch {
+      setSaveFailed(true);
+    } finally {
+      setSavingCode(false);
+    }
+  };
+
+  const onSignOutOther = async () => {
+    const target = confirmingOther;
+    if (!target) return;
+    setConfirmingOther(null);
+    try {
+      await depsRef.current.security.signOutDevice(target.id);
+    } catch (e) {
+      // Already gone (404) counts as signed out; anything else leaves the row as it was.
+      if (!(e instanceof PhoneAuthError && e.code === 'NOT_FOUND')) return;
+    }
+    setSignedOutIds((cur) => new Set(cur).add(target.id));
+  };
+
   const onNoCode = () => {
     if (state.withoutCode === 'CONTACT_SUPPORT') depsRef.current.openSupport();
     else dispatch({ type: 'NO_RECOVERY_CODE' });
@@ -462,9 +517,23 @@ export function SigninFlow({ deps: overrides, resume = false, onExit }: SigninFl
             dispatch({ type: 'CHANGE_NUMBER' });
           }}
           onContactSupport={() => depsRef.current.openSupport()}
+          copy={{ footerLink: { label: t('rec.link'), testID: 's02-recover', onPress: () => dispatch({ type: 'OPEN_RECOVER' }) } }}
         />
       );
     }
+    case 'RECOVER':
+      return (
+        <RecoverFlow
+          oldPhone={`+${countryOf(state.region).dial}${state.phone ?? ''}`}
+          deps={deps.recover}
+          onBack={() => dispatch({ type: 'BACK' })}
+          onCreateNew={() => {
+            setPhoneField('');
+            dispatch({ type: 'RESTART' });
+          }}
+          onMoved={(r) => void finishSignIn(r, { recovered: true })}
+        />
+      );
     case 'S03':
       return (
         <S03CreateAccount
@@ -521,10 +590,22 @@ export function SigninFlow({ deps: overrides, resume = false, onExit }: SigninFl
           usedUp={state.recoveryCodeUsed}
           onCopy={() => void onCopy()}
           onToggleSaved={() => setCodeSaved((v) => !v)}
-          onContinue={() => {
-            setRecoveryCode(null);
-            dispatch({ type: 'RECOVERY_CODE_SAVED' });
-          }}
+          submitting={savingCode}
+          error={saveFailed ? t('a02.savingFailed') : null}
+          onContinue={() => void onCodeSaved()}
+        />
+      );
+    case 'A03_OTHERS':
+      return (
+        <SignOutOthers
+          devices={others}
+          signedOut={signedOutIds}
+          confirming={confirmingOther}
+          now={new Date(deps.now())}
+          onAsk={setConfirmingOther}
+          onConfirm={() => void onSignOutOther()}
+          onCancel={() => setConfirmingOther(null)}
+          onDone={() => dispatch({ type: 'OTHERS_DONE' })}
         />
       );
     case 'A03_CHECK':
