@@ -334,6 +334,13 @@ class AuthService {
     await this.saveSession({ ...current, onboarding: 'done' });
   }
 
+  /** P01: the number changed on the server; this phone stays signed in on the new one. */
+  async updatePhone(phone: string): Promise<void> {
+    const current = this.currentSession;
+    if (!current || current.kind !== 'phone') return;
+    await this.saveSession({ ...current, phone });
+  }
+
   /** Phase 5: S03 is done, so the account may use the health-data routes. */
   async markProfileComplete(fullName?: string): Promise<void> {
     const current = this.currentSession;

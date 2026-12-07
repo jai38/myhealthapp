@@ -19,6 +19,9 @@ export type PhoneAuthErrorCode =
   | 'LOCKED'
   | 'WRONG_RECOVERY_CODE'
   | 'CHALLENGE_EXPIRED'
+  | 'SAME_NUMBER'
+  | 'PHONE_IN_USE'
+  | 'RECOVERY_NO_MATCH'
   | 'UNDER_18'
   | 'NOT_FOUND'
   | 'NETWORK'
@@ -54,6 +57,9 @@ const KNOWN: ReadonlySet<string> = new Set<PhoneAuthErrorCode>([
   'LOCKED',
   'WRONG_RECOVERY_CODE',
   'CHALLENGE_EXPIRED',
+  'SAME_NUMBER',
+  'PHONE_IN_USE',
+  'RECOVERY_NO_MATCH',
   'UNDER_18',
   'NOT_FOUND',
 ]);
@@ -103,10 +109,20 @@ const VerifySchema = z.discriminatedUnion('status', [SignedInSchema, SecondFacto
 export type SignedIn = z.infer<typeof SignedInSchema>;
 export type VerifyResult = z.infer<typeof VerifySchema>;
 
+// PROPOSED (docs/contracts/ui-needs.md, 7 Dec 2026, PR-04): the recovery code's state. Until the
+// backend sends it, `hasRecoveryCode` decides between "none" and "set".
+const RecoveryCodeStateSchema = z.object({
+  state: z.enum(['none', 'set', 'used', 'unconfirmed']),
+  madeAt: z.string().optional(),
+  usedAt: z.string().optional(),
+});
+export type RecoveryCodeInfo = z.infer<typeof RecoveryCodeStateSchema>;
+
 const AccountSchema = z.object({
   phone: z.string(),
   profileComplete: z.boolean(),
   hasRecoveryCode: z.boolean(),
+  recoveryCode: RecoveryCodeStateSchema.optional(),
   fullName: z.string().optional(),
   dateOfBirth: z.string().optional(),
   gender: z.string().optional(),
@@ -127,12 +143,14 @@ export type Me = z.infer<typeof MeSchema>;
 export interface DeviceInfo {
   installId: string;
   name: string;
+  /** PROPOSED (ui-needs): the phone's model name ("iPhone 15"), a label only, 64 characters at most. */
+  model?: string;
   platform: 'ios' | 'android' | 'web' | 'other';
 }
 
 type Fetch = typeof fetch;
 
-async function call<T>(
+export async function call<T>(
   path: string,
   init: { method: string; body?: unknown; token?: string },
   schema: z.ZodType<T>,
