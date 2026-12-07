@@ -166,7 +166,7 @@ export function TodayQuickActionsV4({
   onAdd,
   disabled,
 }: {
-  onUpload: () => void;
+  onUpload?: () => void;
   onAdd: () => void;
   disabled: boolean;
 }) {
@@ -176,13 +176,15 @@ export function TodayQuickActionsV4({
     <View style={styles.group} testID="today-quick-actions">
       <GroupHeader title={t('today.quickActions')} />
       <View style={[styles.tiles, stacked && styles.tilesStacked]}>
-        <QuickActionTile
-          testID="today-quick-upload"
-          label={t('today.uploadRecord')}
-          icon="cloud-upload-outline"
-          onPress={onUpload}
-          disabled={disabled}
-        />
+        {onUpload ? (
+          <QuickActionTile
+            testID="today-quick-upload"
+            label={t('today.uploadRecord')}
+            icon="cloud-upload-outline"
+            onPress={onUpload}
+            disabled={disabled}
+          />
+        ) : null}
         <QuickActionTile
           testID="today-quick-add"
           label={t('today.addMedication')}

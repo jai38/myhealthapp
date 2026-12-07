@@ -25,7 +25,7 @@ export interface WelcomeTodayProps {
   profileCard: ProfileCardModel | null;
   onOpenProfileCard: () => void;
   onGetStarted: () => void;
-  onUpload: () => void;
+  onUpload?: () => void;
   onAddMedication: () => void;
   uploadDisabled?: boolean;
   /** S05 v1.1: the "Records to Review" row under the hero, when anything is pending. */
@@ -64,7 +64,9 @@ export function WelcomeToday({
           {t('today.quickActions')}
         </Text>
         <View style={[styles.tiles, stacked && styles.tilesStacked]}>
-          <QuickActionTile testID="s05-upload" label={t('today.uploadRecord')} icon="cloud-upload-outline" onPress={onUpload} disabled={uploadDisabled} />
+          {onUpload ? (
+            <QuickActionTile testID="s05-upload" label={t('today.uploadRecord')} icon="cloud-upload-outline" onPress={onUpload} disabled={uploadDisabled} />
+          ) : null}
           <QuickActionTile testID="s05-add-medication" label={t('today.addMedication')} icon="add-circle-outline" tone="teal" onPress={onAddMedication} />
         </View>
       </View>
@@ -150,7 +152,7 @@ export function ProfileCompletionCard({ model, onPress }: { model: ProfileCardMo
 export interface GetStartedSheetProps {
   visible: boolean;
   onClose: () => void;
-  onRecord: () => void;
+  onRecord?: () => void;
   onMedication: () => void;
 }
 
@@ -185,7 +187,7 @@ export function GetStartedSheet({ visible, onClose, onRecord, onMedication }: Ge
         <Text variant="body" style={{ color: c.text.secondary }}>
           {t('s05.sheetBody')}
         </Text>
-        {option('s05-sheet-record', 'document-text-outline', 'blue', t('s05.optRecord'), t('s05.optRecordBody'), onRecord)}
+        {onRecord ? option('s05-sheet-record', 'document-text-outline', 'blue', t('s05.optRecord'), t('s05.optRecordBody'), onRecord) : null}
         {option('s05-sheet-medication', 'add-circle-outline', 'teal', t('s05.optMedication'), t('s05.optMedicationBody'), onMedication)}
         <LinkButton testID="s05-sheet-later" label={t('s05.later')} tone="secondary" onPress={onClose} />
       </View>

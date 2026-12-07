@@ -1,6 +1,6 @@
 // S06 Today (04b task 13), every state through the dev preview: the real screen, synthetic
 // fixtures (Testmed, Asha Test), a frozen clock at 10:30 and a fake backend.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { t } from '../../design/strings';
 import { renderPreview } from './support/renderPreview';
@@ -12,6 +12,16 @@ const TAKEN = `preview-dose-tm-d-${DAY}-0900`; // Testmed D, recorded at 09:05
 
 async function hero() {
   return screen.findByTestId('today-hero');
+}
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+// The upload entries only exist while the records-library switch is on (dev or local builds).
+function recordsSwitch(on: boolean) {
+  vi.stubEnv('EXPO_PUBLIC_APP_ENV', 'dev');
+  vi.stubEnv('EXPO_PUBLIC_RECORDS_LIBRARY', on ? 'on' : 'off');
 }
 
 describe('S06 Today', () => {
@@ -76,10 +86,27 @@ describe('S06 Today', () => {
   });
 
   it('nothing due today: the hero says so, with Quick Actions', async () => {
+    recordsSwitch(true);
     await renderPreview('today', 'nothingDue');
     expect(await hero()).toHaveTextContent(new RegExp(t('today.nothingDueTitle')));
     expect(screen.getByTestId('today-quick-upload')).toHaveAccessibleName('Upload Record');
     expect(screen.getByTestId('today-quick-add')).toHaveAccessibleName('Add Medication');
+  });
+
+  it('switch off: no Upload Record tile, only Add Medication (no dead taps)', async () => {
+    recordsSwitch(false);
+    await renderPreview('today', 'nothingDue');
+    await hero();
+    expect(screen.queryByTestId('today-quick-upload')).toBeNull();
+    expect(screen.getByTestId('today-quick-add')).toBeTruthy();
+  });
+
+  it('switch off, new user: no "scan prescription" action; Add manually stays', async () => {
+    recordsSwitch(false);
+    await renderPreview('today', 'newUser');
+    await screen.findByTestId('today-new-user');
+    expect(screen.queryByText(t('today.scanPrescription'))).toBeNull();
+    expect(screen.getByText(t('today.addManually'))).toBeTruthy();
   });
 
   it('many doses: a group shows five rows, then Show all', async () => {

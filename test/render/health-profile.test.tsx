@@ -5,7 +5,7 @@ import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { HealthProfileFlow } from '../../features/healthProfile/HealthProfileFlow';
-import { WelcomeToday } from '../../features/today/WelcomeToday';
+import { GetStartedSheet, WelcomeToday } from '../../features/today/WelcomeToday';
 import { HealthProfileSection } from '../../features/account/HealthProfileSection';
 import { profileCard } from '../../features/healthProfile/healthProfileModel';
 import { createHealthProfileStore, type HealthProfileApi } from '../../services/profile/health-profile-service';
@@ -194,6 +194,19 @@ describe('S04 from the S05 card and from Profile', () => {
 
 describe('S05 Welcome', () => {
   const props = { onOpenProfileCard: vi.fn(), onGetStarted: vi.fn(), onUpload: vi.fn(), onAddMedication: vi.fn() };
+
+  it('without an upload entry (records switch off) hides Upload Record', async () => {
+    const { onUpload: _omit, ...noUpload } = props;
+    await render(<WelcomeToday {...noUpload} firstName="Asha" profileCard={profileCard(EMPTY.completeness)} />);
+    expect(screen.queryByTestId('s05-upload')).toBeNull();
+    expect(screen.getByTestId('s05-add-medication')).toBeTruthy();
+  });
+
+  it('the Get Started sheet without a record entry offers only Medication', async () => {
+    await render(<GetStartedSheet visible onClose={vi.fn()} onMedication={vi.fn()} />);
+    expect(screen.queryByTestId('s05-sheet-record')).toBeNull();
+    expect(screen.getByTestId('s05-sheet-medication')).toBeTruthy();
+  });
 
   it('greets by first name; only Upload Record and Add Medication (R5)', async () => {
     await render(<WelcomeToday {...props} firstName="Asha" profileCard={profileCard(EMPTY.completeness)} />);

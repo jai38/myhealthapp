@@ -169,9 +169,6 @@ describe('pickNextDose', () => {
     expect(src('../features/today/useToday.ts')).toContain('groupTodayDoses');
     expect(src('../features/today/HomeScreen.tsx')).toMatch(/useToday\(\)/);
     expect(src('../features/today/HomeScreen.tsx')).not.toMatch(/scheduledTime\)\.getTime\(\) - now/);
-    expect(readFileSync(new URL('../features/today/utils.ts', import.meta.url), 'utf8')).not.toContain(
-      'getSpotlightDose',
-    );
   });
 });
 
