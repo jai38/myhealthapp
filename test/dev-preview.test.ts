@@ -50,7 +50,7 @@ describe('screen preview guard', () => {
     expect(parsePreviewState('today', 'allDone')).toBe('allDone');
     expect(parsePreviewState('today', undefined)).toBe(PREVIEW_STATES.today[0]);
     expect(parsePreviewState('today', 'nope')).toBe(PREVIEW_STATES.today[0]);
-    expect(parsePreviewState('records', ['reports', 'timeline'])).toBe('reports');
+    expect(parsePreviewState('records', ['filteredEmpty', 'timeline'])).toBe('filteredEmpty');
   });
 
   it('keeps the font scale between 1 and 2', () => {

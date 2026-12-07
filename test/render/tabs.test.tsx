@@ -41,10 +41,10 @@ describe('Records tab', () => {
     expect(await screen.findByTestId('timeline-no-match')).toBeTruthy();
   });
 
-  it('?view=reports opens the Reports view', async () => {
-    searchParams.current = { view: 'reports' };
-    await renderPreview('records', 'reports');
-    expect(screen.queryByTestId('timeline-search')).toBeNull();
+  it('has no Reports segment any more', async () => {
+    await renderPreview('records', 'timeline');
+    await screen.findByTestId('timeline-search');
+    expect(screen.queryByTestId('records-view')).toBeNull();
   });
 });
 

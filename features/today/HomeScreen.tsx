@@ -16,7 +16,6 @@ import { BottomSheet } from '../../design/components/Containers/BottomSheet';
 import { NoticeSlot } from '../../design/components/Glass';
 import { space } from '../../design/tokens';
 import { t } from '../../design/strings';
-import { DocumentPickerModal } from '../documents/DocumentPickerModal';
 import { ReviewPrescriptionScreen } from '../prescriptions/ReviewPrescriptionScreen';
 import { ManualAddMedicationModal } from '../medications/ManualAddMedicationModal';
 import { medicationStore } from '../../services/medications/medication-store';
@@ -57,7 +56,6 @@ const SAVED_NOTICE_MS = 4000;
 
 export default function HomeScreen() {
   const router = useRouter();
-  const [isPickerVisible, setIsPickerVisible] = useState(false);
   const [isManualAddVisible, setIsManualAddVisible] = useState(false);
   const [expanded, setExpanded] = useState<ReadonlySet<DayPart>>(new Set());
   const [undo, setUndo] = useState<{ doseId: string; message: string } | null>(null);
@@ -89,7 +87,6 @@ export default function HomeScreen() {
     confirmationNotice,
     setConfirmationNotice,
     uploadError,
-    handleFileSelected,
     handleConfirmPrescription,
   } = usePrescriptionUpload({ session, onPrescriptionChanged: loadDashboardData });
   const { actionNotice, handleRecordAsNeededDose } = useDoseActions(medications);
@@ -145,8 +142,9 @@ export default function HomeScreen() {
   });
 
   // Phase 8 (dev switch): Upload Record opens S-RX-01, the one entry for every upload.
+  // The old picker is gone; with the switch off, /add-record sends the person back to Today until P3 wires it live.
   const pending = usePendingRecords();
-  const openUpload = () => (pending.enabled ? router.push('/add-record') : setIsPickerVisible(true));
+  const openUpload = () => router.push('/add-record');
   const reviewRow = (
     <RecordsToReviewRow
       count={pending.count}
@@ -346,12 +344,6 @@ export default function HomeScreen() {
           setGetStartedOpen(false);
           openManualAdd();
         }}
-      />
-
-      <DocumentPickerModal
-        visible={isPickerVisible}
-        onClose={() => setIsPickerVisible(false)}
-        onFileSelected={handleFileSelected}
       />
 
       <ManualAddMedicationModal

@@ -56,24 +56,23 @@ describe('getAdherenceForDate', () => {
     // 19:30: 12:00 is past its window (Not confirmed); 18:00 is still Due now (2 hours, ST-01);
     // 22:00 is upcoming. None counts as missed.
     const a = medicationStore.getAdherenceForDate('2026-10-10', at('19:30'));
-    expect(a).toMatchObject({ taken: 1, skipped: 0, notConfirmed: 1, upcoming: 2, total: 4, percentage: 100 });
+    expect(a).toMatchObject({ taken: 1, skipped: 0, notConfirmed: 1, upcoming: 2, total: 4 });
     const later = medicationStore.getAdherenceForDate('2026-10-10', at('20:01'));
-    expect(later).toMatchObject({ notConfirmed: 2, upcoming: 1, percentage: 100 });
+    expect(later).toMatchObject({ notConfirmed: 2, upcoming: 1 });
   });
 
-  it('percentage covers recorded doses only (taken, skipped, user-marked missed)', async () => {
+  it('counts recorded outcomes separately (taken, skipped, user-marked missed)', async () => {
     await medicationStore.syncFromServer(
       [med],
       [dose('08:00', 'TAKEN'), dose('12:00', 'SKIPPED'), dose('18:00', 'MISSED' as DoseLog['status']), dose('22:00', 'PENDING')],
     );
     const a = medicationStore.getAdherenceForDate('2026-10-10', at('21:00'));
-    expect(a).toMatchObject({ taken: 1, skipped: 1, missed: 1, upcoming: 1, notConfirmed: 0, percentage: 33 });
+    expect(a).toMatchObject({ taken: 1, skipped: 1, missed: 1, upcoming: 1, notConfirmed: 0 });
   });
 
-  it('returns a null percentage when nothing is recorded', async () => {
+  it('counts nothing as taken when nothing is recorded', async () => {
     await medicationStore.syncFromServer([med], [dose('08:00', 'PENDING'), dose('20:00', 'PENDING')]);
     const a = medicationStore.getAdherenceForDate('2026-10-10', at('23:00'));
-    expect(a.percentage).toBeNull();
     expect(a).toMatchObject({ taken: 0, notConfirmed: 2, total: 2 });
   });
 

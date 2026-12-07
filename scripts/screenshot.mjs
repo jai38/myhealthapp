@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Saves PNG screenshots of the Expo web build for each URL path given.
 //
-// Usage: node scripts/screenshot.mjs / /medications /reports
+// Usage: node scripts/screenshot.mjs / /medications /records
 // Needs the web build served at http://localhost:8081 (npm run web).
 // Output goes to screenshots/ (gitignored).
 //
@@ -35,7 +35,7 @@ function fileNameFor(urlPath) {
 async function main() {
   const paths = process.argv.slice(2);
   if (paths.length === 0) {
-    console.error('Usage: node scripts/screenshot.mjs <path> [path ...]   e.g. / /medications /reports');
+    console.error('Usage: node scripts/screenshot.mjs <path> [path ...]   e.g. / /medications /records');
     process.exit(1);
   }
 
