@@ -303,3 +303,18 @@ describe('P02 Recover your account', () => {
     expect(text('rec-confirm-main')).toHaveProp('accessibilityLabel', 'Move Account');
   });
 });
+
+describe('T7 preview states', () => {
+  it('every state renders in light and dark', async () => {
+    const { SECURITY_PREVIEW_STATES } = await import('../../features/dev-preview/SecurityPreviewStates');
+    const names = Object.keys(SECURITY_PREVIEW_STATES);
+    expect(names.length).toBeGreaterThanOrEqual(55);
+    for (const theme of ['light', 'dark'] as const) {
+      for (const state of names) {
+        await render(<SigninPreview state={state} theme={theme} />);
+        expect(screen.toJSON(), `${theme} ${state}`).not.toBeNull();
+        await screen.unmount();
+      }
+    }
+  });
+});
