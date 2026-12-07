@@ -20,6 +20,9 @@ export type PhoneAuthErrorCode =
   | 'WRONG_RECOVERY_CODE'
   | 'CHALLENGE_EXPIRED'
   | 'SAME_NUMBER'
+  | 'CHANGE_TOKEN_EXPIRED'
+  | 'RECOVERY_EXPIRED'
+  | 'NO_RECOVERY_CODE'
   | 'PHONE_IN_USE'
   | 'RECOVERY_NO_MATCH'
   | 'UNDER_18'
@@ -58,6 +61,9 @@ const KNOWN: ReadonlySet<string> = new Set<PhoneAuthErrorCode>([
   'WRONG_RECOVERY_CODE',
   'CHALLENGE_EXPIRED',
   'SAME_NUMBER',
+  'CHANGE_TOKEN_EXPIRED',
+  'RECOVERY_EXPIRED',
+  'NO_RECOVERY_CODE',
   'PHONE_IN_USE',
   'RECOVERY_NO_MATCH',
   'UNDER_18',
@@ -109,12 +115,13 @@ const VerifySchema = z.discriminatedUnion('status', [SignedInSchema, SecondFacto
 export type SignedIn = z.infer<typeof SignedInSchema>;
 export type VerifyResult = z.infer<typeof VerifySchema>;
 
-// PROPOSED (docs/contracts/ui-needs.md, 7 Dec 2026, PR-04): the recovery code's state. Until the
-// backend sends it, `hasRecoveryCode` decides between "none" and "set".
+// api.md `GET /auth/account` (T4, PR-04): the recovery code's state. A server without the field
+// falls back to `hasRecoveryCode` ("none" or "set").
 const RecoveryCodeStateSchema = z.object({
   state: z.enum(['none', 'set', 'used', 'unconfirmed']),
   madeAt: z.string().optional(),
   usedAt: z.string().optional(),
+  confirmedAt: z.string().optional(),
 });
 export type RecoveryCodeInfo = z.infer<typeof RecoveryCodeStateSchema>;
 
@@ -231,7 +238,7 @@ export const phoneAuthClient = {
     return call('/auth/account', { method: 'PUT', body, token }, z.object({ profileComplete: z.boolean() }), doFetch);
   },
   /**
-   * PROPOSED (ui-needs): the person ticked "I've saved my recovery code" and went on. Until the
+   * api.md (T4): the person ticked "I've saved my recovery code" and went on. Until the
    * backend has the route (404), this is a no-op, so sign-in never waits on a missing endpoint.
    */
   async confirmRecoveryCode(token: string, doFetch?: Fetch): Promise<void> {

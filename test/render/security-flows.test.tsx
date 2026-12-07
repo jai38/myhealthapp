@@ -319,13 +319,13 @@ describe('Change number (P01)', () => {
   });
 
   it('Don’t have this number → recovery code → new number → confirm → a new recovery code before Done (AT-P01-02)', async () => {
-    const { deps, client } = change({ confirmChange: vi.fn(async () => ({ phone: '+919812345678', otherDevicesSignedOut: 1, recoveryCodeUsed: true })) as never });
+    const { deps, client } = change({ confirmChange: vi.fn(async () => ({ phone: '+919812345678', otherDevicesSignedOut: 1, recoveryCodeUsed: true, recoveryCode: CODE })) as never });
     await render(<ChangeNumberFlow deps={deps} onExit={onExit} />);
     await fireEvent.press(await screen.findByTestId('cn-dont-have'));
     await fireEvent.press(screen.getByTestId('cn-use-recovery'));
     await fireEvent.changeText(screen.getByTestId('a02-input'), 'k7qf29xdm4pn8rwc');
     await fireEvent.press(screen.getByTestId('a02-submit'));
-    await waitFor(() => expect(client.verifyCurrent).toHaveBeenCalledWith({ recoveryCode: 'K7QF-29XD-M4PN-8RWC' }));
+    await waitFor(() => expect(client.verifyCurrent).toHaveBeenCalledWith({ recoveryCode: 'K7QF-29XD-M4PN-8RWC', installId: expect.any(String) }));
     await screen.findByTestId('cn-new');
     await sendNew();
     await enterCode('new');
@@ -338,6 +338,38 @@ describe('Change number (P01)', () => {
     await fireEvent.press(screen.getByTestId('a02-continue'));
     await waitFor(() => expect(client.confirmRecoveryCode).toHaveBeenCalled());
     expect(await screen.findByTestId('cn-done')).toBeTruthy();
+    // The new code came in the confirm reply: POST /auth/recovery-code would have replaced it.
+    expect((client as unknown as { makeRecoveryCode: ReturnType<typeof vi.fn> }).makeRecoveryCode).not.toHaveBeenCalled();
+  });
+
+  it('a change token that ran out sends the person back to the start, nothing changed', async () => {
+    const { deps } = change({ confirmChange: vi.fn(async () => { throw new PhoneAuthError('CHANGE_TOKEN_EXPIRED', 410); }) as never });
+    await toNewNumber(deps);
+    await sendNew();
+    await enterCode('new');
+    await fireEvent.press(await screen.findByTestId('cn-confirm-main'));
+    expect(await screen.findByTestId('cn-expired')).toHaveTextContent(/Your number hasn’t changed/);
+    expect(await screen.findByTestId('cn-send')).toBeTruthy();
+    expect(deps.updatePhone).not.toHaveBeenCalled();
+  });
+
+  it('PHONE_IN_USE comes at Change Number and returns to the number field', async () => {
+    const { deps } = change({ confirmChange: vi.fn(async () => { throw new PhoneAuthError('PHONE_IN_USE', 409); }) as never });
+    await toNewNumber(deps);
+    await sendNew();
+    await enterCode('new');
+    await fireEvent.press(await screen.findByTestId('cn-confirm-main'));
+    expect(await screen.findByTestId('cn-new-number-error')).toHaveTextContent('This number can’t be used. Try another number or contact support.');
+  });
+
+  it('NO_RECOVERY_CODE on the recovery entry leads to Can’t change', async () => {
+    const { deps } = change({ verifyCurrent: vi.fn(async () => { throw new PhoneAuthError('NO_RECOVERY_CODE', 409); }) as never });
+    await render(<ChangeNumberFlow deps={deps} onExit={onExit} />);
+    await fireEvent.press(await screen.findByTestId('cn-dont-have'));
+    await fireEvent.press(screen.getByTestId('cn-use-recovery'));
+    await fireEvent.changeText(screen.getByTestId('a02-input'), 'K7QF29XDM4PN8RWC');
+    await fireEvent.press(screen.getByTestId('a02-submit'));
+    expect(await screen.findByTestId('cn-cant')).toBeTruthy();
   });
 
   it('a wrong recovery code says so with the tries left; too many says locked', async () => {
@@ -446,6 +478,7 @@ describe('Change number (P01)', () => {
 // ---- Recover (P02) and A03 sign-out of other phones, through the sign-in flow -------------------------
 
 const SIGNED_IN = { status: 'SIGNED_IN' as const, isNewUser: false, profileComplete: true, accessToken: 'a', refreshToken: 'r', expiresAt: NOW.getTime() + 900_000, deviceId: 'd', recoveryCodeUsed: true as const };
+const MOVED = { ...SIGNED_IN, recoveryCode: 'W3MK-77QD-R8TB-4HNV' };
 
 function signin(recover: Record<string, unknown> = {}, over: Record<string, unknown> = {}, security: Record<string, unknown> = {}) {
   let session: Record<string, unknown> | null = null;
@@ -471,7 +504,7 @@ function signin(recover: Record<string, unknown> = {}, over: Record<string, unkn
   const recoverClient = {
     recoverStart: vi.fn(async () => ({ recoveryToken: 'rt', expiresInSeconds: 600 })),
     recoverRequest: vi.fn(async () => sent({ requestId: 'req-9' })),
-    recoverConfirm: vi.fn(async () => SIGNED_IN),
+    recoverConfirm: vi.fn(async () => MOVED),
     deliveryOf: vi.fn(async () => ({ delivery: 'DELIVERED' as const })),
     ...recover,
   };
@@ -531,7 +564,9 @@ describe('Recover your account (P02)', () => {
     await waitFor(() => expect(recoverClient.recoverConfirm).toHaveBeenCalledWith(expect.objectContaining({ recoveryToken: 'rt', requestId: 'req-9', code: '123456' })));
     // Signed in on the new number; the used code is replaced before anything else.
     await waitFor(() => expect(auth.signInWithPhone).toHaveBeenCalled());
-    expect(await screen.findByTestId('a02-code')).toHaveTextContent(CODE);
+    // The move's own reply carries the new code; POST /auth/recovery-code would replace it.
+    expect(await screen.findByTestId('a02-code')).toHaveTextContent('W3MK-77QD-R8TB-4HNV');
+    expect(client.createRecoveryCode).not.toHaveBeenCalled();
     expect(screen.queryByTestId('a02-back')).toBeNull();
     await fireEvent.press(screen.getByTestId('a02-saved'));
     await fireEvent.press(screen.getByTestId('a02-continue'));
@@ -565,6 +600,25 @@ describe('Recover your account (P02)', () => {
     expect(await screen.findByTestId('rec-cant')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('rec-create-new'));
     expect(await screen.findByTestId('s01')).toBeTruthy();
+  });
+
+  it('PHONE_IN_USE shows at Move Account and returns to the number field; an expired token starts again from R1', async () => {
+    let n = 0;
+    const { deps } = signin({ recoverConfirm: vi.fn(async () => { throw new PhoneAuthError(n++ === 0 ? 'PHONE_IN_USE' : 'RECOVERY_EXPIRED', n === 1 ? 409 : 410); }) });
+    await toRecover(deps);
+    await fireEvent.changeText(screen.getByTestId('a02-input'), 'K7QF29XDM4PN8RWC');
+    await fireEvent.press(screen.getByTestId('a02-submit'));
+    await fireEvent.changeText(await screen.findByTestId('rec-new-number'), '9812345678');
+    await fireEvent.press(screen.getByTestId('rec-new-send'));
+    await fireEvent.changeText(await screen.findByTestId('s02-code'), '123456');
+    await fireEvent.press(screen.getByTestId('s02-verify'));
+    await fireEvent.press(await screen.findByTestId('rec-confirm-main'));
+    expect(await screen.findByTestId('rec-new-number-error')).toHaveTextContent(/This number can’t be used\./);
+    await fireEvent.press(screen.getByTestId('rec-new-send'));
+    await fireEvent.changeText(await screen.findByTestId('s02-code'), '123456');
+    await fireEvent.press(screen.getByTestId('s02-verify'));
+    await fireEvent.press(await screen.findByTestId('rec-confirm-main'));
+    expect(await screen.findByTestId('a02-error')).toHaveTextContent('This has timed out. Start again.');
   });
 
   it('Cancel at Move Account changes nothing (AT-P02-05)', async () => {

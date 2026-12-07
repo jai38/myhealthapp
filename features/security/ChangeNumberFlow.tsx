@@ -32,7 +32,7 @@ import { useOtpPage } from './useOtpPage';
 export interface ChangeNumberDeps {
   client: Pick<
     AccountSecurityClient,
-    'account' | 'startChange' | 'verifyCurrent' | 'requestNewNumber' | 'deliveryOf' | 'confirmChange' | 'makeRecoveryCode' | 'confirmRecoveryCode'
+    'account' | 'startChange' | 'verifyCurrent' | 'requestNewNumber' | 'deliveryOf' | 'confirmChange' | 'confirmRecoveryCode'
   >;
   installId: () => Promise<string>;
   recheck: (reason: string) => Promise<RecheckResult>;
@@ -117,6 +117,7 @@ export function ChangeNumberFlow({ deps: overrides, onExit }: ChangeNumberFlowPr
   const [noWhatsappSms, setNoWhatsappSms] = useState<{ key: string; sms: boolean } | null>(null);
   const [newPhone, setNewPhone] = useState<{ region: Region; national: string; e164: string } | null>(null);
   // C3 and after
+  const [expired, setExpired] = useState(false);
   const [moving, setMoving] = useState(false);
   const [moveError, setMoveError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -206,7 +207,7 @@ export function ChangeNumberFlow({ deps: overrides, onExit }: ChangeNumberFlowPr
     setSubmitting(true);
     setEnterError(null);
     try {
-      const r = await d.current.client.verifyCurrent({ recoveryCode: enterValue });
+      const r = await d.current.client.verifyCurrent({ recoveryCode: enterValue, installId: await d.current.installId() });
       setChangeToken(r.changeToken);
       setUsedRecovery(true);
       setStep('new');
@@ -215,7 +216,8 @@ export function ChangeNumberFlow({ deps: overrides, onExit }: ChangeNumberFlowPr
       if (err?.code === 'WRONG_RECOVERY_CODE') {
         const left = err.details.attemptsLeft;
         setEnterError(typeof left === 'number' && left > 0 ? t('cn.wrongRecoveryLeft', { count: String(left) }) : t('cn.wrongRecovery'));
-      } else if (err?.code === 'LOCKED') setEnterError(t('cn.locked'));
+      } else if (err?.code === 'NO_RECOVERY_CODE') setStep('cant');
+      else if (err?.code === 'LOCKED') setEnterError(t('cn.locked'));
       else if (err?.code === 'NETWORK') setEnterError(t('s02.noInternet'));
       else setEnterError(t('cn.failed'));
     } finally {
@@ -258,6 +260,10 @@ export function ChangeNumberFlow({ deps: overrides, onExit }: ChangeNumberFlowPr
           else fresh.onSendError(e);
           return;
         }
+        if (err?.code === 'CHANGE_TOKEN_EXPIRED' || err?.code === 'NOT_FOUND') {
+          expireChange();
+          return;
+        }
         if (from === 'code' && err?.code !== 'SAME_NUMBER' && err?.code !== 'PHONE_IN_USE') fresh.onSendError(e);
         else {
           setNumberStatus(statusOfSend(e));
@@ -290,10 +296,10 @@ export function ChangeNumberFlow({ deps: overrides, onExit }: ChangeNumberFlowPr
       await dep.updatePhone(r.phone);
       const split = splitE164(r.phone);
       setDoneNumber(split ? formatInternational(split.region, split.national) : r.phone);
-      if (usedRecovery || r.recoveryCodeUsed) {
-        // The used code stops working: a new one comes before Done (P01 v1.3).
-        const code = await dep.client.makeRecoveryCode();
-        setNewCode(code);
+      if (r.recoveryCode) {
+        // The used code stopped working and the reply carries the new one, shown once before Done
+        // (P01 v1.3). POST /auth/recovery-code is never called here: it would replace this code.
+        setNewCode(r.recoveryCode);
         setSaved(false);
         setCopied(false);
         setStep('newcode');
@@ -306,11 +312,23 @@ export function ChangeNumberFlow({ deps: overrides, onExit }: ChangeNumberFlowPr
       } else if (err?.code === 'PHONE_IN_USE') {
         setNumberStatus('inUse');
         setStep('new');
+      } else if (err?.code === 'CHANGE_TOKEN_EXPIRED' || err?.code === 'NOT_FOUND') {
+        expireChange();
       } else if (err?.code === 'NETWORK') setMoveError(t('s02.noInternet'));
       else setMoveError(t('cn.failed'));
     } finally {
       setMoving(false);
     }
+  };
+
+  /** The change token ran out (10 minutes) or is not this phone's: nothing changed, start again. */
+  const expireChange = () => {
+    setChangeToken(null);
+    current.reset();
+    fresh.reset();
+    setVerifyStatus('idle');
+    setStep('verify');
+    setExpired(true);
   };
 
   const cancelMove = () => {
@@ -342,6 +360,7 @@ export function ChangeNumberFlow({ deps: overrides, onExit }: ChangeNumberFlowPr
           masked={maskedCurrent}
           status={verifyStatus}
           noLockTip={noLockTip}
+          expired={expired}
           onSend={() => void sendCurrent('WHATSAPP', 'verify')}
           onDontHave={() => setStep(hasRecoveryCode ? 'other' : 'cant')}
           onBack={onExit}

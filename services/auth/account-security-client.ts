@@ -1,7 +1,7 @@
 // Account security API (Phase v2-2 T7): recovery code state, signed-in phones, change number (P01)
 // and recover on a new number (P02). Every call here lives in the auth service, so the screens
-// never build a request. The routes marked PROPOSED are logged in ayoreni-docs
-// docs/contracts/ui-needs.md for backend T4 and may change shape: keep any change inside this file.
+// never build a request. Shapes follow ayoreni-docs docs/contracts/api.md (backend T4, PR #25);
+// keep any change inside this file.
 //
 // Nothing here logs. Numbers, codes and recovery codes never reach a log (rule 8), and no
 // patientProfileId is ever sent: identity comes from the token.
@@ -12,6 +12,9 @@ import type { Account, DeviceInfo, OtpChannel, RecoveryCodeInfo, RequestCodeResu
 import { phoneAuthClient } from './phone-auth-client';
 
 type Fetch = typeof fetch;
+
+/** What /auth/recover/confirm answers: the sign-in, plus the NEW recovery code (shown once). */
+export type RecoveredIn = SignedIn & { recoveryCodeUsed: true; recoveryCode: string };
 
 export type RecoveryCodeState = RecoveryCodeInfo['state'];
 
@@ -51,13 +54,15 @@ const ChangeDoneSchema = z.object({
   phone: z.string(),
   otherDevicesSignedOut: z.number(),
   recoveryCodeUsed: z.boolean().optional(),
+  /** Only when the recovery code was the proof: the NEW code, shown once. Never call POST /auth/recovery-code after it. */
+  recoveryCode: z.string().optional(),
 });
 export type ChangeNumberResult = z.infer<typeof ChangeDoneSchema>;
 
 const RecoverStartSchema = z.object({ recoveryToken: z.string(), expiresInSeconds: z.number() });
 
 const MoveDoneSchema = z.object({
-  status: z.literal('SIGNED_IN'),
+  status: z.literal('SIGNED_IN').optional(),
   isNewUser: z.boolean(),
   profileComplete: z.boolean(),
   accessToken: z.string(),
@@ -65,6 +70,10 @@ const MoveDoneSchema = z.object({
   expiresAt: z.number(),
   deviceId: z.string(),
   recoveryCodeUsed: z.boolean().optional(),
+  phone: z.string().optional(),
+  otherDevicesSignedOut: z.number().optional(),
+  /** The NEW recovery code, shown once. */
+  recoveryCode: z.string(),
 });
 
 export interface SecurityDeps {
@@ -104,7 +113,7 @@ export function createAccountSecurityClient(deps: SecurityDeps = defaultDeps) {
     makeRecoveryCode(): Promise<string> {
       return authed((token) => phoneAuthClient.createRecoveryCode(token, f));
     },
-    /** PROPOSED: the person ticked "I've saved my recovery code" and went on. Clears "unconfirmed". */
+    /** The person ticked "I've saved my recovery code" and went on. Clears "unconfirmed". */
     async confirmRecoveryCode(): Promise<void> {
       await authed((token) => phoneAuthClient.confirmRecoveryCode(token, f));
     },
@@ -125,7 +134,7 @@ export function createAccountSecurityClient(deps: SecurityDeps = defaultDeps) {
         call(`/auth/devices/${encodeURIComponent(id)}`, { method: 'DELETE', token }, z.object({ revoked: z.boolean() }), f),
       );
     },
-    /** PROPOSED: every phone but this one, in one call. */
+    /** Every phone but this one, in one call. */
     async signOutOtherDevices(): Promise<number> {
       const r = await authed((token) =>
         call('/auth/devices/revoke-others', { method: 'POST', token }, z.object({ revoked: z.number() }), f),
@@ -134,14 +143,14 @@ export function createAccountSecurityClient(deps: SecurityDeps = defaultDeps) {
     },
 
     // ---- P01: change number, signed in -----------------------------------------------------
-    /** PROPOSED C1: a code to the CURRENT number (WhatsApp first, as sign-in). */
+    /** C1: a code to the CURRENT number (WhatsApp first, as sign-in). */
     startChange(req: { installId: string; channel: OtpChannel }): Promise<RequestCodeResult> {
       return authed((token) =>
         call('/auth/phone-change/current/request', { method: 'POST', token, body: req }, RequestSchema, f).then(toRequest),
       );
     },
-    /** PROPOSED C1 or C1b: the current-number code, or the recovery code. Answers a short-lived change token. */
-    verifyCurrent(proof: { requestId: string; code: string } | { recoveryCode: string }): Promise<{ changeToken: string; expiresInSeconds: number }> {
+    /** C1 or C1b: the current-number code, or the recovery code. Answers a short-lived change token. */
+    verifyCurrent(proof: { requestId: string; code: string } | { recoveryCode: string; installId?: string }): Promise<{ changeToken: string; expiresInSeconds: number }> {
       return authed((token) => call('/auth/phone-change/current/verify', { method: 'POST', token, body: proof }, ChangeTokenSchema, f));
     },
     /** C2: a code to the NEW number. `newPhone` is E.164. */
@@ -157,17 +166,17 @@ export function createAccountSecurityClient(deps: SecurityDeps = defaultDeps) {
     },
 
     // ---- P02: recover on a new number, signed out -------------------------------------------
-    /** PROPOSED R1: the OLD number and the recovery code. 400 RECOVERY_NO_MATCH is the same for an unknown number. */
+    /** R1: the OLD number and the recovery code. 400 RECOVERY_NO_MATCH is the same for an unknown number. */
     recoverStart(req: { phone: string; recoveryCode: string; installId: string }): Promise<{ recoveryToken: string; expiresInSeconds: number }> {
       return call('/auth/recover/start', { method: 'POST', body: req }, RecoverStartSchema, f);
     },
-    /** PROPOSED R2: a code to the NEW number. */
+    /** R2: a code to the NEW number. */
     recoverRequest(req: { recoveryToken: string; newPhone: string; installId: string; channel: OtpChannel }): Promise<RequestCodeResult> {
       return call('/auth/recover/request', { method: 'POST', body: req }, RequestSchema, f).then(toRequest);
     },
-    /** PROPOSED R3 Move Account: signs in on the new number; the used recovery code stops working. */
-    recoverConfirm(req: { recoveryToken: string; requestId: string; code: string; device: DeviceInfo }): Promise<SignedIn & { recoveryCodeUsed: true }> {
-      return call('/auth/recover/confirm', { method: 'POST', body: req }, MoveDoneSchema, f).then((r) => ({ ...r, recoveryCodeUsed: true as const }));
+    /** R3 Move Account: signs in on the new number; the used recovery code stops working. */
+    recoverConfirm(req: { recoveryToken: string; requestId: string; code: string; device: DeviceInfo }): Promise<RecoveredIn> {
+      return call('/auth/recover/confirm', { method: 'POST', body: req }, MoveDoneSchema, f).then((r) => ({ ...r, status: 'SIGNED_IN' as const, recoveryCodeUsed: true as const }));
     },
   };
 }

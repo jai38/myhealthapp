@@ -12,7 +12,8 @@ import type { AccountSecurityClient } from '../../services/auth/account-security
 import { currentDevice } from '../../services/auth/device-info';
 import { getInstallId } from '../../services/auth/install-id';
 import { PhoneAuthError } from '../../services/auth/phone-auth-client';
-import type { OtpChannel, SignedIn } from '../../services/auth/phone-auth-client';
+import type { OtpChannel } from '../../services/auth/phone-auth-client';
+import type { RecoveredIn } from '../../services/auth/account-security-client';
 import { SUPPORT_EMAIL } from '../../services/config/support';
 import { A02Enter } from '../signin/SecurityScreens';
 import { S02Code } from '../signin/S02Code';
@@ -60,7 +61,7 @@ export interface RecoverFlowProps {
   /** "Create a New Account": start sign-in again from S01. */
   onCreateNew: () => void;
   /** The account moved and this phone is signed in on the new number. */
-  onMoved: (r: SignedIn, newPhone: { region: Region; national: string }) => void;
+  onMoved: (r: RecoveredIn, newPhone: { region: Region; national: string }) => void;
   deps?: Partial<RecoverDeps>;
 }
 
@@ -200,8 +201,12 @@ export function RecoverFlow({ oldPhone, onBack, onCreateNew, onMoved, deps: over
       } else if (err?.code === 'PHONE_IN_USE') {
         setNumberStatus('inUse');
         setStep('new');
-      } else if (err?.code === 'CHALLENGE_EXPIRED') {
-        setMoveError(t('rec.timedOut'));
+      } else if (err?.code === 'RECOVERY_EXPIRED' || err?.code === 'CHALLENGE_EXPIRED') {
+        // The token is spent or 10 minutes old: nothing moved, start again from R1.
+        setToken(null);
+        otp.reset();
+        setError(t('rec.timedOut'));
+        setStep('code');
       } else if (err?.code === 'NETWORK') setMoveError(t('s02.noInternet'));
       else setMoveError(t('rec.moveFailed'));
     } finally {

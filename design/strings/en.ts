@@ -1369,7 +1369,7 @@ export const en = {
   'cn.wrongRecovery': 'That recovery code isn’t right.',
   'cn.wrongRecoveryLeft': 'That recovery code isn’t right. {count} tries left.',
   'cn.locked': 'Too many tries. Try again in 30 minutes. Your number hasn’t changed.',
-  'cn.expired': 'This has timed out. Your number hasn’t changed. Start again.',
+  'cn.expired': 'This timed out. Your number hasn’t changed. Please start again.',
   'cn.startAgain': 'Start Again',
   'cn.recheckReason': 'Confirm it’s you to change your number',
   'cn.recheckFailed': 'We couldn’t confirm it’s you, so nothing changed.',

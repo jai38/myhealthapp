@@ -84,7 +84,7 @@ describe('change number', () => {
       { status: 200, body: { data: { changeToken: 'ct', expiresInSeconds: 600 } } },
       { status: 200, body: { data: { changeToken: 'ct2', expiresInSeconds: 600 } } },
       { status: 200, body: { data: reply } },
-      { status: 200, body: { data: { phone: '+919812345678', otherDevicesSignedOut: 2, recoveryCodeUsed: true } } },
+      { status: 200, body: { data: { phone: '+919812345678', otherDevicesSignedOut: 2, recoveryCodeUsed: true, recoveryCode: 'W3MK-77QD-R8TB-4HNV' } } },
     ], seen);
     await c.startChange({ installId: 'i', channel: 'WHATSAPP' });
     await c.verifyCurrent({ requestId: 'r1', code: '123456' });
@@ -97,7 +97,7 @@ describe('change number', () => {
     expect(body(seen[1]!)).toEqual({ requestId: 'r1', code: '123456' });
     expect(body(seen[2]!)).toEqual({ recoveryCode: 'K7QF-29XD-M4PN-8RWC' });
     expect(body(seen[3]!)).toEqual({ newPhone: '+919812345678', installId: 'i', channel: 'WHATSAPP', changeToken: 'ct' });
-    expect(done).toEqual({ phone: '+919812345678', otherDevicesSignedOut: 2, recoveryCodeUsed: true });
+    expect(done).toEqual({ phone: '+919812345678', otherDevicesSignedOut: 2, recoveryCodeUsed: true, recoveryCode: 'W3MK-77QD-R8TB-4HNV' });
     for (const s of seen) expect(String(s.init.body)).not.toMatch(/patientProfileId/);
   });
   it('maps the errors the screens react to', async () => {
@@ -115,12 +115,13 @@ describe('recover (signed out)', () => {
     const c = mk([
       { status: 200, body: { data: { recoveryToken: 'rt', expiresInSeconds: 600 } } },
       { status: 200, body: { data: reply } },
-      { status: 200, body: { data: { status: 'SIGNED_IN', isNewUser: false, profileComplete: true, accessToken: 'a', refreshToken: 'r', expiresAt: 1, deviceId: 'd' } } },
+      { status: 200, body: { data: { status: 'SIGNED_IN', isNewUser: false, profileComplete: true, accessToken: 'a', refreshToken: 'r', expiresAt: 1, deviceId: 'd', recoveryCodeUsed: true, phone: '+919812345678', otherDevicesSignedOut: 1, recoveryCode: 'W3MK-77QD-R8TB-4HNV' } } },
     ], seen);
     expect((await c.recoverStart({ phone: '+919876543210', recoveryCode: 'K7QF-29XD-M4PN-8RWC', installId: 'i' })).recoveryToken).toBe('rt');
     expect((await c.recoverRequest({ recoveryToken: 'rt', newPhone: '+919812345678', installId: 'i', channel: 'SMS' })).channel).toBe('SMS');
     const r = await c.recoverConfirm({ recoveryToken: 'rt', requestId: 'r1', code: '123456', device: { installId: 'i', name: 'iPhone', platform: 'ios', model: 'iPhone 15' } });
     expect(r.recoveryCodeUsed).toBe(true);
+    expect(r.recoveryCode).toBe('W3MK-77QD-R8TB-4HNV');
     for (const s of seen) expect(auth(s)).toBeUndefined();
     expect(seen.map((s) => s.url.replace(/^.*\/auth/, ''))).toEqual(['/recover/start', '/recover/request', '/recover/confirm']);
     expect(body(seen[2]!).device.model).toBe('iPhone 15');

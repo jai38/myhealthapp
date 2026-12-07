@@ -18,6 +18,7 @@ export function VerifyCurrent({
   masked,
   status,
   noLockTip,
+  expired = false,
   onSend,
   onDontHave,
   onBack,
@@ -26,6 +27,8 @@ export function VerifyCurrent({
   status: VerifyStatus;
   /** The phone has no screen lock, so C0 was skipped (P01 §2). */
   noLockTip: boolean;
+  /** The earlier attempt timed out; nothing changed. */
+  expired?: boolean;
   onSend: () => void;
   onDontHave: () => void;
   onBack: () => void;
@@ -53,6 +56,7 @@ export function VerifyCurrent({
       </View>
       <LinkButton testID="cn-dont-have" label={t('cn.dontHave')} onPress={onDontHave} />
       {noLockTip ? <InfoNote testID="cn-no-lock-tip" body={t('cn.noScreenLockTip')} /> : null}
+      {expired ? <InfoNote testID="cn-expired" body={t('cn.expired')} /> : null}
       {status === 'failed' ? <ErrorNote testID="cn-failed" body={t('cn.failed')} /> : null}
       {status === 'noInternet' ? <ErrorNote testID="cn-no-internet" body={t('s01.noInternet')} /> : null}
       {status === 'rateLimited' ? <ErrorNote testID="cn-rate-limited" body={t('s01.rateLimited')} /> : null}

@@ -288,7 +288,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit }: SigninFl
 
   // ---- S02 ----------------------------------------------------------------------------------
 
-  const finishSignIn = useCallback(async (r: SignedIn, opts: { recovered?: boolean } = {}) => {
+  const finishSignIn = useCallback(async (r: SignedIn, opts: { recovered?: boolean; newCode?: string } = {}) => {
     const d = depsRef.current;
     const me = await d.client.me(r.accessToken);
     const pending = r.isNewUser || !r.profileComplete || Boolean(r.recoveryCodeUsed);
@@ -303,6 +303,8 @@ export function SigninFlow({ deps: overrides, resume = false, onExit }: SigninFl
       profileComplete: r.profileComplete,
       onboarding: pending ? 'pending' : 'done',
     });
+    // P02: the move already issued the new code, shown once on A02. POST /auth/recovery-code is not called.
+    if (opts.newCode) setRecoveryCode(opts.newCode);
     dispatch({ type: 'SIGNED_IN', isNewUser: r.isNewUser, profileComplete: r.profileComplete, recoveryCodeUsed: r.recoveryCodeUsed, recovered: opts.recovered });
   }, []);
 
@@ -531,7 +533,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit }: SigninFl
             setPhoneField('');
             dispatch({ type: 'RESTART' });
           }}
-          onMoved={(r) => void finishSignIn(r, { recovered: true })}
+          onMoved={(r) => void finishSignIn(r, { recovered: true, newCode: r.recoveryCode })}
         />
       );
     case 'S03':
