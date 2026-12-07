@@ -8,6 +8,7 @@ import { resolveApiBaseUrl } from '../config/environment';
 
 export type PhoneAuthErrorCode =
   | 'INVALID_PHONE'
+  | 'COUNTRY_NOT_SUPPORTED'
   | 'VALIDATION_ERROR'
   | 'RATE_LIMITED'
   | 'OTP_UNAVAILABLE'
@@ -18,6 +19,12 @@ export type PhoneAuthErrorCode =
   | 'LOCKED'
   | 'WRONG_RECOVERY_CODE'
   | 'CHALLENGE_EXPIRED'
+  | 'SAME_NUMBER'
+  | 'CHANGE_TOKEN_EXPIRED'
+  | 'RECOVERY_EXPIRED'
+  | 'NO_RECOVERY_CODE'
+  | 'PHONE_IN_USE'
+  | 'RECOVERY_NO_MATCH'
   | 'UNDER_18'
   | 'NOT_FOUND'
   | 'NETWORK'
@@ -42,6 +49,7 @@ export class PhoneAuthError extends Error {
 
 const KNOWN: ReadonlySet<string> = new Set<PhoneAuthErrorCode>([
   'INVALID_PHONE',
+  'COUNTRY_NOT_SUPPORTED',
   'VALIDATION_ERROR',
   'RATE_LIMITED',
   'OTP_UNAVAILABLE',
@@ -52,6 +60,12 @@ const KNOWN: ReadonlySet<string> = new Set<PhoneAuthErrorCode>([
   'LOCKED',
   'WRONG_RECOVERY_CODE',
   'CHALLENGE_EXPIRED',
+  'SAME_NUMBER',
+  'CHANGE_TOKEN_EXPIRED',
+  'RECOVERY_EXPIRED',
+  'NO_RECOVERY_CODE',
+  'PHONE_IN_USE',
+  'RECOVERY_NO_MATCH',
   'UNDER_18',
   'NOT_FOUND',
 ]);
@@ -101,10 +115,21 @@ const VerifySchema = z.discriminatedUnion('status', [SignedInSchema, SecondFacto
 export type SignedIn = z.infer<typeof SignedInSchema>;
 export type VerifyResult = z.infer<typeof VerifySchema>;
 
+// api.md `GET /auth/account` (T4, PR-04): the recovery code's state. A server without the field
+// falls back to `hasRecoveryCode` ("none" or "set").
+const RecoveryCodeStateSchema = z.object({
+  state: z.enum(['none', 'set', 'used', 'unconfirmed']),
+  madeAt: z.string().optional(),
+  usedAt: z.string().optional(),
+  confirmedAt: z.string().optional(),
+});
+export type RecoveryCodeInfo = z.infer<typeof RecoveryCodeStateSchema>;
+
 const AccountSchema = z.object({
   phone: z.string(),
   profileComplete: z.boolean(),
   hasRecoveryCode: z.boolean(),
+  recoveryCode: RecoveryCodeStateSchema.optional(),
   fullName: z.string().optional(),
   dateOfBirth: z.string().optional(),
   gender: z.string().optional(),
@@ -125,12 +150,14 @@ export type Me = z.infer<typeof MeSchema>;
 export interface DeviceInfo {
   installId: string;
   name: string;
+  /** PROPOSED (ui-needs): the phone's model name ("iPhone 15"), a label only, 64 characters at most. */
+  model?: string;
   platform: 'ios' | 'android' | 'web' | 'other';
 }
 
 type Fetch = typeof fetch;
 
-async function call<T>(
+export async function call<T>(
   path: string,
   init: { method: string; body?: unknown; token?: string },
   schema: z.ZodType<T>,
@@ -209,6 +236,17 @@ export const phoneAuthClient = {
   /** S03 Continue. 422 UNDER_18 stores nothing. */
   saveAccount(token: string, body: unknown, doFetch?: Fetch) {
     return call('/auth/account', { method: 'PUT', body, token }, z.object({ profileComplete: z.boolean() }), doFetch);
+  },
+  /**
+   * api.md (T4): the person ticked "I've saved my recovery code" and went on. Until the
+   * backend has the route (404), this is a no-op, so sign-in never waits on a missing endpoint.
+   */
+  async confirmRecoveryCode(token: string, doFetch?: Fetch): Promise<void> {
+    try {
+      await call('/auth/recovery-code/confirm', { method: 'POST', token }, z.object({ confirmed: z.boolean() }), doFetch);
+    } catch (e) {
+      if (!(e instanceof PhoneAuthError && e.status === 404)) throw e;
+    }
   },
   /** A02 "show": the code is shown once. */
   async createRecoveryCode(token: string, doFetch?: Fetch): Promise<string> {

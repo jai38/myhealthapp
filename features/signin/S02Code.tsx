@@ -30,6 +30,22 @@ export type S02Status =
   | { kind: 'sendFailed' }
   | { kind: 'noInternet' };
 
+/** What the other flows (change number, recover) change on this same code page. */
+export interface S02Copy {
+  /** "Step 1 of 3 · Verify it’s you" above the title. */
+  stepLabel?: string;
+  title?: string;
+  /** Replaces the "We sent a code…" line (it says which number: current or new). */
+  subtitle?: string;
+  /** The link under the title; `null` hides it. */
+  changeNumberLabel?: string | null;
+  /** A small link at the very bottom, under the button (S02's "Recover your account"). */
+  footerLink?: { label: string; testID: string; onPress: () => void };
+  /** A second link under the code boxes ("Don’t have this number?"). */
+  belowCodeLink?: { label: string; testID: string; onPress: () => void };
+  verifyLabel?: string;
+}
+
 export interface S02Props {
   region: Region;
   /** National digits. */
@@ -49,6 +65,7 @@ export interface S02Props {
   onBack: () => void;
   onChangeNumber: () => void;
   onContactSupport?: () => void;
+  copy?: S02Copy;
 }
 
 export function S02Code({
@@ -66,6 +83,7 @@ export function S02Code({
   onBack,
   onChangeNumber,
   onContactSupport,
+  copy,
 }: S02Props) {
   const { color: c } = useTheme();
   const input = useRef<TextInput>(null);
@@ -87,7 +105,10 @@ export function S02Code({
       ? t('s02.sentToSms', { phone: full })
       : t('s02.sentTo', { phone: full });
 
-  const footer = noWhatsapp ? (
+  const footerLink = copy?.footerLink ? (
+    <LinkButton testID={copy.footerLink.testID} label={copy.footerLink.label} onPress={copy.footerLink.onPress} />
+  ) : null;
+  const buttons = noWhatsapp ? (
     offerSms ? (
       <>
         <PrimaryButton testID="s02-send-sms" label={t('s02.sendBySms')} onPress={() => onResend('SMS')} />
@@ -99,10 +120,17 @@ export function S02Code({
   ) : (
     <PrimaryButton
       testID="s02-verify"
-      label={status.kind === 'verifying' ? t('s02.verifying') : t('s02.verify')}
+      label={status.kind === 'verifying' ? t('s02.verifying') : (copy?.verifyLabel ?? t('s02.verify'))}
       onPress={onVerify}
       disabled={code.length !== CODE_LENGTH || busy || status.kind === 'expired' || status.kind === 'locked' || cooldown}
     />
+  );
+
+  const footer = (
+    <>
+      {buttons}
+      {footerLink}
+    </>
   );
 
   return (
@@ -110,9 +138,16 @@ export function S02Code({
       <BackBar onBack={onBack} testID="s02-back" />
       <HeroIcon name="chatbubble-ellipses-outline" />
       <View style={styles.heading}>
-        <Title>{t('s02.title')}</Title>
-        <Lead>{subtitle}</Lead>
-        <LinkButton testID="s02-change-number" label={t('s02.changeNumber')} onPress={onChangeNumber} />
+        {copy?.stepLabel ? (
+          <Text variant="caption" style={{ color: c.text.secondary }} testID="s02-step">
+            {copy.stepLabel}
+          </Text>
+        ) : null}
+        <Title>{copy?.title ?? t('s02.title')}</Title>
+        <Lead>{copy?.subtitle ?? subtitle}</Lead>
+        {copy?.changeNumberLabel === null ? null : (
+          <LinkButton testID="s02-change-number" label={copy?.changeNumberLabel ?? t('s02.changeNumber')} onPress={onChangeNumber} />
+        )}
       </View>
 
       {noWhatsapp ? (
@@ -191,6 +226,9 @@ export function S02Code({
             ) : null}
           </View>
 
+          {copy?.belowCodeLink ? (
+            <LinkButton testID={copy.belowCodeLink.testID} label={copy.belowCodeLink.label} onPress={copy.belowCodeLink.onPress} />
+          ) : null}
           {canResend && offerSms ? (
             <View style={styles.pills} testID="s02-choices">
               {channel === 'SMS' ? (

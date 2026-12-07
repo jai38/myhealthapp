@@ -9,6 +9,7 @@ import { S02Code } from '../signin/S02Code';
 import type { S02Status } from '../signin/S02Code';
 import { S03CreateAccount } from '../signin/S03CreateAccount';
 import { A01Locked, A01Offer, A02Enter, A02Show, A03Check, A03Hidden, A04Under18 } from '../signin/SecurityScreens';
+import { SECURITY_PREVIEW_STATES } from './SecurityPreviewStates';
 import { EMPTY_S03 } from '../signin/signinModel';
 import type { S03Form } from '../signin/signinModel';
 import { t } from '../../design/strings';
@@ -58,7 +59,7 @@ function s02(
   status: S02Status,
   code = '',
   seconds = 27,
-  extra: { region?: Region; phone?: string; channel?: OtpChannel; smsAvailable?: boolean } = {},
+  extra: { region?: Region; phone?: string; channel?: OtpChannel; smsAvailable?: boolean; recoverLink?: boolean } = {},
 ) {
   return (
     <S02Code
@@ -76,6 +77,7 @@ function s02(
       onBack={noop}
       onChangeNumber={noop}
       onContactSupport={noop}
+      copy={extra.recoverLink ? { footerLink: { label: t('rec.link'), testID: 's02-recover', onPress: noop } } : undefined}
     />
   );
 }
@@ -91,6 +93,7 @@ export const SIGNIN_PREVIEW_STATES: Record<string, () => React.ReactElement> = {
   's01-invalid': () => s01('invalid', '12345'),
   's01-sending': () => s01('sending'),
   's01-no-whatsapp': () => s01('noWhatsapp'),
+  's01-country-unsupported': () => s01('countryUnsupported', UK_PHONE, true, { region: 'GB' }),
   's01-no-internet': () => s01('noInternet'),
   's01-rate-limited': () => s01('rateLimited'),
   // S01 v1.2: country picker (COMMON, ALL COUNTRIES, a search), another country, its error, SMS backup.
@@ -118,6 +121,8 @@ export const SIGNIN_PREVIEW_STATES: Record<string, () => React.ReactElement> = {
   's02-sms-sending': () => s02({ kind: 'sending', by: 'SMS' }, '', 0, { smsAvailable: true }),
   's02-cooldown': () => s02({ kind: 'cooldown', secondsLeft: 580 }, '', 0, { channel: 'SMS', smsAvailable: true }),
   's02-no-whatsapp-sms': () => s02({ kind: 'noWhatsapp' }, '', 27, { smsAvailable: true }),
+  // P02: the one small link at the very bottom of S02, shown to every number.
+  's02-recover-link': () => s02({ kind: 'idle' }, '', 27, { recoverLink: true }),
   's03-default': () => s03(EMPTY_S03),
   's03-filled': () => s03(FILLED),
   's03-intl': () => s03(FILLED, { region: 'GB', phone: UK_PHONE }),
@@ -139,9 +144,9 @@ export const SIGNIN_PREVIEW_STATES: Record<string, () => React.ReactElement> = {
   'a03-hidden': () => <A03Hidden onContactSupport={noop} onSignOut={noop} />,
 };
 
-export const SIGNIN_PREVIEW_NAMES = Object.keys(SIGNIN_PREVIEW_STATES);
+export const SIGNIN_PREVIEW_NAMES = [...Object.keys(SIGNIN_PREVIEW_STATES), ...Object.keys(SECURITY_PREVIEW_STATES)];
 
 export function SigninPreview({ state, theme }: { state: string; theme: ThemeName }) {
-  const render = SIGNIN_PREVIEW_STATES[state] ?? SIGNIN_PREVIEW_STATES['s01-default']!;
+  const render = SIGNIN_PREVIEW_STATES[state] ?? SECURITY_PREVIEW_STATES[state] ?? SIGNIN_PREVIEW_STATES['s01-default']!;
   return <ThemeProvider scheme={theme}>{render()}</ThemeProvider>;
 }

@@ -10,6 +10,8 @@ import { LegalTermsModal } from '../legal/LegalTermsModal';
 import { GuestProfileCard, SignedInProfileCard } from './AccountProfileCard';
 import { PrivacySection, SecuritySection } from './AccountInfoSections';
 import { SignOutSection } from './AccountSignOutSection';
+import { PrivacySecurityRow } from '../security/PrivacySecurityRow';
+import { isPhoneSignInEnabled } from '../../services/config/phoneSignIn';
 import { HealthProfileSection } from './HealthProfileSection';
 import { useHealthProfile } from '../healthProfile/useHealthProfile';
 import { useRouter } from 'expo-router';
@@ -104,6 +106,12 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
                 }}
                 onRetry={health.reload}
               />
+            ) : null}
+
+            {session.kind === 'phone' && isPhoneSignInEnabled() ? (
+              <View style={styles.section}>
+                <PrivacySecurityRow />
+              </View>
             ) : null}
 
             <SecuritySection timezone={detectedTimezone} />

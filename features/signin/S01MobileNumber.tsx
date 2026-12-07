@@ -15,7 +15,7 @@ import type { Region } from './countries';
 import { formatNational } from './phoneNumber';
 import { BrandBlock, CheckRow, ErrorNote, Field, InfoNote, Lead, SigninLayout } from './SigninParts';
 
-export type S01Status = 'idle' | 'sending' | 'invalid' | 'noInternet' | 'rateLimited' | 'unavailable' | 'noWhatsapp' | 'failed';
+export type S01Status = 'idle' | 'sending' | 'invalid' | 'noInternet' | 'rateLimited' | 'unavailable' | 'countryUnsupported' | 'noWhatsapp' | 'failed';
 
 export interface S01Props {
   /** The country of the number (+91 India unless the user, or the phone's region, says otherwise). */
@@ -151,6 +151,11 @@ export function S01MobileNumber({
         {status === 'unavailable' ? (
           <View style={styles.note}>
             <InfoNote testID="s01-unavailable" body={t('s01.unavailable')} />
+          </View>
+        ) : null}
+        {status === 'countryUnsupported' ? (
+          <View style={styles.note}>
+            <InfoNote testID="s01-country-unsupported" body={t('s01.countryUnsupported')} />
           </View>
         ) : null}
         <CheckRow testID="s01-terms" checked={termsAccepted} onToggle={onToggleTerms} label={t('s01.terms')} />

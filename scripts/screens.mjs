@@ -87,6 +87,10 @@ async function loadStates() {
   const signin = await readFile(join(projectRoot, 'features', 'dev-preview', 'SigninPreview.tsx'), 'utf8');
   const block2 = /SIGNIN_PREVIEW_STATES:[^\n]*> = \{([\s\S]*?)\n\};/.exec(signin);
   if (block2) states.signin = [...block2[1].matchAll(/^\s{2}'?([\w-]+)'?: \(\) =>/gm)].map((m) => m[1]);
+  // Phase v2-2 T7 states (Privacy & Security, change number, recover) are served by the same route.
+  const security = await readFile(join(projectRoot, 'features', 'dev-preview', 'SecurityPreviewStates.tsx'), 'utf8');
+  const block3 = /SECURITY_PREVIEW_STATES:[^\n]*> = \{([\s\S]*?)\n\};/.exec(security);
+  if (block3 && states.signin) states.signin.push(...[...block3[1].matchAll(/^\s{2}'?([\w-]+)'?: \(\) =>/gm)].map((m) => m[1]));
   return states;
 }
 

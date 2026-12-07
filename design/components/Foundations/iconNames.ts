@@ -109,7 +109,11 @@ type UiIcon =
   | 'crop-outline'
   | 'arrow-back-outline'
   | 'pulse-outline'
-  | 'git-branch-outline';
+  | 'git-branch-outline'
+  // Phase v2-2 T7: Privacy & Security rows and the signed-in phones.
+  | 'phone-portrait-outline'
+  | 'globe-outline'
+  | 'call-outline';
 
 export type IconName = StatusIcon | UiIcon;
 

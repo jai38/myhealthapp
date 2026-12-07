@@ -89,4 +89,31 @@ describe('S01/S02 v1.2 flow state', () => {
   it('a later poll can switch SMS availability', () => {
     expect(run([sent, { type: 'SMS_AVAILABILITY', value: true }]).smsAvailable).toBe(true);
   });
+
+  it('P02: S02 → RECOVER → signed in on the new number → A02 → A01 offer → done; back returns to S02', () => {
+    const at = run([sent]);
+    expect(run([{ type: 'OPEN_RECOVER' }], at).step).toBe('RECOVER');
+    // The link is only on S02.
+    expect(run([{ type: 'OPEN_RECOVER' }]).step).toBe('S01');
+    expect(run([{ type: 'OPEN_RECOVER' }, { type: 'BACK' }], at).step).toBe('S02');
+    let s = run([{ type: 'OPEN_RECOVER' }, { type: 'SIGNED_IN', isNewUser: false, profileComplete: true, recoveryCodeUsed: true, recovered: true }], at);
+    expect(s.step).toBe('A02_SHOW');
+    expect(s.recovered).toBe(true);
+    // Not DONE: the lock offer follows the new code, then the app opens.
+    s = run([{ type: 'RECOVERY_CODE_SAVED', hasOtherPhones: true }], s);
+    expect(s.step).toBe('A01_OFFER');
+    expect(run([{ type: 'APP_LOCK_DECIDED' }], s).step).toBe('DONE');
+  });
+
+  it('PR-04 §5: a new-phone sign-in with other phones shows "Sign out phones you don’t have?" after A02; without, it is skipped', () => {
+    const afterCode = run([sent, { type: 'SECOND_FACTOR', secondFactorToken: 'sf', withoutCode: 'RECORDS_HIDDEN' }, { type: 'CHOOSE_RECOVERY_CODE' }, { type: 'SIGNED_IN', isNewUser: false, profileComplete: true, recoveryCodeUsed: true }]);
+    expect(afterCode.step).toBe('A02_SHOW');
+    const s = run([{ type: 'RECOVERY_CODE_SAVED', hasOtherPhones: true }], afterCode);
+    expect(s.step).toBe('A03_OTHERS');
+    expect(run([{ type: 'OTHERS_DONE' }], s).step).toBe('DONE');
+    expect(run([{ type: 'RECOVERY_CODE_SAVED', hasOtherPhones: false }], afterCode).step).toBe('DONE');
+    // A new account has no phones to sign out.
+    const fresh = run([sent, { type: 'SIGNED_IN', isNewUser: true, profileComplete: false }, { type: 'ACCOUNT_SAVED' }, { type: 'APP_LOCK_DECIDED' }]);
+    expect(run([{ type: 'RECOVERY_CODE_SAVED', hasOtherPhones: true }], fresh).step).toBe('DONE');
+  });
 });
