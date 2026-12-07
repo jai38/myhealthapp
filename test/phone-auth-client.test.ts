@@ -15,19 +15,20 @@ const DEVICE = { installId: '00000000-0000-4000-8000-000000000001', name: 'Test 
 describe('phoneAuthClient', () => {
   it('requests a code with the number, install id and terms version', async () => {
     const seen: { url?: string; init?: RequestInit } = {};
-    const r = await phoneAuthClient.requestCode('9876543210', DEVICE.installId, 'v1', fakeFetch({
+    const r = await phoneAuthClient.requestCode({ phone: '+919876543210', installId: DEVICE.installId, termsVersion: 'v1', channel: 'WHATSAPP' }, fakeFetch({
       status: 200,
-      body: { data: { requestId: 'r1', codeLength: 6, expiresInSeconds: 600, resendAfterSeconds: 30, channel: 'WHATSAPP' } },
+      body: { data: { requestId: 'r1', codeLength: 6, expiresInSeconds: 600, resendAfterSeconds: 30, channel: 'WHATSAPP', smsAvailable: true } },
     }, seen));
     expect(r.requestId).toBe('r1');
+    expect(r.smsAvailable).toBe(true);
     expect(seen.url).toMatch(/\/auth\/otp\/request$/);
-    expect(JSON.parse(String(seen.init?.body))).toEqual({ phone: '9876543210', installId: DEVICE.installId, termsVersion: 'v1' });
+    expect(JSON.parse(String(seen.init?.body))).toEqual({ phone: '+919876543210', installId: DEVICE.installId, termsVersion: 'v1', channel: 'WHATSAPP' });
     expect((seen.init?.headers as Record<string, string>).Authorization).toBeUndefined();
   });
 
   it('maps a rate limit with its reason and wait', async () => {
     const err = await phoneAuthClient
-      .requestCode('9876543210', DEVICE.installId, 'v1', fakeFetch({
+      .requestCode({ phone: '+919876543210', installId: DEVICE.installId, termsVersion: 'v1', channel: 'WHATSAPP' }, fakeFetch({
         status: 429,
         body: { error: { code: 'RATE_LIMITED', details: { reason: 'TOO_MANY_CODES', retryAfterSeconds: 600 } } },
       }))
@@ -43,7 +44,21 @@ describe('phoneAuthClient', () => {
   });
 
   it('reads the late "no WhatsApp" delivery result', async () => {
-    expect(await phoneAuthClient.delivery('r1', fakeFetch({ status: 200, body: { data: { delivery: 'WHATSAPP_UNAVAILABLE' } } }))).toBe('WHATSAPP_UNAVAILABLE');
+    expect(await phoneAuthClient.delivery('r1', fakeFetch({ status: 200, body: { data: { delivery: 'WHATSAPP_UNAVAILABLE', smsAvailable: false } } }))).toEqual({ delivery: 'WHATSAPP_UNAVAILABLE', smsAvailable: false });
+  });
+
+  it('sends an SMS request on the SMS channel and never a patient id', async () => {
+    const seen: { url?: string; init?: RequestInit } = {};
+    const r = await phoneAuthClient.requestCode({ phone: '+447911123456', installId: DEVICE.installId, termsVersion: 'v1', channel: 'SMS' }, fakeFetch({ status: 200, body: { data: { requestId: 'r2', codeLength: 6, expiresInSeconds: 600, resendAfterSeconds: 30, channel: 'SMS' } } }, seen));
+    expect(r.channel).toBe('SMS');
+    const body = JSON.parse(String(seen.init?.body));
+    expect(body.channel).toBe('SMS');
+    expect(JSON.stringify(body)).not.toMatch(/patientProfileId/);
+  });
+
+  it('an immediate WHATSAPP_UNAVAILABLE carries whether SMS may be offered', async () => {
+    const err = await phoneAuthClient.requestCode({ phone: '+919876543210', installId: DEVICE.installId, termsVersion: 'v1', channel: 'WHATSAPP' }, fakeFetch({ status: 422, body: { error: { code: 'WHATSAPP_UNAVAILABLE', details: { smsAvailable: true } } } })).catch((e) => e);
+    expect(err).toMatchObject({ code: 'WHATSAPP_UNAVAILABLE', status: 422, details: { smsAvailable: true } });
   });
 
   it('verify returns each of the three shapes', async () => {

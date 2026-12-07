@@ -48,7 +48,7 @@ export function PrimaryButton({ label, onPress, icon, disabled = false, disabled
           />
         )}
         {icon ? <Icon name={icon} size="md" color={fg} /> : null}
-        <Text variant="button" numberOfLines={1} style={{ color: fg }}>
+        <Text variant="button" align="center" style={{ color: fg, flexShrink: 1 }}>
           {label}
         </Text>
       </Pressable>
@@ -83,6 +83,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: space.sm,
     paddingHorizontal: space.xl,
+    paddingVertical: space.sm,
     overflow: 'hidden',
   },
   pressed: { opacity: 0.85 },

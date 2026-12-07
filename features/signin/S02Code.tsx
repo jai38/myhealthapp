@@ -9,8 +9,11 @@ import { Text } from '../../design/components/Foundations/Text';
 import { radius, size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
-import { CODE_LENGTH, formatCountdown, formatIndianMobile } from './signinModel';
-import { BackBar, ErrorNote, HeroIcon, InfoNote, Lead, LinkButton, SigninLayout, Title } from './SigninParts';
+import { CODE_LENGTH, formatCountdown, formatWait } from './signinModel';
+import { formatInternational } from './phoneNumber';
+import type { Region } from './countries';
+import type { OtpChannel } from '../../services/auth/phone-auth-client';
+import { BackBar, ErrorNote, HeroIcon, InfoNote, Lead, LinkButton, PillButton, SigninLayout, Title } from './SigninParts';
 
 export type S02Status =
   | { kind: 'idle' }
@@ -19,40 +22,86 @@ export type S02Status =
   | { kind: 'wrong'; attemptsLeft: number }
   | { kind: 'expired' }
   | { kind: 'locked' }
+  /** 3 resends used, or the number is locked: wait, then "Still no code? Contact Support". */
+  | { kind: 'cooldown'; secondsLeft: number }
+  /** A resend is on its way, on this channel. */
+  | { kind: 'sending'; by: OtpChannel }
   | { kind: 'noWhatsapp' }
   | { kind: 'sendFailed' }
   | { kind: 'noInternet' };
 
 export interface S02Props {
+  region: Region;
+  /** National digits. */
   phone: string;
+  /** How the code on this screen was sent. */
+  channel: OtpChannel;
+  /** The server says SMS may be offered for this number. When false, no SMS button appears. */
+  smsAvailable: boolean;
   code: string;
   onCodeChange: (digits: string) => void;
   onPaste: () => void;
   status: S02Status;
   resendSecondsLeft: number;
-  onResend: () => void;
+  /** Resend on the given channel. WhatsApp's own resend and Try WhatsApp Again both pass WHATSAPP. */
+  onResend: (channel: OtpChannel) => void;
   onVerify: () => void;
   onBack: () => void;
   onChangeNumber: () => void;
+  onContactSupport?: () => void;
 }
 
-export function S02Code({ phone, code, onCodeChange, onPaste, status, resendSecondsLeft, onResend, onVerify, onBack, onChangeNumber }: S02Props) {
+export function S02Code({
+  region,
+  phone,
+  channel,
+  smsAvailable,
+  code,
+  onCodeChange,
+  onPaste,
+  status,
+  resendSecondsLeft,
+  onResend,
+  onVerify,
+  onBack,
+  onChangeNumber,
+  onContactSupport,
+}: S02Props) {
   const { color: c } = useTheme();
   const input = useRef<TextInput>(null);
-  const busy = status.kind === 'verifying' || status.kind === 'verified';
+  const sendingNow = status.kind === 'sending';
+  const busy = status.kind === 'verifying' || status.kind === 'verified' || sendingNow;
   const noWhatsapp = status.kind === 'noWhatsapp';
+  const cooldown = status.kind === 'cooldown';
   const wrong = status.kind === 'wrong';
   const digits = code.slice(0, CODE_LENGTH).split('');
-  const canResend = resendSecondsLeft === 0 && !busy;
+  const canResend = resendSecondsLeft === 0 && !busy && !cooldown;
+  // SMS is offered only once WhatsApp was tried: after the timer, or when WhatsApp couldn't deliver.
+  const offerSms = smsAvailable;
+  const full = formatInternational(region, phone);
+  const subtitle = noWhatsapp
+    ? offerSms
+      ? t('s02.triedWhatsapp', { phone: full })
+      : t('s02.sentTo', { phone: full })
+    : channel === 'SMS'
+      ? t('s02.sentToSms', { phone: full })
+      : t('s02.sentTo', { phone: full });
 
   const footer = noWhatsapp ? (
-    <PrimaryButton testID="s02-use-another" label={t('s02.useAnother')} onPress={onChangeNumber} />
+    offerSms ? (
+      <>
+        <PrimaryButton testID="s02-send-sms" label={t('s02.sendBySms')} onPress={() => onResend('SMS')} />
+        <LinkButton testID="s02-use-another" label={t('s02.useAnother')} onPress={onChangeNumber} />
+      </>
+    ) : (
+      <PrimaryButton testID="s02-use-another" label={t('s02.useAnother')} onPress={onChangeNumber} />
+    )
   ) : (
     <PrimaryButton
       testID="s02-verify"
       label={status.kind === 'verifying' ? t('s02.verifying') : t('s02.verify')}
       onPress={onVerify}
-      disabled={code.length !== CODE_LENGTH || busy || status.kind === 'expired' || status.kind === 'locked'}
+      disabled={code.length !== CODE_LENGTH || busy || status.kind === 'expired' || status.kind === 'locked' || cooldown}
     />
   );
 
@@ -62,12 +111,16 @@ export function S02Code({ phone, code, onCodeChange, onPaste, status, resendSeco
       <HeroIcon name="chatbubble-ellipses-outline" />
       <View style={styles.heading}>
         <Title>{t('s02.title')}</Title>
-        <Lead>{t('s02.sentTo', { phone: `+91 ${formatIndianMobile(phone)}` })}</Lead>
+        <Lead>{subtitle}</Lead>
         <LinkButton testID="s02-change-number" label={t('s02.changeNumber')} onPress={onChangeNumber} />
       </View>
 
       {noWhatsapp ? (
-        <InfoNote testID="s02-no-whatsapp" title={t('s02.noWhatsappTitle')} body={t('s02.noWhatsappBody')} />
+        <InfoNote
+          testID="s02-no-whatsapp"
+          title={t('s02.noWhatsappTitle')}
+          body={offerSms ? t('s02.noWhatsappSmsBody') : t('s02.noWhatsappBody')}
+        />
       ) : (
         <>
           <Pressable
@@ -111,11 +164,15 @@ export function S02Code({ phone, code, onCodeChange, onPaste, status, resendSeco
           </Pressable>
 
           <View style={styles.timerRow}>
-            {canResend ? (
-              <LinkButton testID="s02-resend" label={t('s02.resend')} onPress={onResend} />
+            {canResend && offerSms ? (
+              <Text variant="caption" style={{ color: c.text.secondary }} testID="s02-didnt-get">
+                {t('s02.didntGet')}
+              </Text>
+            ) : canResend ? (
+              <LinkButton testID="s02-resend" label={channel === 'SMS' ? t('s02.resendSms') : t('s02.resend')} onPress={() => onResend(channel)} />
             ) : (
               <Text variant="caption" tabular style={{ color: c.text.secondary }} testID="s02-timer">
-                {busy ? '' : t('s02.resendIn', { time: formatCountdown(resendSecondsLeft) })}
+                {busy || cooldown ? '' : t(channel === 'SMS' ? 's02.resendSmsIn' : 's02.resendIn', { time: formatCountdown(resendSecondsLeft) })}
               </Text>
             )}
             {code.length === 0 && !busy ? (
@@ -134,6 +191,27 @@ export function S02Code({ phone, code, onCodeChange, onPaste, status, resendSeco
             ) : null}
           </View>
 
+          {canResend && offerSms ? (
+            <View style={styles.pills} testID="s02-choices">
+              {channel === 'SMS' ? (
+                <>
+                  <PillButton testID="s02-resend-sms" label={t('s02.resendSms')} onPress={() => onResend('SMS')} />
+                  <PillButton testID="s02-try-whatsapp" label={t('s02.tryWhatsapp')} onPress={() => onResend('WHATSAPP')} />
+                </>
+              ) : (
+                <>
+                  <PillButton testID="s02-resend-whatsapp" label={t('s02.resendWhatsapp')} onPress={() => onResend('WHATSAPP')} />
+                  <PillButton testID="s02-get-sms" label={t('s02.getBySms')} onPress={() => onResend('SMS')} />
+                </>
+              )}
+            </View>
+          ) : null}
+          {sendingNow ? (
+            <Text variant="caption" style={{ color: c.text.secondary }} testID="s02-sending" accessibilityRole="alert">
+              {t(status.by === 'SMS' ? 's02.sendingSms' : 's02.sending')}
+            </Text>
+          ) : null}
+
           {status.kind === 'verified' ? (
             <View style={styles.verified} testID="s02-verified" accessibilityRole="alert">
               <Icon name="checkmark-circle" size="lg" color={c.dose.taken.fg} />
@@ -151,7 +229,18 @@ export function S02Code({ phone, code, onCodeChange, onPaste, status, resendSeco
           {status.kind === 'expired' ? (
             <View style={styles.stack}>
               <ErrorNote testID="s02-expired" body={t('s02.expired')} />
-              {canResend ? null : <LinkButton testID="s02-send-new" label={t('s02.sendNew')} onPress={onResend} />}
+              {canResend ? null : <LinkButton testID="s02-send-new" label={t('s02.sendNew')} onPress={() => onResend(channel)} />}
+            </View>
+          ) : null}
+          {status.kind === 'cooldown' ? (
+            <View style={styles.stack}>
+              <ErrorNote testID="s02-cooldown" body={t('s02.cooldown', { time: formatWait(status.secondsLeft) })} />
+              <View style={styles.supportRow}>
+                <Text variant="caption" style={{ color: c.text.secondary }}>
+                  {t('s02.stillNoCode')}
+                </Text>
+                <LinkButton testID="s02-contact-support" label={t('s02.contactSupport')} onPress={() => onContactSupport?.()} />
+              </View>
             </View>
           ) : null}
           {status.kind === 'locked' ? <ErrorNote testID="s02-locked" body={t('s02.locked')} /> : null}
@@ -166,11 +255,13 @@ export function S02Code({ phone, code, onCodeChange, onPaste, status, resendSeco
 const styles = StyleSheet.create({
   heading: { gap: space.xs, alignItems: 'center' },
   boxes: { flexDirection: 'row', justifyContent: 'center', gap: space.sm, position: 'relative' },
-  box: { width: 48, height: 58, borderRadius: radius.input, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  gap: { marginLeft: space.md },
+  box: { flex: 1, maxWidth: 48, minWidth: 36, height: 58, borderRadius: radius.input, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  gap: { marginLeft: space.sm },
   hiddenInput: { position: 'absolute', opacity: 0, width: 1, height: 1, left: 0, top: 0 },
   timerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: size.touchMin },
   paste: { flexDirection: 'row', alignItems: 'center', gap: space.xs, borderWidth: 1, borderRadius: radius.full, paddingHorizontal: space.md, minHeight: 36 },
   verified: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
   stack: { gap: space.xs },
+  pills: { gap: space.sm },
+  supportRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs },
 });

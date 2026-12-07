@@ -47,9 +47,12 @@ export function maskIndianMobile(digits: string): string {
   return `+91 ••••• •${d.slice(-4)}`;
 }
 
-/** S01's Continue: a valid number and the Terms box ticked. */
+/**
+ * S01's Continue is on once a number is typed and the Terms box is ticked. The number itself is
+ * checked when Continue is tapped, never while typing (S01 v1.2, v1.1 review).
+ */
 export function canContinueS01(input: string, termsAccepted: boolean): boolean {
-  return termsAccepted && normalizeIndianMobile(input) !== null;
+  return termsAccepted && (input ?? '').replace(/\D/g, '').length > 0;
 }
 
 // ---- S02: the code --------------------------------------------------------------------------
@@ -77,6 +80,13 @@ export function resendSecondsLeft(sentAtMs: number, resendAfterSeconds: number, 
 export function formatCountdown(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** "9:40", or "1:00:00" past an hour: how long until a number may ask for a code again. */
+export function formatWait(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  if (s < 3600) return formatCountdown(s);
+  return `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
 
 // ---- S03: create your account ---------------------------------------------------------------

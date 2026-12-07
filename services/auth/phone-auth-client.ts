@@ -11,6 +11,8 @@ export type PhoneAuthErrorCode =
   | 'VALIDATION_ERROR'
   | 'RATE_LIMITED'
   | 'OTP_UNAVAILABLE'
+  | 'WHATSAPP_UNAVAILABLE'
+  | 'SMS_UNAVAILABLE'
   | 'WRONG_CODE'
   | 'CODE_EXPIRED'
   | 'LOCKED'
@@ -21,14 +23,17 @@ export type PhoneAuthErrorCode =
   | 'NETWORK'
   | 'SERVER';
 
-export type RateLimitReason = 'RESEND_TOO_SOON' | 'TOO_MANY_CODES' | 'DAILY_LIMIT';
+export type RateLimitReason = 'RESEND_TOO_SOON' | 'TOO_MANY_CODES' | 'NUMBER_LOCKED' | 'DAILY_LIMIT';
+
+/** How a code travels. WhatsApp is always tried first; SMS is the backup (S01/S02 v1.2). */
+export type OtpChannel = 'WHATSAPP' | 'SMS';
 
 /** A failed call, with what the screens need to choose a state. */
 export class PhoneAuthError extends Error {
   constructor(
     readonly code: PhoneAuthErrorCode,
     readonly status: number,
-    readonly details: { attemptsLeft?: number; retryAfterSeconds?: number; reason?: RateLimitReason; field?: string } = {},
+    readonly details: { attemptsLeft?: number; retryAfterSeconds?: number; reason?: RateLimitReason; field?: string; smsAvailable?: boolean } = {},
   ) {
     super(code);
     this.name = 'PhoneAuthError';
@@ -40,6 +45,8 @@ const KNOWN: ReadonlySet<string> = new Set<PhoneAuthErrorCode>([
   'VALIDATION_ERROR',
   'RATE_LIMITED',
   'OTP_UNAVAILABLE',
+  'WHATSAPP_UNAVAILABLE',
+  'SMS_UNAVAILABLE',
   'WRONG_CODE',
   'CODE_EXPIRED',
   'LOCKED',
@@ -55,13 +62,21 @@ const RequestCodeSchema = z.object({
   expiresInSeconds: z.number(),
   resendAfterSeconds: z.number(),
   channel: z.string(),
+  // PROPOSED (docs/contracts/ui-needs.md, 7 Dec 2026): whether SMS may be offered for this number
+  // now. Missing means no, so the screens look exactly like the WhatsApp-only ones.
+  smsAvailable: z.boolean().optional(),
 });
-export type RequestCodeResult = z.infer<typeof RequestCodeSchema>;
+export type RequestCodeResult = Omit<z.infer<typeof RequestCodeSchema>, 'channel'> & { channel: OtpChannel };
 
 export type Delivery = 'PENDING' | 'SENT' | 'DELIVERED' | 'WHATSAPP_UNAVAILABLE' | 'FAILED';
 const DeliverySchema = z.object({
   delivery: z.enum(['PENDING', 'SENT', 'DELIVERED', 'WHATSAPP_UNAVAILABLE', 'FAILED']),
+  smsAvailable: z.boolean().optional(),
 });
+export interface DeliveryStatus {
+  delivery: Delivery;
+  smsAvailable?: boolean;
+}
 
 const SignedInSchema = z.object({
   status: z.literal('SIGNED_IN'),
@@ -145,6 +160,7 @@ async function call<T>(
       attemptsLeft: typeof d.attemptsLeft === 'number' ? d.attemptsLeft : undefined,
       retryAfterSeconds: typeof d.retryAfterSeconds === 'number' ? d.retryAfterSeconds : undefined,
       reason: typeof d.reason === 'string' ? (d.reason as RateLimitReason) : undefined,
+      smsAvailable: typeof d.smsAvailable === 'boolean' ? d.smsAvailable : undefined,
       field: json?.error?.fields?.[0]?.path,
     });
   }
@@ -154,14 +170,27 @@ async function call<T>(
 }
 
 export const phoneAuthClient = {
-  /** S01 Continue, and S02 Resend. The reply is the same for known and unknown numbers. */
-  requestCode(phone: string, installId: string, termsVersion: string, doFetch?: Fetch) {
-    return call('/auth/otp/request', { method: 'POST', body: { phone, installId, termsVersion } }, RequestCodeSchema, doFetch);
+  /**
+   * S01 Continue, and every S02 resend. `phone` is E.164 ("+919876543210", "+447911123456").
+   * `channel` is WHATSAPP for the first send of a sign-in and SMS only as a backup the user chose
+   * after WhatsApp was tried (S01/S02 v1.2). The reply is the same for known and unknown numbers.
+   * The request shape here is the one proposed in docs/contracts/ui-needs.md (backend T3).
+   */
+  async requestCode(
+    req: { phone: string; installId: string; termsVersion: string; channel: OtpChannel },
+    doFetch?: Fetch,
+  ): Promise<RequestCodeResult> {
+    const r = await call(
+      '/auth/otp/request',
+      { method: 'POST', body: { phone: req.phone, installId: req.installId, termsVersion: req.termsVersion, channel: req.channel } },
+      RequestCodeSchema,
+      doFetch,
+    );
+    return { ...r, channel: r.channel === 'SMS' ? 'SMS' : 'WHATSAPP' };
   },
   /** S02 polls this: "no WhatsApp on this number" arrives late. */
-  async delivery(requestId: string, doFetch?: Fetch): Promise<Delivery> {
-    const r = await call(`/auth/otp/request/${encodeURIComponent(requestId)}`, { method: 'GET' }, DeliverySchema, doFetch);
-    return r.delivery;
+  async delivery(requestId: string, doFetch?: Fetch): Promise<DeliveryStatus> {
+    return call(`/auth/otp/request/${encodeURIComponent(requestId)}`, { method: 'GET' }, DeliverySchema, doFetch);
   },
   verify(requestId: string, code: string, device: DeviceInfo, doFetch?: Fetch): Promise<VerifyResult> {
     return call('/auth/otp/verify', { method: 'POST', body: { requestId, code, device } }, VerifySchema, doFetch);

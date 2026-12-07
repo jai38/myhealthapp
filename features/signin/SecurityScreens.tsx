@@ -11,7 +11,9 @@ import { LogoMark } from '../../design/assets/LogoMark';
 import { radius, size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
-import { isCompleteRecoveryCode, maskIndianMobile } from './signinModel';
+import { isCompleteRecoveryCode } from './signinModel';
+import { maskMobile } from './phoneNumber';
+import type { Region } from './countries';
 import {
   BackBar,
   CautionNote,
@@ -306,6 +308,7 @@ export function A02Enter({
 // ---- A03 New-device check -------------------------------------------------------------------
 
 export function A03Check({
+  region = 'IN',
   phone,
   hasPasskey,
   hasRecoveryCode,
@@ -314,6 +317,7 @@ export function A03Check({
   onContactSupport,
   onBack,
 }: {
+  region?: Region;
   phone: string;
   hasPasskey: boolean;
   hasRecoveryCode: boolean;
@@ -353,7 +357,7 @@ export function A03Check({
       </View>
       <View style={[styles.phonePill, { backgroundColor: c.bg.tintBlue }]}>
         <Text variant="chip" tabular style={{ color: c.text.link }}>
-          {maskIndianMobile(phone)}
+          {maskMobile(region, phone)}
         </Text>
       </View>
       {/* Only the options the account actually has. Passkeys come with Phase 5 task 14. */}

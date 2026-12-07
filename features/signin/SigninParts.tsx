@@ -263,8 +263,29 @@ export function LinkButton({ label, onPress, testID, tone = 'link' }: { label: s
   );
 }
 
+/** A full-size (48 pt) pill button for the two ways to get a code again (S02 v1.2). */
+export function PillButton({ label, onPress, testID, disabled = false }: { label: string; onPress: () => void; testID?: string; disabled?: boolean }) {
+  const { color: c } = useTheme();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[styles.pill, { backgroundColor: c.bg.tintBlue, opacity: disabled ? 0.6 : 1 }]}
+    >
+      <Text variant="bodyStrong" align="center" style={{ color: c.text.link }}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  pill: { alignSelf: 'stretch', minHeight: size.touchMin, borderRadius: radius.full, paddingHorizontal: space.lg, paddingVertical: space.sm, alignItems: 'center', justifyContent: 'center' },
   content: { flexGrow: 1, paddingHorizontal: 20, paddingTop: space.sm, paddingBottom: space.xl, gap: space.lg },
   footer: { paddingHorizontal: 20, paddingTop: space.sm, gap: space.sm },
   brand: { alignItems: 'center', gap: 2, marginTop: space.md },

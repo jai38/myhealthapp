@@ -9,7 +9,7 @@ import { t } from '../../design/strings';
 import { authService } from '../../services/auth/auth-service';
 import { getInstallId } from '../../services/auth/install-id';
 import { PhoneAuthError, phoneAuthClient } from '../../services/auth/phone-auth-client';
-import type { DeviceInfo, SignedIn } from '../../services/auth/phone-auth-client';
+import type { DeviceInfo, OtpChannel, SignedIn } from '../../services/auth/phone-auth-client';
 import { SUPPORT_EMAIL } from '../../services/config/support';
 import { setAppLock } from '../../services/security/app-lock';
 import { INITIAL_SIGNIN, signinReducer } from './signinFlow';
@@ -23,12 +23,14 @@ import {
   codeFromPaste,
   formatRecoveryCode,
   isUnder18,
-  mobileFieldDigits,
-  normalizeIndianMobile,
   resendSecondsLeft,
   validateS03,
 } from './signinModel';
 import type { S03Form } from './signinModel';
+import { DEFAULT_REGION, countryOf, deviceRegion } from './countries';
+import type { Region } from './countries';
+import { fieldDigits, parseMobile, splitE164 } from './phoneNumber';
+import type { PhoneNumber } from './phoneNumber';
 import { S01MobileNumber } from './S01MobileNumber';
 import type { S01Status } from './S01MobileNumber';
 import { S02Code } from './S02Code';
@@ -49,6 +51,8 @@ export interface SigninDeps {
   openSupport: () => void;
   setAppLock: (on: boolean) => Promise<void>;
   now: () => number;
+  /** The phone's own region: a UK phone opens S01 on +44. */
+  region: () => Region;
   /** How often S02 asks whether the code was delivered (the late "no WhatsApp"). */
   pollMs: number;
   /** Phase 6: S04 after S03 for a new account, behind its own dev switch. */
@@ -64,6 +68,7 @@ const defaultDeps: SigninDeps = {
   openSupport: () => void Linking.openURL(`mailto:${SUPPORT_EMAIL}`).catch(() => {}),
   setAppLock,
   now: () => Date.now(),
+  region: deviceRegion,
   pollMs: 5000,
   healthProfile: { enabled: isHealthProfileEnabled() },
 };
@@ -72,6 +77,11 @@ function deviceInfo(installId: string): DeviceInfo {
   const platform = Platform.OS === 'ios' || Platform.OS === 'android' || Platform.OS === 'web' ? Platform.OS : 'other';
   const name = platform === 'ios' ? 'iPhone' : platform === 'android' ? 'Android phone' : platform === 'web' ? 'Web browser' : 'Device';
   return { installId, name, platform };
+}
+
+/** A number from its country and national digits (what the flow state keeps). */
+function toPhone(region: Region, national: string): PhoneNumber {
+  return { region, national, e164: `+${countryOf(region).dial}${national}` };
 }
 
 function todayParts(ms: number) {
@@ -95,17 +105,23 @@ export function SigninFlow({ deps: overrides, resume = false, onExit }: SigninFl
   const [state, dispatch] = useReducer(signinReducer, undefined, (): SigninState => {
     if (!resume) return INITIAL_SIGNIN;
     const s = deps.auth.getSession();
-    const phone = s?.phone?.replace(/^\+91/, '') ?? null;
+    const split = splitE164(s?.phone);
+    const phone = split?.national ?? null;
+    const region = split?.region ?? DEFAULT_REGION;
     // Profile not finished: back to S03, then A01 and A02 as for a new account.
-    if (s && s.profileComplete === false) return { ...INITIAL_SIGNIN, step: 'S03', phone, isNewUser: true };
-    return { ...INITIAL_SIGNIN, step: 'DONE', phone };
+    if (s && s.profileComplete === false) return { ...INITIAL_SIGNIN, step: 'S03', phone, region, isNewUser: true };
+    return { ...INITIAL_SIGNIN, step: 'DONE', phone, region };
   });
 
   // S01
   const [phoneField, setPhoneField] = useState(state.phone ?? '');
+  const [region, setRegion] = useState<Region>(() => (state.phone ? state.region : deps.region()));
   const [terms, setTerms] = useState(false);
   const [s01, setS01] = useState<S01Status>('idle');
-  const [noWhatsappFor, setNoWhatsappFor] = useState<string | null>(null);
+  const [sendingBy, setSendingBy] = useState<OtpChannel>('WHATSAPP');
+  // WhatsApp was tried for this number and could not deliver; `sms` says whether SMS may be offered.
+  const [noWhatsappFor, setNoWhatsappFor] = useState<{ key: string; sms: boolean } | null>(null);
+  const [cooldownEndsAt, setCooldownEndsAt] = useState<number | null>(null);
   // S02
   const [code, setCode] = useState('');
   const [s02, setS02] = useState<S02Status>({ kind: 'idle' });
@@ -135,14 +151,16 @@ export function SigninFlow({ deps: overrides, resume = false, onExit }: SigninFl
   useEffect(() => {
     if (state.step !== 'S02' || !state.requestId) return undefined;
     const requestId = state.requestId;
+    const key = `${state.region}:${state.phone}`;
     let stopped = false;
     const id = setInterval(async () => {
       try {
-        const delivery = await depsRef.current.client.delivery(requestId);
+        const { delivery, smsAvailable } = await depsRef.current.client.delivery(requestId);
         if (stopped) return;
-        if (delivery === 'WHATSAPP_UNAVAILABLE') {
+        if (typeof smsAvailable === 'boolean') dispatch({ type: 'SMS_AVAILABILITY', value: smsAvailable });
+        if (delivery === 'WHATSAPP_UNAVAILABLE' && state.channel === 'WHATSAPP') {
           setS02({ kind: 'noWhatsapp' });
-          setNoWhatsappFor(state.phone);
+          setNoWhatsappFor({ key, sms: smsAvailable ?? state.smsAvailable });
         } else if (delivery === 'FAILED') {
           setS02((cur) => (cur.kind === 'idle' ? { kind: 'sendFailed' } : cur));
         }
@@ -155,7 +173,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit }: SigninFl
       stopped = true;
       clearInterval(id);
     };
-  }, [state.step, state.requestId, state.phone]);
+  }, [state.step, state.requestId, state.phone, state.region, state.channel, state.smsAvailable]);
 
   // When the flow ends, the app opens (the gate shows the tabs).
   useEffect(() => {
@@ -175,19 +193,53 @@ export function SigninFlow({ deps: overrides, resume = false, onExit }: SigninFl
 
   // ---- S01 ----------------------------------------------------------------------------------
 
-  const sendCode = useCallback(async (digits: string, isResend: boolean) => {
+  const sendCode = useCallback(async (phone: PhoneNumber, channel: OtpChannel, from: 'S01' | 'S02') => {
     const d = depsRef.current;
-    if (!isResend) setS01('sending');
+    if (from === 'S01') {
+      setSendingBy(channel);
+      setS01('sending');
+    } else {
+      setS02({ kind: 'sending', by: channel });
+    }
     try {
-      const r = await d.client.requestCode(digits, await d.installId(), TERMS_VERSION);
+      const r = await d.client.requestCode({ phone: phone.e164, installId: await d.installId(), termsVersion: TERMS_VERSION, channel });
       setCode('');
       setS02({ kind: 'idle' });
+      setCooldownEndsAt(null);
       setNowMs(d.now());
-      dispatch({ type: 'CODE_SENT', phone: digits, requestId: r.requestId, sentAtMs: d.now(), resendAfterSeconds: r.resendAfterSeconds });
+      dispatch({
+        type: 'CODE_SENT',
+        phone: phone.national,
+        region: phone.region,
+        channel: r.channel,
+        smsAvailable: r.smsAvailable ?? false,
+        requestId: r.requestId,
+        sentAtMs: d.now(),
+        resendAfterSeconds: r.resendAfterSeconds,
+      });
       setS01('idle');
     } catch (e) {
-      const code = e instanceof PhoneAuthError ? e.code : 'SERVER';
-      const status: S01Status =
+      const err = e instanceof PhoneAuthError ? e : null;
+      const code = err?.code ?? 'SERVER';
+      const key = `${phone.region}:${phone.national}`;
+      if (code === 'WHATSAPP_UNAVAILABLE') {
+        // The number has no WhatsApp. SMS is offered only when the server says it is switched on.
+        setNoWhatsappFor({ key, sms: err?.details.smsAvailable === true });
+        if (from === 'S01') setS01('idle');
+        else setS02({ kind: 'noWhatsapp' });
+        return;
+      }
+      if (from === 'S02') {
+        if (code === 'NETWORK') setS02({ kind: 'noInternet' });
+        else if (code === 'RATE_LIMITED' && err?.details.reason === 'RESEND_TOO_SOON') setS02({ kind: 'idle' });
+        else if (code === 'RATE_LIMITED') {
+          setCooldownEndsAt(d.now() + (err?.details.retryAfterSeconds ?? 600) * 1000);
+          setNowMs(d.now());
+          setS02({ kind: 'idle' });
+        } else setS02({ kind: 'sendFailed' });
+        return;
+      }
+      setS01(
         code === 'INVALID_PHONE' || code === 'VALIDATION_ERROR'
           ? 'invalid'
           : code === 'RATE_LIMITED'
@@ -196,20 +248,30 @@ export function SigninFlow({ deps: overrides, resume = false, onExit }: SigninFl
               ? 'unavailable'
               : code === 'NETWORK'
                 ? 'noInternet'
-                : 'failed';
-      if (isResend) setS02(status === 'noInternet' ? { kind: 'noInternet' } : status === 'rateLimited' ? { kind: 'locked' } : { kind: 'sendFailed' });
-      else setS01(status);
+                : 'failed',
+      );
     }
   }, []);
 
+  const fieldKey = `${region}:${phoneField}`;
+  const noWhatsappHere = noWhatsappFor?.key === fieldKey;
+
+  /** S01 Continue: the number is checked now, not while typing. WhatsApp is always tried first. */
   const onS01Continue = () => {
-    const digits = normalizeIndianMobile(phoneField);
-    if (!digits) {
+    const phone = parseMobile(phoneField, region);
+    if (!phone) {
       setS01('invalid');
       return;
     }
-    if (!canContinueS01(digits, terms)) return;
-    void sendCode(digits, false);
+    if (!canContinueS01(phoneField, terms)) return;
+    void sendCode(phone, 'WHATSAPP', 'S01');
+  };
+
+  /** S01 "Send Code by SMS": only offered after WhatsApp could not deliver to this number. */
+  const onS01Sms = () => {
+    const phone = parseMobile(phoneField, region);
+    if (!phone || !terms || !noWhatsappHere || !noWhatsappFor?.sms) return;
+    void sendCode(phone, 'SMS', 'S01');
   };
 
   // ---- S02 ----------------------------------------------------------------------------------
@@ -254,7 +316,11 @@ export function SigninFlow({ deps: overrides, resume = false, onExit }: SigninFl
         setCode('');
         if (err?.code === 'WRONG_CODE') setS02({ kind: 'wrong', attemptsLeft: err.details.attemptsLeft ?? 0 });
         else if (err?.code === 'CODE_EXPIRED') setS02({ kind: 'expired' });
-        else if (err?.code === 'LOCKED') setS02({ kind: 'locked' });
+        else if (err?.code === 'LOCKED' && (err.details.retryAfterSeconds ?? 0) > 0) {
+          setCooldownEndsAt(d.now() + (err.details.retryAfterSeconds ?? 0) * 1000);
+          setNowMs(d.now());
+          setS02({ kind: 'idle' });
+        } else if (err?.code === 'LOCKED') setS02({ kind: 'locked' });
         else if (err?.code === 'NETWORK') setS02({ kind: 'noInternet' });
         else setS02({ kind: 'sendFailed' });
       }
@@ -352,43 +418,61 @@ export function SigninFlow({ deps: overrides, resume = false, onExit }: SigninFl
     case 'S01':
       return (
         <S01MobileNumber
+          region={region}
+          onRegionChange={(next) => {
+            setRegion(next);
+            if (s01 !== 'sending') setS01('idle');
+          }}
           phone={phoneField}
           onPhoneChange={(text) => {
-            const digits = mobileFieldDigits(text);
-            setPhoneField(digits);
-            if (s01 !== 'sending') setS01(digits === noWhatsappFor ? 'noWhatsapp' : 'idle');
+            const next = fieldDigits(text, region);
+            if (next.region !== region) setRegion(next.region);
+            setPhoneField(next.digits);
+            if (s01 !== 'sending') setS01('idle');
           }}
           termsAccepted={terms}
           onToggleTerms={() => setTerms((v) => !v)}
-          status={phoneField === noWhatsappFor && s01 === 'idle' ? 'noWhatsapp' : s01}
+          status={noWhatsappHere && s01 === 'idle' ? 'noWhatsapp' : s01}
+          smsOffered={noWhatsappHere && noWhatsappFor?.sms === true}
+          sendingBy={sendingBy}
           onContinue={onS01Continue}
+          onSendSms={onS01Sms}
         />
       );
-    case 'S02':
+    case 'S02': {
+      const cooling = cooldownEndsAt !== null && nowMs < cooldownEndsAt;
+      const status: S02Status = cooling ? { kind: 'cooldown', secondsLeft: Math.ceil(((cooldownEndsAt ?? 0) - nowMs) / 1000) } : s02;
       return (
         <S02Code
+          region={state.region}
           phone={state.phone ?? ''}
+          channel={state.channel}
+          smsAvailable={state.smsAvailable}
           code={code}
           onCodeChange={(digits) => {
             setCode(digits);
             if (s02.kind === 'wrong' || s02.kind === 'sendFailed' || s02.kind === 'noInternet') setS02({ kind: 'idle' });
           }}
           onPaste={() => void onPaste()}
-          status={s02}
+          status={status}
           resendSecondsLeft={state.sentAtMs === null ? 0 : resendSecondsLeft(state.sentAtMs, state.resendAfterSeconds, nowMs)}
-          onResend={() => state.phone && void sendCode(state.phone, true)}
+          onResend={(channel) => state.phone && void sendCode(toPhone(state.region, state.phone), channel, 'S02')}
           onVerify={() => void verify(code)}
           onBack={() => dispatch({ type: 'BACK' })}
           onChangeNumber={() => {
             setPhoneField(state.phone ?? '');
+            setRegion(state.region);
             dispatch({ type: 'CHANGE_NUMBER' });
           }}
+          onContactSupport={() => depsRef.current.openSupport()}
         />
       );
+    }
     case 'S03':
       return (
         <S03CreateAccount
-          phone={state.phone ?? depsRef.current.auth.getSession()?.phone?.replace(/^\+91/, '') ?? ''}
+          region={state.region}
+          phone={state.phone ?? splitE164(depsRef.current.auth.getSession()?.phone)?.national ?? ''}
           form={form}
           onChange={setForm}
           showErrors={showErrors}
@@ -449,6 +533,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit }: SigninFl
     case 'A03_CHECK':
       return (
         <A03Check
+          region={state.region}
           phone={state.phone ?? ''}
           hasPasskey={false}
           hasRecoveryCode
