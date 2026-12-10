@@ -1,6 +1,6 @@
-// Phase 6 S04/S05 rules: exact unit conversions (hard rule 6), Skip and Continue send only valid
-// parts (rule 13), allergen as typed kept apart from the matched name (rule 12), the profile
-// card, and the dev switch (rule 5). Synthetic values only.
+// S04/S05 rules: unit toggles convert on the phone and the typed value goes with its unit (hard
+// rule 6), Continue sends only valid parts (rule 13), allergen as typed kept apart from the
+// matched name (rule 12), local allergen suggestions, and the profile card. Synthetic values only.
 import { describe, expect, it } from 'vitest';
 import {
   CM_PER_INCH,
@@ -34,14 +34,15 @@ import {
   visibleItems,
   weightKg,
 } from '../features/healthProfile/healthProfileModel';
-import { isHealthProfileEnabled } from '../services/config/healthProfile';
 import type { HealthProfile } from '../services/profile/health-profile-types';
 
 const SAVED: HealthProfile = {
   heightCm: 162,
   heightUnit: 'cm',
+  heightValue: 162,
   weightKg: 58,
   weightUnit: 'kg',
+  weightValue: 58,
   bloodGroup: 'B_POS',
   allergyStatus: 'NONE_KNOWN',
   allergies: [],
@@ -60,8 +61,8 @@ describe('units (hard rule 6)', () => {
     const form = switchHeightUnit(EMPTY_S04, 'in');
     const typed = setHeightText(form, '64');
     expect(heightCm(typed)).toBeCloseTo(162.56, 10);
-    expect(profilePatch(typed, null)).toMatchObject({ heightUnit: 'in' });
-    expect(profilePatch(typed, null).heightCm).toBeCloseTo(162.56, 10);
+    // The app sends the number as typed, in its unit; the server converts and stores cm.
+    expect(profilePatch(typed, null)).toEqual({ height: { value: 64, unit: 'in' } });
   });
 
   it('switching units converts the value instead of relabelling it, with no drift', () => {
@@ -77,12 +78,13 @@ describe('units (hard rule 6)', () => {
   });
 
   it('shows a saved value back in the unit the person used', () => {
-    const form = formFromProfile({ ...SAVED, heightCm: 162.56, heightUnit: 'in', weightKg: kgFromPounds(130), weightUnit: 'lb' });
+    const inLb = { ...SAVED, heightCm: 162.56, heightUnit: 'in' as const, heightValue: 64, weightKg: kgFromPounds(130), weightUnit: 'lb' as const, weightValue: 130 };
+    const form = formFromProfile(inLb);
     expect(form.heightText).toBe('64');
     expect(form.heightUnit).toBe('in');
     expect(form.weightText).toBe('130');
     // Nothing changed, so nothing is sent: no rounding is ever saved.
-    expect(profilePatch(form, { ...SAVED, heightCm: 162.56, heightUnit: 'in', weightKg: kgFromPounds(130), weightUnit: 'lb' })).toEqual({});
+    expect(profilePatch(form, inLb)).toEqual({});
   });
 
   it('the field takes digits and one decimal place; anything else is invalid', () => {
@@ -107,7 +109,27 @@ describe('Continue and Skip send only valid parts (rule 13)', () => {
     const form = { ...formFromProfile(SAVED), bloodGroup: 'UNKNOWN' as const };
     expect(profilePatch(form, SAVED)).toEqual({ bloodGroup: 'UNKNOWN' });
     const cleared = setWeightText(formFromProfile(SAVED), '');
-    expect(profilePatch(cleared, SAVED)).toEqual({ weightKg: null, weightUnit: null });
+    expect(profilePatch(cleared, SAVED)).toEqual({ weight: null });
+  });
+
+  it('a unit switch alone is a change: the converted number goes with its new unit', () => {
+    const form = switchHeightUnit(formFromProfile(SAVED), 'in');
+    expect(profilePatch(form, SAVED)).toEqual({ height: { value: 63.8, unit: 'in' } });
+    // Switching back restores the exact saved number: nothing to send.
+    expect(profilePatch(switchHeightUnit(form, 'cm'), SAVED)).toEqual({});
+  });
+
+  it('a value only valid before rounding is an error, so the server never refuses it', () => {
+    // 30 cm shows as 11.8 in, which is 29.97 cm: under the 30 cm limit.
+    const form = switchHeightUnit(setHeightText(EMPTY_S04, '30'), 'in');
+    expect(form.heightText).toBe('11.8');
+    expect(validateS04(form).height).toBe('s04.errorHeightIn');
+    expect(profilePatch(form, null)).toEqual({});
+  });
+
+  it('I don\'t know and I\'m not sure are stored as unknown, never guessed', () => {
+    const form = { ...EMPTY_S04, bloodGroup: 'UNKNOWN' as const, allergyStatus: 'NOT_SURE' as const };
+    expect(profilePatch(form, null)).toEqual({ bloodGroup: 'UNKNOWN', allergyStatus: 'NOT_SURE' });
   });
 
   it('nothing answered sends nothing: every item is optional', () => {
@@ -181,14 +203,14 @@ describe('S05 profile card', () => {
   });
 });
 
-describe('health profile switch (rule 5)', () => {
-  it('is off by default and always off in production', () => {
-    expect(isHealthProfileEnabled({})).toBe(false);
-    expect(isHealthProfileEnabled({ appEnv: 'prod', healthProfile: 'on' })).toBe(false);
-    expect(isHealthProfileEnabled({ appEnv: 'dev' })).toBe(false);
-  });
-  it('turns on only in dev or local with EXPO_PUBLIC_HEALTH_PROFILE=on', () => {
-    expect(isHealthProfileEnabled({ appEnv: 'dev', healthProfile: 'on' })).toBe(true);
-    expect(isHealthProfileEnabled({ appEnv: 'local', healthProfile: ' On ' })).toBe(true);
+describe('allergen suggestions, searched on the phone', () => {
+  it('prefix matches first, then matches inside the name; none for empty typing', async () => {
+    const { suggestAllergens, ALLERGEN_LIST } = await import('../features/healthProfile/allergenList');
+    expect(suggestAllergens('')).toEqual([]);
+    expect(suggestAllergens('penic')).toEqual([{ name: 'Penicillin', category: 'MEDICINE' }]);
+    expect(suggestAllergens('NUT').map((s) => s.name)).toEqual(['Peanuts', 'Tree nuts']);
+    expect(suggestAllergens('xyz-no-match')).toEqual([]);
+    expect(suggestAllergens('i').length).toBeLessThanOrEqual(10);
+    expect(new Set(ALLERGEN_LIST.map((a) => a.category))).toEqual(new Set(['MEDICINE', 'FOOD', 'ENVIRONMENT']));
   });
 });

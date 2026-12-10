@@ -2,17 +2,16 @@
 //   onboarding: after S03 in sign-up (step 2 of 2; Skip and Continue)
 //   missing:    from S05's "Complete your health profile" card, only the missing items
 //   edit:       from the Profile tab, everything
-// Builds against the draft API (backend issue #14), behind the dev switch
-// (services/config/healthProfile.ts).
 //
-// Continue saves the changed parts once they're valid. Skip saves only the valid parts and
-// leaves; an invalid value is never sent (rule 13). Allergies are stored only (hard rule 4).
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+// Continue saves what's filled in once it's valid (an invalid value is never sent, rule 13).
+// Skip for Now saves nothing and leaves. An allergy already saved with its own Save Allergy
+// button stays saved. Allergies are stored only (hard rule 4).
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import { healthProfileStore, type HealthProfileStore } from '../../services/profile/health-profile-service';
-import type { Allergy, AllergenSuggestion, HealthProfile, ProfileItem } from '../../services/profile/health-profile-types';
+import type { Allergy, HealthProfile, ProfileItem } from '../../services/profile/health-profile-types';
 import { PrimaryButton } from '../../design/components/Glass';
 import { ErrorNote, SigninLayout } from '../signin/SigninParts';
 import {
@@ -31,6 +30,7 @@ import {
   type AllergyDraft,
   type S04Form,
 } from './healthProfileModel';
+import { suggestAllergens } from './allergenList';
 import { S04HealthProfile, type AllergySaveStatus, type S04Mode, type S04Status } from './S04HealthProfile';
 
 export interface HealthProfileFlowProps {
@@ -39,13 +39,11 @@ export interface HealthProfileFlowProps {
   onDone: (profile: HealthProfile | null) => void;
   onBack?: () => void;
   store?: HealthProfileStore;
-  /** Wait after typing before asking for allergen suggestions. */
-  suggestDelayMs?: number;
 }
 
 type Load = 'loading' | 'ready' | 'failed';
 
-export function HealthProfileFlow({ mode, onDone, onBack, store = healthProfileStore, suggestDelayMs = 250 }: HealthProfileFlowProps) {
+export function HealthProfileFlow({ mode, onDone, onBack, store = healthProfileStore }: HealthProfileFlowProps) {
   const { color: c } = useTheme();
   const [load, setLoad] = useState<Load>('loading');
   const [saved, setSaved] = useState<HealthProfile | null>(store.get());
@@ -54,7 +52,6 @@ export function HealthProfileFlow({ mode, onDone, onBack, store = healthProfileS
   const [missing, setMissing] = useState<ProfileItem[]>(store.get()?.completeness.missing ?? []);
   const [allergies, setAllergies] = useState<Allergy[]>(store.get()?.allergies ?? []);
   const [draft, setDraft] = useState<AllergyDraft>(EMPTY_ALLERGY);
-  const [suggestions, setSuggestions] = useState<AllergenSuggestion[]>([]);
   const [adding, setAdding] = useState(false);
   const [allergySave, setAllergySave] = useState<AllergySaveStatus>('idle');
   const [unsavedAllergy, setUnsavedAllergy] = useState(false);
@@ -62,7 +59,6 @@ export function HealthProfileFlow({ mode, onDone, onBack, store = healthProfileS
   const [removeFailed, setRemoveFailed] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [status, setStatus] = useState<S04Status>('idle');
-  const [skipFailed, setSkipFailed] = useState(false);
   const allergiesChanged = useRef(false);
 
   const fetchProfile = useCallback(async () => {
@@ -90,26 +86,9 @@ export function HealthProfileFlow({ mode, onDone, onBack, store = healthProfileS
     void fetchProfile();
   }, [fetchProfile]);
 
-  // Allergen suggestions (R2), a moment after typing stops. A failure just means no list;
-  // "Add as typed" still works.
-  useEffect(() => {
-    const q = draft.typed.trim();
-    if (draft.match || q.length < 2) {
-      setSuggestions([]);
-      return;
-    }
-    let live = true;
-    const timer = setTimeout(() => {
-      store.service
-        .suggestions(q)
-        .then((s) => live && setSuggestions(s))
-        .catch(() => live && setSuggestions([]));
-    }, suggestDelayMs);
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
-  }, [draft.typed, draft.match, store, suggestDelayMs]);
+  // Allergen suggestions come from a short list on the phone: no lookup, so they work offline.
+  // "Add as typed" is always there too.
+  const suggestions = useMemo(() => (draft.match ? [] : suggestAllergens(draft.typed)), [draft.typed, draft.match]);
 
   const changeDraft = (next: AllergyDraft) => {
     setDraft(next);
@@ -184,20 +163,10 @@ export function HealthProfileFlow({ mode, onDone, onBack, store = healthProfileS
     }
   };
 
+  // Skip for Now: nothing in the form is sent. What was typed is dropped.
   const onSkip = async () => {
     if (status === 'saving') return;
-    // Skip keeps whatever is valid. If saving fails, a second Skip leaves without it.
-    const patch = profilePatch(form, saved);
-    if (isEmptyPatch(patch) || skipFailed) return finish(saved);
-    setStatus('saving');
-    try {
-      const next = await store.service.save(patch);
-      setStatus('idle');
-      await finish(next);
-    } catch {
-      setStatus('saveFailed');
-      setSkipFailed(true);
-    }
+    await finish(saved);
   };
 
   if (load !== 'ready') {

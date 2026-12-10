@@ -1,5 +1,5 @@
-// Health profile and allergies (Phase 6 tasks 5 and 6). Draft shapes from backend issue #14;
-// the backend finalises them in ayoreni-docs docs/contracts/api.md.
+// Health profile and allergies (Plan v2 Phase 3). Shapes follow ayoreni-docs docs/contracts/api.md,
+// "Health profile and allergies".
 //
 // Allergies are stored only. Nothing in the app reads them for a warning, block or highlight
 // until Phase 16 (06 brief, hard rule 4).
@@ -52,8 +52,11 @@ export type Completeness = z.infer<typeof CompletenessSchema>;
 export const HealthProfileSchema = z.object({
   heightCm: z.number().nullable(),
   heightUnit: HeightUnitSchema.nullable(),
+  /** The height in `heightUnit`, as the server shows it back (at most one decimal place). */
+  heightValue: z.number().nullish(),
   weightKg: z.number().nullable(),
   weightUnit: WeightUnitSchema.nullable(),
+  weightValue: z.number().nullish(),
   bloodGroup: BloodGroupSchema.nullable(),
   allergyStatus: AllergyStatusSchema.nullable(),
   allergies: z.array(AllergySchema),
@@ -61,10 +64,16 @@ export const HealthProfileSchema = z.object({
 });
 export type HealthProfile = z.infer<typeof HealthProfileSchema>;
 
-/** PUT body: a field left out stays as it is; null clears it. */
-export type HealthProfilePatch = Partial<
-  Pick<HealthProfile, 'heightCm' | 'heightUnit' | 'weightKg' | 'weightUnit' | 'bloodGroup' | 'allergyStatus'>
->;
+/**
+ * PUT body: a field left out stays as it is; null clears it. Height and weight go as the person
+ * typed them, in their unit: the server converts exactly and stores centimetres and kilograms.
+ */
+export interface HealthProfilePatch {
+  height?: { value: number; unit: HeightUnit } | null;
+  weight?: { value: number; unit: WeightUnit } | null;
+  bloodGroup?: BloodGroup | null;
+  allergyStatus?: AllergyStatus | null;
+}
 
 export interface AllergyInput {
   allergenAsTyped: string;
@@ -74,5 +83,7 @@ export interface AllergyInput {
   severity?: Severity;
 }
 
-export const SuggestionSchema = z.object({ name: z.string(), category: AllergenCategorySchema });
-export type AllergenSuggestion = z.infer<typeof SuggestionSchema>;
+export interface AllergenSuggestion {
+  name: string;
+  category: AllergenCategory;
+}

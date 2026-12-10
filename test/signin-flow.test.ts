@@ -6,24 +6,26 @@ const run = (events: SigninEvent[], from: SigninState = INITIAL_SIGNIN) => event
 const sent: SigninEvent = { type: 'CODE_SENT', phone: '9876543210', requestId: 'r1', sentAtMs: 0, resendAfterSeconds: 30 };
 
 describe('sign-in flow', () => {
-  it('new user: S01 → S02 → S03 → A01 offer → A02 show → done', () => {
+  it('new user: S01 → S02 → S03 → S04 → A01 offer → A02 show → done', () => {
     let s = run([sent]);
     expect(s.step).toBe('S02');
     s = run([{ type: 'SIGNED_IN', isNewUser: true, profileComplete: false }], s);
     expect(s.step).toBe('S03');
     s = run([{ type: 'ACCOUNT_SAVED' }], s);
+    expect(s.step).toBe('S04');
+    s = run([{ type: 'HEALTH_PROFILE_DONE' }], s);
     expect(s.step).toBe('A01_OFFER');
     s = run([{ type: 'APP_LOCK_DECIDED' }], s);
     expect(s.step).toBe('A02_SHOW');
     expect(run([{ type: 'RECOVERY_CODE_SAVED' }], s).step).toBe('DONE');
   });
 
-  it('Phase 6 switch on: a new account goes S03 → S04 → A01; a returning one skips S04', () => {
-    const s = run([sent, { type: 'SIGNED_IN', isNewUser: true, profileComplete: false }, { type: 'ACCOUNT_SAVED', healthProfile: true }]);
+  it('a new account goes S03 → S04 → A01; a returning one skips S04', () => {
+    const s = run([sent, { type: 'SIGNED_IN', isNewUser: true, profileComplete: false }, { type: 'ACCOUNT_SAVED' }]);
     expect(s.step).toBe('S04');
     expect(run([{ type: 'APP_LOCK_DECIDED' }], s).step).toBe('S04');
     expect(run([{ type: 'HEALTH_PROFILE_DONE' }], s).step).toBe('A01_OFFER');
-    const back = run([sent, { type: 'SIGNED_IN', isNewUser: false, profileComplete: false }, { type: 'ACCOUNT_SAVED', healthProfile: true }]);
+    const back = run([sent, { type: 'SIGNED_IN', isNewUser: false, profileComplete: false }, { type: 'ACCOUNT_SAVED' }]);
     expect(back.step).toBe('DONE');
   });
 
@@ -113,7 +115,7 @@ describe('S01/S02 v1.2 flow state', () => {
     expect(run([{ type: 'OTHERS_DONE' }], s).step).toBe('DONE');
     expect(run([{ type: 'RECOVERY_CODE_SAVED', hasOtherPhones: false }], afterCode).step).toBe('DONE');
     // A new account has no phones to sign out.
-    const fresh = run([sent, { type: 'SIGNED_IN', isNewUser: true, profileComplete: false }, { type: 'ACCOUNT_SAVED' }, { type: 'APP_LOCK_DECIDED' }]);
+    const fresh = run([sent, { type: 'SIGNED_IN', isNewUser: true, profileComplete: false }, { type: 'ACCOUNT_SAVED' }, { type: 'HEALTH_PROFILE_DONE' }, { type: 'APP_LOCK_DECIDED' }]);
     expect(run([{ type: 'RECOVERY_CODE_SAVED', hasOtherPhones: true }], fresh).step).toBe('DONE');
   });
 });

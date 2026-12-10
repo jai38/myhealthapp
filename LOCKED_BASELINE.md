@@ -35,5 +35,5 @@
 ## Not locked yet (behind dev switches, prod builds can't turn them on)
 
 - **Phase 5:** WhatsApp sign-in S01–S03 and A01–A04 (`services/config/phoneSignIn.ts`, `EXPO_PUBLIC_PHONE_SIGN_IN=on`). Backend live with WhatsApp off; goes on after Meta approval.
-- **Phase 6:** S04 health profile, S05 first-time Today, Profile health details (`services/config/healthProfile.ts`). Stays behind the switch until the Phase 6 backend is deployed.
+- **Plan v2 Phase 3:** S04 health profile, S05 first-time Today and the Profile health details are live (no switch). S05 hides Quick Actions, Get Started, Search and Notifications until their phases.
 - **Known open items:** Records "TODAY" and Medications "Snooze 15m" / "Prescribed (n)" fail the largest-text label check until their redesign (D4).

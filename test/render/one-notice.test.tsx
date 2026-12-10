@@ -31,7 +31,7 @@ describe('the one-notice check', () => {
 // "All done" lives in the hero and progress in the single notice slot, so every state passes.
 // Each Today state ends on one of these. Waiting for it means the data has loaded, so the
 // check cannot pass just because nothing has rendered yet.
-const SETTLED = ['today-new-user', 'today-hero', 'today-notice-error', 'today-loading'];
+const SETTLED = ['s05', 'today-hero', 'today-notice-error', 'today-loading'];
 
 async function waitForToday(): Promise<void> {
   await waitFor(() => {

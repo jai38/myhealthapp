@@ -1,9 +1,10 @@
 // Pure rules for S04 Your health profile, the S05 profile card and the Profile tab's health
-// details (Phase 6 tasks 9–11; designes/design/screens.md S04 and S05). No React, no I/O.
+// details (Plan v2 Phase 3; docs/phases/v2-03-screens.md). No React, no I/O.
 //
-// Height is stored in centimetres and weight in kilograms. Conversions are exact
-// (1 in = 2.54 cm, 1 lb = 0.45359237 kg) and the unit the person typed is kept for display
-// (06 brief, hard rule 6). Height in inches is total inches (S04 decision).
+// The server stores centimetres and kilograms and keeps the unit the person used. The app sends
+// the number as typed, in that unit, and the server converts exactly (api.md). The cm/in and
+// kg/lb toggles only convert what is shown on the phone (1 in = 2.54 cm, 1 lb = 0.45359237 kg).
+// Height in inches is total inches (S04 decision).
 //
 // Allergies are stored only: nothing here ranks, flags or warns about them (hard rule 4).
 import type { StringKey } from '../../design/strings';
@@ -27,7 +28,7 @@ import {
 export const CM_PER_INCH = 2.54;
 export const KG_PER_POUND = 0.45359237;
 
-/** Accepted ranges, in the stored units. The backend may tighten them (issue #14). */
+/** Accepted ranges, in the stored units. The server checks the same limits after converting. */
 export const HEIGHT_CM = { min: 30, max: 250 } as const;
 export const WEIGHT_KG = { min: 2, max: 350 } as const;
 
@@ -92,16 +93,31 @@ export function formFromProfile(p: HealthProfile | null): S04Form {
   if (!p) return EMPTY_S04;
   const heightUnit = p.heightUnit ?? 'cm';
   const weightUnit = p.weightUnit ?? 'kg';
+  const height = savedHeightValue(p);
+  const weight = savedWeightValue(p);
   return {
-    heightText: p.heightCm === null ? '' : formatMeasure(heightUnit === 'in' ? inchesFromCm(p.heightCm) : p.heightCm),
+    heightText: height === null ? '' : formatMeasure(height),
     heightUnit,
     heightExactCm: p.heightCm,
-    weightText: p.weightKg === null ? '' : formatMeasure(weightUnit === 'lb' ? poundsFromKg(p.weightKg) : p.weightKg),
+    weightText: weight === null ? '' : formatMeasure(weight),
     weightUnit,
     weightExactKg: p.weightKg,
     bloodGroup: p.bloodGroup,
     allergyStatus: p.allergyStatus,
   };
+}
+
+const round1 = (n: number): number => Math.round(n * 10) / 10;
+
+/** The saved height in the unit the person used: the server's own figure, else converted. */
+export function savedHeightValue(p: HealthProfile | null): number | null {
+  if (!p || p.heightCm === null) return null;
+  return round1(p.heightValue ?? (p.heightUnit === 'in' ? inchesFromCm(p.heightCm) : p.heightCm));
+}
+
+export function savedWeightValue(p: HealthProfile | null): number | null {
+  if (!p || p.weightKg === null) return null;
+  return round1(p.weightValue ?? (p.weightUnit === 'lb' ? poundsFromKg(p.weightKg) : p.weightKg));
 }
 
 export function setHeightText(form: S04Form, text: string): S04Form {
@@ -144,6 +160,21 @@ export function weightKg(form: S04Form): number | null | 'invalid' {
   return kg >= WEIGHT_KG.min && kg <= WEIGHT_KG.max ? kg : 'invalid';
 }
 
+/** What goes to the server: the number as typed in its unit, null when empty, or 'invalid' (format or range). */
+export function heightEntry(form: S04Form): { value: number; unit: HeightUnit } | null | 'invalid' {
+  const v = parseMeasure(form.heightText);
+  if (v === null || v === 'invalid') return v;
+  const cm = form.heightUnit === 'in' ? cmFromInches(v) : v;
+  return cm >= HEIGHT_CM.min && cm <= HEIGHT_CM.max ? { value: v, unit: form.heightUnit } : 'invalid';
+}
+
+export function weightEntry(form: S04Form): { value: number; unit: WeightUnit } | null | 'invalid' {
+  const v = parseMeasure(form.weightText);
+  if (v === null || v === 'invalid') return v;
+  const kg = form.weightUnit === 'lb' ? kgFromPounds(v) : v;
+  return kg >= WEIGHT_KG.min && kg <= WEIGHT_KG.max ? { value: v, unit: form.weightUnit } : 'invalid';
+}
+
 export interface S04Errors {
   height?: StringKey;
   weight?: StringKey;
@@ -151,8 +182,8 @@ export interface S04Errors {
 
 export function validateS04(form: S04Form): S04Errors {
   const errors: S04Errors = {};
-  if (heightCm(form) === 'invalid') errors.height = form.heightUnit === 'in' ? 's04.errorHeightIn' : 's04.errorHeightCm';
-  if (weightKg(form) === 'invalid') errors.weight = form.weightUnit === 'lb' ? 's04.errorWeightLb' : 's04.errorWeightKg';
+  if (heightEntry(form) === 'invalid') errors.height = form.heightUnit === 'in' ? 's04.errorHeightIn' : 's04.errorHeightCm';
+  if (weightEntry(form) === 'invalid') errors.weight = form.weightUnit === 'lb' ? 's04.errorWeightLb' : 's04.errorWeightKg';
   return errors;
 }
 
@@ -164,20 +195,20 @@ export const hasErrors = (e: S04Errors): boolean => Boolean(e.height || e.weight
  */
 export function profilePatch(form: S04Form, saved: HealthProfile | null): HealthProfilePatch {
   const patch: HealthProfilePatch = {};
-  const h = heightCm(form);
+  const h = heightEntry(form);
   if (h !== 'invalid') {
-    const savedUnit = saved?.heightUnit ?? null;
-    if (h !== (saved?.heightCm ?? null) || (h !== null && form.heightUnit !== savedUnit)) {
-      patch.heightCm = h;
-      patch.heightUnit = h === null ? null : form.heightUnit;
+    if (h === null) {
+      if (saved?.heightCm != null) patch.height = null;
+    } else if (h.value !== savedHeightValue(saved) || h.unit !== (saved?.heightUnit ?? null)) {
+      patch.height = h;
     }
   }
-  const w = weightKg(form);
+  const w = weightEntry(form);
   if (w !== 'invalid') {
-    const savedUnit = saved?.weightUnit ?? null;
-    if (w !== (saved?.weightKg ?? null) || (w !== null && form.weightUnit !== savedUnit)) {
-      patch.weightKg = w;
-      patch.weightUnit = w === null ? null : form.weightUnit;
+    if (w === null) {
+      if (saved?.weightKg != null) patch.weight = null;
+    } else if (w.value !== savedWeightValue(saved) || w.unit !== (saved?.weightUnit ?? null)) {
+      patch.weight = w;
     }
   }
   if (form.bloodGroup !== (saved?.bloodGroup ?? null)) patch.bloodGroup = form.bloodGroup;

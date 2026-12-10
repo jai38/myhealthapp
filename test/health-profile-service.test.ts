@@ -1,4 +1,4 @@
-// Phase 6: the health profile client against the draft shapes (backend issue #14). No patient id
+// Plan v2 Phase 3: the health profile client against api.md. No patient id
 // is ever sent (rule 3); delete is a plain DELETE (the server keeps history); a reply that
 // doesn't match is refused rather than shown.
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -8,6 +8,8 @@ import { createHealthProfileApi, createHealthProfileStore } from '../services/pr
 const PROFILE = {
   heightCm: 162.56,
   heightUnit: 'in',
+  heightValue: 64,
+  weightValue: null,
   weightKg: null,
   weightUnit: null,
   bloodGroup: 'UNKNOWN',
@@ -57,6 +59,17 @@ describe('health profile client', () => {
     expect(String(calls[0]!.init.body)).not.toMatch(/patientProfileId/);
   });
 
+  it('PUTs height and weight as typed, in the person\'s unit (the server converts)', async () => {
+    const { api, calls } = setup(() => ({ body: { data: PROFILE } }));
+    await api.save({ height: { value: 64, unit: 'in' }, weight: null });
+    expect(JSON.parse(String(calls[0]!.init.body))).toEqual({ height: { value: 64, unit: 'in' }, weight: null });
+  });
+
+  it('reads height back in the unit it was typed in', async () => {
+    const { api } = setup(() => ({ body: { data: PROFILE } }));
+    expect(await api.get()).toMatchObject({ heightValue: 64, heightUnit: 'in' });
+  });
+
   it('adds, edits and deletes allergies on their routes', async () => {
     const allergy = { id: 'a1', allergenAsTyped: 'Testnut' };
     const { api, calls } = setup((_url, init) => (init.method === 'DELETE' ? { status: 204 } : { body: { data: allergy } }));
@@ -68,14 +81,6 @@ describe('health profile client', () => {
       'PATCH /patient/allergies/a%201',
       'DELETE /patient/allergies/a1',
     ]);
-  });
-
-  it('asks for suggestions only from two letters', async () => {
-    const { api, calls } = setup(() => ({ body: { data: { suggestions: [{ name: 'Penicillin', category: 'MEDICINE' }] } } }));
-    expect(await api.suggestions('p')).toEqual([]);
-    expect(calls).toHaveLength(0);
-    expect(await api.suggestions('Pen')).toEqual([{ name: 'Penicillin', category: 'MEDICINE' }]);
-    expect(calls[0]!.url).toContain('/patient/allergies/suggestions?q=Pen');
   });
 
   it('refuses a reply that does not match', async () => {

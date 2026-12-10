@@ -183,12 +183,14 @@ export const AccessibilityInfo = {
 };
 
 const WINDOW = { width: 360, height: 800, scale: 2, fontScale: 1 };
-export const useWindowDimensions = () => WINDOW;
+// A test can set globalThis.__rnWindow to imitate another phone ({ width, height, fontScale }).
+const currentWindow = () => ({ ...WINDOW, ...((globalThis as { __rnWindow?: Partial<typeof WINDOW> }).__rnWindow ?? {}) });
+export const useWindowDimensions = currentWindow;
 // The system light/dark setting. Tests set globalThis.__rnColorScheme to 'dark' to simulate it.
 export const useColorScheme = (): 'light' | 'dark' =>
   (globalThis as { __rnColorScheme?: 'light' | 'dark' }).__rnColorScheme ?? 'light';
 export const Dimensions = {
-  get: () => WINDOW,
+  get: () => currentWindow(),
   addEventListener: () => ({ remove: () => {} }),
 };
 

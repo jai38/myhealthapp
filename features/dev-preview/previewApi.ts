@@ -50,6 +50,9 @@ export function answer(
     return json(200, { data: updated, message: 'Recorded in the preview.' });
   }
 
+  if (method === 'GET' && path === '/patient/health-profile') {
+    return json(200, { data: scenario.healthProfile });
+  }
   if (method === 'GET' && path === '/medications') {
     const status = query.get('status');
     const data = status ? scenario.medications.filter((m) => m.status === status) : scenario.medications;
