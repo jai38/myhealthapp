@@ -7,7 +7,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { HealthProfileFlow } from '../../features/healthProfile/HealthProfileFlow';
 import { GetStartedSheet, WelcomeToday } from '../../features/today/WelcomeToday';
-import { HealthProfileSection } from '../../features/account/HealthProfileSection';
 import { profileCard } from '../../features/healthProfile/healthProfileModel';
 import { createHealthProfileStore, type HealthProfileApi } from '../../services/profile/health-profile-service';
 import type { Allergy, HealthProfile, ProfileItem } from '../../services/profile/health-profile-types';
@@ -273,43 +272,6 @@ describe('S05 Welcome (Phase 3)', () => {
   });
 });
 
-describe('Profile tab health details', () => {
-  it('shows values in the unit used, and allergies as plain text', async () => {
-    const onEdit = vi.fn();
-    await render(
-      <HealthProfileSection
-        profile={{
-          ...EMPTY,
-          heightCm: 162.56,
-          heightUnit: 'in',
-          heightValue: 64,
-          weightKg: 58,
-          weightUnit: 'kg',
-          bloodGroup: 'UNKNOWN',
-          allergyStatus: 'HAS_ALLERGIES',
-          allergies: [{ id: 'a1', allergenAsTyped: 'Penic', matchedName: 'Penicillin', reaction: 'Rash', severity: 'SEVERE' }],
-        }}
-        loading={false}
-        failed={false}
-        onEdit={onEdit}
-        onRetry={vi.fn()}
-      />,
-    );
-    expect(screen.getByTestId('profile-health-height')).toHaveTextContent(/64 in/);
-    expect(screen.getByTestId('profile-health-weight')).toHaveTextContent(/58 kg/);
-    expect(screen.getByTestId('profile-health-blood')).toHaveTextContent(/I don’t know/);
-    expect(screen.getByTestId('profile-allergy-a1')).toHaveTextContent(/Penicillin.*Rash · Severe/);
-    await fireEvent.press(screen.getByTestId('profile-health-edit'));
-    expect(onEdit).toHaveBeenCalled();
-  });
-
-  it('unanswered items say Not added', async () => {
-    await render(<HealthProfileSection profile={EMPTY} loading={false} failed={false} onEdit={vi.fn()} onRetry={vi.fn()} />);
-    expect(screen.getByTestId('profile-health-height')).toHaveTextContent(/Not added/);
-    expect(screen.getByTestId('profile-health-allergies')).toHaveTextContent(/Not added/);
-  });
-});
-
 describe('health preview states', () => {
   it('every state renders in light and dark', async () => {
     const { HealthPreview, HEALTH_PREVIEW_NAMES } = await import('../../features/dev-preview/HealthPreview');
@@ -318,8 +280,7 @@ describe('health preview states', () => {
       s === 's04-loading' || s === 's04-load-failed' ? 's04-loading'
       : s.startsWith('s04') ? 's04'
       : s.startsWith('s05') ? 's05'
-      : s === 's06-card' ? 'profile-card'
-      : 'profile-health';
+      : 'profile-card';
     for (const theme of ['light', 'dark'] as const) {
       for (const state of HEALTH_PREVIEW_NAMES) {
         await render(<HealthPreview state={state} theme={theme} />);

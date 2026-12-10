@@ -35,7 +35,8 @@ export const PREVIEW_STATES = {
   ],
   records: ['timeline', 'filteredEmpty'],
   medicines: ['list', 'empty'],
-  profile: ['signedIn'],
+  // PR-01: the Profile tab. missing = S04 skipped; unanswered = no answer to the S04 question.
+  profile: ['signedIn', 'missing', 'unanswered', 'noneKnown', 'loading', 'loadFailed', 'offline'],
 } as const satisfies Record<PreviewScreen, readonly string[]>;
 
 export const PREVIEW_SCREENS = Object.keys(PREVIEW_STATES) as PreviewScreen[];

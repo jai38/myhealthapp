@@ -5,6 +5,8 @@ import type { DoseLog, MedicationRecord } from '../../services/medications/medic
 import type { TimelineEvent } from '../../services/timeline/timeline-service';
 import type { UserSession } from '../../services/auth/auth-service';
 import type { HealthProfile } from '../../services/profile/health-profile-types';
+import type { EmergencyContact } from '../../services/profile/emergency-contact-service';
+import type { ImplantList } from '../../services/profile/implant-service';
 import type { PreviewScreen } from './previewGuard';
 import type { PreviewDoseDraft, PreviewSeam } from './previewSeam';
 
@@ -227,6 +229,10 @@ export interface PreviewScenario {
   actionFails: boolean;
   /** What the fake `/patient/health-profile` returns (synthetic: Asha Test). */
   healthProfile: HealthProfile;
+  /** What the fake `/patient/emergency-contact` returns: null when none is saved. */
+  emergencyContact: EmergencyContact | null;
+  /** What the fake `/patient/implants` returns. */
+  implants: ImplantList;
   /** S07: open the Dose update sheet for this dose with this answer chosen. */
   doseUpdate: PreviewSeam['doseUpdate'];
 }
@@ -254,7 +260,20 @@ const PROFILE_COMPLETE: HealthProfile = {
   completeness: { done: 8, total: 8, missing: [] },
 };
 
+/** A saved profile with allergies, for the Profile tab (synthetic: Asha Test, "Testnut"). */
+const PROFILE_WITH_ALLERGIES: HealthProfile = {
+  ...PROFILE_COMPLETE,
+  allergyStatus: 'HAS_ALLERGIES',
+  allergies: [
+    { id: 'alg-1', allergenAsTyped: 'Penic', matchedName: 'Penicillin', category: 'MEDICINE', reaction: 'Rash', severity: 'MODERATE' },
+    { id: 'alg-2', allergenAsTyped: 'Testnut', matchedName: null, category: null, reaction: null, severity: 'SEVERE' },
+  ],
+};
+const CONTACT: EmergencyContact = { name: 'Ravi Test', relationship: 'Brother', phone: '+919876540000', updatedAt: STAMP };
+
 const BASE: PreviewScenario = {
+  emergencyContact: null,
+  implants: { implants: [], removed: [] },
   healthProfile: PROFILE_FIVE_OF_EIGHT,
   medications: [],
   doses: [],
@@ -338,6 +357,27 @@ export function previewScenario(screen: PreviewScreen, state: string): PreviewSc
       medications: ALL_MEDICINES,
       doses: [...recentDays(SIX_ACTIVE), ...MANY_DUE_TODAY, ...comingDays(SIX_ACTIVE)],
     };
+  }
+  if (screen === 'profile') {
+    const full = { ...BASE, healthProfile: PROFILE_WITH_ALLERGIES, emergencyContact: CONTACT };
+    switch (state) {
+      case 'missing':
+        // S04 skipped: plain "not added" words, no card, no dots (PR-01 v1.2).
+        return { ...BASE, healthProfile: { ...PROFILE_FIVE_OF_EIGHT, heightCm: null, heightUnit: null, heightValue: null } };
+      case 'unanswered':
+        return { ...BASE, healthProfile: { ...PROFILE_COMPLETE, allergyStatus: null }, emergencyContact: CONTACT };
+      case 'noneKnown':
+        return { ...full, healthProfile: PROFILE_COMPLETE };
+      case 'loading':
+        return { ...BASE, loading: true };
+      case 'loadFailed':
+        return { ...BASE, apiFails: true };
+      case 'offline':
+        return { ...BASE, apiFails: true, offline: true };
+      case 'signedIn':
+      default:
+        return full;
+    }
   }
   if (screen === 'records') {
     // Records reads the timeline and the report counts; the medicines feed the date strip.
