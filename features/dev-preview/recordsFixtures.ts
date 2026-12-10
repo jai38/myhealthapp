@@ -107,9 +107,6 @@ export function fixtureRecordsApi(opts: { summary?: RecordsSummary; rows?: Docum
     deleteRecord: () => wait(() => undefined),
     restoreRecord: () => wait(() => undefined),
     originalUrl: () => wait(() => 'https://files.test/original'),
-    startStagedUpload: () => wait(() => ({ stagedUploadId: 's1', pages: [], readingCopyUploadUrl: 'rc', expiresInSeconds: 900 })),
-    completeStagedUpload: () => wait(() => ({ stagedUploadId: 's1', exactCopyOf: null })),
-    cancelStagedUpload: () => wait(() => undefined),
   };
 }
 
@@ -126,10 +123,9 @@ export const page = (i: number, over: Partial<CapturedPage> = {}): CapturedPage 
   mimeType: 'image/jpeg',
   sizeBytes: 200000,
   assetId: `asset-${i}`,
-  rotation: 0,
   ...over,
 });
 
 export const THREE_PAGES: Selection = { pages: [page(1), page(2), page(3)] };
 export const TEN_PAGES: Selection = { pages: Array.from({ length: 10 }, (_, i) => page(i + 1)) };
-export const ONE_PDF: Selection = { pages: [page(1, { source: 'file', mimeType: 'application/pdf', assetId: null, pdfPages: 4 })] };
+export const ONE_PDF: Selection = { pages: [page(1, { source: 'file', mimeType: 'application/pdf', assetId: null, pdfPages: 4, name: 'Prescription-12-Oct.pdf', sizeBytes: 1468006 })] };

@@ -5,19 +5,13 @@ import { z } from 'zod';
 import { api, ApiError, type ApiClient } from '../api/client';
 import {
   DocumentListSchema,
-  PageUploadIntentSchema,
   PendingCountSchema,
   RecordDetailSchema,
   RecordsSummarySchema,
-  StagedUploadSchema,
   type DocumentList,
   type DocumentQuery,
-  type PageEdit,
-  type PageUploadIntent,
   type RecordDetail,
   type RecordsSummary,
-  type StagedPageInput,
-  type StagedUpload,
 } from './records-types';
 
 async function data<S extends z.ZodTypeAny>(reply: Promise<unknown>, schema: S): Promise<z.output<S>> {
@@ -45,12 +39,6 @@ export interface RecordsApi {
   restoreRecord(id: string): Promise<void>;
   /** A short-lived link to one page of the original: 5 minutes (Phase 8 C4; rule 6 caps it at 15). */
   originalUrl(id: string, page: number): Promise<string>;
-  /** S-RX-02: one idempotent staged upload per clientUploadId (a retry or double tap makes no second one). */
-  /** Phase 8 C1: the untouched originals plus the app-made PDF reading copy. */
-  startStagedUpload(clientUploadId: string, originals: StagedPageInput[], readingCopy: StagedPageInput): Promise<PageUploadIntent>;
-  completeStagedUpload(stagedUploadId: string, edits: PageEdit[]): Promise<StagedUpload>;
-  /** Stop, discard or "View Saved Record": removes everything sent. */
-  cancelStagedUpload(stagedUploadId: string): Promise<void>;
 }
 
 const enc = encodeURIComponent;
@@ -75,13 +63,6 @@ export function createRecordsApi(client: ApiClient = api): RecordsApi {
         z.object({ signedUrl: z.string().min(1), expiresInSeconds: z.number().int().positive().max(300) }),
       );
       return r.signedUrl;
-    },
-    startStagedUpload: (clientUploadId, originals, readingCopy) =>
-      data(client.post('/records/staged-uploads', { clientUploadId, originals, readingCopy }), PageUploadIntentSchema),
-    completeStagedUpload: (id, edits) =>
-      data(client.post(`/records/staged-uploads/${enc(id)}/complete`, { edits }), StagedUploadSchema),
-    async cancelStagedUpload(id) {
-      await client.delete(`/records/staged-uploads/${enc(id)}`);
     },
   };
 }

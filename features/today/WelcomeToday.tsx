@@ -1,11 +1,10 @@
 // S05 Welcome / first-time Today (docs/phases/v2-03-screens.md). A view: HomeScreen owns what
 // the buttons do.
 //
-// Nothing here leads nowhere (D1). In Phase 3 records, medicines, readings and appointments
-// aren't live, so HomeScreen passes no actions: Quick Actions and Get Started are not drawn,
-// and Search and Notifications stay hidden. Passing `onUpload` or `onAddMedication` draws that
-// Quick Action tile; passing `onGetStarted` draws the Get Started button (their phases wire
-// them). The profile card hides when the profile is complete, and opens only the missing items.
+// Nothing here leads nowhere (D1). HomeScreen passes only the actions that are live: in Plan
+// v2 Phase 4 that is Upload Record (`onUpload`, and Health Record in the Get Started sheet), so
+// Quick Actions and Get Started show with just that action. Passing `onAddMedication` draws
+// that Quick Action tile when medicines are live; Search and Notifications stay hidden. The profile card hides when the profile is complete, and opens only the missing items.
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';

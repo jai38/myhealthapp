@@ -1,9 +1,9 @@
-// S-RX-01 / S-RX-02 page selection and edits (LOCKED specs, designes/design/specs/). Pure rules.
+// S-RX-01 page selection (LOCKED spec, designes/design/specs/). Pure rules.
 //
-//   - One record is one PDF or 1–10 photos, never both (S-RX-01 §5 Mixing, OPEN-2).
+//   - One record is one PDF or 1–10 photos, never both (S-RX-01 §5 Mixing, Phase 4 D1).
 //   - The same photo picked twice in a session is ignored with "Already added".
-//   - Originals are never changed: rotate and reorder live in the edits, beside the bytes
-//     (MF-D02). Every edit can be undone until Continue.
+//   - The bytes picked or captured are the originals and are never changed here (Phase 5's
+//     S-RX-02 owns rotate, crop and reorder).
 //   - Checks on the phone are a courtesy; the server checks every upload again (rule 7).
 import { t } from '../../design/strings';
 
@@ -11,7 +11,6 @@ export const MAX_PAGES = 10;
 export const MAX_BYTES = 15 * 1024 * 1024;
 
 export type PageSource = 'camera' | 'photos' | 'file';
-export type Rotation = 0 | 90 | 180 | 270;
 
 export interface CapturedPage {
   /** Stable for the session: list keys and Undo. */
@@ -24,10 +23,8 @@ export interface CapturedPage {
   assetId?: string | null;
   /** PDFs: pages inside the file. */
   pdfPages?: number;
-  /** Only a hint for S-RX-02's quality note, never a block. */
-  flagged?: boolean;
-  /** S-RX-02 edit. The original bytes never change. */
-  rotation: Rotation;
+  /** A picked file's name, shown on this screen only. Never sent, never logged. */
+  name?: string | null;
 }
 
 export interface Selection {
@@ -126,51 +123,11 @@ export function readPdfFacts(bytes: Uint8Array): PdfFacts | null {
   return { pages, encrypted: /\/Encrypt\b/.test(text) };
 }
 
-// ---- Edits with Undo (S-RX-02 §4) -------------------------------------------------------------
-
-export interface EditState {
-  selection: Selection;
-  /** The state before the last edit; Undo returns to it. */
-  undo: Selection | null;
-  current: number;
+/** "1.4 MB", "820 KB": the size line under a picked PDF. */
+export function formatSize(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-export const startEditing = (selection: Selection): EditState => ({ selection, undo: null, current: 0 });
-
-const commit = (state: EditState, pages: CapturedPage[], current: number): EditState => ({
-  selection: { pages },
-  undo: state.selection,
-  current: Math.max(0, Math.min(current, pages.length - 1)),
-});
-
-/** 90° clockwise. */
-export function rotate(state: EditState, index: number): EditState {
-  const pages = state.selection.pages.map((p, i) => (i === index ? { ...p, rotation: (((p.rotation + 90) % 360) as Rotation) } : p));
-  return commit(state, pages, index);
-}
-
-/** Moves a photo one place earlier (-1) or later (+1). PDFs keep their order. */
-export function move(state: EditState, index: number, by: -1 | 1): EditState {
-  const pages = [...state.selection.pages];
-  const to = index + by;
-  if (isPdf(state.selection) || to < 0 || to >= pages.length) return state;
-  [pages[index], pages[to]] = [pages[to]!, pages[index]!];
-  return commit(state, pages, to);
-}
-
-/** The last page can't be removed (use Back instead). */
-export function removePage(state: EditState, index: number): EditState {
-  if (state.selection.pages.length <= 1) return state;
-  const pages = state.selection.pages.filter((_, i) => i !== index);
-  return commit(state, pages, index);
-}
-
-export function undo(state: EditState): EditState {
-  if (!state.undo) return state;
-  return { selection: state.undo, undo: null, current: Math.min(state.current, state.undo.pages.length - 1) };
-}
-
-/** The edits sent with the upload: the new order of the originals, and each page's rotation. */
-export function editsFor(original: Selection, edited: Selection): { original: number; rotation: Rotation }[] {
-  return edited.pages.map((p) => ({ original: original.pages.findIndex((o) => o.key === p.key), rotation: p.rotation }));
-}
+/** The selection with page `index` taken out (the strip's × button). */
+export const removeAt = (s: Selection, index: number): Selection => ({ pages: s.pages.filter((_, i) => i !== index) });

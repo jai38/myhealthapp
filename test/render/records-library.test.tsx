@@ -1,5 +1,5 @@
 // Phase 8 tasks 9–12, rendered over the synthetic fixtures with a fake records API (no network):
-// R-00 Records home, R-DOC-01 Documents, R-DOC-02 Record detail, S-RX-01/02 capture and upload,
+// R-00 Records home, R-DOC-01 Documents, R-DOC-02 Record detail, 
 // and the S06 v1.1 "Records to Review" row. Synthetic data only ("Testlab", "Testmed A 500 mg").
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -7,9 +7,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { t } from '../../design/strings';
 import { DocumentsScreen, RecordDetailScreen, RecordsHomeScreen, type RecordsNav } from '../../features/recordsLibrary/RecordsContainers';
 import { RecordsToReviewRow } from '../../features/recordsLibrary/RecordsToReview';
-import { CaptureFlow } from '../../features/capture/CaptureFlow';
-import type { UploadDeps } from '../../features/capture/stagedUpload';
-import { DETAIL, DETAIL_RESTRICTED, DETAIL_VERIFIED, ROWS, SUMMARY_EMPTY, THREE_PAGES, fixtureRecordsApi } from '../../features/dev-preview/recordsFixtures';
+import { DETAIL, DETAIL_RESTRICTED, DETAIL_VERIFIED, ROWS, SUMMARY_EMPTY, fixtureRecordsApi } from '../../features/dev-preview/recordsFixtures';
 import type { RecordsApi } from '../../services/records/records-service';
 
 const nav = (): RecordsNav & { [k: string]: ReturnType<typeof vi.fn> } =>
@@ -132,59 +130,6 @@ describe('R-DOC-02 Record detail', () => {
   it('treats a 404 as not found (another patient’s record looks the same)', async () => {
     await show(DETAIL, fixtureRecordsApi({ detail: null }));
     await screen.findByTestId('rec02-not-found');
-  });
-});
-
-describe('S-RX-01 / S-RX-02 capture', () => {
-  const deps: UploadDeps = {
-    readBytes: async () => new Uint8Array([1]),
-    sha256: async () => 'ab'.repeat(32),
-    buildReadingCopy: async () => new Uint8Array([1, 2]),
-    put: async () => {},
-  };
-  const pickers = {
-    takePhoto: vi.fn(async () => ({ kind: 'cancelled' as const })),
-    choosePhotos: vi.fn(async () => ({ kind: 'pages' as const, pages: THREE_PAGES.pages })),
-    uploadFile: vi.fn(async () => ({ kind: 'cancelled' as const })),
-  };
-
-  it('keeps Continue off until a page is picked, then lists the pages', async () => {
-    await render(<CaptureFlow name="Asha Test" pickers={pickers as never} uploadDeps={deps} api={fixtureRecordsApi()} openSettings={() => {}} onExit={() => {}} onViewSaved={() => {}} />);
-    expect(screen.getByTestId('srx01-continue').props.accessibilityState?.disabled).toBe(true);
-    await fireEvent.press(screen.getByTestId('srx01-photos'));
-    await screen.findByTestId('srx01-page-3');
-    expect(screen.getByTestId('srx01-count')).toHaveTextContent('3 pages');
-    expect(screen.getByTestId('srx01-continue').props.accessibilityState?.disabled).not.toBe(true);
-  });
-
-  it('asks before discarding picked pages', async () => {
-    const exit = vi.fn();
-    await render(<CaptureFlow name="Asha Test" pickers={pickers as never} uploadDeps={deps} api={fixtureRecordsApi()} openSettings={() => {}} onExit={exit} onViewSaved={() => {}} initial={{ step: 'add', selection: THREE_PAGES }} />);
-    await fireEvent.press(screen.getByTestId('srx01-back'));
-    expect(screen.getByTestId('srx01-discard')).toBeTruthy();
-    expect(exit).not.toHaveBeenCalled();
-  });
-
-  it('uploads from S-RX-02 and says it is uploaded, not verified', async () => {
-    await render(<CaptureFlow name="Asha Test" pickers={pickers as never} uploadDeps={deps} api={fixtureRecordsApi()} openSettings={() => {}} onExit={() => {}} onViewSaved={() => {}} initial={{ step: 'review', selection: THREE_PAGES }} />);
-    await fireEvent.press(screen.getByTestId('srx02-continue'));
-    const done = await screen.findByTestId('srx02-uploaded');
-    expect(done).not.toHaveTextContent(/Verified/);
-  });
-
-  it('offers the saved record when the server finds an exact copy', async () => {
-    const api = fixtureRecordsApi();
-    api.completeStagedUpload = async () => ({
-      stagedUploadId: 's1',
-      exactCopyOf: { documentId: 'rx1', category: 'PRESCRIPTION', documentDate: '2026-11-21', addedAt: '2026-11-22T09:30:00Z', pageCount: 3, restricted: false },
-    });
-    const cancel = vi.spyOn(api, 'cancelStagedUpload');
-    const viewSaved = vi.fn();
-    await render(<CaptureFlow name="Asha Test" pickers={pickers as never} uploadDeps={deps} api={api} openSettings={() => {}} onExit={() => {}} onViewSaved={viewSaved} initial={{ step: 'review', selection: THREE_PAGES }} />);
-    await fireEvent.press(screen.getByTestId('srx02-continue'));
-    await fireEvent.press(await screen.findByTestId('srx02-dup-view'));
-    expect(viewSaved).toHaveBeenCalledWith('rx1');
-    expect(cancel).toHaveBeenCalledWith('s1');
   });
 });
 
