@@ -77,10 +77,11 @@ export interface HealthProfilePatch {
 
 export interface AllergyInput {
   allergenAsTyped: string;
-  matchedName?: string;
-  category?: AllergenCategory;
-  reaction?: string;
-  severity?: Severity;
+  /** On PATCH, null clears the field. */
+  matchedName?: string | null;
+  category?: AllergenCategory | null;
+  reaction?: string | null;
+  severity?: Severity | null;
 }
 
 export interface AllergenSuggestion {
