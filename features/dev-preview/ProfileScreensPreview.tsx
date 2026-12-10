@@ -9,6 +9,10 @@ import type { ThemeName } from '../../design/tokens';
 import type { Allergy, HealthProfile } from '../../services/profile/health-profile-types';
 import type { Implant, ImplantList } from '../../services/profile/implant-service';
 import { HealthDetailsView } from '../profile/HealthDetails';
+import { SettingsView } from '../settings/SettingsView';
+import { ConsentView } from '../settings/ConsentView';
+import { HelpView } from '../settings/HelpView';
+import type { Preferences } from '../../services/settings/preferences';
 import { BloodGroupSheet, HeightSheet, WeightSheet } from '../profile/HealthSheets';
 import { AllergiesView, AllergyFormView, type AllergiesViewProps, type AllergyFormViewProps } from '../profile/Allergies';
 import { ImplantFormView, ImplantsView, type ImplantFormViewProps, type ImplantsViewProps } from '../profile/Implants';
@@ -182,6 +186,25 @@ function contact(extra: Partial<EmergencyContactViewProps> = {}) {
 const SAVED_CONTACT = { name: 'Ravi Test', relationship: 'Brother', phone: '+919876540000', updatedAt: STAMP };
 const CONTACT_DRAFT = { name: 'Ravi Test', relationship: 'Brother', phone: '+919876540000' };
 
+const DEFAULT_PREFS: Preferences = { heightUnit: 'cm', weightUnit: 'kg', appearance: 'system' };
+
+function settings(preferences: Preferences, extra: { onConsent?: () => void } = {}) {
+  return (
+    <SettingsView
+      preferences={preferences}
+      onHeightUnit={noop}
+      onWeightUnit={noop}
+      onAppearance={noop}
+      onConsent={extra.onConsent}
+      onBack={noop}
+    />
+  );
+}
+
+function consent(load: 'loading' | 'ready' | 'failed', agreed: boolean) {
+  return <ConsentView load={load} agreed={agreed} onRetry={noop} onBack={noop} />;
+}
+
 export interface ProfileScreenState {
   /** The testID that is on screen when the state has drawn. */
   root: string;
@@ -268,6 +291,20 @@ export const PROFILE_SCREEN_STATES: Record<string, ProfileScreenState> = {
   'em-phone-invalid': { root: 'emergency-contact', render: () => contact({ draft: { ...CONTACT_DRAFT, phone: '12345' }, phoneInvalid: true }) },
   'em-save-failed': { root: 'emergency-contact', render: () => contact({ state: { contact: SAVED_CONTACT }, draft: CONTACT_DRAFT, work: 'failed' }) },
   'em-remove': { root: 'em-remove-dialog', render: () => contact({ state: { contact: SAVED_CONTACT }, draft: CONTACT_DRAFT, removeOpen: true }) },
+  // T5 Settings (units and appearance, kept on the phone). Synthetic values only.
+  'st-default': { root: 'settings', render: () => settings(DEFAULT_PREFS, { onConsent: noop }) },
+  'st-imperial': { root: 'settings', render: () => settings({ heightUnit: 'in', weightUnit: 'lb', appearance: 'dark' }, { onConsent: noop }) },
+  'st-email': { root: 'settings', render: () => settings(DEFAULT_PREFS) },
+
+  // T5 Health data consent
+  'cs-agreed': { root: 'consent', render: () => consent('ready', true) },
+  'cs-notfinished': { root: 'consent', render: () => consent('ready', false) },
+  'cs-loading': { root: 'consent', render: () => consent('loading', false) },
+  'cs-failed': { root: 'consent', render: () => consent('failed', false) },
+
+  // T5 Help & support
+  'hp-default': { root: 'help', render: () => <HelpView onEmail={noop} onBack={noop} /> },
+
 };
 
 export const PROFILE_SCREEN_NAMES = Object.keys(PROFILE_SCREEN_STATES);
