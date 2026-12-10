@@ -100,16 +100,18 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
             onOpenAllergies={() => router.push('/allergies')}
             onOpenContact={() => router.push('/emergency-contact')}
           >
-            {phoneSession ? (
-              <View style={styles.group}>
-                <SectionLabel>{t('pr1.groupAccount')}</SectionLabel>
-                <PrivacySecurityRow />
-              </View>
-            ) : null}
+            <View style={styles.group}>
+              <SectionLabel>{t('pr1.groupAccount')}</SectionLabel>
+              {phoneSession ? <PrivacySecurityRow /> : null}
+              <RowGroup testID="profile-account-group">
+                <NavRow testID="profile-row-settings" title={t('settings.title')} onPress={() => router.push('/settings')} />
+              </RowGroup>
+            </View>
 
             <View style={styles.group}>
               <SectionLabel>{t('pr1.groupHelp')}</SectionLabel>
               <RowGroup testID="profile-legal-group">
+                <NavRow testID="profile-row-help" title={t('pr1.helpRow')} onPress={() => router.push('/help')} />
                 <NavRow testID="profile-row-privacy-policy" title={t('profile.privacyPolicy')} onPress={() => openLegal('privacy')} />
                 <NavRow testID="profile-row-terms" title={t('profile.termsOfService')} onPress={() => openLegal('terms')} />
               </RowGroup>

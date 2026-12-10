@@ -17,6 +17,7 @@ import { AppStatusGate } from '../features/app-status/AppStatusGate';
 import { SigninFlow } from '../features/signin/SigninFlow';
 import { AppLockGate } from '../features/signin/AppLockGate';
 import { isPhoneSignInEnabled } from '../services/config/phoneSignIn';
+import { loadPreferences } from '../services/settings/preferences';
 import { useAppStatus } from '../features/app-status/useAppStatus';
 import { medicineOpenTarget } from '../features/shell/tabs';
 import { isGalleryEnabled, isGalleryPath } from '../design/gallery/galleryGuard';
@@ -38,6 +39,8 @@ function RootLayoutContent() {
 
   useEffect(() => {
     // Wait for AsyncStorage persisted session load
+    // Units and appearance (T5) live on the phone; load them with the session.
+    void loadPreferences();
     authService.waitForInitialization().then(() => {
       const current = authService.getSession();
       setSession(current);

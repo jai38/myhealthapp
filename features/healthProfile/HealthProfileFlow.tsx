@@ -16,7 +16,6 @@ import { PrimaryButton } from '../../design/components/Glass';
 import { ErrorNote, SigninLayout } from '../signin/SigninParts';
 import {
   EMPTY_ALLERGY,
-  EMPTY_S04,
   allergyBody,
   canSaveAllergy,
   draftFromAllergy,
@@ -74,7 +73,7 @@ export function HealthProfileFlow({ mode, onDone, onBack, store = healthProfileS
       // A new account has nothing saved yet: sign-up carries on with an empty form.
       if (mode === 'onboarding') {
         setSaved(null);
-        setForm(EMPTY_S04);
+        setForm(formFromProfile(null));
         setLoad('ready');
       } else {
         setLoad('failed');

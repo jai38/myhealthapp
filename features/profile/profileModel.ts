@@ -19,6 +19,7 @@ import {
   savedHeightValue,
   savedWeightValue,
 } from '../healthProfile/healthProfileModel';
+import { currentPreferences, type Preferences } from '../../services/settings/preferences';
 
 // ---- PR-01 header --------------------------------------------------------------------------------
 
@@ -111,12 +112,14 @@ export interface HeightForm {
   inches: string;
 }
 
-export function heightFormFrom(p: HealthProfile | null): HeightForm {
+export function heightFormFrom(p: HealthProfile | null, prefs: Preferences = currentPreferences()): HeightForm {
   const value = savedHeightValue(p);
   if (value !== null && p?.heightUnit === 'in') {
     const { ft, inches } = ftInFromInches(value);
     return { unit: 'ftin', cm: '', ft: String(ft), inches: inches === 0 ? '' : formatMeasure(inches) };
   }
+  // Nothing saved yet: the phone's height unit setting (D2) decides the starting switch.
+  if (value === null && prefs.heightUnit === 'in') return { unit: 'ftin', cm: '', ft: '', inches: '' };
   return { unit: 'cm', cm: value === null ? '' : formatMeasure(value), ft: '', inches: '' };
 }
 

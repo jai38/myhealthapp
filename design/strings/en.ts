@@ -1418,6 +1418,38 @@ export const en = {
   'pr1.allergiesNotSure': 'Not sure yet',
   'pr1.allergiesUnanswered': 'Not answered yet',
   'pr1.emergencyNone': 'Add someone to call in an emergency',
+  'pr1.helpRow': 'Help & support',
+
+  // T5 Settings (D2: kept on this phone only)
+  'settings.title': 'Settings',
+  'settings.groupUnits': 'Units',
+  'settings.height': 'Height',
+  'settings.weight': 'Weight',
+  'settings.groupAppearance': 'Appearance',
+  'settings.appearance': 'Theme',
+  'settings.appearance.system': 'System',
+  'settings.appearance.light': 'Light',
+  'settings.appearance.dark': 'Dark',
+  'settings.appearanceNote': 'The app stays in light mode for now. Your choice is saved on this phone.',
+  'settings.phoneOnly': 'Saved on this phone only. Ayoreni keeps heights and weights in metric and changes only how they are shown.',
+  'settings.groupHealth': 'Health data',
+  'settings.consentRow': 'Health data consent',
+  'settings.consentDetail': 'What you agreed to when you set up your account',
+
+  // T5 Health data consent
+  'consent.title': 'Health data consent',
+  'consent.lead': 'The consent you gave when you set up your Ayoreni account.',
+  'consent.agreed': 'You agreed to the health data consent when you set up your account.',
+  'consent.notFinished': 'You have not finished setting up your account yet, so no consent is recorded.',
+  'consent.loadFailed': 'Couldn’t load your consent. Check your connection and try again.',
+  'consent.tryAgain': 'Try Again',
+
+  // T5 Help & support
+  'help.title': 'Help & support',
+  'help.lead': 'Need a hand with Ayoreni? Write to us and we will help you by email.',
+  'help.emailLabel': 'Support email',
+  'help.emailAction': 'Email support',
+  'help.articlesSoon': 'Help articles are coming soon.',
 
   'pr2.title': 'Allergies & Reactions',
   'pr2.lead': 'What you’re allergic to, and what happened. Saved only for you to see.',

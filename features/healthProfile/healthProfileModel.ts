@@ -24,6 +24,7 @@ import {
   type Severity,
   type WeightUnit,
 } from '../../services/profile/health-profile-types';
+import { currentPreferences, type Preferences } from '../../services/settings/preferences';
 
 export const CM_PER_INCH = 2.54;
 export const KG_PER_POUND = 0.45359237;
@@ -89,10 +90,11 @@ export const EMPTY_S04: S04Form = {
 };
 
 /** The form for a saved profile, showing each value in the unit the person used. */
-export function formFromProfile(p: HealthProfile | null): S04Form {
-  if (!p) return EMPTY_S04;
-  const heightUnit = p.heightUnit ?? 'cm';
-  const weightUnit = p.weightUnit ?? 'kg';
+export function formFromProfile(p: HealthProfile | null, prefs: Preferences = currentPreferences()): S04Form {
+  // The phone's unit settings (D2) start the switches; a saved profile keeps the unit it was entered in.
+  if (!p) return { ...EMPTY_S04, heightUnit: prefs.heightUnit, weightUnit: prefs.weightUnit };
+  const heightUnit = p.heightUnit ?? prefs.heightUnit;
+  const weightUnit = p.weightUnit ?? prefs.weightUnit;
   const height = savedHeightValue(p);
   const weight = savedWeightValue(p);
   return {
