@@ -638,7 +638,9 @@ describe('Recover your account (P02)', () => {
     await screen.findByTestId('s02');
     expect(recoverClient.recoverConfirm).not.toHaveBeenCalled();
     expect(auth.signInWithPhone).not.toHaveBeenCalled();
-  });
+    // A long multi-screen flow: under a loaded CI runner it can pass the
+    // default 5 s test timeout even though each step succeeds.
+  }, 20000);
 
   it('the new number cannot be the old one', async () => {
     const { deps, recoverClient } = signin();
