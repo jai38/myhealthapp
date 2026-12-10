@@ -1,9 +1,11 @@
-// S05 Welcome / first-time Today (LOCKED 2026-11-16; designes/design/screens.md). Phase 6 task 10.
-// A view: HomeScreen owns the sheet, the upload and the add-medication flows.
+// S05 Welcome / first-time Today (docs/phases/v2-03-screens.md). A view: HomeScreen owns what
+// the buttons do.
 //
-// R5: Add Appointment and Add Reading (tiles and Get Started choices) are hidden until their
-// phases, and search and the bell stay hidden. The profile card hides when the profile is
-// complete, and opens only the missing items.
+// Nothing here leads nowhere (D1). In Phase 3 records, medicines, readings and appointments
+// aren't live, so HomeScreen passes no actions: Quick Actions and Get Started are not drawn,
+// and Search and Notifications stay hidden. Passing `onUpload` or `onAddMedication` draws that
+// Quick Action tile; passing `onGetStarted` draws the Get Started button (their phases wire
+// them). The profile card hides when the profile is complete, and opens only the missing items.
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
@@ -24,9 +26,9 @@ export interface WelcomeTodayProps {
   /** The "Complete your health profile" card, or null when complete (or not loaded). */
   profileCard: ProfileCardModel | null;
   onOpenProfileCard: () => void;
-  onGetStarted: () => void;
+  onGetStarted?: () => void;
   onUpload?: () => void;
-  onAddMedication: () => void;
+  onAddMedication?: () => void;
   uploadDisabled?: boolean;
   /** S05 v1.1: the "Records to Review" row under the hero, when anything is pending. */
   reviewRow?: React.ReactNode;
@@ -59,24 +61,28 @@ export function WelcomeToday({
       <WelcomeHero onGetStarted={onGetStarted} />
       {reviewRow}
 
-      <View style={styles.section}>
-        <Text variant="title3" accessibilityRole="header" style={{ color: c.text.primary }}>
-          {t('today.quickActions')}
-        </Text>
-        <View style={[styles.tiles, stacked && styles.tilesStacked]}>
-          {onUpload ? (
-            <QuickActionTile testID="s05-upload" label={t('today.uploadRecord')} icon="cloud-upload-outline" onPress={onUpload} disabled={uploadDisabled} />
-          ) : null}
-          <QuickActionTile testID="s05-add-medication" label={t('today.addMedication')} icon="add-circle-outline" tone="teal" onPress={onAddMedication} />
+      {onUpload || onAddMedication ? (
+        <View style={styles.section} testID="s05-quick-actions">
+          <Text variant="title3" accessibilityRole="header" style={{ color: c.text.primary }}>
+            {t('today.quickActions')}
+          </Text>
+          <View style={[styles.tiles, stacked && styles.tilesStacked]}>
+            {onUpload ? (
+              <QuickActionTile testID="s05-upload" label={t('today.uploadRecord')} icon="cloud-upload-outline" onPress={onUpload} disabled={uploadDisabled} />
+            ) : null}
+            {onAddMedication ? (
+              <QuickActionTile testID="s05-add-medication" label={t('today.addMedication')} icon="add-circle-outline" tone="teal" onPress={onAddMedication} />
+            ) : null}
+          </View>
         </View>
-      </View>
+      ) : null}
 
       {profileCard ? <ProfileCompletionCard model={profileCard} onPress={onOpenProfileCard} /> : null}
     </View>
   );
 }
 
-function WelcomeHero({ onGetStarted }: { onGetStarted: () => void }) {
+function WelcomeHero({ onGetStarted }: { onGetStarted?: () => void }) {
   const { name, color: c, shadow } = useTheme();
   return (
     <View testID="s05-hero" style={[styles.hero, shadow.hero, { borderColor: name === 'dark' ? darkHeroEdge : c.hero.border }]}>
@@ -97,19 +103,21 @@ function WelcomeHero({ onGetStarted }: { onGetStarted: () => void }) {
       <Text variant="callout" style={{ color: c.text.inverse }}>
         {t('s05.heroBody')}
       </Text>
-      <Pressable
-        testID="s05-get-started"
-        accessibilityRole="button"
-        accessibilityLabel={t('s05.getStarted')}
-        onPress={onGetStarted}
-        // White on the hero in both themes, as designed.
-        style={({ pressed }) => [styles.pill, { backgroundColor: c.text.inverse }, pressed && styles.dim]}
-      >
-        <Text variant="bodyStrong" style={{ color: c.hero.from }}>
-          {t('s05.getStarted')}
-        </Text>
-        <Icon name="arrow-forward" size="md" color={c.hero.from} />
-      </Pressable>
+      {onGetStarted ? (
+        <Pressable
+          testID="s05-get-started"
+          accessibilityRole="button"
+          accessibilityLabel={t('s05.getStarted')}
+          onPress={onGetStarted}
+          // White on the hero in both themes, as designed.
+          style={({ pressed }) => [styles.pill, { backgroundColor: c.text.inverse }, pressed && styles.dim]}
+        >
+          <Text variant="bodyStrong" style={{ color: c.hero.from }}>
+            {t('s05.getStarted')}
+          </Text>
+          <Icon name="arrow-forward" size="md" color={c.hero.from} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -153,10 +161,10 @@ export interface GetStartedSheetProps {
   visible: boolean;
   onClose: () => void;
   onRecord?: () => void;
-  onMedication: () => void;
+  onMedication?: () => void;
 }
 
-/** "What would you like to add first?": Health Record and Medication; Reading and Appointment hidden (R5). */
+/** "What would you like to add first?": only the options that are live; Reading and Appointment are hidden (D1). */
 export function GetStartedSheet({ visible, onClose, onRecord, onMedication }: GetStartedSheetProps) {
   const { color: c } = useTheme();
   const option = (testID: string, icon: IconName, tone: 'blue' | 'teal', title: string, detail: string, onPress: () => void) => (
@@ -188,7 +196,7 @@ export function GetStartedSheet({ visible, onClose, onRecord, onMedication }: Ge
           {t('s05.sheetBody')}
         </Text>
         {onRecord ? option('s05-sheet-record', 'document-text-outline', 'blue', t('s05.optRecord'), t('s05.optRecordBody'), onRecord) : null}
-        {option('s05-sheet-medication', 'add-circle-outline', 'teal', t('s05.optMedication'), t('s05.optMedicationBody'), onMedication)}
+        {onMedication ? option('s05-sheet-medication', 'add-circle-outline', 'teal', t('s05.optMedication'), t('s05.optMedicationBody'), onMedication) : null}
         <LinkButton testID="s05-sheet-later" label={t('s05.later')} tone="secondary" onPress={onClose} />
       </View>
     </BottomSheet>

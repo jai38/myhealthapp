@@ -522,7 +522,7 @@ function signin(recover: Record<string, unknown> = {}, over: Record<string, unkn
     setAppLock: vi.fn(async () => {}),
     now: () => NOW.getTime(),
     pollMs: 20,
-    recover: { client: recoverClient as never, installId: async () => '00000000-0000-4000-8000-000000000001', openSupport: vi.fn(), pollMs: 20, exitDelayMs: 0, readClipboard: async () => 'Your Ayoreni code is 123 456.' },
+    recover: { client: recoverClient as never, installId: async () => '00000000-0000-4000-8000-000000000001', openSupport: vi.fn(), pollMs: 20, exitDelayMs: 300, readClipboard: async () => 'Your Ayoreni code is 123 456.' },
     security: secClient as never,
   };
   return { deps, client, auth, recoverClient, secClient };

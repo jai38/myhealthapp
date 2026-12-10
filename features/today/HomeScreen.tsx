@@ -32,8 +32,7 @@ import {
   todayNotices,
 } from './todayView';
 import type { DayPart } from './todayView';
-import { TodayNewUser } from './TodayStates';
-import { GetStartedSheet, ProfileCompletionCard, WelcomeToday } from './WelcomeToday';
+import { ProfileCompletionCard, WelcomeToday } from './WelcomeToday';
 import { useHealthProfile } from '../healthProfile/useHealthProfile';
 import { firstName, profileCard } from '../healthProfile/healthProfileModel';
 import { DoseUpdateSheet } from './DoseUpdateSheet';
@@ -60,8 +59,7 @@ export default function HomeScreen() {
   const [menuFor, setMenuFor] = useState<TodayDose | null>(null);
   const [updating, setUpdating] = useState<TodayDose | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
-  const [getStartedOpen, setGetStartedOpen] = useState(false);
-  // Phase 6 (dev switch): S05 replaces the first-run card, and the profile card shows until complete.
+  // S05 is the first-time Today; its profile card shows until the profile is complete.
   const health = useHealthProfile();
 
   const {
@@ -189,9 +187,9 @@ export default function HomeScreen() {
     });
 
   const showDay = screenState === 'due' || screenState === 'allDone' || screenState === 'nothingDue';
-  const card = health.enabled ? profileCard(health.profile?.completeness) : null;
+  const card = profileCard(health.profile?.completeness);
   const openProfileCard = () => router.push('/health-profile?mode=missing');
-  const welcome = health.enabled && screenState === 'newUser';
+  const welcome = screenState === 'newUser';
 
   return (
     <Screen
@@ -229,14 +227,8 @@ export default function HomeScreen() {
             firstName={firstName(session?.fullName)}
             profileCard={card}
             onOpenProfileCard={openProfileCard}
-            onGetStarted={() => setGetStartedOpen(true)}
-            onUpload={openUpload}
-            onAddMedication={openManualAdd}
-            uploadDisabled={isProcessing}
             reviewRow={reviewRow}
           />
-        ) : screenState === 'newUser' ? (
-          <TodayNewUser onScan={openUpload} onAddManual={openManualAdd} />
         ) : null}
 
         {showDay ? (
@@ -309,23 +301,6 @@ export default function HomeScreen() {
         onClose={() => setUpdating(null)}
         onSave={saveUpdate}
         initialDraft={previewSheet && updating?.dose.id === previewSheet.doseId ? previewSheet.draft : undefined}
-      />
-
-      <GetStartedSheet
-        visible={getStartedOpen}
-        onClose={() => setGetStartedOpen(false)}
-        onRecord={
-          openUpload
-            ? () => {
-                setGetStartedOpen(false);
-                openUpload();
-              }
-            : undefined
-        }
-        onMedication={() => {
-          setGetStartedOpen(false);
-          openManualAdd();
-        }}
       />
 
       <ManualAddMedicationModal

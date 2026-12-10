@@ -12,8 +12,10 @@ const ALLOWED = new Set([
   'features/healthProfile/healthProfileModel.ts',
   'features/healthProfile/S04HealthProfile.tsx',
   'features/healthProfile/HealthProfileFlow.tsx',
+  'features/healthProfile/allergenList.ts',
   'features/account/HealthProfileSection.tsx',
   'features/dev-preview/HealthPreview.tsx',
+  'features/dev-preview/fixtures.ts',
   'services/profile/health-profile-types.ts',
   'services/profile/health-profile-service.ts',
 ]);

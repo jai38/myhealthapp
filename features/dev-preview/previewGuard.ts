@@ -9,6 +9,8 @@ export type PreviewScreen = 'today' | 'records' | 'medicines' | 'profile';
 export const PREVIEW_STATES = {
   today: [
     'newUser',
+    // S05 with the profile complete: the completion card is gone.
+    'newUserComplete',
     // S06 (04b brief): one Due now and one Not confirmed; afterTaken taps Mark as Taken.
     'returning',
     'afterTaken',

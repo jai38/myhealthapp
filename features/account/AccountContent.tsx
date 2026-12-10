@@ -27,7 +27,7 @@ export interface AccountContentProps {
 export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSignedOut }) => {
   const clearance = useTabBarClearance();
   const router = useRouter();
-  // Phase 6 (dev switch): the health details, the same as S04.
+  // The health details, the same as S04.
   const health = useHealthProfile();
   const [session, setSession] = useState<UserSession | null>(authService.getSession());
   const [authModalVisible, setAuthModalVisible] = useState<boolean>(false);
@@ -96,17 +96,15 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
               />
             </View>
 
-            {health.enabled ? (
-              <HealthProfileSection
-                profile={health.profile}
-                loading={health.loading}
-                failed={health.failed}
-                onEdit={() => {
-                  router.push('/health-profile?mode=edit');
-                }}
-                onRetry={health.reload}
-              />
-            ) : null}
+            <HealthProfileSection
+              profile={health.profile}
+              loading={health.loading}
+              failed={health.failed}
+              onEdit={() => {
+                router.push('/health-profile?mode=edit');
+              }}
+              onRetry={health.reload}
+            />
 
             {session.kind === 'phone' && isPhoneSignInEnabled() ? (
               <View style={styles.section}>

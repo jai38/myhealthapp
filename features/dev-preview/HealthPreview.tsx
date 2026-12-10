@@ -33,8 +33,10 @@ const FILLED: S04Form = { ...EMPTY_S04, heightText: '162', heightExactCm: 162, w
 export const PROFILE_FULL: HealthProfile = {
   heightCm: 162,
   heightUnit: 'cm',
+  heightValue: 162,
   weightKg: 58,
   weightUnit: 'kg',
+  weightValue: 58,
   bloodGroup: 'B_POS',
   allergyStatus: 'HAS_ALLERGIES',
   allergies: [PENICILLIN, PEANUTS],
@@ -43,14 +45,16 @@ export const PROFILE_FULL: HealthProfile = {
 const PROFILE_PART: HealthProfile = {
   heightCm: 162.56,
   heightUnit: 'in',
+  heightValue: 64,
   weightKg: null,
   weightUnit: null,
+  weightValue: null,
   bloodGroup: null,
   allergyStatus: null,
   allergies: [],
   completeness: { done: 5, total: 8, missing: ['weight', 'bloodGroup', 'allergies'] },
 };
-const PROFILE_NONE: HealthProfile = { ...PROFILE_FULL, bloodGroup: 'UNKNOWN', allergyStatus: 'NONE_KNOWN', allergies: [], weightKg: 127.0058636, weightUnit: 'lb' };
+const PROFILE_NONE: HealthProfile = { ...PROFILE_FULL, bloodGroup: 'UNKNOWN', allergyStatus: 'NONE_KNOWN', allergies: [], weightKg: 127.0058636, weightUnit: 'lb', weightValue: 280 };
 
 function s04(overrides: Partial<S04Props> = {}) {
   const props: S04Props = {
@@ -95,7 +99,7 @@ function stuckStore(fail: boolean) {
   const never = () => new Promise<never>(() => {});
   const failing = () => Promise.reject(new Error('offline'));
   const call = fail ? failing : never;
-  const api: HealthProfileApi = { get: call, save: call, suggestions: call, addAllergy: call, updateAllergy: call, deleteAllergy: call };
+  const api: HealthProfileApi = { get: call, save: call, addAllergy: call, updateAllergy: call, deleteAllergy: call };
   return createHealthProfileStore(api);
 }
 
@@ -118,16 +122,18 @@ function ProfileFrame({ children }: { children: React.ReactNode }) {
   );
 }
 
-function s05(card: HealthProfile | null, extra: { sheet?: boolean; name?: string | null } = {}) {
+/** `live`: the Quick Actions and Get Started that later phases switch on. Phase 3 draws neither. */
+function s05(card: HealthProfile | null, extra: { sheet?: boolean; live?: boolean; name?: string | null } = {}) {
+  const live = Boolean(extra.live || extra.sheet);
   return (
     <TodayFrame>
       <WelcomeToday
         firstName={extra.name === undefined ? 'Asha' : extra.name}
         profileCard={card ? profileCard(card.completeness) : null}
         onOpenProfileCard={noop}
-        onGetStarted={noop}
-        onUpload={noop}
-        onAddMedication={noop}
+        onGetStarted={live ? noop : undefined}
+        onUpload={live ? noop : undefined}
+        onAddMedication={live ? noop : undefined}
       />
       <GetStartedSheet visible={Boolean(extra.sheet)} onClose={noop} onRecord={noop} onMedication={noop} />
     </TodayFrame>
@@ -160,6 +166,7 @@ export const HEALTH_PREVIEW_STATES: Record<string, () => React.ReactElement> = {
   's05-complete': () => s05(PROFILE_FULL),
   's05-sheet': () => s05(PROFILE_PART, { sheet: true }),
   's05-no-name': () => s05(PROFILE_PART, { name: null }),
+  's05-live-actions': () => s05(PROFILE_PART, { live: true }),
   's06-card': () => (
     <TodayFrame>
       <ProfileCompletionCard model={profileCard({ done: 7, total: 8, missing: ['bloodGroup'] })!} onPress={noop} />

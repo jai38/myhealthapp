@@ -1,6 +1,5 @@
 // Phase 6 task 11: the Profile tab shows the same health details as S04, with Edit opening S04
-// (edit mode), where allergies are edited and removed. Behind the dev switch until the API is
-// live. Until the Profile redesign lands, it sits above the account sections.
+// (edit mode), where allergies are edited and removed. Until the Profile redesign lands, it sits above the account sections.
 //
 // Allergies are listed as plain text: no warning colour, icon or order by severity (hard rule 4).
 import React from 'react';

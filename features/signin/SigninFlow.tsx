@@ -45,7 +45,6 @@ import { SignOutOthers } from '../security/SignOutOthers';
 import { RecoverFlow } from '../security/RecoverFlow';
 import type { RecoverDeps } from '../security/RecoverFlow';
 import { HealthProfileFlow } from '../healthProfile/HealthProfileFlow';
-import { isHealthProfileEnabled } from '../../services/config/healthProfile';
 import type { HealthProfileStore } from '../../services/profile/health-profile-service';
 
 export interface SigninDeps {
@@ -61,8 +60,8 @@ export interface SigninDeps {
   region: () => Region;
   /** How often S02 asks whether the code was delivered (the late "no WhatsApp"). */
   pollMs: number;
-  /** Phase 6: S04 after S03 for a new account, behind its own dev switch. */
-  healthProfile?: { enabled: boolean; store?: HealthProfileStore };
+  /** S04 after S03 for a new account; the shared store unless a test passes its own. */
+  healthProfileStore?: HealthProfileStore;
   /** P02: the recover flow's own calls, for tests. */
   recover?: Partial<RecoverDeps>;
   /** PR-04 §5: the signed-in phones, after a new-phone sign-in. */
@@ -80,7 +79,6 @@ const defaultDeps: SigninDeps = {
   now: () => Date.now(),
   region: deviceRegion,
   pollMs: 5000,
-  healthProfile: { enabled: isHealthProfileEnabled() },
   security: accountSecurity,
 };
 
@@ -371,7 +369,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit }: SigninFl
       await d.client.saveAccount(token, accountBody(form));
       await d.auth.markProfileComplete(form.fullName.trim());
       setS03('idle');
-      dispatch({ type: 'ACCOUNT_SAVED', healthProfile: Boolean(d.healthProfile?.enabled) });
+      dispatch({ type: 'ACCOUNT_SAVED' });
     } catch (e) {
       if (e instanceof PhoneAuthError && e.code === 'UNDER_18') {
         setForm(EMPTY_S03);
@@ -555,7 +553,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit }: SigninFl
       return (
         <HealthProfileFlow
           mode="onboarding"
-          store={deps.healthProfile?.store}
+          store={deps.healthProfileStore}
           onDone={() => dispatch({ type: 'HEALTH_PROFILE_DONE' })}
         />
       );

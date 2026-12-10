@@ -4,6 +4,7 @@
 import type { DoseLog, MedicationRecord } from '../../services/medications/medication-service';
 import type { TimelineEvent } from '../../services/timeline/timeline-service';
 import type { UserSession } from '../../services/auth/auth-service';
+import type { HealthProfile } from '../../services/profile/health-profile-types';
 import type { PreviewScreen } from './previewGuard';
 import type { PreviewDoseDraft, PreviewSeam } from './previewSeam';
 
@@ -224,11 +225,37 @@ export interface PreviewScenario {
   /** S07: a dose action never answers (saving) or fails (save failed with Retry). */
   actionHangs: boolean;
   actionFails: boolean;
+  /** What the fake `/patient/health-profile` returns (synthetic: Asha Test). */
+  healthProfile: HealthProfile;
   /** S07: open the Dose update sheet for this dose with this answer chosen. */
   doseUpdate: PreviewSeam['doseUpdate'];
 }
 
+/** A phone account past S03 (4 of 8 done) that has also entered a height: 5 of 8. */
+const PROFILE_FIVE_OF_EIGHT: HealthProfile = {
+  heightCm: 162,
+  heightUnit: 'cm',
+  heightValue: 162,
+  weightKg: null,
+  weightUnit: null,
+  weightValue: null,
+  bloodGroup: null,
+  allergyStatus: null,
+  allergies: [],
+  completeness: { done: 5, total: 8, missing: ['weight', 'bloodGroup', 'allergies'] },
+};
+const PROFILE_COMPLETE: HealthProfile = {
+  ...PROFILE_FIVE_OF_EIGHT,
+  weightKg: 58,
+  weightUnit: 'kg',
+  weightValue: 58,
+  bloodGroup: 'B_POS',
+  allergyStatus: 'NONE_KNOWN',
+  completeness: { done: 8, total: 8, missing: [] },
+};
+
 const BASE: PreviewScenario = {
+  healthProfile: PROFILE_FIVE_OF_EIGHT,
   medications: [],
   doses: [],
   events: PREVIEW_EVENTS,
@@ -297,6 +324,8 @@ export function previewScenario(screen: PreviewScreen, state: string): PreviewSc
         return { ...BASE, apiFails: true };
       case 'offline':
         return { ...BASE, ...withDoses(DUE_NOW_TODAY), offline: true };
+      case 'newUserComplete':
+        return { ...BASE, healthProfile: PROFILE_COMPLETE };
       case 'newUser':
       default:
         return BASE;

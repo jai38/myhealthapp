@@ -12,9 +12,9 @@ afterEach(() => {
 
 describe('Today tab', () => {
   // S06 states in detail: test/render/today.test.tsx.
-  it('new user: the first-use state and no hero', async () => {
+  it('new user: the first-time Today (S05) and no day hero', async () => {
     await renderPreview('today', 'newUser');
-    expect(await screen.findByTestId('today-new-user')).toBeTruthy();
+    expect(await screen.findByTestId('s05')).toBeTruthy();
     expect(screen.queryByTestId('today-hero')).toBeNull();
   });
 
@@ -22,7 +22,7 @@ describe('Today tab', () => {
     await renderPreview('today', 'error');
     expect(await screen.findByTestId('today-notice-error')).toBeTruthy();
     expect(screen.getByTestId('today-notice-action')).toBeTruthy();
-    expect(screen.queryByTestId('today-new-user')).toBeNull();
+    expect(screen.queryByTestId('s05')).toBeNull();
     expect(screen.queryByTestId('today-hero')).toBeNull();
   });
 });
