@@ -4,18 +4,22 @@ import Constants from 'expo-constants';
 import { Text } from '../../design/components';
 import { space } from '../../design/tokens';
 import { t } from '../../design/strings';
-import { authService, UserSession } from '../../services/auth/auth-service';
-import { AuthModal } from '../auth/AuthModal';
-import { LegalTermsModal } from '../legal/LegalTermsModal';
-import { GuestProfileCard, SignedInProfileCard } from './AccountProfileCard';
-import { PrivacySection, SecuritySection } from './AccountInfoSections';
-import { SignOutSection } from './AccountSignOutSection';
-import { PrivacySecurityRow } from '../security/PrivacySecurityRow';
-import { isPhoneSignInEnabled } from '../../services/config/phoneSignIn';
-import { HealthProfileSection } from './HealthProfileSection';
-import { useHealthProfile } from '../healthProfile/useHealthProfile';
 import { useRouter } from 'expo-router';
 import { useTabBarClearance } from '../../design/components/Navigation/TabBarClearance';
+import { authService, UserSession } from '../../services/auth/auth-service';
+import { isPhoneSignInEnabled } from '../../services/config/phoneSignIn';
+import { healthProfileStore } from '../../services/profile/health-profile-service';
+import { emergencyContactStore } from '../../services/profile/emergency-contact-service';
+import { AuthModal } from '../auth/AuthModal';
+import { LegalTermsModal } from '../legal/LegalTermsModal';
+import { PrivacySecurityRow } from '../security/PrivacySecurityRow';
+import { ProfileTabView } from '../profile/ProfileTab';
+import { NavRow, RowGroup, SectionLabel } from '../profile/ProfileParts';
+import { headerLine, initialsOf, maskPhone } from '../profile/profileModel';
+import { useAccountSummary } from '../profile/useAccountSummary';
+import { useResource } from '../profile/useResource';
+import { GuestProfileCard } from './AccountProfileCard';
+import { SignOutSection } from './AccountSignOutSection';
 
 export interface AccountContentProps {
   // Change this to collapse the sign-out confirmation (the modal passes its visibility).
@@ -24,12 +28,15 @@ export interface AccountContentProps {
   onSignedOut?: () => void;
 }
 
+// The Profile tab (PR-01): the header, YOUR HEALTH, ACCOUNT, HELP & LEGAL and Sign Out.
 export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSignedOut }) => {
   const clearance = useTabBarClearance();
   const router = useRouter();
-  // The health details, the same as S04.
-  const health = useHealthProfile();
+  const health = useResource(healthProfileStore);
+  const contact = useResource(emergencyContactStore);
   const [session, setSession] = useState<UserSession | null>(authService.getSession());
+  const phoneSession = session?.kind === 'phone' && isPhoneSignInEnabled();
+  const account = useAccountSummary(session?.kind === 'phone');
   const [authModalVisible, setAuthModalVisible] = useState<boolean>(false);
   const [legalModalVisible, setLegalModalVisible] = useState<boolean>(false);
   const [legalModalTab, setLegalModalTab] = useState<'terms' | 'privacy'>('terms');
@@ -63,63 +70,50 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
     }
   };
 
-  const getInitials = (name?: string, email?: string): string => {
-    if (name && name.trim()) {
-      const parts = name.trim().split(/\s+/);
-      if (parts.length >= 2) {
-        return (parts[0][0] + parts[1][0]).toUpperCase();
-      }
-      return parts[0].slice(0, 2).toUpperCase();
-    }
-    if (email && email.trim()) {
-      return email.slice(0, 2).toUpperCase();
-    }
-    return t('profile.initialsFallback');
+  const retry = () => {
+    health.reload();
+    contact.reload();
   };
 
-  const detectedTimezone =
-    typeof Intl !== 'undefined' && Intl.DateTimeFormat
-      ? Intl.DateTimeFormat().resolvedOptions().timeZone
-      : t('profile.localTimeFallback');
+  const openLegal = (tab: 'terms' | 'privacy') => {
+    setLegalModalTab(tab);
+    setLegalModalVisible(true);
+  };
+
+  const name = session?.fullName || t('profile.verifiedFallbackName');
+  // Email accounts have no date of birth or gender: the header shows what it has, never a guess.
+  const line = headerLine(account, new Date()) ?? (session?.email ? session.email : maskPhone(session?.phone));
 
   return (
     <>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: clearance }]}>
         {session ? (
-          <>
-            <View style={styles.section}>
-              <SignedInProfileCard
-                initials={getInitials(session.fullName, session.email ?? '')}
-                displayName={session.fullName || t('profile.verifiedFallbackName')}
-                // A phone account (Phase 5) has no login email: show its number.
-                email={session.email ?? session.phone ?? ''}
-              />
-            </View>
-
-            <HealthProfileSection
-              profile={health.profile}
-              loading={health.loading}
-              failed={health.failed}
-              onEdit={() => {
-                router.push('/health-profile?mode=edit');
-              }}
-              onRetry={health.reload}
-            />
-
-            {session.kind === 'phone' && isPhoneSignInEnabled() ? (
-              <View style={styles.section}>
+          <ProfileTabView
+            initials={initialsOf(session.fullName ?? session.email)}
+            name={name}
+            line={line}
+            profile={health.data}
+            contact={contact.data}
+            failed={health.failed || contact.failed}
+            onRetry={retry}
+            onOpenHealth={() => router.push('/health-details')}
+            onOpenAllergies={() => router.push('/allergies')}
+            onOpenContact={() => router.push('/emergency-contact')}
+          >
+            {phoneSession ? (
+              <View style={styles.group}>
+                <SectionLabel>{t('pr1.groupAccount')}</SectionLabel>
                 <PrivacySecurityRow />
               </View>
             ) : null}
 
-            <SecuritySection timezone={detectedTimezone} />
-
-            <PrivacySection
-              onOpenLegal={(tab) => {
-                setLegalModalTab(tab);
-                setLegalModalVisible(true);
-              }}
-            />
+            <View style={styles.group}>
+              <SectionLabel>{t('pr1.groupHelp')}</SectionLabel>
+              <RowGroup testID="profile-legal-group">
+                <NavRow testID="profile-row-privacy-policy" title={t('profile.privacyPolicy')} onPress={() => openLegal('privacy')} />
+                <NavRow testID="profile-row-terms" title={t('profile.termsOfService')} onPress={() => openLegal('terms')} />
+              </RowGroup>
+            </View>
 
             <SignOutSection
               isConfirmingSignOut={isConfirmingSignOut}
@@ -138,7 +132,7 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
                 {t('profile.versionSubtext')}
               </Text>
             </View>
-          </>
+          </ProfileTabView>
         ) : (
           <GuestProfileCard onSignIn={() => setAuthModalVisible(true)} />
         )}
@@ -171,9 +165,7 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
-  section: {
-    marginBottom: space.xl,
-  },
+  group: { gap: space.sm },
   versionContainer: {
     alignItems: 'center',
     marginVertical: space.lg,

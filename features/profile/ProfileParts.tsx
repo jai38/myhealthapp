@@ -1,0 +1,226 @@
+// Shared parts for the Profile tab and its detail screens (PR-01 to PR-03). Each reads
+// useTheme(), so every screen draws light or dark. Plain words only: no colour or icon is ever
+// chosen from a health value (D3, rule 13).
+import React from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { GlassCard } from '../../design/components/Glass';
+import { Icon } from '../../design/components/Foundations/Icon';
+import type { IconName } from '../../design/components/Foundations/iconNames';
+import { Text } from '../../design/components/Foundations/Text';
+import { radius, size, space } from '../../design/tokens';
+import { useTheme } from '../../design/theme';
+import { t } from '../../design/strings';
+import { ErrorNote, InfoNote, LinkButton, SigninLayout } from '../signin/SigninParts';
+
+/** A detail screen: a round back button, the title, scrolling content and an optional pinned footer. */
+export function DetailLayout({
+  title,
+  lead,
+  onBack,
+  children,
+  footer,
+  testID,
+}: {
+  title: string;
+  lead?: string;
+  onBack?: () => void;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+  testID: string;
+}) {
+  const { color: c } = useTheme();
+  return (
+    <SigninLayout testID={testID} footer={footer}>
+      <View style={styles.topBar}>
+        {onBack ? (
+          <Pressable
+            testID={`${testID}-back`}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.back')}
+            onPress={onBack}
+            style={[styles.backButton, { backgroundColor: c.bg.glass, borderColor: c.bg.glassHairline }]}
+          >
+            <Icon name="chevron-back" size="md" color={c.text.primary} />
+          </Pressable>
+        ) : (
+          <View style={styles.backButton} />
+        )}
+      </View>
+      <View style={styles.heading}>
+        <Text variant="title1" accessibilityRole="header" style={{ color: c.text.primary }}>
+          {title}
+        </Text>
+        {lead ? (
+          <Text variant="body" style={{ color: c.text.secondary }}>
+            {lead}
+          </Text>
+        ) : null}
+      </View>
+      {children}
+    </SigninLayout>
+  );
+}
+
+export function SectionLabel({ children }: { children: string }) {
+  const { color: c } = useTheme();
+  return (
+    <Text variant="overline" accessibilityRole="header" style={{ color: c.text.secondary, paddingHorizontal: space.xs }}>
+      {children}
+    </Text>
+  );
+}
+
+/** A card of rows with a hairline between them. */
+export function RowGroup({ children, testID }: { children: React.ReactNode; testID?: string }) {
+  const { color: c } = useTheme();
+  const rows = React.Children.toArray(children).filter(Boolean);
+  return (
+    <GlassCard padding={0} testID={testID} style={styles.group}>
+      {rows.map((row, i) => (
+        <View key={i} style={i > 0 ? [styles.divided, { borderTopColor: c.bg.divider }] : undefined}>
+          {row}
+        </View>
+      ))}
+    </GlassCard>
+  );
+}
+
+export interface NavRowProps {
+  title: string;
+  subtitle?: string;
+  /** A short value on the right, for rows that edit one thing (Height, Weight). */
+  value?: string;
+  /** The value is missing: drawn in the quiet colour. */
+  valueMissing?: boolean;
+  icon?: IconName;
+  onPress: () => void;
+  testID: string;
+  /** Overrides the spoken label (default: title, then subtitle or value). */
+  accessibilityLabel?: string;
+}
+
+export function NavRow({ title, subtitle, value, valueMissing, icon, onPress, testID, accessibilityLabel }: NavRowProps) {
+  const { color: c } = useTheme();
+  const spoken = accessibilityLabel ?? [title, subtitle ?? value].filter(Boolean).join(', ');
+  return (
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={spoken} onPress={onPress} style={styles.row}>
+      {icon ? (
+        <View style={[styles.rowIcon, { backgroundColor: c.bg.tintBlue }]}>
+          <Icon name={icon} size="md" color={c.action.blue} />
+        </View>
+      ) : null}
+      <View style={styles.rowText}>
+        <Text variant="bodyStrong" style={{ color: c.text.primary }} testID={`${testID}-title`}>
+          {title}
+        </Text>
+        {subtitle !== undefined ? (
+          <Text variant="caption" style={{ color: c.text.secondary }} testID={`${testID}-subtitle`}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+      {value !== undefined ? (
+        <Text
+          variant="bodyStrong"
+          tabular
+          style={{ color: valueMissing ? c.text.tertiary : c.text.primary, flexShrink: 1, textAlign: 'right' }}
+          testID={`${testID}-value`}
+        >
+          {value}
+        </Text>
+      ) : null}
+      <Icon name="chevron-forward" size="sm" color={c.text.tertiary} />
+    </Pressable>
+  );
+}
+
+/** "Saved on this phone · updates when online": the data on screen came from an earlier load. */
+export function StaleNote({ onRetry, testID = 'stale-note' }: { onRetry: () => void; testID?: string }) {
+  return (
+    <View style={styles.stack} testID={testID}>
+      <InfoNote body={t('pr.savedOnPhone')} />
+      <LinkButton label={t('common.retry')} onPress={onRetry} testID={`${testID}-retry`} />
+    </View>
+  );
+}
+
+/** Nothing loaded yet and nothing to show: the error with Retry (never a blank screen). */
+export function LoadFailed({ onRetry, testID = 'load-failed' }: { onRetry: () => void; testID?: string }) {
+  return (
+    <View style={styles.stack} testID={testID}>
+      <ErrorNote title={t('pr.loadFailedTitle')} body={t('pr.loadFailedBody')} />
+      <LinkButton label={t('common.retry')} onPress={onRetry} testID={`${testID}-retry`} />
+    </View>
+  );
+}
+
+export function LoadingBlock({ testID = 'loading' }: { testID?: string }) {
+  const { color: c } = useTheme();
+  return (
+    <View testID={testID} accessibilityRole="progressbar" accessibilityLabel={t('common.loading')} style={styles.loading}>
+      <Text variant="body" style={{ color: c.text.secondary }}>
+        {t('common.loading')}
+      </Text>
+    </View>
+  );
+}
+
+/** A calm empty block: a sentence and, optionally, the one thing to do. */
+export function EmptyBlock({ title, body, testID }: { title: string; body?: string; testID: string }) {
+  const { color: c } = useTheme();
+  return (
+    <View testID={testID} style={styles.empty}>
+      <Text variant="title3" align="center" style={{ color: c.text.primary }}>
+        {title}
+      </Text>
+      {body ? (
+        <Text variant="body" align="center" style={{ color: c.text.secondary }}>
+          {body}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** A dashed "+ Add" bar, as in S04. */
+export function AddBar({ label, onPress, testID }: { label: string; onPress: () => void; testID: string }) {
+  const { color: c } = useTheme();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={[styles.addBar, { borderColor: c.action.blue }]}
+    >
+      <Icon name="add" size="md" color={c.action.blue} />
+      <Text variant="bodyStrong" style={{ color: c.action.blue }}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  topBar: { flexDirection: 'row', alignItems: 'center', minHeight: 48 },
+  backButton: { width: 44, height: 44, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
+  heading: { gap: space.xs },
+  group: { overflow: 'hidden' },
+  divided: { borderTopWidth: StyleSheet.hairlineWidth },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: size.touchMin + space.md, paddingHorizontal: space.lg, paddingVertical: space.sm },
+  rowIcon: { width: 40, height: 40, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
+  rowText: { flex: 1, minWidth: 0, gap: 2 },
+  stack: { gap: space.xs },
+  loading: { paddingVertical: space.xl, alignItems: 'center' },
+  empty: { gap: space.xs, paddingVertical: space.xl },
+  addBar: {
+    minHeight: size.touchMin,
+    borderRadius: radius.full,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.xs,
+  },
+});

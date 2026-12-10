@@ -1,7 +1,12 @@
+// PR-01 §2: Sign Out is a text-weight button in the normal action colour (red is kept for
+// destructive actions only). It asks first, and says what signing out does and doesn't do.
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Button, Card, SectionHeader, Text } from '../../design/components';
-import { color, radius, space } from '../../design/tokens';
+import { Button } from '../../design/components/Actions/Button';
+import { GlassCard } from '../../design/components/Glass';
+import { Text } from '../../design/components/Foundations/Text';
+import { space } from '../../design/tokens';
+import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 
 export interface SignOutSectionProps {
@@ -19,78 +24,32 @@ export function SignOutSection({
   onCancelSignOut,
   onConfirmSignOut,
 }: SignOutSectionProps) {
+  const { color: c } = useTheme();
+  if (!isConfirmingSignOut) {
+    return <Button testID="profile-sign-out" label={t('profile.signOut')} variant="secondary" onPress={onRequestSignOut} fullWidth />;
+  }
   return (
-    <View style={styles.section}>
-      <SectionHeader title={t('profile.manageTitle')} />
-      <Card>
-        <Text variant="callout" tone="secondary" style={styles.body}>
-          {t('profile.manageBody')}
-        </Text>
-
-        {isConfirmingSignOut ? (
-          <View style={styles.confirmBox}>
-            <Text variant="title3" tone="danger">
-              {t('profile.confirmSignOutTitle')}
-            </Text>
-            <Text variant="callout" tone="secondary" style={styles.confirmBody}>
-              {t('profile.confirmSignOutBody')}
-            </Text>
-            <View style={styles.buttonRow}>
-              <View style={styles.buttonCell}>
-                <Button
-                  label={t('common.cancel')}
-                  variant="secondary"
-                  onPress={onCancelSignOut}
-                  disabled={isSigningOut}
-                  fullWidth
-                />
-              </View>
-              <View style={styles.buttonCell}>
-                <Button
-                  label={t('profile.signOutConfirm')}
-                  variant="danger"
-                  onPress={onConfirmSignOut}
-                  loading={isSigningOut}
-                  fullWidth
-                />
-              </View>
-            </View>
-          </View>
-        ) : (
-          <Button
-            label={t('profile.signOut')}
-            variant="danger"
-            onPress={onRequestSignOut}
-            fullWidth
-          />
-        )}
-      </Card>
-    </View>
+    <GlassCard testID="profile-sign-out-confirm" style={styles.confirm}>
+      <Text variant="title3" accessibilityRole="header" style={{ color: c.text.primary }}>
+        {t('profile.confirmSignOutTitle')}
+      </Text>
+      <Text variant="callout" style={{ color: c.text.secondary }}>
+        {t('profile.confirmSignOutBody')}
+      </Text>
+      <View style={styles.buttons}>
+        <View style={styles.cell}>
+          <Button label={t('common.cancel')} variant="secondary" onPress={onCancelSignOut} disabled={isSigningOut} fullWidth testID="profile-sign-out-cancel" />
+        </View>
+        <View style={styles.cell}>
+          <Button label={t('profile.signOutConfirm')} onPress={onConfirmSignOut} loading={isSigningOut} fullWidth testID="profile-sign-out-confirm-button" />
+        </View>
+      </View>
+    </GlassCard>
   );
 }
 
 const styles = StyleSheet.create({
-  section: {
-    marginBottom: space.xl,
-    gap: space.md,
-  },
-  body: {
-    marginBottom: space.md,
-  },
-  confirmBox: {
-    backgroundColor: color.tone.danger.bg,
-    borderRadius: radius.md,
-    padding: space.md,
-    gap: space.xs,
-  },
-  confirmBody: {
-    marginBottom: space.sm,
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    gap: space.sm,
-  },
-  buttonCell: {
-    flex: 1,
-  },
+  confirm: { gap: space.sm },
+  buttons: { flexDirection: 'row', gap: space.sm },
+  cell: { flex: 1 },
 });
