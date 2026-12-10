@@ -1,112 +1,66 @@
-// DEV ONLY. Synthetic records for the Phase 8 previews and render tests (Testclinic, Testlab,
-// "Testmed A 500 mg"). No real names, providers or values.
-import type { DocumentRow, RecordDetail, RecordsSummary } from '../../services/records/records-types';
-import type { RecordsApi } from '../../services/records/records-service';
+// DEV ONLY. Synthetic health records for the Documents and Record detail previews and render
+// tests ("Asha Test", generic titles). No real names, providers or values.
+import type { HealthRecord, HealthRecordDetail, HealthRecordsApi, RecordPage } from '../../services/records/health-records-service';
 import { ApiError } from '../../services/api/client';
 import type { CapturedPage, Selection } from '../capture/captureModel';
 
-const base = {
-  restricted: false,
-  personTitle: null,
-  documentDateEnd: null,
-  checkedCount: null,
-  totalCount: null,
-  extra: null,
-  marker: null,
-} as const;
+const base = { status: 'NOT_READ', titleIsDefault: false, updatedAt: '2026-12-10T09:30:00Z' } as const;
 
-export const ROWS: DocumentRow[] = [
-  { ...base, id: 'rx1', category: 'PRESCRIPTION', issuer: 'Dr. Testdoc', documentDate: '2026-11-21', addedAt: '2026-11-22T09:30:00Z', status: 'PARTIALLY_VERIFIED', checkedCount: 3, totalCount: 4, extra: null, marker: 'LINKED' },
-  { ...base, id: 'lab1', category: 'LAB_REPORT', issuer: 'Testlab Diagnostics', documentDate: '2026-11-18', addedAt: '2026-11-20T09:30:00Z', status: 'UNVERIFIED', checkedCount: 0, totalCount: 12, extra: { kind: 'RESULT_COUNT', count: 12 } },
-  { ...base, id: 'stay1', category: 'HOSPITALIZATION', issuer: 'Testcare Hospital', documentDate: '2026-11-03', documentDateEnd: '2026-11-07', addedAt: '2026-11-08T09:30:00Z', status: 'VERIFIED', checkedCount: 9, totalCount: 9 },
-  { ...base, id: 'bill1', category: 'BILL', issuer: 'Testcare Hospital', documentDate: '2026-11-07', addedAt: '2026-11-08T10:00:00Z', status: 'VERIFIED', extra: { kind: 'BILL_TOTAL', printedTotal: '123450.00' }, marker: 'LINKED' },
-  { ...base, id: 'vac1', category: 'VACCINATION', issuer: 'Testclinic', documentDate: '2026-10-02', addedAt: '2026-10-03T09:30:00Z', status: 'VERIFIED', extra: { kind: 'DOSE_COUNT', count: 3 } },
-  { ...base, id: 'gen1', restricted: true, category: null, issuer: null, documentDate: '2026-09-14', addedAt: '2026-09-20T09:30:00Z', status: 'UNVERIFIED' },
-  { ...base, id: 'oth1', category: 'OTHER', issuer: null, personTitle: 'Fitness certificate', documentDate: null, addedAt: '2026-08-01T09:30:00Z', status: 'VERIFIED' },
+export const RECORDS: HealthRecord[] = [
+  { ...base, id: 'rec-new', title: 'Health record · 10 Dec 2026', titleIsDefault: true, documentDate: null, fileType: 'IMAGES', pageCount: 3, createdAt: '2026-12-10T09:30:00Z' },
+  { ...base, id: 'rec-lab', title: 'Asha Test blood report', documentDate: '2026-11-18', fileType: 'IMAGES', pageCount: 2, createdAt: '2026-11-20T09:30:00Z' },
+  { ...base, id: 'rec-pdf', title: 'Asha Test discharge summary', documentDate: '2026-11-03', fileType: 'PDF', pageCount: 4, createdAt: '2026-11-08T09:30:00Z' },
+  { ...base, id: 'rec-old', title: 'Asha Test prescription', documentDate: '2026-10-02', fileType: 'IMAGES', pageCount: 1, createdAt: '2026-10-03T09:30:00Z' },
+  { ...base, id: 'rec-new2', title: 'Health record · 8 Dec 2026', titleIsDefault: true, documentDate: null, fileType: 'IMAGES', pageCount: 1, createdAt: '2026-12-08T09:30:00Z' },
 ];
+/** Every record as the API returns them in Phase 4: no document date yet (D2). */
+export const RECORDS_UNREAD: HealthRecord[] = RECORDS.map((r) => ({ ...r, documentDate: null }));
 
-export const PENDING = ROWS.filter((r) => r.status !== 'VERIFIED');
-export const VERIFIED = ROWS.filter((r) => r.status === 'VERIFIED');
+const pageOf = (n: number, over: Partial<RecordPage> = {}): RecordPage => ({
+  id: `page-${n}`,
+  position: n,
+  mimeType: 'image/jpeg',
+  fileSizeBytes: 200000,
+  imageWidth: 1200,
+  imageHeight: 1600,
+  pdfPageCount: null,
+  ...over,
+});
 
-export const SUMMARY: RecordsSummary = { documentsCount: ROWS.length, recent: [ROWS[0]!, ROWS[1]!, ROWS[3]!] };
-export const SUMMARY_EMPTY: RecordsSummary = { documentsCount: 0, recent: [] };
-
-export const DETAIL: RecordDetail = {
-  ...ROWS[0]!,
-  pageCount: 6,
-  fileType: 'IMAGE',
-  verifiedAt: null,
-  groups: [
-    {
-      key: 'visit',
-      title: 'Visit',
-      items: [
-        { id: 'i1', label: 'Doctor', valueAsWritten: 'Dr. Testdoc', mark: 'CONFIRMED' },
-        { id: 'i2', label: 'Date', valueAsWritten: '21/11/2026', mark: 'CONFIRMED' },
-      ],
-    },
-    {
-      key: 'medicines',
-      title: 'Medicines',
-      items: [
-        { id: 'i3', label: 'Medicine name', valueAsWritten: 'Testmed A 500 mg', mark: 'CONFIRMED' },
-        { id: 'i4', label: 'How often', valueAsWritten: null, mark: 'NOT_CHECKED' },
-      ],
-    },
-  ],
-  linked: [ROWS[3]!],
-  earlierCopies: 1,
-  trackedMedicines: 1,
-  history: [
-    { at: '2026-11-22T09:30:00Z', code: 'SAVED', count: null },
-    { at: '2026-11-22T09:40:00Z', code: 'ITEMS_CHECKED', count: 3 },
-  ],
+export const DETAIL_IMAGES: HealthRecordDetail = { ...RECORDS[0]!, pages: [pageOf(1), pageOf(2), pageOf(3)] };
+export const DETAIL_ONE_PAGE: HealthRecordDetail = { ...RECORDS[4]!, pages: [pageOf(1)] };
+export const DETAIL_PDF: HealthRecordDetail = {
+  ...RECORDS[2]!,
+  pages: [pageOf(1, { mimeType: 'application/pdf', imageWidth: null, imageHeight: null, pdfPageCount: 4, fileSizeBytes: 1468006 })],
 };
 
-export const DETAIL_VERIFIED: RecordDetail = {
-  ...DETAIL,
-  ...ROWS[2]!,
-  pageCount: 2,
-  fileType: 'PDF',
-  verifiedAt: '2026-11-09T09:30:00Z',
-  groups: [{ key: 'stay', title: 'Stay', items: [{ id: 'h1', label: 'Hospital', valueAsWritten: 'Testcare Hospital', mark: 'CONFIRMED' }] }],
-  linked: [],
-  earlierCopies: 0,
-  trackedMedicines: 0,
-  history: [{ at: '2026-11-09T09:30:00Z', code: 'VERIFIED', count: null }],
-};
+const wait = <T,>(fn: () => T): Promise<T> => new Promise((resolve, reject) => setTimeout(() => { try { resolve(fn()); } catch (e) { reject(e); } }, 0));
 
-export const DETAIL_RESTRICTED: RecordDetail = { ...DETAIL, ...ROWS[5]!, groups: [], linked: [], trackedMedicines: 0, earlierCopies: 0, pageCount: 3, fileType: 'PDF' };
-
-/** A fake API over the fixtures. `never` keeps every call pending (loading states). */
-export function fixtureRecordsApi(opts: { summary?: RecordsSummary; rows?: DocumentRow[]; detail?: RecordDetail | null; fail?: boolean; never?: boolean } = {}): RecordsApi {
-  const wait = <T,>(value: () => T): Promise<T> =>
-    opts.never ? new Promise<T>(() => {}) : opts.fail ? Promise.reject(new Error('offline')) : Promise.resolve().then(value);
-  const rows = opts.rows ?? ROWS;
+/** A fake records API over the fixtures. Nothing leaves the page. */
+export function fixtureHealthRecordsApi(
+  opts: { records?: HealthRecord[]; detail?: HealthRecordDetail | null; fail?: boolean; never?: boolean; expiresInSeconds?: number } = {},
+): HealthRecordsApi {
+  const pending = <T,>(fn: () => T) => (opts.never ? new Promise<T>(() => {}) : wait(fn));
+  const down = () => {
+    if (opts.fail) throw new ApiError(0, 'NETWORK_ERROR', 'down');
+  };
+  let n = 0;
   return {
-    summary: () => wait(() => opts.summary ?? SUMMARY),
-    documents: (q) =>
-      wait(() => {
-        let items = rows;
-        if (q.q) items = items.filter((r) => !r.restricted && `${r.issuer ?? ''} ${r.personTitle ?? ''} ${r.category ?? ''}`.toLowerCase().includes(q.q!.toLowerCase()));
-        else {
-          if (q.filter === 'pending') items = items.filter((r) => r.status !== 'VERIFIED');
-          if (q.filter === 'verified') items = items.filter((r) => r.status === 'VERIFIED');
-          if (q.types.length) items = items.filter((r) => (r.restricted ? q.types.includes('GENETIC') : r.category !== null && q.types.includes(r.category)));
-        }
-        if (q.sort === 'addedAt') items = [...items].sort((a, b) => (a.addedAt < b.addedAt ? 1 : -1));
-        return { items, pendingCount: rows.filter((r) => r.status !== 'VERIFIED').length };
-      }),
-    pendingCount: () => wait(() => rows.filter((r) => r.status !== 'VERIFIED').length),
-    record: (id) =>
-      wait(() => {
-        const d = opts.detail === undefined ? DETAIL : opts.detail;
+    uploadIntent: () => pending(() => ({ storageKey: 'documents/p/1', uploadSignedUrl: 'https://files.test/1', expiresInSeconds: 900 })),
+    confirmUpload: () => pending(() => 'doc-1'),
+    createRecord: () => pending(() => DETAIL_IMAGES),
+    listRecords: () => pending(() => (down(), opts.records ?? RECORDS)),
+    getRecord: (id) =>
+      pending(() => {
+        down();
+        const d = opts.detail === undefined ? DETAIL_IMAGES : opts.detail;
         if (!d) throw new ApiError(404, 'NOT_FOUND', 'Not found');
         return { ...d, id };
       }),
-    deleteRecord: () => wait(() => undefined),
-    restoreRecord: () => wait(() => undefined),
-    originalUrl: () => wait(() => 'https://files.test/original'),
+    renameRecord: (id, title) => pending(() => ({ ...(opts.detail ?? DETAIL_IMAGES), id, title, titleIsDefault: false })),
+    deleteRecord: () => pending(() => undefined),
+    pageSignedUrl: (_id, pageId) =>
+      pending(() => ({ signedUrl: PAGE_SVG(`${pageId}-${++n}`), expiresInSeconds: opts.expiresInSeconds ?? 900, mimeType: 'image/jpeg' })),
   };
 }
 

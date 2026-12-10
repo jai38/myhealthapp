@@ -105,6 +105,11 @@ vi.mock('expo-image-picker', () => ({
   launchImageLibraryAsync: async () => ({ canceled: true, assets: null }),
   MediaTypeOptions: { Images: 'Images' },
 }));
+vi.mock('expo-image', async () => {
+  const React = await import('react');
+  const Image = (props: Record<string, unknown>) => React.createElement('ExpoImage', props);
+  return { Image };
+});
 vi.mock('expo-document-picker', () => ({
   getDocumentAsync: async () => ({ canceled: true, assets: null }),
 }));

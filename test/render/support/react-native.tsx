@@ -163,6 +163,9 @@ export const Animated = {
   createAnimatedComponent: <C,>(c: C) => c,
 };
 
+// Gestures are not exercised here (nothing touches the screen); the viewer's maths is unit tested.
+export const PanResponder = { create: () => ({ panHandlers: {} }) };
+
 export const Alert = { alert: () => {} };
 export const Share = { share: async () => ({ action: 'dismissedAction' }) };
 export const Linking = {

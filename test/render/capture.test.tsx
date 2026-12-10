@@ -155,7 +155,11 @@ describe('S-RX-01 flow', () => {
       uploadIntent: vi.fn(async () => ({ storageKey: `documents/p/${++n}`, uploadSignedUrl: `https://files.test/${n}`, expiresInSeconds: 900 })),
       confirmUpload: vi.fn(async (i) => `doc-${i.storageKey.split('/').pop()}`),
       createRecord: vi.fn(async () => ({ id: 'rec-1' }) as never),
+      listRecords: vi.fn(),
       getRecord: vi.fn(),
+      renameRecord: vi.fn(),
+      deleteRecord: vi.fn(),
+      pageSignedUrl: vi.fn(),
       ...over,
     };
   };
@@ -274,15 +278,5 @@ describe('S-RX-01 flow', () => {
     expect(api.uploadIntent).not.toHaveBeenCalled();
     await rerender(ui(false));
     await waitFor(() => expect(created).toHaveBeenCalledWith('rec-1'));
-  });
-});
-
-describe('new record placeholder (until R-DOC-02)', () => {
-  it('shows the title and says the record has not been read yet', async () => {
-    const { NewRecordPlaceholder } = await import('../../features/capture/NewRecordPlaceholder');
-    const api = { getRecord: vi.fn(async () => ({ id: 'r1', title: 'Health record · 10 Dec 2026', pageCount: 3 }) as never) } as unknown as HealthRecordsApi;
-    await render(<NewRecordPlaceholder id="r1" api={api} onBack={() => {}} />);
-    expect(await screen.findByTestId('record-placeholder-title')).toHaveTextContent(/Health record · 10 Dec 2026/);
-    expect(screen.getByText('Not read yet')).toBeTruthy();
   });
 });

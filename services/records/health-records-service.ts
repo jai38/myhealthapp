@@ -45,6 +45,13 @@ export type HealthRecord = z.infer<typeof HealthRecordSchema>;
 export const HealthRecordDetailSchema = HealthRecordSchema.extend({ pages: z.array(RecordPageSchema) });
 export type HealthRecordDetail = z.infer<typeof HealthRecordDetailSchema>;
 
+export const PageSignedUrlSchema = z.object({
+  signedUrl: z.string().min(1),
+  expiresInSeconds: z.number().int().positive(),
+  mimeType: z.string(),
+});
+export type PageSignedUrl = z.infer<typeof PageSignedUrlSchema>;
+
 async function data<S extends z.ZodTypeAny>(reply: Promise<unknown>, schema: S): Promise<z.output<S>> {
   const parsed = z.object({ data: schema }).safeParse(await reply);
   if (!parsed.success) throw new ApiError(422, 'SCHEMA_VALIDATION_ERROR', 'API response did not match expected schema');
@@ -58,8 +65,16 @@ export interface HealthRecordsApi {
   confirmUpload(input: { storageKey: string; mimeType: UploadMimeType; clientChecksum: string }): Promise<string>;
   /** POST /records: the confirmed documents in page order. */
   createRecord(documentIds: string[]): Promise<HealthRecordDetail>;
+  /** GET /records: newest first, without pages. Deleted records are left out. */
+  listRecords(): Promise<HealthRecord[]>;
   /** GET /records/:id */
   getRecord(id: string): Promise<HealthRecordDetail>;
+  /** PATCH /records/:id: the title, trimmed, 1 to 100 characters. */
+  renameRecord(id: string, title: string): Promise<HealthRecordDetail>;
+  /** DELETE /records/:id: a soft delete (D3). There is no restore route. */
+  deleteRecord(id: string): Promise<void>;
+  /** GET /records/:id/pages/:pageId/signed-url: lasts 15 minutes at most; ask again when it ends. */
+  pageSignedUrl(id: string, pageId: string): Promise<PageSignedUrl>;
 }
 
 export function createHealthRecordsApi(client: ApiClient = api): HealthRecordsApi {
@@ -69,7 +84,14 @@ export function createHealthRecordsApi(client: ApiClient = api): HealthRecordsAp
       return (await data(client.post('/documents/confirm-upload', input), ConfirmedDocumentSchema)).id;
     },
     createRecord: (documentIds) => data(client.post('/records', { documentIds }), HealthRecordDetailSchema),
+    listRecords: () => data(client.get('/records'), z.array(HealthRecordSchema)),
     getRecord: (id) => data(client.get(`/records/${encodeURIComponent(id)}`), HealthRecordDetailSchema),
+    renameRecord: (id, title) => data(client.patch(`/records/${encodeURIComponent(id)}`, { title }), HealthRecordDetailSchema),
+    async deleteRecord(id) {
+      await client.delete(`/records/${encodeURIComponent(id)}`);
+    },
+    pageSignedUrl: (id, pageId) =>
+      data(client.get(`/records/${encodeURIComponent(id)}/pages/${encodeURIComponent(pageId)}/signed-url`), PageSignedUrlSchema),
   };
 }
 

@@ -12,7 +12,7 @@ export default function LibraryPreviewRoute() {
   const { loaded } = useAppFonts();
   if (!isPreviewEnabled(__DEV__)) return <Redirect href="/" />;
   if (!loaded) return null;
-  const state = typeof params.state === 'string' ? params.state : 'r00-default';
+  const state = typeof params.state === 'string' ? params.state : 'rdoc-grouped';
   return (
     <SafeAreaProvider>
       <View style={{ flex: 1 }} testID={`library-preview-${state}`}>

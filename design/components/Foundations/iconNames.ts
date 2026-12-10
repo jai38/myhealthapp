@@ -91,7 +91,7 @@ type UiIcon =
   | 'trash-outline'
   | 'arrow-forward'
   | 'body-outline'
-  // Phase 8 records library and capture.
+  // Records library and capture.
   | 'flask-outline'
   | 'chatbubbles-outline'
   | 'bed-outline'

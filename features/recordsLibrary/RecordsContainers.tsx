@@ -1,18 +1,22 @@
-// Data for the Records library views (Phase 8, draft API in backend issue #15, behind the dev
-// switch). Each container loads, keeps the view's state and hands navigation to its route.
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+// Data for Documents (R-DOC-01) and Record detail (R-DOC-02), Plan v2 Phase 4. Each container
+// loads from the live records API (api.md "Health records"), keeps its view's state and hands
+// navigation to its route. Nothing here logs titles or links (rule 8).
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { StyleSheet } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { UndoToast } from '../../design/components/Actions/UndoToast';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
-import { useConnectivity } from '../../services/network/useConnectivity';
 import { ApiError } from '../../services/api/client';
-import { recordsApi, type RecordsApi } from '../../services/records/records-service';
-import type { DocumentCategory, DocumentRow, DocumentSort, PrimaryFilter, RecordDetail as Detail, RecordsSummary } from '../../services/records/records-types';
-import { RecordsHome } from './RecordsHome';
+import { useConnectivity } from '../../services/network/useConnectivity';
+import { healthRecordsApi, type HealthRecord, type HealthRecordDetail, type HealthRecordsApi } from '../../services/records/health-records-service';
 import { DocumentsList } from './DocumentsList';
-import { RecordDetail, type DetailLoad } from './RecordDetail';
+import { RecordDetail, type DetailLoad, type ThumbState } from './RecordDetail';
+import { RecordViewer } from './RecordViewer';
+import { PageUrlCache } from './pageUrls';
+import { pendingDelete, type PendingDeleteStore } from './pendingDelete';
+import { checkTitle } from './recordsModel';
 
 export function RecordsFrame({ children, edges = ['top'] }: { children: React.ReactNode; edges?: ('top' | 'bottom')[] }) {
   const { color: c } = useTheme();
@@ -23,154 +27,86 @@ export function RecordsFrame({ children, edges = ['top'] }: { children: React.Re
   );
 }
 
-function useOffline(): boolean {
-  return useConnectivity().status === 'offline';
-}
-
 export interface RecordsNav {
-  openDocuments: (opts?: { filter?: PrimaryFilter; sort?: DocumentSort; search?: boolean }) => void;
+  openDocuments: () => void;
   openRecord: (id: string) => void;
   addRecord: () => void;
   back: () => void;
 }
 
-// ---- R-00 -------------------------------------------------------------------------------------
-
-export function RecordsHomeScreen({ nav, api = recordsApi }: { nav: RecordsNav; api?: RecordsApi }) {
-  const offline = useOffline();
-  const [summary, setSummary] = useState<RecordsSummary | null>(null);
-  const [failed, setFailed] = useState(false);
-  const load = useCallback(async () => {
-    setFailed(false);
-    try {
-      setSummary(await api.summary());
-    } catch {
-      setFailed(true);
-    }
-  }, [api]);
-  useEffect(() => {
-    void load();
-  }, [load]);
-  return (
-    <RecordsHome
-      summary={summary}
-      failed={failed && !summary}
-      offline={offline}
-      onRetry={() => void load()}
-      onOpenDocuments={() => nav.openDocuments({ filter: 'all' })}
-      onSeeAll={() => nav.openDocuments({ filter: 'all', sort: 'addedAt' })}
-      onOpenRecord={(row) => nav.openRecord(row.id)}
-      onSearch={() => nav.openDocuments({ filter: 'all', search: true })}
-      onAdd={nav.addRecord}
-    />
-  );
+function usePendingDelete(store: PendingDeleteStore) {
+  return useSyncExternalStore(store.subscribe, store.getState, store.getState);
 }
 
 // ---- R-DOC-01 ---------------------------------------------------------------------------------
 
 export function DocumentsScreen({
   nav,
-  api = recordsApi,
-  initialFilter = 'all',
-  initialSort = 'documentDate',
-  initialSearch = false,
-  searchDelayMs = 300,
+  api = healthRecordsApi,
+  store = pendingDelete,
 }: {
-  nav: RecordsNav;
-  api?: RecordsApi;
-  initialFilter?: PrimaryFilter;
-  initialSort?: DocumentSort;
-  initialSearch?: boolean;
-  searchDelayMs?: number;
+  nav: Pick<RecordsNav, 'openRecord' | 'addRecord' | 'back'>;
+  api?: Pick<HealthRecordsApi, 'listRecords'>;
+  store?: PendingDeleteStore;
 }) {
-  const offline = useOffline();
-  const [filter, setFilter] = useState<PrimaryFilter>(initialFilter);
-  const [types, setTypes] = useState<DocumentCategory[]>([]);
-  const [sort, setSort] = useState<DocumentSort>(initialSort);
-  const [search, setSearch] = useState<string | null>(initialSearch ? '' : null);
-  const [query, setQuery] = useState('');
-  const [rows, setRows] = useState<DocumentRow[] | null>(null);
-  const [pendingCount, setPendingCount] = useState<number | null>(null);
+  const offline = useConnectivity().status === 'offline';
+  const [records, setRecords] = useState<HealthRecord[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [sheetTypes, setSheetTypes] = useState<DocumentCategory[]>([]);
-  const [sheetSort, setSheetSort] = useState<DocumentSort>(initialSort);
+  const [search, setSearch] = useState<string | null>(null);
   const seq = useRef(0);
+  const pending = usePendingDelete(store);
 
-  // Search waits for typing to stop.
-  useEffect(() => {
-    const id = setTimeout(() => setQuery(search?.trim() ?? ''), searchDelayMs);
-    return () => clearTimeout(id);
-  }, [search, searchDelayMs]);
-
-  const searching = search !== null;
   const load = useCallback(async () => {
     const mine = ++seq.current;
     setFailed(false);
-    setRows(null);
     try {
-      // Search covers All whatever the filter (R-DOC-01 §7); with no text yet, nothing is listed.
-      if (searching && !query) {
-        if (mine === seq.current) setRows([]);
-        return;
-      }
-      const list = await api.documents(searching ? { filter: 'all', types: [], sort, q: query } : { filter, types, sort });
-      if (mine !== seq.current) return;
-      setRows(list.items);
-      setPendingCount(list.pendingCount);
+      const list = await api.listRecords();
+      if (mine === seq.current) setRecords(list);
     } catch {
       if (mine === seq.current) setFailed(true);
     }
-  }, [api, filter, types, sort, searching, query]);
+  }, [api]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
+  // Coming back to the list (after a rename, say) and getting back online both refresh it.
+  const focused = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (focused.current) void load();
+      focused.current = true;
+    }, [load]),
+  );
+  const wasOffline = useRef(offline);
+  useEffect(() => {
+    if (wasOffline.current && !offline) void load();
+    wasOffline.current = offline;
+  }, [offline, load]);
+
+  // A delete that failed brings the record back: ask again for the true list.
+  useEffect(() => {
+    if (pending.failed) void load();
+  }, [pending.failed, load]);
+
+  const visible = useMemo(() => (records ? records.filter((r) => !pending.hiddenIds.has(r.id)) : null), [records, pending.hiddenIds]);
+
   return (
     <DocumentsList
-      filter={filter}
-      onFilterChange={setFilter}
-      pendingCount={pendingCount}
-      types={types}
-      sort={sort}
-      rows={rows}
+      records={visible}
       failed={failed}
       offline={offline}
+      deleteFailed={pending.failed}
+      onDismissDeleteFailed={() => store.dismissFailure()}
       onRetry={() => void load()}
       onBack={nav.back}
-      onOpenRecord={(row) => nav.openRecord(row.id)}
+      onOpenRecord={(record) => nav.openRecord(record.id)}
       onAdd={nav.addRecord}
-      onRemoveType={(type) => setTypes((list) => list.filter((x) => x !== type))}
-      // Reset clears the secondary filters only; the primary filter stays (VER-AC-10.3).
-      onResetFilters={() => setTypes([])}
       search={search}
       onOpenSearch={() => setSearch('')}
       onSearchChange={setSearch}
-      onCloseSearch={() => {
-        setSearch(null);
-        setQuery('');
-      }}
-      sheetOpen={sheetOpen}
-      onOpenSheet={() => {
-        setSheetTypes(types);
-        setSheetSort(sort);
-        setSheetOpen(true);
-      }}
-      onCloseSheet={() => setSheetOpen(false)}
-      sheetTypes={sheetTypes}
-      sheetSort={sheetSort}
-      onSheetTypes={setSheetTypes}
-      onSheetSort={setSheetSort}
-      onApplySheet={() => {
-        setTypes(sheetTypes);
-        setSort(sheetSort);
-        setSheetOpen(false);
-      }}
-      onResetSheet={() => {
-        setSheetTypes([]);
-        setSheetSort('documentDate');
-      }}
+      onCloseSearch={() => setSearch(null)}
     />
   );
 }
@@ -180,112 +116,167 @@ export function DocumentsScreen({
 export function RecordDetailScreen({
   id,
   nav,
-  api = recordsApi,
+  api = healthRecordsApi,
+  store = pendingDelete,
   openUrl,
   onDeleted,
 }: {
   id: string;
-  nav: RecordsNav;
-  api?: RecordsApi;
-  /** Opens the original's short-lived link (Linking.openURL in the app). */
-  openUrl: (url: string) => Promise<void>;
-  /** After a delete: back to the list with the Undo toast (the route owns it). */
-  onDeleted: (id: string) => void;
+  nav: Pick<RecordsNav, 'back'>;
+  api?: HealthRecordsApi;
+  store?: PendingDeleteStore;
+  /** Opens a PDF's short-lived link outside the app (Linking.openURL). */
+  openUrl: (url: string) => Promise<unknown>;
+  /** After a delete is confirmed: the route leaves this screen; the Undo toast shows elsewhere. */
+  onDeleted: () => void;
 }) {
   const [load, setLoad] = useState<DetailLoad>('loading');
-  const [record, setRecord] = useState<Detail | null>(null);
-  const [originalFailed, setOriginalFailed] = useState(false);
+  const [record, setRecord] = useState<HealthRecordDetail | null>(null);
+  const [thumbs, setThumbs] = useState<Record<string, ThumbState>>({});
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  const [pdfFailed, setPdfFailed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [renameValue, setRenameValue] = useState('');
+  const [renameError, setRenameError] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [deleteFailed, setDeleteFailed] = useState(false);
+  const cache = useMemo(() => new PageUrlCache(api, id), [api, id]);
+  const retried = useRef<Set<string>>(new Set());
 
-  const fetch = useCallback(async () => {
+  useEffect(() => () => cache.clear(), [cache]);
+
+  const fetchRecord = useCallback(async () => {
     setLoad('loading');
     try {
-      setRecord(await api.record(id));
+      setRecord(await api.getRecord(id));
       setLoad('ready');
     } catch (e) {
-      // Another person's id and a deleted one read the same (rule 4).
+      // Another person's record, a deleted one and a bad id all read the same (rule 4).
       setLoad(e instanceof ApiError && e.statusCode === 404 ? 'notFound' : 'failed');
     }
   }, [api, id]);
   useEffect(() => {
-    void fetch();
-  }, [fetch]);
+    void fetchRecord();
+  }, [fetchRecord]);
+
+  const loadThumb = useCallback(
+    (pageId: string, force: boolean) => {
+      setThumbs((m) => ({ ...m, [pageId]: { state: 'loading' } }));
+      cache
+        .get(pageId, force)
+        .then((url) => setThumbs((m) => ({ ...m, [pageId]: { state: 'ready', uri: url.signedUrl } })))
+        .catch(() => setThumbs((m) => ({ ...m, [pageId]: { state: 'failed' } })));
+    },
+    [cache],
+  );
+  const pageIds = record?.fileType === 'IMAGES' ? record.pages.map((p) => p.id).join(',') : '';
+  useEffect(() => {
+    if (pageIds) for (const pageId of pageIds.split(',')) loadThumb(pageId, false);
+  }, [pageIds, loadThumb]);
+
+  const openPdf = () => {
+    const page = record?.pages[0];
+    if (!page) return;
+    setPdfFailed(false);
+    cache
+      .get(page.id, true)
+      .then((url) => openUrl(url.signedUrl))
+      .catch(() => setPdfFailed(true));
+  };
+
+  const saveRename = () => {
+    if (renaming) return;
+    const check = checkTitle(renameValue);
+    if (!check.ok) {
+      setRenameError(check.message);
+      return;
+    }
+    setRenaming(true);
+    setRenameError(null);
+    api
+      .renameRecord(id, check.title)
+      .then((updated) => {
+        setRecord(updated);
+        setRenameOpen(false);
+      })
+      .catch(() => setRenameError(t('record.renameFailed')))
+      .finally(() => setRenaming(false));
+  };
 
   return (
-    <RecordDetail
-      load={load}
-      record={record}
-      onBack={nav.back}
-      onRetry={() => void fetch()}
-      onViewOriginal={(page) => {
-        setOriginalFailed(false);
-        api
-          .originalUrl(id, page)
-          .then(openUrl)
-          .catch(() => setOriginalFailed(true));
-      }}
-      originalFailed={originalFailed}
-      onOpenLinked={(row) => nav.openRecord(row.id)}
-      menuOpen={menuOpen}
-      onOpenMenu={() => setMenuOpen(true)}
-      onCloseMenu={() => setMenuOpen(false)}
-      deleteOpen={deleteOpen}
-      onAskDelete={() => {
-        setMenuOpen(false);
-        setDeleteFailed(false);
-        setDeleteOpen(true);
-      }}
-      onCancelDelete={() => setDeleteOpen(false)}
-      onConfirmDelete={() => {
-        if (deleting) return;
-        setDeleting(true);
-        setDeleteFailed(false);
-        api
-          .deleteRecord(id)
-          .then(() => {
-            setDeleteOpen(false);
-            onDeleted(id);
-          })
-          .catch(() => setDeleteFailed(true))
-          .finally(() => setDeleting(false));
-      }}
-      deleting={deleting}
-      deleteFailed={deleteFailed}
-    />
+    <>
+      <RecordDetail
+        load={load}
+        record={record}
+        onBack={nav.back}
+        onRetry={() => void fetchRecord()}
+        thumbs={thumbs}
+        onOpenPage={setViewerIndex}
+        onRetryThumb={(pageId) => loadThumb(pageId, true)}
+        onThumbError={(pageId) => {
+          // The link may have run out: ask for a new one once, then show the retry tile.
+          if (retried.current.has(pageId)) setThumbs((m) => ({ ...m, [pageId]: { state: 'failed' } }));
+          else {
+            retried.current.add(pageId);
+            loadThumb(pageId, true);
+          }
+        }}
+        onOpenPdf={openPdf}
+        pdfFailed={pdfFailed}
+        menuOpen={menuOpen}
+        onOpenMenu={() => setMenuOpen(true)}
+        onCloseMenu={() => setMenuOpen(false)}
+        onAskRename={() => {
+          setMenuOpen(false);
+          setRenameValue(record?.title ?? '');
+          setRenameError(null);
+          setRenameOpen(true);
+        }}
+        onAskDelete={() => {
+          setMenuOpen(false);
+          setDeleteOpen(true);
+        }}
+        renameOpen={renameOpen}
+        renameValue={renameValue}
+        renameError={renameError}
+        renaming={renaming}
+        onRenameChange={(v) => {
+          setRenameValue(v);
+          setRenameError(null);
+        }}
+        onSaveRename={saveRename}
+        onCancelRename={() => setRenameOpen(false)}
+        deleteOpen={deleteOpen}
+        onCancelDelete={() => setDeleteOpen(false)}
+        onConfirmDelete={() => {
+          // Hidden at once; DELETE goes out only when the 5-second Undo window ends (D3).
+          setDeleteOpen(false);
+          store.start(id);
+          onDeleted();
+        }}
+      />
+      {record && record.fileType === 'IMAGES' ? (
+        <RecordViewer visible={viewerIndex !== null} pages={record.pages} startIndex={viewerIndex ?? 0} cache={cache} onClose={() => setViewerIndex(null)} />
+      ) : null}
+    </>
   );
 }
 
-/** "Record deleted · Undo" for 5 seconds after a delete (R-DOC-02 §8). Undo restores it. */
-export function DeletedToast({ id, onClear, api = recordsApi, onRestored }: { id: string | null; onClear: () => void; api?: RecordsApi; onRestored?: () => void }) {
-  useEffect(() => {
-    if (!id) return undefined;
-    const timer = setTimeout(onClear, 5000);
-    return () => clearTimeout(timer);
-  }, [id, onClear]);
+/** "Record deleted · Undo" for 5 seconds after a delete confirms, on whatever screen is open. */
+export function PendingDeleteToast({ store = pendingDelete }: { store?: PendingDeleteStore }) {
+  const state = usePendingDelete(store);
   return (
-    <View pointerEvents="box-none" style={styles.toast}>
-      <UndoToast
-        testID="records-deleted-toast"
-        visible={Boolean(id)}
-        message={t('rec02.deleted')}
-        onUndo={() => {
-          if (!id) return;
-          void api
-            .restoreRecord(id)
-            .then(() => onRestored?.())
-            .catch(() => {});
-          onClear();
-        }}
-        onDismiss={onClear}
-      />
-    </View>
+    <UndoToast
+      testID="records-deleted-toast"
+      visible={state.pendingId !== null}
+      message={t('record.deleted')}
+      onUndo={() => store.undo()}
+      onDismiss={() => store.flush()}
+    />
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  toast: { position: 'absolute', left: 0, right: 0, bottom: 100 },
 });

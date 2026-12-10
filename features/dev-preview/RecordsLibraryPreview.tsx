@@ -1,24 +1,21 @@
-// DEV ONLY. Every Phase 8 state: R-00, R-DOC-01, R-DOC-02, S-RX-01 (Plan v2 Phase 4) and the S06 v1.1 row,
-// drawn from the views with fixed synthetic data. No backend, no session.
+// DEV ONLY. Every Plan v2 Phase 4 state of Documents (R-DOC-01), Record detail (R-DOC-02) and
+// Add Health Record (S-RX-01), drawn from the views with fixed synthetic data. No backend, no session.
 // /dev/preview/library?state=…&theme=dark&fontScale=2
-import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from '../../design/theme';
 import type { ThemeName } from '../../design/tokens';
-import { layout, space } from '../../design/tokens';
-import { AppHeader } from '../../design/components/Glass';
-import type { DocumentRow, RecordDetail as Detail } from '../../services/records/records-types';
-import { RecordsHome } from '../recordsLibrary/RecordsHome';
 import { DocumentsList, type DocumentsListProps } from '../recordsLibrary/DocumentsList';
-import { RecordDetail, type RecordDetailProps } from '../recordsLibrary/RecordDetail';
-import { RecordsToReviewRow } from '../recordsLibrary/RecordsToReview';
+import { RecordDetail, type RecordDetailProps, type ThumbState } from '../recordsLibrary/RecordDetail';
+import { RecordViewer } from '../recordsLibrary/RecordViewer';
+import { PageUrlCache } from '../recordsLibrary/pageUrls';
 import { AddHealthRecord, type AddHealthRecordProps } from '../capture/AddHealthRecord';
 import { EMPTY_SELECTION } from '../capture/captureModel';
 import { t } from '../../design/strings';
-import { WelcomeToday } from '../today/WelcomeToday';
+import type { HealthRecordDetail } from '../../services/records/health-records-service';
 import { applyPreviewFontScale } from './previewFontScale';
-import { DETAIL, DETAIL_RESTRICTED, DETAIL_VERIFIED, ONE_PDF, PENDING, ROWS, SUMMARY, SUMMARY_EMPTY, TEN_PAGES, THREE_PAGES, VERIFIED } from './recordsFixtures';
+import { DETAIL_IMAGES, DETAIL_PDF, ONE_PDF, RECORDS, RECORDS_UNREAD, TEN_PAGES, THREE_PAGES, fixtureHealthRecordsApi } from './recordsFixtures';
 
 const noop = () => {};
 
@@ -27,64 +24,66 @@ function Frame({ children }: { children: React.ReactNode }) {
   return <SafeAreaView style={[styles.fill, { backgroundColor: c.bg.screen }]}>{children}</SafeAreaView>;
 }
 
-const home = (over: Partial<React.ComponentProps<typeof RecordsHome>> = {}) => (
-  <RecordsHome summary={SUMMARY} failed={false} offline={false} onRetry={noop} onOpenDocuments={noop} onSeeAll={noop} onOpenRecord={noop} onSearch={noop} onAdd={noop} {...over} />
-);
-
 const list = (over: Partial<DocumentsListProps> = {}) => (
   <DocumentsList
-    filter="all"
-    onFilterChange={noop}
-    pendingCount={PENDING.length}
-    types={[]}
-    sort="documentDate"
-    rows={ROWS}
+    records={RECORDS}
     failed={false}
     offline={false}
     onRetry={noop}
     onBack={noop}
     onOpenRecord={noop}
     onAdd={noop}
-    onRemoveType={noop}
-    onResetFilters={noop}
     search={null}
     onOpenSearch={noop}
     onSearchChange={noop}
     onCloseSearch={noop}
-    sheetOpen={false}
-    onOpenSheet={noop}
-    onCloseSheet={noop}
-    sheetTypes={[]}
-    sheetSort="documentDate"
-    onSheetTypes={noop}
-    onSheetSort={noop}
-    onApplySheet={noop}
-    onResetSheet={noop}
     {...over}
   />
 );
 
-const detail = (record: Detail | null, over: Partial<RecordDetailProps> = {}) => (
+const ready = (detail: HealthRecordDetail): Record<string, ThumbState> =>
+  Object.fromEntries(detail.pages.map((p) => [p.id, { state: 'ready', uri: `https://files.test/${p.id}.jpg` } as ThumbState]));
+
+const detail = (record: HealthRecordDetail | null, over: Partial<RecordDetailProps> = {}) => (
   <RecordDetail
     load={record ? 'ready' : 'loading'}
     record={record}
     onBack={noop}
     onRetry={noop}
-    onViewOriginal={noop}
-    originalFailed={false}
-    onOpenLinked={noop}
+    thumbs={record ? ready(record) : {}}
+    onOpenPage={noop}
+    onRetryThumb={noop}
+    onThumbError={noop}
+    onOpenPdf={noop}
+    pdfFailed={false}
     menuOpen={false}
     onOpenMenu={noop}
     onCloseMenu={noop}
-    deleteOpen={false}
+    onAskRename={noop}
     onAskDelete={noop}
-    onCancelDelete={noop}
+    renameOpen={false}
+    renameValue={record?.title ?? ''}
+    renameError={null}
+    renaming={false}
+    onRenameChange={noop}
+    onSaveRename={noop}
+    onCancelRename={noop}
+    deleteOpen={false}
     onConfirmDelete={noop}
-    deleting={false}
-    deleteFailed={false}
+    onCancelDelete={noop}
     {...over}
   />
 );
+
+function ViewerPreview() {
+  const cache = useMemo(() => new PageUrlCache(fixtureHealthRecordsApi(), DETAIL_IMAGES.id), []);
+  return (
+    <>
+      {detail(DETAIL_IMAGES)}
+      <RecordViewer visible pages={DETAIL_IMAGES.pages} startIndex={1} cache={cache} onClose={noop} />
+    </>
+  );
+}
 
 const add = (over: Partial<AddHealthRecordProps> = {}) => (
   <AddHealthRecord
@@ -117,58 +116,30 @@ const add = (over: Partial<AddHealthRecordProps> = {}) => (
   />
 );
 
-const today = (count: number, stale = false) => (
-  <>
-    <AppHeader />
-    <ScrollView contentContainerStyle={styles.today}>
-      <WelcomeToday
-        firstName="Asha"
-        profileCard={null}
-        onOpenProfileCard={noop}
-        onGetStarted={noop}
-        onUpload={noop}
-        onAddMedication={noop}
-        reviewRow={<RecordsToReviewRow count={count} stale={stale} onPress={noop} />}
-      />
-    </ScrollView>
-  </>
-);
-
-const rows = (r: DocumentRow[]) => r;
-
 export const LIBRARY_PREVIEW_STATES: Record<string, () => React.ReactElement> = {
-  'r00-default': () => home(),
-  'r00-loading': () => home({ summary: null }),
-  'r00-empty': () => home({ summary: SUMMARY_EMPTY }),
-  'r00-two': () => home({ summary: { documentsCount: 2, recent: [ROWS[0]!, ROWS[5]!] } }),
-  'r00-offline': () => home({ offline: true }),
-  'r00-failed': () => home({ summary: null, failed: true }),
-  'rdoc-all': () => list(),
-  'rdoc-pending': () => list({ filter: 'pending', rows: rows(PENDING) }),
-  'rdoc-verified': () => list({ filter: 'verified', rows: rows(VERIFIED) }),
-  'rdoc-recent': () => list({ sort: 'addedAt', rows: [...ROWS].sort((a, b) => (a.addedAt < b.addedAt ? 1 : -1)) }),
-  'rdoc-loading': () => list({ rows: null }),
-  'rdoc-empty': () => list({ rows: [], pendingCount: 0 }),
-  'rdoc-pending-empty': () => list({ filter: 'pending', rows: [], pendingCount: 0 }),
-  'rdoc-verified-empty': () => list({ filter: 'verified', rows: [] }),
-  'rdoc-filtered': () => list({ types: ['PRESCRIPTION', 'LAB_REPORT'], rows: [ROWS[0]!, ROWS[1]!] }),
-  'rdoc-no-match': () => list({ types: ['IMAGING_REPORT'], rows: [] }),
-  'rdoc-sheet': () => list({ sheetOpen: true, sheetTypes: ['PRESCRIPTION'] }),
-  'rdoc-search': () => list({ search: 'testlab', rows: [ROWS[1]!] }),
-  'rdoc-search-empty': () => list({ search: 'thyroid', rows: [] }),
-  'rdoc-offline': () => list({ offline: true, filter: 'pending', rows: rows(PENDING) }),
-  'rdoc-failed': () => list({ rows: null, failed: true }),
-  'rec02-partial': () => detail(DETAIL),
-  'rec02-verified': () => detail(DETAIL_VERIFIED),
-  'rec02-restricted': () => detail(DETAIL_RESTRICTED),
+  'rdoc-grouped': () => list(),
+  'rdoc-date-unknown': () => list({ records: RECORDS_UNREAD }),
+  'rdoc-loading': () => list({ records: null }),
+  'rdoc-empty': () => list({ records: [] }),
+  'rdoc-search': () => list({ search: 'blood' }),
+  'rdoc-search-none': () => list({ search: 'thyroid' }),
+  'rdoc-failed': () => list({ records: null, failed: true }),
+  'rdoc-offline': () => list({ offline: true }),
+  'rdoc-offline-none': () => list({ records: null, offline: true }),
+  'rdoc-delete-failed': () => list({ deleteFailed: true, onDismissDeleteFailed: noop }),
+  'rec02-images': () => detail(DETAIL_IMAGES),
+  'rec02-pdf': () => detail(DETAIL_PDF),
+  'rec02-pdf-failed': () => detail(DETAIL_PDF, { pdfFailed: true }),
   'rec02-loading': () => detail(null),
   'rec02-failed': () => detail(null, { load: 'failed' }),
   'rec02-not-found': () => detail(null, { load: 'notFound' }),
-  'rec02-menu': () => detail(DETAIL, { menuOpen: true }),
-  'rec02-delete': () => detail(DETAIL, { deleteOpen: true }),
-  'rec02-delete-plain': () => detail(DETAIL_VERIFIED, { deleteOpen: true }),
-  'rec02-delete-failed': () => detail(DETAIL, { deleteOpen: true, deleteFailed: true }),
-  'rec02-original-failed': () => detail(DETAIL, { originalFailed: true }),
+  'rec02-thumbs-loading': () => detail(DETAIL_IMAGES, { thumbs: {} }),
+  'rec02-thumb-failed': () => detail(DETAIL_IMAGES, { thumbs: { ...ready(DETAIL_IMAGES), 'page-2': { state: 'failed' } } }),
+  'rec02-menu': () => detail(DETAIL_IMAGES, { menuOpen: true }),
+  'rec02-rename': () => detail(DETAIL_IMAGES, { renameOpen: true }),
+  'rec02-rename-error': () => detail(DETAIL_IMAGES, { renameOpen: true, renameValue: '   ', renameError: t('record.renameEmpty') }),
+  'rec02-delete': () => detail(DETAIL_IMAGES, { deleteOpen: true }),
+  'rec02-viewer': () => <ViewerPreview />,
   'srx01-empty': () => add(),
   'srx01-pages': () => add({ selection: THREE_PAGES }),
   'srx01-ten': () => add({ selection: TEN_PAGES }),
@@ -188,10 +159,6 @@ export const LIBRARY_PREVIEW_STATES: Record<string, () => React.ReactElement> = 
   'srx01-add-sheet': () => add({ selection: THREE_PAGES, addSheetOpen: true }),
   'srx01-discard': () => add({ selection: THREE_PAGES, discardOpen: true }),
   'srx01-removed': () => add({ selection: { pages: THREE_PAGES.pages.slice(0, 2) }, undoRemoved: noop }),
-  's06-review-3': () => <Frame>{today(3)}</Frame>,
-  's06-review-1': () => <Frame>{today(1)}</Frame>,
-  's06-review-stale': () => <Frame>{today(3, true)}</Frame>,
-  's06-review-0': () => <Frame>{today(0)}</Frame>,
 };
 
 export const LIBRARY_PREVIEW_NAMES = Object.keys(LIBRARY_PREVIEW_STATES);
@@ -204,7 +171,7 @@ export function LibraryPreview({ state, theme, fontScale = 1 }: { state: string;
     setReady(true);
     return undo;
   }, [fontScale]);
-  const render = LIBRARY_PREVIEW_STATES[state] ?? LIBRARY_PREVIEW_STATES['r00-default']!;
+  const render = LIBRARY_PREVIEW_STATES[state] ?? LIBRARY_PREVIEW_STATES['rdoc-grouped']!;
   if (!ready) return null;
   return (
     <ThemeProvider scheme={theme}>
@@ -214,11 +181,9 @@ export function LibraryPreview({ state, theme, fontScale = 1 }: { state: string;
 }
 
 function Wrapper({ state, children }: { state: string; children: React.ReactNode }) {
-  if (state.startsWith('s06')) return <View style={styles.fill}>{children}</View>;
   return <Frame>{children}</Frame>;
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  today: { paddingHorizontal: layout.screenMargin, paddingVertical: space.lg, gap: space.xl },
 });

@@ -36,7 +36,6 @@ import { GetStartedSheet, ProfileCompletionCard, WelcomeToday } from './WelcomeT
 import { useHealthProfile } from '../healthProfile/useHealthProfile';
 import { firstName, profileCard } from '../healthProfile/healthProfileModel';
 import { DoseUpdateSheet } from './DoseUpdateSheet';
-import { RecordsToReviewRow, usePendingRecords } from '../recordsLibrary/RecordsToReview';
 import { canOpenDoseUpdate } from './doseUpdate';
 import type { DoseUpdateRequest } from './doseUpdate';
 import type { DoseLog } from '../../services/medications/medication-service';
@@ -119,15 +118,7 @@ export default function HomeScreen() {
 
   // Plan v2 Phase 4: Upload Record and Get Started's Health Record open S-RX-01, the one entry
   // for every upload. Medicines and the other Get Started options aren't live yet (D1).
-  const pending = usePendingRecords();
   const openUpload = () => router.push('/add-record');
-  const reviewRow = (
-    <RecordsToReviewRow
-      count={pending.count}
-      stale={pending.stale}
-      onPress={() => router.push({ pathname: '/documents', params: { filter: 'pending' } })}
-    />
-  );
   const openManualAdd = () => setIsManualAddVisible(true);
   const openMedicine = (item: TodayDose) =>
     router.push(medicineOpenTarget(item.dose.medicationId, Date.now().toString()));
@@ -229,14 +220,12 @@ export default function HomeScreen() {
             onOpenProfileCard={openProfileCard}
             onGetStarted={() => setGetStartedOpen(true)}
             onUpload={openUpload}
-            reviewRow={reviewRow}
           />
         ) : null}
 
         {showDay ? (
           <>
             <TodayHero model={hero} />
-            {reviewRow}
             {todayGroups(items).map((group) => (
               <TodayGroupCard
                 key={group.part}
