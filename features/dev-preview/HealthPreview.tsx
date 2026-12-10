@@ -14,7 +14,6 @@ import { S04HealthProfile, type S04Props } from '../healthProfile/S04HealthProfi
 import { HealthProfileFlow } from '../healthProfile/HealthProfileFlow';
 import { EMPTY_ALLERGY, EMPTY_S04, formFromProfile, profileCard, visibleItems, type S04Form } from '../healthProfile/healthProfileModel';
 import { GetStartedSheet, ProfileCompletionCard, WelcomeToday } from '../today/WelcomeToday';
-import { HealthProfileSection } from '../account/HealthProfileSection';
 
 const noop = () => {};
 
@@ -113,15 +112,6 @@ function TodayFrame({ children }: { children: React.ReactNode }) {
   );
 }
 
-function ProfileFrame({ children }: { children: React.ReactNode }) {
-  const { color: c } = useTheme();
-  return (
-    <SafeAreaView style={[styles.fill, { backgroundColor: c.bg.screen }]}>
-      <ScrollView contentContainerStyle={styles.profile}>{children}</ScrollView>
-    </SafeAreaView>
-  );
-}
-
 /** `live`: the Quick Actions and Get Started that later phases switch on. Phase 3 draws neither. */
 function s05(card: HealthProfile | null, extra: { sheet?: boolean; live?: boolean; name?: string | null } = {}) {
   const live = Boolean(extra.live || extra.sheet);
@@ -172,26 +162,6 @@ export const HEALTH_PREVIEW_STATES: Record<string, () => React.ReactElement> = {
       <ProfileCompletionCard model={profileCard({ done: 7, total: 8, missing: ['bloodGroup'] })!} onPress={noop} />
     </TodayFrame>
   ),
-  'profile-full': () => (
-    <ProfileFrame>
-      <HealthProfileSection profile={PROFILE_FULL} loading={false} failed={false} onEdit={noop} onRetry={noop} />
-    </ProfileFrame>
-  ),
-  'profile-partial': () => (
-    <ProfileFrame>
-      <HealthProfileSection profile={PROFILE_PART} loading={false} failed={false} onEdit={noop} onRetry={noop} />
-    </ProfileFrame>
-  ),
-  'profile-none-known': () => (
-    <ProfileFrame>
-      <HealthProfileSection profile={PROFILE_NONE} loading={false} failed={false} onEdit={noop} onRetry={noop} />
-    </ProfileFrame>
-  ),
-  'profile-failed': () => (
-    <ProfileFrame>
-      <HealthProfileSection profile={null} loading={false} failed onEdit={noop} onRetry={noop} />
-    </ProfileFrame>
-  ),
 };
 
 export const HEALTH_PREVIEW_NAMES = Object.keys(HEALTH_PREVIEW_STATES);
@@ -208,5 +178,4 @@ export function HealthPreview({ state, theme }: { state: string; theme: ThemeNam
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   today: { paddingHorizontal: layout.screenMargin, paddingVertical: space.lg, gap: space.xl },
-  profile: { padding: space.lg },
 });

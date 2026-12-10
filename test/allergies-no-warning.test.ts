@@ -13,7 +13,15 @@ const ALLOWED = new Set([
   'features/healthProfile/S04HealthProfile.tsx',
   'features/healthProfile/HealthProfileFlow.tsx',
   'features/healthProfile/allergenList.ts',
-  'features/account/HealthProfileSection.tsx',
+  // Plan v2 P3 T4: the Profile screens store and show them. The routes and the Profile tab only
+  // name the screen or print its subtitle ("2 allergies"); nothing reads one for a warning (D3).
+  'features/profile/Allergies.tsx',
+  'features/profile/profileModel.ts',
+  'features/profile/ProfileTab.tsx',
+  'features/dev-preview/ProfileScreensPreview.tsx',
+  'app/allergies.tsx',
+  'app/_layout.tsx',
+  'features/account/AccountContent.tsx',
   'features/dev-preview/HealthPreview.tsx',
   'features/dev-preview/fixtures.ts',
   'services/profile/health-profile-types.ts',
@@ -38,8 +46,8 @@ describe('no code path reads allergies for a warning (hard rule 4)', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('S04 and the Profile list draw severity as plain text, never in the error colour', () => {
-    for (const p of ['features/healthProfile/S04HealthProfile.tsx', 'features/account/HealthProfileSection.tsx']) {
+  it('S04 and the Allergies screen draw severity as plain text, never in the error colour', () => {
+    for (const p of ['features/healthProfile/S04HealthProfile.tsx', 'features/profile/Allergies.tsx']) {
       const src = readFileSync(join(ROOT, p), 'utf8');
       expect(src).not.toMatch(/SEVERE[^\n]*(error|missed|danger|warning)/i);
       expect(src).not.toMatch(/severity[^\n]*(text\.error|dose\.missed|warning-outline)/i);

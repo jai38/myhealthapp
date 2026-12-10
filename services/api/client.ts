@@ -6,7 +6,9 @@ export class ApiError extends Error {
     public readonly statusCode: number,
     public readonly code: string,
     message: string,
-    public readonly details?: unknown
+    public readonly details?: unknown,
+    /** A 400 VALIDATION_ERROR's list of fields that failed (api.md, "Validation errors"). */
+    public readonly fields?: { path: string; message?: string }[]
   ) {
     super(message);
     this.name = 'ApiError';
@@ -93,10 +95,12 @@ export class ApiClient {
     }
 
     if (!response.ok) {
-      const errorPayload = json as { error?: { code?: string; message?: string; details?: unknown } };
+      const errorPayload = json as {
+        error?: { code?: string; message?: string; details?: unknown; fields?: { path: string; message?: string }[] };
+      };
       const code = errorPayload?.error?.code || 'UNKNOWN_ERROR';
       const message = errorPayload?.error?.message || `Request failed with status ${response.status}`;
-      throw new ApiError(response.status, code, message, errorPayload?.error?.details);
+      throw new ApiError(response.status, code, message, errorPayload?.error?.details, errorPayload?.error?.fields);
     }
 
     if (schema) {
