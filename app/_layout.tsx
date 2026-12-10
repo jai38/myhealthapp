@@ -13,6 +13,7 @@ import { authGateState, showsSessionEndedNote } from '../features/auth/authGate'
 import { ErrorBoundary } from '../features/system/ErrorBoundary';
 import { ConnectivityBanner } from '../features/system/ConnectivityBanner';
 import { ConnectivityProvider } from '../services/network/useConnectivity';
+import { PendingDeleteToast } from '../features/recordsLibrary/RecordsContainers';
 import { AppStatusGate } from '../features/app-status/AppStatusGate';
 import { SigninFlow } from '../features/signin/SigninFlow';
 import { AppLockGate } from '../features/signin/AppLockGate';
@@ -152,13 +153,14 @@ function RootLayoutContent() {
                   <Stack.Screen name="allergies" options={{ headerShown: false }} />
                   <Stack.Screen name="implants" options={{ headerShown: false }} />
                   <Stack.Screen name="emergency-contact" options={{ headerShown: false }} />
-                  <Stack.Screen name="documents/index" options={{ headerShown: false }} />
-                  <Stack.Screen name="documents/[id]" options={{ headerShown: false }} />
+                  <Stack.Screen name="documents" options={{ headerShown: false }} />
                   <Stack.Screen name="add-record" options={{ headerShown: false }} />
                   <Stack.Screen name="records/[id]" options={{ headerShown: false }} />
                   <Stack.Screen name="privacy-security" options={{ headerShown: false }} />
                   <Stack.Screen name="change-number" options={{ headerShown: false }} />
                 </Stack>
+                {/* "Record deleted · Undo": the 5 seconds before a delete is sent (Phase 4, D3). */}
+                <PendingDeleteToast />
               </AppLockGate>
             </ErrorBoundary>
           </View>

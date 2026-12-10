@@ -1,47 +1,56 @@
-// R-DOC-02 Record detail (LOCKED 2026-11-24, designes/design/specs/R-DOC-02-record-detail.md). A view.
-//
-// Built: header with type and title, the original's pages (opened through a 5-minute link),
-// the status card, "What you checked" read-only in the record's own groups with a mark per item,
-// linked records, copies, History, About this record (the only place the added date appears,
-// labelled "Added to Ayoreni"), the ⋯ menu with Delete, and the delete sheet naming only true
-// consequences (tracked medicines keep running; links removed, linked records stay).
-// A restricted record shows only its minimal view (DOC-08 §4).
-// Waiting on S-RX-03 (Phase 9): Verify / Continue, editing an item, Change Type, Remind Me.
+// R-DOC-02 Record detail (Plan v2 Phase 4): the original's page strip, the status card ("Not read
+// yet", no action), About this record, and the ⋯ menu with Rename and Delete. A view: the
+// container owns the data. Waits for reading (Phase 5): verification, what you checked,
+// medicines from this record, linked records, Change Type, the reminder, history, restricted records.
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
+import { Dialog } from '../../design/components/Containers/Dialog';
+import { Button } from '../../design/components/Actions/Button';
+import { TextField } from '../../design/components/Inputs/TextField';
 import { GlassCard } from '../../design/components/Glass';
 import { Icon } from '../../design/components/Foundations/Icon';
-import type { IconName } from '../../design/components/Foundations/iconNames';
 import { Text } from '../../design/components/Foundations/Text';
 import { Skeleton } from '../../design/components/Feedback/Skeleton';
 import { radius, size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
-import type { StringKey } from '../../design/strings';
-import type { DocumentRow, HistoryEvent, ItemMark, RecordDetail as Detail } from '../../services/records/records-types';
-import { categoryShortName, formatAddedAt, rowDateText, rowIcon, rowTitle } from './recordsModel';
-import { DocumentRowView, HeaderIcon, NoteCard, RowsCard, ScreenHeader, StatusChip, TypeTile, recordsStyles } from './RecordsParts';
+import type { HealthRecordDetail, RecordPage } from '../../services/records/health-records-service';
+import { MAX_TITLE_LENGTH, aboutText } from './recordsModel';
+import { HeaderIcon, NoteCard, NotReadChip, ScreenHeader, TypeTile, recordsStyles } from './RecordsParts';
 
 export type DetailLoad = 'loading' | 'ready' | 'failed' | 'notFound';
+export type ThumbState = { state: 'loading' } | { state: 'ready'; uri: string } | { state: 'failed' };
 
 export interface RecordDetailProps {
   load: DetailLoad;
-  record: Detail | null;
+  record: HealthRecordDetail | null;
   onBack: () => void;
   onRetry: () => void;
-  onViewOriginal: (page: number) => void;
-  originalFailed: boolean;
-  onOpenLinked: (row: DocumentRow) => void;
+  /** Link for each page's thumbnail, by page id. */
+  thumbs: Record<string, ThumbState>;
+  onOpenPage: (index: number) => void;
+  onRetryThumb: (pageId: string) => void;
+  /** A page's picture failed to load (its link may have run out). */
+  onThumbError: (pageId: string) => void;
+  onOpenPdf: () => void;
+  pdfFailed: boolean;
   menuOpen: boolean;
   onOpenMenu: () => void;
   onCloseMenu: () => void;
-  deleteOpen: boolean;
+  onAskRename: () => void;
   onAskDelete: () => void;
-  onCancelDelete: () => void;
+  renameOpen: boolean;
+  renameValue: string;
+  renameError: string | null;
+  renaming: boolean;
+  onRenameChange: (value: string) => void;
+  onSaveRename: () => void;
+  onCancelRename: () => void;
+  deleteOpen: boolean;
   onConfirmDelete: () => void;
-  deleting: boolean;
-  deleteFailed: boolean;
+  onCancelDelete: () => void;
 }
 
 export function RecordDetail(p: RecordDetailProps) {
@@ -51,26 +60,26 @@ export function RecordDetail(p: RecordDetailProps) {
   if (p.load === 'notFound') {
     return (
       <View style={styles.fill} testID="rec02-not-found">
-        <ScreenHeader title={t('rdoc.title')} onBack={p.onBack} />
+        <ScreenHeader title={t('documents.title')} onBack={p.onBack} />
         <View style={recordsStyles.page}>
-          <NoteCard icon="document-text-outline" title={t('rec02.notFound')} action={{ label: t('rec02.backToDocuments'), onPress: p.onBack, testID: 'rec02-back-to-docs' }} />
+          <NoteCard icon="document-text-outline" title={t('record.notFound')} action={{ label: t('record.backToDocuments'), onPress: p.onBack, testID: 'rec02-back-to-docs' }} />
         </View>
       </View>
     );
   }
-  if (p.load === 'failed' || !r) {
+
+  if (p.load === 'failed' || p.load === 'loading' || !r) {
     return (
       <View style={styles.fill} testID={p.load === 'failed' ? 'rec02-failed' : 'rec02-loading'}>
-        <ScreenHeader title={t('rdoc.title')} onBack={p.onBack} />
+        <ScreenHeader title={t('documents.title')} onBack={p.onBack} />
         <View style={recordsStyles.page}>
           {p.load === 'failed' ? (
-            <NoteCard icon="warning-outline" title={t('rec02.loadFailed')} action={{ label: t('common.retry'), onPress: p.onRetry, testID: 'rec02-retry' }} />
+            <NoteCard icon="warning-outline" title={t('record.loadFailed')} action={{ label: t('common.retry'), onPress: p.onRetry, testID: 'rec02-retry' }} />
           ) : (
-            <>
+            <View style={styles.skeletons}>
               <Skeleton shape="block" height={96} />
-              <Skeleton shape="block" height={120} />
-              <Skeleton shape="block" height={160} />
-            </>
+              <Skeleton shape="block" height={96} />
+            </View>
           )}
         </View>
       </View>
@@ -79,261 +88,150 @@ export function RecordDetail(p: RecordDetailProps) {
 
   return (
     <View style={styles.fill} testID="rec02">
-      <View style={styles.header}>
-        <HeaderIcon testID="records-back" icon="chevron-back" label={t('common.back')} onPress={p.onBack} />
-        <TypeTile icon={rowIcon(r)} />
-        <Text variant="title3" accessibilityRole="header" style={[styles.flex, { color: c.text.primary }]} testID="rec02-title">
-          {rowTitle(r)}
-        </Text>
-        <HeaderIcon testID="rec02-menu" icon="ellipsis-horizontal" label={t('rec02.menu')} onPress={p.onOpenMenu} />
-      </View>
-
+      <ScreenHeader
+        title={r.title}
+        onBack={p.onBack}
+        actions={<HeaderIcon testID="rec02-more" icon="ellipsis-horizontal" label={t('record.menu')} onPress={p.onOpenMenu} />}
+      />
       <ScrollView contentContainerStyle={recordsStyles.page}>
-        <Pages record={r} onView={p.onViewOriginal} failed={p.originalFailed} />
+        <View style={recordsStyles.section} testID="rec02-original">
+          <Text variant="title3" accessibilityRole="header" style={{ color: c.text.primary }}>
+            {t('record.original')}
+          </Text>
+          {r.fileType === 'PDF' ? <PdfTile record={r} onOpen={p.onOpenPdf} failed={p.pdfFailed} /> : <Strip {...p} pages={r.pages} />}
+        </View>
 
-        <GlassCard style={styles.gap} testID="rec02-status">
-          <StatusChip row={r} />
-          {r.status === 'VERIFIED' && r.verifiedAt ? (
-            <Text variant="callout" style={{ color: c.text.secondary }}>
-              {t('rec02.allChecked', { date: formatAddedAt(r.verifiedAt) ?? '' })}
-            </Text>
-          ) : null}
-          {r.status !== 'VERIFIED' ? (
-            <Text variant="caption" style={{ color: c.text.secondary }} testID="rec02-verify-later">
-              {t('records.verifyLater')}
-            </Text>
-          ) : null}
+        <GlassCard testID="rec02-status" style={styles.status}>
+          <NotReadChip testID="rec02-status-chip" />
+          <Text variant="bodyStrong" style={{ color: c.text.primary }}>
+            {t('record.notReadTitle')}
+          </Text>
+          <Text variant="callout" style={{ color: c.text.secondary }}>
+            {t('record.notReadBody')}
+          </Text>
         </GlassCard>
 
-        {r.restricted ? (
-          <NoteCard testID="rec02-restricted" icon="lock-closed-outline" title={t('rec02.restricted')} />
-        ) : (
-          <>
-            {r.groups.length > 0 ? (
-              <View style={recordsStyles.section} testID="rec02-checked">
-                <SectionTitle text={t('rec02.whatYouChecked')} />
-                {r.groups.map((g) => (
-                  <GlassCard key={g.key} style={styles.gap} testID={`rec02-group-${g.key}`}>
-                    <Text variant="overline" style={{ color: c.text.secondary }}>
-                      {g.title}
-                    </Text>
-                    {g.items.map((item) => (
-                      <View key={item.id} style={styles.item} testID={`rec02-item-${item.id}`}>
-                        <View style={styles.flex}>
-                          <Text variant="caption" style={{ color: c.text.secondary }}>
-                            {item.label}
-                          </Text>
-                          <Text variant="body" style={{ color: item.valueAsWritten ? c.text.primary : c.text.tertiary }}>
-                            {item.valueAsWritten ?? t('rec02.notWritten')}
-                          </Text>
-                        </View>
-                        <Mark mark={item.mark} />
-                      </View>
-                    ))}
-                  </GlassCard>
-                ))}
-              </View>
-            ) : null}
-
-            {r.linked.length > 0 ? (
-              <View style={recordsStyles.section} testID="rec02-linked">
-                <SectionTitle text={t('rec02.linked')} />
-                <RowsCard>
-                  {r.linked.map((row) => (
-                    <DocumentRowView key={row.id} row={row} onOpen={p.onOpenLinked} testID={`rec02-linked-${row.id}`} />
-                  ))}
-                </RowsCard>
-              </View>
-            ) : null}
-
-            {r.earlierCopies > 0 ? (
-              <Text variant="callout" style={{ color: c.text.secondary }} testID="rec02-copies">
-                {r.earlierCopies === 1 ? t('rec02.copiesOne') : t('rec02.copies', { count: r.earlierCopies })}
-              </Text>
-            ) : null}
-          </>
-        )}
-
-        {r.history.length > 0 ? (
-          <View style={recordsStyles.section} testID="rec02-history">
-            <SectionTitle text={t('rec02.history')} />
-            <GlassCard style={styles.gap}>
-              {r.history.map((h, i) => (
-                <Text key={`${h.at}-${i}`} variant="callout" style={{ color: c.text.primary }}>
-                  {historyText(h)}
-                </Text>
-              ))}
-            </GlassCard>
-          </View>
-        ) : null}
-
         <View style={recordsStyles.section} testID="rec02-about">
-          <SectionTitle text={t('rec02.about')} />
-          <GlassCard style={styles.gap}>
-            <AboutRow label={t('rec02.documentDate')} value={rowDateText(r)} />
-            <AboutRow label={t('rec02.addedOn')} value={formatAddedAt(r.addedAt) ?? '—'} testID="rec02-added" />
-            <AboutRow label={t('rec02.pages')} value={String(r.pageCount)} />
-            <AboutRow label={t('rec02.fileType')} value={r.fileType === 'PDF' ? t('rec02.filePdf') : t('rec02.fileImage')} />
+          <Text variant="title3" accessibilityRole="header" style={{ color: c.text.primary }}>
+            {t('record.about')}
+          </Text>
+          <GlassCard>
+            <Text variant="body" style={{ color: c.text.primary }} testID="rec02-added">
+              {aboutText(r)}
+            </Text>
           </GlassCard>
         </View>
       </ScrollView>
 
-      <BottomSheet visible={p.menuOpen} onClose={p.onCloseMenu} title={t('rec02.menu')} testID="rec02-menu-sheet">
-        <MenuRow testID="rec02-delete" icon="trash-outline" label={t('rec02.delete')} danger onPress={p.onAskDelete} />
+      <BottomSheet visible={p.menuOpen} onClose={p.onCloseMenu} title={t('record.menu')} testID="rec02-menu-sheet">
+        <MenuRow testID="rec02-rename" icon="create-outline" label={t('record.rename')} onPress={p.onAskRename} />
+        <MenuRow testID="rec02-delete" icon="trash-outline" label={t('record.delete')} danger onPress={p.onAskDelete} />
       </BottomSheet>
 
-      <DeleteSheet {...p} record={r} />
+      <BottomSheet
+        visible={p.renameOpen}
+        onClose={p.onCancelRename}
+        title={t('record.renameTitle')}
+        confirm={{ label: t('record.renameSave'), onPress: p.onSaveRename, disabled: p.renaming }}
+        testID="rec02-rename-sheet"
+      >
+        <View style={styles.sheet}>
+          <TextField
+            testID="rec02-rename-input"
+            label={t('record.renameLabel')}
+            value={p.renameValue}
+            onChangeText={p.onRenameChange}
+            maxLength={MAX_TITLE_LENGTH + 20}
+            error={p.renameError ?? undefined}
+            autoFocus
+          />
+        </View>
+      </BottomSheet>
+
+      <Dialog
+        visible={p.deleteOpen}
+        title={t('record.deleteTitle')}
+        body={t('record.deleteBody')}
+        primaryLabel={t('record.delete')}
+        onPrimary={p.onConfirmDelete}
+        secondaryLabel={t('common.cancel')}
+        onSecondary={p.onCancelDelete}
+        destructive
+        onClose={p.onCancelDelete}
+        testID="rec02-delete-dialog"
+      />
     </View>
   );
 }
 
-function DeleteSheet(p: RecordDetailProps & { record: Detail }) {
+function Strip(p: RecordDetailProps & { pages: RecordPage[] }) {
   const { color: c } = useTheme();
-  const r = p.record;
-  const title = r.restricted || !r.category ? t('rec02.deleteTitleRestricted') : t('rec02.deleteTitle', { type: categoryShortName(r.category).toLowerCase() });
-  const links = r.linked.length;
   return (
-    <BottomSheet visible={p.deleteOpen} onClose={p.onCancelDelete} title={title} testID="rec02-delete-sheet">
-      <View style={styles.sheet}>
-        <Text variant="body" style={{ color: c.text.primary }}>
-          {t('rec02.deleteBody')}
-        </Text>
-        {r.trackedMedicines > 0 ? (
-          <Text variant="body" style={{ color: c.text.primary }} testID="rec02-delete-meds">
-            {t('rec02.deleteMeds')}
-          </Text>
-        ) : null}
-        {links > 0 ? (
-          <Text variant="body" style={{ color: c.text.primary }} testID="rec02-delete-links">
-            {links === 1 ? t('rec02.deleteLinksOne') : t('rec02.deleteLinks', { count: links })}
-          </Text>
-        ) : null}
-        {p.deleteFailed ? (
-          <Text variant="callout" style={{ color: c.text.error }} accessibilityRole="alert" testID="rec02-delete-failed">
-            {t('rec02.deleteFailed')}
-          </Text>
-        ) : null}
-        <Pressable
-          testID="rec02-delete-confirm"
-          accessibilityRole="button"
-          accessibilityState={{ disabled: p.deleting, busy: p.deleting }}
-          disabled={p.deleting}
-          onPress={p.onConfirmDelete}
-          style={({ pressed }) => [styles.danger, { backgroundColor: c.text.error }, (pressed || p.deleting) && styles.dim]}
-        >
-          <Text variant="bodyStrong" style={{ color: c.text.inverse }}>
-            {t('rec02.deleteConfirm')}
-          </Text>
-        </Pressable>
-        <Pressable testID="rec02-delete-cancel" accessibilityRole="button" onPress={p.onCancelDelete} style={({ pressed }) => [styles.cancel, pressed && styles.dim]}>
-          <Text variant="bodyStrong" style={{ color: c.text.link }}>
-            {t('common.cancel')}
-          </Text>
-        </Pressable>
-      </View>
-    </BottomSheet>
-  );
-}
-
-function Pages({ record, onView, failed }: { record: Detail; onView: (page: number) => void; failed: boolean }) {
-  const { color: c } = useTheme();
-  // Restricted: no page strip until View Original (DOC-08 §4).
-  const shown = record.restricted ? 0 : Math.min(record.pageCount, 4);
-  const more = record.pageCount - shown;
-  return (
-    <View style={recordsStyles.section} testID="rec02-pages">
-      <View style={styles.pages}>
-        {Array.from({ length: shown }, (_, i) => (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip} testID="rec02-strip">
+      {p.pages.map((page, i) => {
+        const thumb = p.thumbs[page.id] ?? { state: 'loading' as const };
+        const label =
+          thumb.state === 'failed'
+            ? t('record.pageFailed', { page: i + 1 })
+            : thumb.state === 'loading'
+              ? t('record.pageLoading', { page: i + 1 })
+              : t('record.pageA11y', { page: i + 1, total: p.pages.length });
+        return (
           <Pressable
-            key={i}
+            key={page.id}
             testID={`rec02-page-${i + 1}`}
             accessibilityRole="button"
-            accessibilityLabel={t('rec02.pageOf', { page: i + 1, total: record.pageCount })}
-            onPress={() => onView(i + 1)}
-            style={({ pressed }) => [styles.page, { backgroundColor: c.bg.surface, borderColor: c.bg.divider }, pressed && styles.dim]}
+            accessibilityLabel={label}
+            onPress={() => (thumb.state === 'failed' ? p.onRetryThumb(page.id) : p.onOpenPage(i))}
+            style={({ pressed }) => [styles.thumb, { backgroundColor: c.bg.surface, borderColor: c.bg.divider }, pressed && styles.dim]}
           >
-            <Icon name={record.fileType === 'PDF' ? 'document-text-outline' : 'images-outline'} size="md" color={c.text.tertiary} />
-            <Text variant="caption" tabular style={{ color: c.text.secondary }}>
-              {i + 1}
-            </Text>
+            {thumb.state === 'ready' ? (
+              <Image source={{ uri: thumb.uri }} cachePolicy="none" contentFit="cover" style={styles.thumbImage} testID={`rec02-page-${i + 1}-image`} onError={() => p.onThumbError(page.id)} />
+            ) : thumb.state === 'failed' ? (
+              <Icon name="refresh-outline" size="md" color={c.text.secondary} />
+            ) : (
+              <Skeleton shape="block" height={84} />
+            )}
+            <View style={[styles.thumbNumber, { backgroundColor: c.bg.screen }]}>
+              <Text variant="chip" tabular style={{ color: c.text.primary }}>
+                {i + 1}
+              </Text>
+            </View>
           </Pressable>
-        ))}
-        {more > 0 && shown > 0 ? (
-          <View style={[styles.page, { backgroundColor: c.bg.tintBlue, borderColor: c.bg.divider }]} testID="rec02-more-pages">
-            <Text variant="bodyStrong" tabular style={{ color: c.text.link }}>
-              {t('rec02.morePages', { count: more })}
-            </Text>
-          </View>
-        ) : null}
-      </View>
-      <Pressable testID="rec02-view-original" accessibilityRole="button" onPress={() => onView(1)} style={({ pressed }) => [styles.link, pressed && styles.dim]}>
-        <Icon name="eye-outline" size="sm" color={c.text.link} />
-        <Text variant="bodyStrong" style={{ color: c.text.link }}>
-          {t('rec02.viewOriginal')}
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+function PdfTile({ record, onOpen, failed }: { record: HealthRecordDetail; onOpen: () => void; failed: boolean }) {
+  const { color: c } = useTheme();
+  const pages = record.pageCount;
+  return (
+    <GlassCard testID="rec02-pdf" style={styles.pdf}>
+      <View style={styles.pdfRow}>
+        <TypeTile icon="document-text-outline" />
+        <Text variant="bodyStrong" style={[styles.flex, { color: c.text.primary }]}>
+          {pages === 1 ? t('record.pdfTileOne') : t('record.pdfTile', { count: pages })}
         </Text>
-      </Pressable>
+      </View>
       {failed ? (
-        <Text variant="callout" style={{ color: c.text.error }} accessibilityRole="alert" testID="rec02-original-failed">
-          {t('rec02.originalFailed')}
+        <Text variant="callout" style={{ color: c.text.error }} accessibilityRole="alert" testID="rec02-pdf-failed">
+          {t('record.pdfOpenFailed')}
         </Text>
       ) : null}
-    </View>
+      <Button testID="rec02-pdf-open" label={t('record.openPdf')} variant="secondary" onPress={onOpen} />
+    </GlassCard>
   );
 }
 
-const MARK_ICON: Record<ItemMark, IconName> = { CONFIRMED: 'checkmark-circle', NOT_CHECKED: 'ellipse-outline', UNABLE_TO_VERIFY: 'information-circle-outline' };
-
-function Mark({ mark }: { mark: ItemMark }) {
-  const { color: c } = useTheme();
-  const tone = mark === 'CONFIRMED' ? c.dose.taken.fg : c.text.secondary;
-  return (
-    <View style={styles.mark}>
-      <Icon name={MARK_ICON[mark]} size="sm" color={tone} />
-      <Text variant="caption" style={{ color: tone }}>
-        {t(`rec02.mark.${mark}` as StringKey)}
-      </Text>
-    </View>
-  );
-}
-
-export function historyText(h: HistoryEvent): string {
-  const date = formatAddedAt(h.at) ?? '';
-  if (h.code === 'ITEMS_CHECKED') {
-    return h.count === 1 ? t('rec02.history.ITEMS_CHECKED_ONE', { date }) : t('rec02.history.ITEMS_CHECKED', { count: h.count ?? 0, date });
-  }
-  return t(`rec02.history.${h.code}` as StringKey, { date });
-}
-
-function SectionTitle({ text }: { text: string }) {
-  const { color: c } = useTheme();
-  return (
-    <Text variant="title3" accessibilityRole="header" style={{ color: c.text.primary }}>
-      {text}
-    </Text>
-  );
-}
-
-function AboutRow({ label, value, testID }: { label: string; value: string; testID?: string }) {
-  const { color: c } = useTheme();
-  return (
-    <View style={styles.about} testID={testID}>
-      <Text variant="callout" style={[styles.flex, { color: c.text.secondary }]}>
-        {label}
-      </Text>
-      <Text variant="callout" tabular style={[styles.aboutValue, { color: c.text.primary }]}>
-        {value}
-      </Text>
-    </View>
-  );
-}
-
-function MenuRow({ icon, label, onPress, danger = false, testID }: { icon: IconName; label: string; onPress: () => void; danger?: boolean; testID: string }) {
+function MenuRow({ icon, label, danger = false, onPress, testID }: { icon: React.ComponentProps<typeof Icon>['name']; label: string; danger?: boolean; onPress: () => void; testID: string }) {
   const { color: c } = useTheme();
   const tone = danger ? c.text.error : c.text.primary;
   return (
-    <Pressable testID={testID} accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.menuRow, pressed && styles.dim]}>
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.menuRow, pressed && styles.dim]}>
       <Icon name={icon} size="md" color={tone} />
-      <Text variant="bodyStrong" style={{ color: tone }}>
+      <Text variant="body" style={{ color: tone }}>
         {label}
       </Text>
     </Pressable>
@@ -343,18 +241,15 @@ function MenuRow({ icon, label, onPress, danger = false, testID }: { icon: IconN
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   flex: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: size.touchMin, paddingHorizontal: space.lg, paddingTop: space.sm },
-  gap: { gap: space.sm },
-  pages: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  page: { width: 64, height: 84, borderRadius: radius.input, borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: space.xxs },
-  link: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: size.touchMin, alignSelf: 'flex-start' },
-  item: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingVertical: space.xs },
-  mark: { flexDirection: 'row', alignItems: 'center', gap: space.xxs, paddingTop: 2 },
-  about: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  aboutValue: { textAlign: 'right' },
-  sheet: { gap: space.md, paddingVertical: space.sm },
-  danger: { minHeight: size.touchMin + 8, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
-  cancel: { minHeight: size.touchMin, alignItems: 'center', justifyContent: 'center' },
-  menuRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: size.touchMin + 8 },
+  skeletons: { gap: space.sm },
+  status: { gap: space.sm, alignItems: 'flex-start' },
+  strip: { gap: space.sm, paddingVertical: space.xs },
+  thumb: { width: 64, height: 84, borderRadius: radius.iconChip, borderWidth: 1, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  thumbImage: { width: 64, height: 84 },
+  thumbNumber: { position: 'absolute', left: 4, bottom: 4, minWidth: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  pdf: { gap: space.md },
+  pdfRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  sheet: { paddingVertical: space.sm, gap: space.md },
+  menuRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: size.touchMin, paddingVertical: space.sm },
   dim: { opacity: 0.7 },
 });

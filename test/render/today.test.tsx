@@ -88,7 +88,6 @@ describe('S06 Today', () => {
 
   it('Upload Record is live whatever the old records-library switch says (Phase 4)', async () => {
     vi.stubEnv('EXPO_PUBLIC_APP_ENV', 'dev');
-    vi.stubEnv('EXPO_PUBLIC_RECORDS_LIBRARY', 'off');
     await renderPreview('today', 'nothingDue');
     await hero();
     expect(screen.getByTestId('today-quick-upload')).toBeTruthy();

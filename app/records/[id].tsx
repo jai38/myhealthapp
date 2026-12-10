@@ -1,17 +1,17 @@
 import React from 'react';
+import { Linking } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { RecordsFrame } from '../../features/recordsLibrary/RecordsContainers';
-import { NewRecordPlaceholder } from '../../features/capture/NewRecordPlaceholder';
+import { RecordDetailScreen, RecordsFrame } from '../../features/recordsLibrary/RecordsContainers';
 
-// A health record's page. Phase 4 T2 lands here after Continue; T3 replaces the placeholder
-// with R-DOC-02.
+// R-DOC-02 Record detail. S-RX-01 lands here after Continue (Plan v2 Phase 4).
 export default function RecordRoute() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const router = useRouter();
   if (typeof id !== 'string') return <Redirect href="/" />;
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/documents'));
   return (
     <RecordsFrame>
-      <NewRecordPlaceholder id={id} onBack={() => (router.canGoBack() ? router.back() : router.replace('/records'))} />
+      <RecordDetailScreen id={id} nav={{ back: leave }} openUrl={(url) => Linking.openURL(url)} onDeleted={leave} />
     </RecordsFrame>
   );
 }
