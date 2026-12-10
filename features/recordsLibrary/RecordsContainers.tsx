@@ -9,6 +9,7 @@ import { UndoToast } from '../../design/components/Actions/UndoToast';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import { ApiError } from '../../services/api/client';
+import { unlockWithDevice } from '../../services/security/app-lock';
 import { useConnectivity } from '../../services/network/useConnectivity';
 import { healthRecordsApi, type HealthRecord, type HealthRecordDetail, type HealthRecordsApi } from '../../services/records/health-records-service';
 import { DocumentsList } from './DocumentsList';
@@ -16,7 +17,7 @@ import { RecordDetail, type DetailLoad, type ThumbState } from './RecordDetail';
 import { RecordViewer } from './RecordViewer';
 import { PageUrlCache } from './pageUrls';
 import { pendingDelete, type PendingDeleteStore } from './pendingDelete';
-import { checkTitle } from './recordsModel';
+import { checkTitle, type DocumentsFilter } from './recordsModel';
 
 export function RecordsFrame({ children, edges = ['top'] }: { children: React.ReactNode; edges?: ('top' | 'bottom')[] }) {
   const { color: c } = useTheme();
@@ -30,6 +31,8 @@ export function RecordsFrame({ children, edges = ['top'] }: { children: React.Re
 export interface RecordsNav {
   openDocuments: () => void;
   openRecord: (id: string) => void;
+  /** The reading flow: Continue Verification, or finishing a record left half-checked. */
+  openReview: (id: string) => void;
   addRecord: () => void;
   back: () => void;
 }
@@ -44,15 +47,19 @@ export function DocumentsScreen({
   nav,
   api = healthRecordsApi,
   store = pendingDelete,
+  initialFilter = 'all',
 }: {
-  nav: Pick<RecordsNav, 'openRecord' | 'addRecord' | 'back'>;
+  nav: Pick<RecordsNav, 'openRecord' | 'addRecord' | 'back'> & Partial<Pick<RecordsNav, 'openReview'>>;
   api?: Pick<HealthRecordsApi, 'listRecords'>;
   store?: PendingDeleteStore;
+  /** Pending Verification starts selected when Today's Records to Review opens Documents (S06 v1.1). */
+  initialFilter?: DocumentsFilter;
 }) {
   const offline = useConnectivity().status === 'offline';
   const [records, setRecords] = useState<HealthRecord[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState<string | null>(null);
+  const [filter, setFilter] = useState<DocumentsFilter>(initialFilter);
   const seq = useRef(0);
   const pending = usePendingDelete(store);
 
@@ -102,6 +109,9 @@ export function DocumentsScreen({
       onRetry={() => void load()}
       onBack={nav.back}
       onOpenRecord={(record) => nav.openRecord(record.id)}
+      onContinue={nav.openReview ? (record) => nav.openReview?.(record.id) : undefined}
+      filter={filter}
+      onFilter={setFilter}
       onAdd={nav.addRecord}
       search={search}
       onOpenSearch={() => setSearch('')}
@@ -122,7 +132,7 @@ export function RecordDetailScreen({
   onDeleted,
 }: {
   id: string;
-  nav: Pick<RecordsNav, 'back'>;
+  nav: Pick<RecordsNav, 'back'> & Partial<Pick<RecordsNav, 'openReview'>>;
   api?: HealthRecordsApi;
   store?: PendingDeleteStore;
   /** Opens a PDF's short-lived link outside the app (Linking.openURL). */
@@ -141,6 +151,8 @@ export function RecordDetailScreen({
   const [renameError, setRenameError] = useState<string | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [unlocked, setUnlocked] = useState(false);
+  const [unlockFailed, setUnlockFailed] = useState(false);
   const cache = useMemo(() => new PageUrlCache(api, id), [api, id]);
   const retried = useRef<Set<string>>(new Set());
 
@@ -170,7 +182,23 @@ export function RecordDetailScreen({
     },
     [cache],
   );
-  const pageIds = record?.fileType === 'IMAGES' ? record.pages.map((p) => p.id).join(',') : '';
+  const locked = !!record?.isRestricted && !unlocked;
+  const unlock = useCallback(() => {
+    setUnlockFailed(false);
+    void unlockWithDevice(t('record.unlockPrompt')).then((ok) => {
+      if (ok) setUnlocked(true);
+      else setUnlockFailed(true);
+    });
+  }, []);
+  // A restricted record asks the device before anything of it shows (and no page link is fetched).
+  const askedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (record?.isRestricted && !unlocked && askedFor.current !== record.id) {
+      askedFor.current = record.id;
+      unlock();
+    }
+  }, [record?.id, record?.isRestricted, unlocked, unlock]);
+  const pageIds = record?.fileType === 'IMAGES' && !locked ? record.pages.map((p) => p.id).join(',') : '';
   useEffect(() => {
     if (pageIds) for (const pageId of pageIds.split(',')) loadThumb(pageId, false);
   }, [pageIds, loadThumb]);
@@ -224,6 +252,10 @@ export function RecordDetailScreen({
         }}
         onOpenPdf={openPdf}
         pdfFailed={pdfFailed}
+        locked={locked}
+        unlockFailed={unlockFailed}
+        onUnlock={unlock}
+        onContinue={nav.openReview ? () => nav.openReview?.(id) : undefined}
         menuOpen={menuOpen}
         onOpenMenu={() => setMenuOpen(true)}
         onCloseMenu={() => setMenuOpen(false)}
@@ -256,7 +288,7 @@ export function RecordDetailScreen({
           onDeleted();
         }}
       />
-      {record && record.fileType === 'IMAGES' ? (
+      {record && record.fileType === 'IMAGES' && !locked ? (
         <RecordViewer visible={viewerIndex !== null} pages={record.pages} startIndex={viewerIndex ?? 0} cache={cache} onClose={() => setViewerIndex(null)} />
       ) : null}
     </>

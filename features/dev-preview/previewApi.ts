@@ -59,6 +59,9 @@ export function answer(
   if (method === 'GET' && path === '/patient/implants') {
     return json(200, { data: scenario.implants });
   }
+  if (method === 'GET' && path === '/records') {
+    return json(200, { data: query.get('pending') === 'true' ? scenario.reviewRecords : [] });
+  }
   if (method === 'GET' && path === '/medications') {
     const status = query.get('status');
     const data = status ? scenario.medications.filter((m) => m.status === status) : scenario.medications;

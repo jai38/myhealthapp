@@ -23,6 +23,11 @@ export const PREVIEW_STATES = {
     'offline',
     'uploading',
     'loading',
+    // S06 v1.1 Records to Review row.
+    'toReview',
+    'toReview-one',
+    'toReview-offline',
+    'toReview-newUser',
     // S07 Dose update sheet over Today, for the Not confirmed Testmed A dose.
     'update-ask',
     'update-taken',

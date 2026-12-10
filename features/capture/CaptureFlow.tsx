@@ -5,11 +5,11 @@
 // closes). Offline, pages are kept and the upload starts by itself when the connection returns.
 import React, { useEffect, useRef, useState } from 'react';
 import { t } from '../../design/strings';
-import { healthRecordsApi, type HealthRecordsApi } from '../../services/records/health-records-service';
+import { healthRecordsApi } from '../../services/records/health-records-service';
 import { useConnectivity } from '../../services/network/useConnectivity';
 import { AddHealthRecord, type AccessNote, type CaptureNotice, type UploadView } from './AddHealthRecord';
 import { EMPTY_SELECTION, MAX_PAGES, addFile, addImages, fileProblemText, removeAt, type CapturedPage, type Selection } from './captureModel';
-import { runRecordUpload, UploadRejected, type UploadDeps } from './recordUpload';
+import { runRecordUpload, UploadRejected, type UploadApi, type UploadDeps } from './recordUpload';
 import type { PickOutcome } from './captureDevice';
 
 export interface CapturePickers {
@@ -22,7 +22,7 @@ export interface CaptureFlowProps {
   name: string | null;
   pickers: CapturePickers;
   uploadDeps: UploadDeps;
-  api?: HealthRecordsApi;
+  api?: UploadApi;
   openSettings: () => void;
   /** Leave without a record (Back with nothing, Discard). */
   onExit: () => void;

@@ -4,7 +4,18 @@ import type { HealthRecord, HealthRecordDetail, HealthRecordsApi, RecordPage } f
 import { ApiError } from '../../services/api/client';
 import type { CapturedPage, Selection } from '../capture/captureModel';
 
-const base = { status: 'NOT_READ', titleIsDefault: false, updatedAt: '2026-12-10T09:30:00Z' } as const;
+// A record as it was in Phase 4: made, never read. The Phase 5 states are in readingFixtures.ts.
+const base = {
+  status: 'NOT_READ',
+  readingStatus: 'not_read',
+  verificationStatus: 'unverified',
+  documentType: null,
+  typeConfirmed: false,
+  saved: false,
+  isRestricted: false,
+  titleIsDefault: false,
+  updatedAt: '2026-12-10T09:30:00Z',
+} as const;
 
 export const RECORDS: HealthRecord[] = [
   { ...base, id: 'rec-new', title: 'Health record · 10 Dec 2026', titleIsDefault: true, documentDate: null, fileType: 'IMAGES', pageCount: 3, createdAt: '2026-12-10T09:30:00Z' },
@@ -34,6 +45,28 @@ export const DETAIL_PDF: HealthRecordDetail = {
   pages: [pageOf(1, { mimeType: 'application/pdf', imageWidth: null, imageHeight: null, pdfPageCount: 4, fileSizeBytes: 1468006 })],
 };
 
+const notInFixture = () => Promise.reject(new ApiError(404, 'NOT_FOUND', 'Not part of this fixture'));
+/** The Phase 5 routes, for a fixture that only serves Documents. readingFixtures.ts has the real fake. */
+const READING_ROUTES_UNUSED: Pick<
+  HealthRecordsApi,
+  'getReading' | 'readAgain' | 'confirmType' | 'splitRecord' | 'editItem' | 'confirmItem' | 'unableItem' | 'removeItem' | 'restoreItem' | 'addItem' | 'confirmGroup' | 'decideSection' | 'saveRecord' | 'notMine'
+> = {
+  getReading: () => Promise.resolve(null),
+  readAgain: notInFixture,
+  confirmType: notInFixture,
+  splitRecord: notInFixture,
+  editItem: notInFixture,
+  confirmItem: notInFixture,
+  unableItem: notInFixture,
+  removeItem: notInFixture,
+  restoreItem: notInFixture,
+  addItem: notInFixture,
+  confirmGroup: notInFixture,
+  decideSection: notInFixture,
+  saveRecord: notInFixture,
+  notMine: notInFixture,
+};
+
 const wait = <T,>(fn: () => T): Promise<T> => new Promise((resolve, reject) => setTimeout(() => { try { resolve(fn()); } catch (e) { reject(e); } }, 0));
 
 /** A fake records API over the fixtures. Nothing leaves the page. */
@@ -49,7 +82,8 @@ export function fixtureHealthRecordsApi(
     uploadIntent: () => pending(() => ({ storageKey: 'documents/p/1', uploadSignedUrl: 'https://files.test/1', expiresInSeconds: 900 })),
     confirmUpload: () => pending(() => 'doc-1'),
     createRecord: () => pending(() => DETAIL_IMAGES),
-    listRecords: () => pending(() => (down(), opts.records ?? RECORDS)),
+    ...READING_ROUTES_UNUSED,
+    listRecords: (o) => pending(() => (down(), (opts.records ?? RECORDS).filter((r) => !o?.pending || (r.saved && r.verificationStatus !== 'verified')))),
     getRecord: (id) =>
       pending(() => {
         down();
@@ -65,7 +99,7 @@ export function fixtureHealthRecordsApi(
 }
 
 // A neutral grey page drawn as an SVG, so the previews show thumbnails without any real image.
-const PAGE_SVG = (label: string) =>
+export const PAGE_SVG = (label: string) =>
   `data:image/svg+xml;utf8,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800"><rect width="600" height="800" fill="#eef2f6"/><rect x="60" y="80" width="480" height="24" fill="#cbd5e1"/><rect x="60" y="140" width="380" height="16" fill="#dbe3ec"/><rect x="60" y="180" width="420" height="16" fill="#dbe3ec"/><rect x="60" y="220" width="300" height="16" fill="#dbe3ec"/><text x="300" y="700" font-family="sans-serif" font-size="64" fill="#94a3b8" text-anchor="middle">${label}</text></svg>`,
   )}`;

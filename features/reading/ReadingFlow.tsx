@@ -1,0 +1,727 @@
+// The reading flow (Plan v2 Phase 5 T2, S-RX-03 and S-RX-05): after S-RX-01 makes a record, this
+// screen reads it, asks the person to confirm the type, then to check what was read, then saves.
+// The same screen opens a saved record for Continue Verification.
+//
+// Rules this container keeps:
+//   - AI output is a draft. Only a tap confirms anything: the type (Confirm Type, a type in a list),
+//     an item (Confirm), a group (Confirm Details). Time, polling and finishing a reading never do.
+//   - The server decides every status; the app shows what it sent and never works one out (D3).
+//   - Identity comes from the token: no call sends a patient id. Nothing here logs health data.
+//   - Saving starts no medicine, schedule, reminder, task or dose (D6). A retried save is the same
+//     save: the server answers with the same record (AT-03-17).
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import * as RN from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { UndoToast } from '../../design/components/Actions/UndoToast';
+import { t } from '../../design/strings';
+import { ApiError } from '../../services/api/client';
+import { useConnectivity } from '../../services/network/useConnectivity';
+import { healthRecordsApi, type HealthRecordDetail, type HealthRecordsApi, type SaveResult } from '../../services/records/health-records-service';
+import type { DocumentType, FieldEdits, ItemChange, LookAlike, Reading, SaveBody } from '../../services/records/reading-types';
+import { NoteCard, ScreenHeader, recordsStyles } from '../recordsLibrary/RecordsParts';
+import { PageUrlCache } from '../recordsLibrary/pageUrls';
+import { RecordViewer } from '../recordsLibrary/RecordViewer';
+import { checkTitle } from '../recordsLibrary/recordsModel';
+import { Skeleton } from '../../design/components/Feedback/Skeleton';
+import { AddItemSheet } from './AddItemSheet';
+import { CheckScreen, TitleSheet, type SaveState } from './CheckScreen';
+import { ItemSheet, type CropSource } from './ItemSheet';
+import { ChangeTypeDialog, DuplicateSheet, KeepRestrictedSheet, LeaveSheet, MismatchSheet, PendingSheet, ReadAgainDialog } from './ReadingSheets';
+import { ConfirmTypeView, ReadingView, TypeSheet } from './ReadingViews';
+import { SummaryView } from './SummaryView';
+import {
+  activeItems,
+  fieldLabel,
+  formatDocumentDate,
+  flowStage,
+  isUnresolved,
+  needsSaveSheet,
+  saveSummary,
+  typeHint,
+  type Drafts,
+} from './readingModel';
+import { summaryModel, type SummaryModel } from './summaryModel';
+import { PRESCRIPTION_GROUPS, groupsFor, type GroupDef } from './typeRegistry';
+import { usePageImages } from './usePageImages';
+
+export interface ReadingFlowNav {
+  /** Back out of the flow (a saved record, nothing to lose). */
+  back: () => void;
+  /** Today: Done, Discard, Not Mine. */
+  goHome: () => void;
+  openRecord: (id: string) => void;
+  openReview: (id: string, split?: number) => void;
+}
+
+export interface ReadingFlowProps {
+  id: string;
+  nav: ReadingFlowNav;
+  api?: HealthRecordsApi;
+  /** Opens a PDF's short-lived link outside the app. */
+  openUrl: (url: string) => Promise<unknown>;
+  /** How often to ask whether reading has finished. */
+  pollMs?: number;
+  /** A split made this record: how many documents the file had. */
+  split?: number;
+}
+
+type TypePurpose = 'choose' | 'change' | 'later';
+
+/** The document's date as Ayoreni read it or the person typed it: the first date field of the details. Null when none. */
+function thisDocumentDate(reading: Reading | null): string | null {
+  const details = reading ? activeItems(reading).find((i) => i.group === 'details') : undefined;
+  return details?.fields.find((f) => f.value && /date$/i.test(f.key))?.value ?? null;
+}
+
+export function errorText(error: unknown, fallback = t('reading.error')): string {
+  if (error instanceof ApiError) {
+    if (error.code === 'READING_IN_PROGRESS') return t('reading.inProgress');
+  }
+  return fallback;
+}
+
+export default function ReadingFlow({ id, nav, api = healthRecordsApi, openUrl, pollMs = 3000, split }: ReadingFlowProps) {
+  const offline = useConnectivity().status === 'offline';
+  const [load, setLoad] = useState<'loading' | 'ready' | 'failed' | 'notFound'>('loading');
+  const [record, setRecord] = useState<HealthRecordDetail | null>(null);
+  const [reading, setReading] = useState<Reading | null>(null);
+  const images = usePageImages(api, id);
+
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [typeSheet, setTypeSheet] = useState<TypePurpose | null>(null);
+  const [keepOne, setKeepOne] = useState(false);
+  const [pendingType, setPendingType] = useState<{ type: DocumentType; removeRestriction?: boolean } | null>(null);
+  const [restrictedFor, setRestrictedFor] = useState<DocumentType | null>(null);
+  const [readAgainAsk, setReadAgainAsk] = useState(false);
+
+  const [itemId, setItemId] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, Drafts>>({});
+  const [sheetBusy, setSheetBusy] = useState(false);
+  const [sheetError, setSheetError] = useState<string | null>(null);
+  const [addGroup, setAddGroup] = useState<GroupDef | null>(null);
+  const [addError, setAddError] = useState<string | null>(null);
+  const [groupBusy, setGroupBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const [removed, setRemoved] = useState<string | null>(null);
+
+  const [save, setSave] = useState<SaveState>('idle');
+  const [pendingSheet, setPendingSheet] = useState(false);
+  const [leaveSheet, setLeaveSheet] = useState(false);
+  const [leaveError, setLeaveError] = useState<string | null>(null);
+  const [mismatch, setMismatch] = useState<{ name: string | null } | null>(null);
+  const [dup, setDup] = useState<LookAlike | null>(null);
+  const [decisionBusy, setDecisionBusy] = useState(false);
+  const [decisionError, setDecisionError] = useState<string | null>(null);
+  const [candidateThumb, setCandidateThumb] = useState<import('../recordsLibrary/RecordDetail').ThumbState | undefined>(undefined);
+  const nameDecision = useRef<'mine' | undefined>(undefined);
+
+  const [summary, setSummary] = useState<{ model: SummaryModel; detailsFailed: boolean } | null>(null);
+  const [viewer, setViewer] = useState<number | null>(null);
+  const [titleOpen, setTitleOpen] = useState(false);
+  const [titleValue, setTitleValue] = useState('');
+  const [titleError, setTitleError] = useState<string | null>(null);
+  const [titleBusy, setTitleBusy] = useState(false);
+
+  // ---- Loading ------------------------------------------------------------------------------------
+
+  const fetchAll = useCallback(async () => {
+    setLoad('loading');
+    try {
+      const [rec, read] = await Promise.all([api.getRecord(id), api.getReading(id)]);
+      setRecord(rec);
+      setReading(read);
+      setLoad('ready');
+    } catch (e) {
+      // Another person's record, a deleted one and a bad id all read the same (rule 4).
+      setLoad(e instanceof ApiError && e.statusCode === 404 ? 'notFound' : 'failed');
+    }
+  }, [api, id]);
+  useEffect(() => {
+    void fetchAll();
+  }, [fetchAll]);
+
+  // The first page's picture, for the thumbnail on 3A and 3B.
+  const firstPage = record?.pages[0];
+  const { ensure } = images;
+  useEffect(() => {
+    if (firstPage && record?.fileType === 'IMAGES') ensure(firstPage.id);
+  }, [firstPage, record?.fileType, ensure]);
+
+  // While reading, ask again every few seconds. Offline it waits; coming back online resumes it.
+  const isReading = reading?.readingStatus === 'reading';
+  useEffect(() => {
+    if (!isReading || offline || load !== 'ready') return undefined;
+    const handle = setInterval(() => {
+      api
+        .getReading(id)
+        .then((next) => next && setReading(next))
+        .catch(() => {});
+    }, pollMs);
+    return () => clearInterval(handle);
+  }, [isReading, offline, load, api, id, pollMs]);
+
+  // ---- Derived --------------------------------------------------------------------------------------
+
+  const stage = record ? flowStage(reading, record) : 'type';
+  const type: DocumentType | null = reading?.documentType ?? record?.documentType ?? null;
+  const saved = record?.saved ?? false;
+  const isPdf = record?.fileType === 'PDF';
+  const thumb = firstPage ? images.thumbs[firstPage.id] : undefined;
+  const sheetItem = reading?.items.find((i) => i.id === itemId) ?? null;
+  const requiredGroups = useMemo(() => groupsFor(type).filter((g) => g.required).map((g) => g.group), [type]);
+  const groupTitles = useMemo(() => Object.fromEntries(PRESCRIPTION_GROUPS.map((g) => [g.group, t(g.titleKey)])), []);
+  const summaryForSheet = reading && stage === 'check' ? saveSummary(reading, type, requiredGroups) : null;
+
+  // The crop for the open item: the page it came from (image records), or a note for a PDF.
+  const cropSource: CropSource = useMemo(() => {
+    if (!sheetItem || !record) return { kind: 'none' };
+    const page = sheetItem.sourcePage;
+    if (!page) return { kind: 'none' };
+    if (record.fileType === 'PDF') return { kind: 'pdf', page };
+    const p = record.pages[page - 1];
+    if (!p || !p.imageWidth || !p.imageHeight) return { kind: 'none' };
+    return { kind: 'image', thumb: images.thumbs[p.id], pageWidth: p.imageWidth, pageHeight: p.imageHeight, page };
+  }, [sheetItem, record, images.thumbs]);
+  const cropPageId = sheetItem?.sourcePage && record?.fileType === 'IMAGES' ? record.pages[sheetItem.sourcePage - 1]?.id : undefined;
+  useEffect(() => {
+    if (cropPageId) ensure(cropPageId);
+  }, [cropPageId, ensure]);
+
+  // ---- Reading changes --------------------------------------------------------------------------------
+
+  const applyChange = useCallback((change: ItemChange, added = false) => {
+    setReading((r) => {
+      if (!r) return r;
+      const exists = r.items.some((i) => i.id === change.item.id);
+      const items = exists ? r.items.map((i) => (i.id === change.item.id ? change.item : i)) : [...r.items, change.item];
+      const sections = added && r.sections[change.item.group] ? { ...r.sections, [change.item.group]: { ...r.sections[change.item.group]!, decision: null } } : r.sections;
+      return { ...r, items, sections, progress: change.reading.progress, verificationStatus: change.reading.verificationStatus };
+    });
+    setRecord((rec) => (rec ? { ...rec, verificationStatus: change.reading.verificationStatus } : rec));
+  }, []);
+
+  const refreshReading = useCallback(async () => {
+    try {
+      const next = await api.getReading(id);
+      if (next) setReading(next);
+    } catch {
+      /* the screen keeps what it has */
+    }
+  }, [api, id]);
+
+  // ---- The type ----------------------------------------------------------------------------------------------
+
+  const confirmType = async (next: DocumentType, opts?: { removeRestriction?: boolean }, then?: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const read = await api.confirmType(id, next, opts);
+      setReading(read);
+      setRecord((rec) => (rec ? { ...rec, documentType: next, typeConfirmed: true, isRestricted: next === 'genetic_report' ? true : opts?.removeRestriction ? false : rec.isRestricted } : rec));
+      setKeepOne(false);
+      setShowAll(false);
+      if (then) await then();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** The person chose a type: from 3B's list, Sheet T, or Save and Check Later. */
+  const chooseType = (next: DocumentType, purpose: TypePurpose) => {
+    setTypeSheet(null);
+    const fromGenetic = (reading?.documentType === 'genetic_report' || record?.isRestricted) && next !== 'genetic_report';
+    const changing = purpose === 'change' && reading?.typeConfirmed && reading.progress.checked > 0 && next !== reading.documentType;
+    if (fromGenetic && reading?.typeConfirmed) {
+      setRestrictedFor(next);
+      return;
+    }
+    if (changing) {
+      setPendingType({ type: next });
+      return;
+    }
+    void confirmType(next, undefined, purpose === 'later' ? () => doSave({}) : undefined);
+  };
+
+  const tryAgain = async (discard = false) => {
+    setBusy(true);
+    setError(null);
+    setReadAgainAsk(false);
+    try {
+      setReading(await api.readAgain(id, discard ? { discardChecked: true } : undefined));
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'READING_HAS_CHECKED_ITEMS') setReadAgainAsk(true);
+      else setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const doSplit = async () => {
+    if (!reading?.mixedFile) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const made = await api.splitRecord(id, reading.mixedFile.segments);
+      if (made[0]) nav.openReview(made[0].id, made.length);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // ---- Items -------------------------------------------------------------------------------------------------
+
+  const closeSheet = () => {
+    setItemId(null);
+    setSheetError(null);
+  };
+  const draftsFor = (iid: string): Drafts => drafts[iid] ?? {};
+
+  const itemCall = async (fn: () => Promise<ItemChange>, onDone?: (c: ItemChange) => void) => {
+    setSheetBusy(true);
+    setSheetError(null);
+    try {
+      const change = await fn();
+      applyChange(change);
+      onDone?.(change);
+      closeSheet();
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'UNRESOLVED_FIELDS' && sheetItem && type) {
+        const first = (e.details as { fields?: string[] } | undefined)?.fields?.[0];
+        setSheetError(first ? t('reading.sheet.resolveFirst', { field: fieldLabel(type, sheetItem, first).toLowerCase() }) : t('reading.sheet.failed'));
+      } else setSheetError(errorText(e, t('reading.sheet.failed')));
+    } finally {
+      setSheetBusy(false);
+    }
+  };
+
+  const confirmItem = (edits: FieldEdits) => {
+    if (!sheetItem) return;
+    void itemCall(() => api.confirmItem(id, sheetItem.id, edits));
+  };
+  const unableItem = (edits: FieldEdits, unresolved: string[]) => {
+    if (!sheetItem) return;
+    void itemCall(async () => {
+      // What the person typed is kept even when they can't verify the rest.
+      if (Object.keys(edits).length > 0) await api.editItem(id, sheetItem.id, edits);
+      return api.unableItem(id, sheetItem.id, unresolved);
+    });
+  };
+  const removeItem = () => {
+    if (!sheetItem) return;
+    const gone = sheetItem.id;
+    void itemCall(() => api.removeItem(id, gone), () => setRemoved(gone));
+  };
+  const undoRemove = async () => {
+    const gone = removed;
+    setRemoved(null);
+    if (!gone) return;
+    try {
+      applyChange(await api.restoreItem(id, gone));
+    } catch {
+      setNotice(t('reading.sheet.failed'));
+    }
+  };
+
+  const confirmGroup = async (group: string) => {
+    setGroupBusy(true);
+    setNotice(null);
+    try {
+      await api.confirmGroup(id, group);
+      await refreshReading();
+    } catch (e) {
+      setNotice(errorText(e, t('reading.sheet.failed')));
+    } finally {
+      setGroupBusy(false);
+    }
+  };
+  const decide = async (group: string, decision: 'none' | 'unable') => {
+    setGroupBusy(true);
+    setNotice(null);
+    try {
+      await api.decideSection(id, group, decision);
+      await refreshReading();
+    } catch (e) {
+      setNotice(errorText(e, t('reading.sheet.failed')));
+    } finally {
+      setGroupBusy(false);
+    }
+  };
+  const addItem = async (kind: string, fields: Record<string, string>) => {
+    if (!addGroup) return;
+    setSheetBusy(true);
+    setAddError(null);
+    try {
+      applyChange(await api.addItem(id, { group: addGroup.group, kind, fields }), true);
+      setAddGroup(null);
+    } catch (e) {
+      setAddError(errorText(e, t('reading.sheet.failed')));
+    } finally {
+      setSheetBusy(false);
+    }
+  };
+
+  // ---- Saving ---------------------------------------------------------------------------------------------------
+
+  const finishSave = async (result: Extract<SaveResult, { saved: true }>) => {
+    setRecord(result.record);
+    let after: Reading | null = reading;
+    let detailsFailed = false;
+    try {
+      after = await api.getReading(id);
+    } catch {
+      detailsFailed = true;
+    }
+    if (after) setReading(after);
+    setSummary({ model: summaryModel(result.record, after), detailsFailed });
+    setSave('idle');
+    setPendingSheet(false);
+    setLeaveSheet(false);
+    setMismatch(null);
+    setDup(null);
+  };
+
+  async function doSave(body: SaveBody): Promise<void> {
+    setSave('saving');
+    setDecisionError(null);
+    try {
+      const merged: SaveBody = { ...body };
+      if (nameDecision.current && !merged.nameDecision) merged.nameDecision = nameDecision.current;
+      const result = await api.saveRecord(id, merged);
+      if (result.saved) {
+        await finishSave(result);
+        return;
+      }
+      setSave('idle');
+      setPendingSheet(false);
+      setLeaveSheet(false);
+      if (result.reason === 'opened_saved') {
+        setDup(null);
+        nav.openRecord(result.openRecordId);
+        return;
+      }
+      if (result.nameMismatch) {
+        setMismatch({ name: result.nameOnDocument });
+        return;
+      }
+      setMismatch(null);
+      const first = result.lookAlikes[0];
+      if (first) {
+        setDup(first);
+        return;
+      }
+      setSave('failed');
+    } catch {
+      setSave('failed');
+      if (mismatch || dup) setDecisionError(t('reading.save.failed'));
+    }
+  }
+
+  /** Save Record: Sheet P first when anything is open (S-RX-03 §10). */
+  const onSave = () => {
+    if (!record) return;
+    if (record.saved) {
+      nav.back();
+      return;
+    }
+    if (summaryForSheet && needsSaveSheet(summaryForSheet)) {
+      setPendingSheet(true);
+      return;
+    }
+    void doSave({});
+  };
+
+  /** Save and Check Later (3A, and the back sheet): the type first if it isn't confirmed. */
+  const saveLater = () => {
+    setLeaveSheet(false);
+    if (!record) return;
+    if (!record.typeConfirmed && !reading?.typeConfirmed) setTypeSheet('later');
+    else void doSave({});
+  };
+
+  const discard = async () => {
+    setBusy(true);
+    setLeaveError(null);
+    try {
+      await api.deleteRecord(id);
+      nav.goHome();
+    } catch {
+      setLeaveError(t('reading.back.discardFailed'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onBack = () => {
+    if (!record || record.saved) nav.back();
+    else setLeaveSheet(true);
+  };
+  useEffect(() => {
+    if (summary || !record || record.saved) return undefined;
+    const sub = RN.BackHandler?.addEventListener('hardwareBackPress', () => {
+      setLeaveSheet(true);
+      return true;
+    });
+    return () => sub?.remove();
+  }, [summary, record]);
+
+  const notMine = async () => {
+    setDecisionBusy(true);
+    setDecisionError(null);
+    try {
+      await api.notMine(id);
+      nav.goHome();
+    } catch {
+      setDecisionError(t('reading.error'));
+    } finally {
+      setDecisionBusy(false);
+    }
+  };
+
+  // The saved record a look-alike points to: its first page, for the side-by-side (D8).
+  useEffect(() => {
+    setCandidateThumb(undefined);
+    if (!dup || dup.title === undefined) return undefined;
+    let live = true;
+    const other = dup.recordId;
+    api
+      .getRecord(other)
+      .then((rec) => {
+        const first = rec.pages[0];
+        if (!first || rec.fileType === 'PDF') throw new Error('no picture');
+        return new PageUrlCache(api, other).get(first.id);
+      })
+      .then((url) => live && setCandidateThumb({ state: 'ready', uri: url.signedUrl }))
+      .catch(() => live && setCandidateThumb({ state: 'failed' }));
+    return () => {
+      live = false;
+    };
+  }, [dup, api]);
+
+  const decideDuplicate = (choice: 'updated_copy' | 'different' | 'open_saved') => {
+    if (!dup) return;
+    setDecisionBusy(true);
+    void doSave({ duplicate: { choice, recordId: dup.recordId } }).finally(() => setDecisionBusy(false));
+  };
+
+  const mine = () => {
+    nameDecision.current = 'mine';
+    setDecisionBusy(true);
+    void doSave({ nameDecision: 'mine' }).finally(() => setDecisionBusy(false));
+  };
+
+  const saveTitle = async () => {
+    const check = checkTitle(titleValue);
+    if (!check.ok) {
+      setTitleError(check.message);
+      return;
+    }
+    setTitleBusy(true);
+    setTitleError(null);
+    try {
+      setRecord(await api.renameRecord(id, check.title));
+      setTitleOpen(false);
+    } catch {
+      setTitleError(t('record.renameFailed'));
+    } finally {
+      setTitleBusy(false);
+    }
+  };
+
+  const openOriginal = (page = 0) => {
+    if (!record) return;
+    if (record.fileType === 'PDF') {
+      const first = record.pages[0];
+      if (!first) return;
+      images.cache
+        .get(first.id, true)
+        .then((url) => openUrl(url.signedUrl))
+        .catch(() => setNotice(t('record.pdfOpenFailed')));
+    } else setViewer(page);
+  };
+
+  // ---- Which screen ---------------------------------------------------------------------------------------------------
+
+  if (load === 'notFound' || load === 'failed' || load === 'loading' || !record) {
+    return (
+      <View style={styles.fill} testID={load === 'notFound' ? 'reading-not-found' : load === 'failed' ? 'reading-load-failed' : 'reading-loading'}>
+        <ScreenHeader title={t('reading.header')} onBack={nav.back} />
+        <View style={recordsStyles.page}>
+          {load === 'notFound' ? (
+            <NoteCard icon="document-text-outline" title={t('reading.notFound')} action={{ label: t('record.backToDocuments'), onPress: nav.back, testID: 'reading-back-to-docs' }} />
+          ) : load === 'failed' ? (
+            <NoteCard icon="warning-outline" title={t('reading.loadFailed')} action={{ label: t('common.retry'), onPress: () => void fetchAll(), testID: 'reading-retry' }} />
+          ) : (
+            <View style={styles.skeletons}>
+              <Skeleton shape="block" height={128} />
+              <Skeleton shape="block" height={64} />
+            </View>
+          )}
+        </View>
+      </View>
+    );
+  }
+
+  if (summary) {
+    return (
+      <SummaryView
+        model={summary.model}
+        detailsFailed={summary.detailsFailed}
+        onDone={nav.goHome}
+        onViewRecord={() => nav.openRecord(id)}
+        onFinish={() => {
+          setSummary(null);
+          setShowAll(false);
+        }}
+      />
+    );
+  }
+
+  const splitNote = split && split > 1 ? t('reading.splitNote', { count: split }) : null;
+  const viewerPages = record.fileType === 'IMAGES' ? record.pages : [];
+
+  return (
+    <View style={styles.fill} testID="reading-flow">
+      {stage === 'reading' || stage === 'failed' ? (
+        <ReadingView
+          phase={stage === 'failed' ? 'failed' : offline ? 'waiting' : 'reading'}
+          thumb={thumb}
+          isPdf={isPdf}
+          saved={saved}
+          busy={busy || save === 'saving'}
+          error={error ?? (save === 'failed' ? t('reading.save.failed') : null)}
+          onBack={onBack}
+          onSaveLater={saveLater}
+          onTryAgain={() => void tryAgain()}
+          onLeave={nav.back}
+        />
+      ) : stage === 'type' ? (
+        <ConfirmTypeView
+          thumb={thumb}
+          isPdf={isPdf}
+          suggested={reading && !reading.typeUncertain ? reading.suggestedType : null}
+          hint={reading ? typeHint(reading, reading.suggestedType) : null}
+          mixed={keepOne ? null : (reading?.mixedFile?.segments ?? null)}
+          busy={busy}
+          error={error}
+          note={splitNote}
+          onBack={onBack}
+          onConfirm={() => reading?.suggestedType && chooseType(reading.suggestedType, 'choose')}
+          onChange={() => setTypeSheet('choose')}
+          onPick={(picked) => chooseType(picked, 'choose')}
+          onSplit={() => void doSplit()}
+          onKeepOne={() => setKeepOne(true)}
+        />
+      ) : reading && type ? (
+        <CheckScreen
+          type={type}
+          reading={reading}
+          record={record}
+          verify={saved}
+          showAll={showAll}
+          busy={groupBusy}
+          saved={saved}
+          save={save}
+          offline={offline}
+          notice={notice}
+          note={splitNote}
+          onBack={onBack}
+          onViewOriginal={() => openOriginal(0)}
+          onChangeType={() => setTypeSheet('change')}
+          onToggleShowAll={() => setShowAll((v) => !v)}
+          onSave={onSave}
+          onOpenItem={(iid) => {
+            setSheetError(null);
+            setItemId(iid);
+          }}
+          onConfirmGroup={(g) => void confirmGroup(g)}
+          onAdd={(g) => {
+            setAddError(null);
+            setAddGroup(g);
+          }}
+          onDecide={(g, d) => void decide(g, d)}
+          onEditTitle={() => {
+            setTitleValue(record.title);
+            setTitleError(null);
+            setTitleOpen(true);
+          }}
+        />
+      ) : null}
+
+      <TypeSheet visible={typeSheet !== null} suggested={reading?.suggestedType ?? null} onPick={(picked) => chooseType(picked, typeSheet ?? 'choose')} onClose={() => setTypeSheet(null)} />
+      <ChangeTypeDialog
+        visible={pendingType !== null}
+        onConfirm={() => {
+          const next = pendingType;
+          setPendingType(null);
+          if (next) void confirmType(next.type, next.removeRestriction ? { removeRestriction: true } : undefined);
+        }}
+        onCancel={() => setPendingType(null)}
+      />
+      <KeepRestrictedSheet
+        visible={restrictedFor !== null}
+        onKeep={() => {
+          const next = restrictedFor;
+          setRestrictedFor(null);
+          if (next) void confirmType(next);
+        }}
+        onRemove={() => {
+          const next = restrictedFor;
+          setRestrictedFor(null);
+          if (next) void confirmType(next, { removeRestriction: true });
+        }}
+        onCancel={() => setRestrictedFor(null)}
+      />
+      <ReadAgainDialog visible={readAgainAsk} onConfirm={() => void tryAgain(true)} onCancel={() => setReadAgainAsk(false)} />
+
+      {type ? (
+        <ItemSheet
+          item={sheetItem}
+          type={type}
+          source={cropSource}
+          busy={sheetBusy}
+          error={sheetError}
+          drafts={sheetItem ? draftsFor(sheetItem.id) : {}}
+          onDrafts={(next) => sheetItem && setDrafts((m) => ({ ...m, [sheetItem.id]: next }))}
+          onClose={closeSheet}
+          onConfirm={confirmItem}
+          onUnable={unableItem}
+          onRemove={removeItem}
+          onViewPage={(page) => openOriginal(page - 1)}
+        />
+      ) : null}
+      <AddItemSheet group={addGroup} busy={sheetBusy} error={addError} onClose={() => setAddGroup(null)} onAdd={(kind, fields) => void addItem(kind, fields)} />
+      <PendingSheet visible={pendingSheet} summary={summaryForSheet} groupTitles={groupTitles} busy={save === 'saving'} onSaveLater={() => void doSave({})} onKeep={() => setPendingSheet(false)} />
+      <LeaveSheet visible={leaveSheet} busy={busy || save === 'saving'} error={leaveError} onSaveLater={saveLater} onDiscard={() => void discard()} onKeep={() => setLeaveSheet(false)} />
+      <MismatchSheet visible={mismatch !== null} name={mismatch?.name ?? null} busy={decisionBusy} error={decisionError} onMine={mine} onNotMine={() => void notMine()} onClose={() => setMismatch(null)} />
+      <DuplicateSheet
+        visible={dup !== null}
+        candidate={dup}
+        thisThumb={thumb}
+        thisIsPdf={isPdf}
+        thisDate={formatDocumentDate(record.documentDate) ?? formatDocumentDate(thisDocumentDate(reading))}
+        thisPages={record.pageCount}
+        candidateThumb={candidateThumb}
+        busy={decisionBusy}
+        error={decisionError}
+        onOpenSaved={() => decideDuplicate('open_saved')}
+        onUpdatedCopy={() => decideDuplicate('updated_copy')}
+        onDifferent={() => decideDuplicate('different')}
+        onClose={() => setDup(null)}
+      />
+      <TitleSheet visible={titleOpen} value={titleValue} error={titleError} busy={titleBusy} onChange={setTitleValue} onSave={() => void saveTitle()} onClose={() => setTitleOpen(false)} />
+      {viewerPages.length > 0 ? <RecordViewer visible={viewer !== null} pages={viewerPages} startIndex={viewer ?? 0} cache={images.cache} onClose={() => setViewer(null)} /> : null}
+      <UndoToast testID="reading-removed-toast" visible={removed !== null} message={t('reading.removedUndo')} onUndo={() => void undoRemove()} onDismiss={() => setRemoved(null)} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  skeletons: { gap: 12 },
+});

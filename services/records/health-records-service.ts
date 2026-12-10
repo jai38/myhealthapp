@@ -3,6 +3,23 @@
 // file names, sizes, titles or bytes (rule 8).
 import { z } from 'zod';
 import { api, ApiError, type ApiClient } from '../api/client';
+import {
+  DocumentTypeSchema,
+  LookAlikeSchema,
+  ProgressSchema,
+  ReadingItemSchema,
+  ReadingSchema,
+  ReadingSummarySchema,
+  VerificationStatusSchema,
+  type DocumentType,
+  type FieldEdits,
+  type GroupConfirmResult,
+  type ItemChange,
+  type LookAlike,
+  type Reading,
+  type SaveBody,
+  type SplitSegment,
+} from './reading-types';
 
 export const UPLOAD_MIME_TYPES = ['image/jpeg', 'image/png', 'application/pdf'] as const;
 export type UploadMimeType = (typeof UPLOAD_MIME_TYPES)[number];
@@ -25,6 +42,9 @@ export const RecordPageSchema = z.object({
   imageWidth: z.number().nullable(),
   imageHeight: z.number().nullable(),
   pdfPageCount: z.number().nullable(),
+  /** Only on a record made by splitting a PDF: the pages of the PDF this record covers. */
+  pdfPageFrom: z.number().optional(),
+  pdfPageTo: z.number().optional(),
 });
 export type RecordPage = z.infer<typeof RecordPageSchema>;
 
@@ -32,9 +52,24 @@ export const HealthRecordSchema = z.object({
   id: z.string().min(1),
   title: z.string(),
   titleIsDefault: z.boolean(),
-  /** 'NOT_READ' until Phase 5 reads it. */
-  status: z.string(),
-  documentDate: z.string().nullable(),
+  /** The same as readingStatus, upper case, for older clients. */
+  status: z.string().optional(),
+  /** not_read only for a record made before Phase 5. */
+  readingStatus: z.enum(['not_read', 'reading', 'read', 'failed']).default('not_read'),
+  /** Computed on the server (RX-VER-01); the app never works it out. */
+  verificationStatus: VerificationStatusSchema.default('unverified'),
+  /** The type the person confirmed; null until then. */
+  documentType: DocumentTypeSchema.nullable().default(null),
+  typeConfirmed: z.boolean().default(false),
+  /** False until POST /records/:id/save succeeds. */
+  saved: z.boolean().default(false),
+  savedAt: z.string().optional(),
+  /** Genetic reports are private by default (CLR-08). The list shows "Restricted record" and no date. */
+  isRestricted: z.boolean().default(false),
+  previousVersionId: z.string().optional(),
+  documentDate: z.string().nullable().default(null),
+  /** Not in the contract yet (ui-needs): "3 of 4 checked" on a list row. Shown when the server sends it. */
+  progress: ProgressSchema.optional(),
   fileType: z.enum(['IMAGES', 'PDF']),
   pageCount: z.number().int().nonnegative(),
   createdAt: z.string(),
@@ -45,12 +80,41 @@ export type HealthRecord = z.infer<typeof HealthRecordSchema>;
 export const HealthRecordDetailSchema = HealthRecordSchema.extend({ pages: z.array(RecordPageSchema) });
 export type HealthRecordDetail = z.infer<typeof HealthRecordDetailSchema>;
 
+const SaveResultSchema = z.union([
+  z.object({
+    saved: z.literal(true),
+    record: HealthRecordDetailSchema,
+    summary: z.object({ total: z.number(), checked: z.number(), needAttention: z.number() }).optional(),
+  }),
+  z.object({
+    saved: z.literal(false),
+    reason: z.literal('needs_decision'),
+    nameMismatch: z.boolean().default(false),
+    nameOnDocument: z.string().nullable().default(null),
+    lookAlikes: z.array(LookAlikeSchema).default([]),
+  }),
+  z.object({ saved: z.literal(false), reason: z.literal('opened_saved'), openRecordId: z.string() }),
+]);
+
+/** What POST /records/:id/save answers (D1, D8, D10). */
+export type SaveResult =
+  | { saved: true; record: HealthRecordDetail; summary?: { total: number; checked: number; needAttention: number } }
+  | { saved: false; reason: 'needs_decision'; nameMismatch: boolean; nameOnDocument: string | null; lookAlikes: LookAlike[] }
+  | { saved: false; reason: 'opened_saved'; openRecordId: string };
+
 export const PageSignedUrlSchema = z.object({
   signedUrl: z.string().min(1),
   expiresInSeconds: z.number().int().positive(),
   mimeType: z.string(),
 });
 export type PageSignedUrl = z.infer<typeof PageSignedUrlSchema>;
+
+/** An item change answers `{ data: item, reading: { verificationStatus, progress } }`. */
+async function itemChange(reply: Promise<unknown>): Promise<ItemChange> {
+  const parsed = z.object({ data: ReadingItemSchema, reading: ReadingSummarySchema }).safeParse(await reply);
+  if (!parsed.success) throw new ApiError(422, 'SCHEMA_VALIDATION_ERROR', 'API response did not match expected schema');
+  return { item: parsed.data.data, reading: parsed.data.reading };
+}
 
 async function data<S extends z.ZodTypeAny>(reply: Promise<unknown>, schema: S): Promise<z.output<S>> {
   const parsed = z.object({ data: schema }).safeParse(await reply);
@@ -65,8 +129,8 @@ export interface HealthRecordsApi {
   confirmUpload(input: { storageKey: string; mimeType: UploadMimeType; clientChecksum: string }): Promise<string>;
   /** POST /records: the confirmed documents in page order. */
   createRecord(documentIds: string[]): Promise<HealthRecordDetail>;
-  /** GET /records: newest first, without pages. Deleted records are left out. */
-  listRecords(): Promise<HealthRecord[]>;
+  /** GET /records: newest first, without pages. Deleted records are left out. `pending` is Records to Review. */
+  listRecords(opts?: { pending?: boolean }): Promise<HealthRecord[]>;
   /** GET /records/:id */
   getRecord(id: string): Promise<HealthRecordDetail>;
   /** PATCH /records/:id: the title, trimmed, 1 to 100 characters. */
@@ -75,7 +139,39 @@ export interface HealthRecordsApi {
   deleteRecord(id: string): Promise<void>;
   /** GET /records/:id/pages/:pageId/signed-url: lasts 15 minutes at most; ask again when it ends. */
   pageSignedUrl(id: string, pageId: string): Promise<PageSignedUrl>;
+
+  // ---- Phase 5: reading (api.md, "Health records") ----------------------------------------------
+  /** GET /records/:id/reading: null for a record made before Phase 5. Poll while it is reading. */
+  getReading(id: string): Promise<Reading | null>;
+  /** POST /records/:id/read (Try Again). 409 READING_HAS_CHECKED_ITEMS unless `discardChecked`. */
+  readAgain(id: string, opts?: { discardChecked?: boolean }): Promise<Reading>;
+  /** POST /records/:id/type: confirms or changes the type. Nothing else ever confirms it. */
+  confirmType(id: string, type: DocumentType, opts?: { removeRestriction?: boolean }): Promise<Reading>;
+  /** POST /records/:id/split: "Save as 2 Records". The original upload stays whole. */
+  splitRecord(id: string, segments: SplitSegment[]): Promise<HealthRecordDetail[]>;
+  /** PATCH .../items/:itemId. Editing does not confirm. */
+  editItem(id: string, itemId: string, fields: FieldEdits): Promise<ItemChange>;
+  /** POST .../items/:itemId/confirm, with edits applied first. */
+  confirmItem(id: string, itemId: string, fields?: FieldEdits): Promise<ItemChange>;
+  /** POST .../items/:itemId/unable: marks the fields (or only the item) Unable to Verify. */
+  unableItem(id: string, itemId: string, fields?: string[]): Promise<ItemChange>;
+  /** POST .../items/:itemId/remove: "Remove from this record"; the original is untouched. */
+  removeItem(id: string, itemId: string): Promise<ItemChange>;
+  /** POST .../items/:itemId/restore: Undo of remove. */
+  restoreItem(id: string, itemId: string): Promise<ItemChange>;
+  /** POST .../items: "Add an item we missed". */
+  addItem(id: string, input: { group: string; kind: string; fields: Record<string, string>; sourcePage?: number }): Promise<ItemChange>;
+  /** POST .../groups/:group/confirm: Confirm Details (and the other confirm-all groups). */
+  confirmGroup(id: string, group: string): Promise<GroupConfirmResult>;
+  /** POST .../groups/:group/confirm with a decision for an empty section. */
+  decideSection(id: string, group: string, decision: 'none' | 'unable'): Promise<{ group: string; found: string; decision: 'none' | 'unable' | null; reading: { verificationStatus: z.infer<typeof VerificationStatusSchema>; progress: z.infer<typeof ProgressSchema> } }>;
+  /** POST /records/:id/save: the record commit. Idempotent. */
+  saveRecord(id: string, body?: SaveBody): Promise<SaveResult>;
+  /** POST /records/:id/not-mine: Sheet M's "Not Mine". Soft-deletes the record. */
+  notMine(id: string): Promise<void>;
 }
+
+const recordPath = (id: string) => encodeURIComponent(id);
 
 export function createHealthRecordsApi(client: ApiClient = api): HealthRecordsApi {
   return {
@@ -84,7 +180,7 @@ export function createHealthRecordsApi(client: ApiClient = api): HealthRecordsAp
       return (await data(client.post('/documents/confirm-upload', input), ConfirmedDocumentSchema)).id;
     },
     createRecord: (documentIds) => data(client.post('/records', { documentIds }), HealthRecordDetailSchema),
-    listRecords: () => data(client.get('/records'), z.array(HealthRecordSchema)),
+    listRecords: (opts) => data(client.get(opts?.pending ? '/records?pending=true' : '/records'), z.array(HealthRecordSchema)),
     getRecord: (id) => data(client.get(`/records/${encodeURIComponent(id)}`), HealthRecordDetailSchema),
     renameRecord: (id, title) => data(client.patch(`/records/${encodeURIComponent(id)}`, { title }), HealthRecordDetailSchema),
     async deleteRecord(id) {
@@ -92,6 +188,44 @@ export function createHealthRecordsApi(client: ApiClient = api): HealthRecordsAp
     },
     pageSignedUrl: (id, pageId) =>
       data(client.get(`/records/${encodeURIComponent(id)}/pages/${encodeURIComponent(pageId)}/signed-url`), PageSignedUrlSchema),
+
+    getReading: (id) => data(client.get(`/records/${recordPath(id)}/reading`), ReadingSchema.nullable()),
+    readAgain: (id, opts) => data(client.post(`/records/${recordPath(id)}/read`, opts?.discardChecked ? { discardChecked: true } : undefined), ReadingSchema),
+    confirmType: (id, type, opts) =>
+      data(client.post(`/records/${recordPath(id)}/type`, opts?.removeRestriction ? { type, removeRestriction: true } : { type }), ReadingSchema),
+    async splitRecord(id, segments) {
+      const out = await data(client.post(`/records/${recordPath(id)}/split`, { segments }), z.object({ records: z.array(HealthRecordDetailSchema) }));
+      return out.records;
+    },
+    editItem: (id, itemId, fields) => itemChange(client.patch(`/records/${recordPath(id)}/reading/items/${encodeURIComponent(itemId)}`, { fields })),
+    confirmItem: (id, itemId, fields) =>
+      itemChange(client.post(`/records/${recordPath(id)}/reading/items/${encodeURIComponent(itemId)}/confirm`, fields && Object.keys(fields).length > 0 ? { fields } : undefined)),
+    unableItem: (id, itemId, fields) =>
+      itemChange(client.post(`/records/${recordPath(id)}/reading/items/${encodeURIComponent(itemId)}/unable`, fields && fields.length > 0 ? { fields } : undefined)),
+    removeItem: (id, itemId) => itemChange(client.post(`/records/${recordPath(id)}/reading/items/${encodeURIComponent(itemId)}/remove`)),
+    restoreItem: (id, itemId) => itemChange(client.post(`/records/${recordPath(id)}/reading/items/${encodeURIComponent(itemId)}/restore`)),
+    addItem: (id, input) => itemChange(client.post(`/records/${recordPath(id)}/reading/items`, input)),
+    async confirmGroup(id, group) {
+      const reply = z
+        .object({ data: z.object({ confirmedItemIds: z.array(z.string()), skippedItemIds: z.array(z.string()) }), reading: ReadingSummarySchema })
+        .safeParse(await client.post(`/records/${recordPath(id)}/reading/groups/${encodeURIComponent(group)}/confirm`));
+      if (!reply.success) throw new ApiError(422, 'SCHEMA_VALIDATION_ERROR', 'API response did not match expected schema');
+      return { ...reply.data.data, reading: reply.data.reading };
+    },
+    async decideSection(id, group, decision) {
+      const reply = z
+        .object({
+          data: z.object({ group: z.string(), found: z.string(), decision: z.enum(['none', 'unable']).nullable() }),
+          reading: ReadingSummarySchema,
+        })
+        .safeParse(await client.post(`/records/${recordPath(id)}/reading/groups/${encodeURIComponent(group)}/confirm`, { decision }));
+      if (!reply.success) throw new ApiError(422, 'SCHEMA_VALIDATION_ERROR', 'API response did not match expected schema');
+      return { ...reply.data.data, reading: reply.data.reading };
+    },
+    saveRecord: (id, body) => data(client.post(`/records/${recordPath(id)}/save`, body && Object.keys(body).length > 0 ? body : undefined), SaveResultSchema) as Promise<SaveResult>,
+    async notMine(id) {
+      await client.post(`/records/${recordPath(id)}/not-mine`);
+    },
   };
 }
 

@@ -1,6 +1,8 @@
 // DEV ONLY. Synthetic fixtures for the screen preview. Everything here is invented:
 // medicines are called "Testmed ...", the user is "Asha Test", the email is on the
 // reserved .invalid domain. None of it is, or was derived from, real patient data.
+import type { HealthRecord } from '../../services/records/health-records-service';
+import { RECORDS } from './recordsFixtures';
 import type { DoseLog, MedicationRecord } from '../../services/medications/medication-service';
 import type { TimelineEvent } from '../../services/timeline/timeline-service';
 import type { UserSession } from '../../services/auth/auth-service';
@@ -235,6 +237,8 @@ export interface PreviewScenario {
   implants: ImplantList;
   /** S07: open the Dose update sheet for this dose with this answer chosen. */
   doseUpdate: PreviewSeam['doseUpdate'];
+  /** What the fake `GET /records?pending=true` returns: Records to Review on Today (S06 v1.1). */
+  reviewRecords: HealthRecord[];
 }
 
 /** A phone account past S03 (4 of 8 done) that has also entered a height: 5 of 8. */
@@ -271,6 +275,12 @@ const PROFILE_WITH_ALLERGIES: HealthProfile = {
 };
 const CONTACT: EmergencyContact = { name: 'Ravi Test', relationship: 'Brother', phone: '+919876540000', updatedAt: STAMP };
 
+/** Two saved records that still need checking (synthetic). */
+const REVIEW_RECORDS: HealthRecord[] = [
+  { ...RECORDS[0]!, id: 'preview-review-1', saved: true, verificationStatus: 'unverified', typeConfirmed: true, documentType: 'prescription' },
+  { ...RECORDS[1]!, id: 'preview-review-2', saved: true, verificationStatus: 'partially_verified', typeConfirmed: true, documentType: 'laboratory_report' },
+];
+
 const BASE: PreviewScenario = {
   emergencyContact: null,
   implants: { implants: [], removed: [] },
@@ -285,6 +295,7 @@ const BASE: PreviewScenario = {
   actionHangs: false,
   actionFails: false,
   doseUpdate: null,
+  reviewRecords: [],
 };
 
 /** The Not confirmed dose in the returning day: Testmed A 500 mg at 08:00. */
@@ -305,6 +316,14 @@ export function previewScenario(screen: PreviewScreen, state: string): PreviewSc
       case 'returning':
       case 'afterTaken':
         return { ...BASE, ...withDoses(RETURNING_TODAY) };
+      case 'toReview':
+        return { ...BASE, ...withDoses(RETURNING_TODAY), reviewRecords: REVIEW_RECORDS.slice(0, 2) };
+      case 'toReview-one':
+        return { ...BASE, ...withDoses(RETURNING_TODAY), reviewRecords: REVIEW_RECORDS.slice(0, 1) };
+      case 'toReview-offline':
+        return { ...BASE, ...withDoses(RETURNING_TODAY), reviewRecords: REVIEW_RECORDS.slice(0, 2), offline: true };
+      case 'toReview-newUser':
+        return { ...BASE, reviewRecords: REVIEW_RECORDS.slice(0, 1) };
       case 'uploading':
         return { ...BASE, ...withDoses(RETURNING_TODAY), uploading: true };
       case 'loading':

@@ -40,6 +40,8 @@ import { canOpenDoseUpdate } from './doseUpdate';
 import type { DoseUpdateRequest } from './doseUpdate';
 import type { DoseLog } from '../../services/medications/medication-service';
 import { TodayAsNeeded } from './TodayActions';
+import { ReviewRow } from './ReviewRow';
+import { useRecordsToReview } from './useRecordsToReview';
 import {
   TodayGreetingV4,
   TodayGroupCard,
@@ -61,6 +63,8 @@ export default function HomeScreen() {
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   // S05 is the first-time Today; its profile card shows until the profile is complete.
   const health = useHealthProfile();
+  const toReview = useRecordsToReview();
+  const openReviewList = () => router.push('/documents?filter=pending');
 
   const {
     screenState,
@@ -213,6 +217,8 @@ export default function HomeScreen() {
 
         {screenState === 'loading' ? <TodaySkeleton /> : null}
 
+        {welcome ? <ReviewRow count={toReview} offline={isOffline} onPress={openReviewList} /> : null}
+
         {welcome ? (
           <WelcomeToday
             firstName={firstName(session?.fullName)}
@@ -226,6 +232,7 @@ export default function HomeScreen() {
         {showDay ? (
           <>
             <TodayHero model={hero} />
+            <ReviewRow count={toReview} offline={isOffline} onPress={openReviewList} />
             {todayGroups(items).map((group) => (
               <TodayGroupCard
                 key={group.part}
