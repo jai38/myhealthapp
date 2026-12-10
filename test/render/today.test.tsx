@@ -18,12 +18,6 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-// The upload entries only exist while the records-library switch is on (dev or local builds).
-function recordsSwitch(on: boolean) {
-  vi.stubEnv('EXPO_PUBLIC_APP_ENV', 'dev');
-  vi.stubEnv('EXPO_PUBLIC_RECORDS_LIBRARY', on ? 'on' : 'off');
-}
-
 describe('S06 Today', () => {
   it('returning: greeting with the first name, hero, groups, one Due now and one Not confirmed', async () => {
     await renderPreview('today', 'returning');
@@ -86,18 +80,18 @@ describe('S06 Today', () => {
   });
 
   it('nothing due today: the hero says so, with Quick Actions', async () => {
-    recordsSwitch(true);
     await renderPreview('today', 'nothingDue');
     expect(await hero()).toHaveTextContent(new RegExp(t('today.nothingDueTitle')));
     expect(screen.getByTestId('today-quick-upload')).toHaveAccessibleName('Upload Record');
     expect(screen.getByTestId('today-quick-add')).toHaveAccessibleName('Add Medication');
   });
 
-  it('switch off: no Upload Record tile, only Add Medication (no dead taps)', async () => {
-    recordsSwitch(false);
+  it('Upload Record is live whatever the old records-library switch says (Phase 4)', async () => {
+    vi.stubEnv('EXPO_PUBLIC_APP_ENV', 'dev');
+    vi.stubEnv('EXPO_PUBLIC_RECORDS_LIBRARY', 'off');
     await renderPreview('today', 'nothingDue');
     await hero();
-    expect(screen.queryByTestId('today-quick-upload')).toBeNull();
+    expect(screen.getByTestId('today-quick-upload')).toBeTruthy();
     expect(screen.getByTestId('today-quick-add')).toBeTruthy();
   });
 
@@ -107,10 +101,20 @@ describe('S06 Today', () => {
     expect(screen.getByTestId('s05-greeting')).toHaveTextContent(/Welcome, Asha 👋/);
     expect(screen.getByTestId('s05-hero')).toBeTruthy();
     expect(await screen.findByTestId('profile-card')).toHaveTextContent(/5\/8/);
-    expect(screen.queryByTestId('s05-quick-actions')).toBeNull();
-    expect(screen.queryByTestId('s05-get-started')).toBeNull();
+    // Only the live action (Upload Record) is offered; medicines aren't live yet.
+    expect(screen.getByTestId('s05-quick-actions')).toBeTruthy();
+    expect(screen.getByTestId('s05-upload')).toBeTruthy();
+    expect(screen.queryByTestId('s05-add-medication')).toBeNull();
+    expect(screen.getByTestId('s05-get-started')).toBeTruthy();
     expect(screen.queryByTestId('today-new-user')).toBeNull();
     expect(screen.queryByTestId('today-hero')).toBeNull();
+  });
+
+  it('new user: Get Started offers only Health Record', async () => {
+    await renderPreview('today', 'newUser');
+    await fireEvent.press(await screen.findByTestId('s05-get-started'));
+    expect(screen.getByTestId('s05-sheet-record')).toBeTruthy();
+    expect(screen.queryByTestId('s05-sheet-medication')).toBeNull();
   });
 
   it('new user with a complete profile: the completion card is gone', async () => {

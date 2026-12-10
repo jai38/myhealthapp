@@ -32,7 +32,7 @@ import {
   todayNotices,
 } from './todayView';
 import type { DayPart } from './todayView';
-import { ProfileCompletionCard, WelcomeToday } from './WelcomeToday';
+import { GetStartedSheet, ProfileCompletionCard, WelcomeToday } from './WelcomeToday';
 import { useHealthProfile } from '../healthProfile/useHealthProfile';
 import { firstName, profileCard } from '../healthProfile/healthProfileModel';
 import { DoseUpdateSheet } from './DoseUpdateSheet';
@@ -58,6 +58,7 @@ export default function HomeScreen() {
   const [undo, setUndo] = useState<{ doseId: string; message: string } | null>(null);
   const [menuFor, setMenuFor] = useState<TodayDose | null>(null);
   const [updating, setUpdating] = useState<TodayDose | null>(null);
+  const [getStartedOpen, setGetStartedOpen] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   // S05 is the first-time Today; its profile card shows until the profile is complete.
   const health = useHealthProfile();
@@ -116,11 +117,10 @@ export default function HomeScreen() {
     saved: savedNotice ?? confirmationNotice ?? actionNotice,
   });
 
-  // Phase 8 (dev switch): Upload Record opens S-RX-01, the one entry for every upload.
-  // With the switch off there is no upload entry: the tiles, the scan action and the
-  // Get Started "record" option are hidden rather than leading to a redirect.
+  // Plan v2 Phase 4: Upload Record and Get Started's Health Record open S-RX-01, the one entry
+  // for every upload. Medicines and the other Get Started options aren't live yet (D1).
   const pending = usePendingRecords();
-  const openUpload = pending.enabled ? () => router.push('/add-record') : undefined;
+  const openUpload = () => router.push('/add-record');
   const reviewRow = (
     <RecordsToReviewRow
       count={pending.count}
@@ -227,6 +227,8 @@ export default function HomeScreen() {
             firstName={firstName(session?.fullName)}
             profileCard={card}
             onOpenProfileCard={openProfileCard}
+            onGetStarted={() => setGetStartedOpen(true)}
+            onUpload={openUpload}
             reviewRow={reviewRow}
           />
         ) : null}
@@ -301,6 +303,15 @@ export default function HomeScreen() {
         onClose={() => setUpdating(null)}
         onSave={saveUpdate}
         initialDraft={previewSheet && updating?.dose.id === previewSheet.doseId ? previewSheet.draft : undefined}
+      />
+
+      <GetStartedSheet
+        visible={getStartedOpen}
+        onClose={() => setGetStartedOpen(false)}
+        onRecord={() => {
+          setGetStartedOpen(false);
+          openUpload();
+        }}
       />
 
       <ManualAddMedicationModal

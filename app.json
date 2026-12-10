@@ -55,7 +55,15 @@
           "faceIDPermission": "Allow Ayoreni to use Face ID to unlock the app."
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Ayoreni uses the photos you choose to add them to a health record.",
+          "cameraPermission": "Ayoreni uses the camera to photograph a document for a health record. Photos stay inside the app.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "extra": {
       "router": {

@@ -1,17 +1,15 @@
 import React from 'react';
 import { Linking } from 'react-native';
-import { Redirect, useRouter } from 'expo-router';
-import { isRecordsLibraryEnabled } from '../services/config/recordsLibrary';
+import { useRouter } from 'expo-router';
 import { authService } from '../services/auth/auth-service';
 import { RecordsFrame } from '../features/recordsLibrary/RecordsContainers';
 import { CaptureFlow } from '../features/capture/CaptureFlow';
-import { choosePhotos, deviceUploadDeps, takePhoto, uploadFile } from '../features/capture/captureDevice';
+import { choosePhotos, deviceUploadDeps, removeLocalCopies, takePhoto, uploadFile } from '../features/capture/captureDevice';
 
-// Phase 8 S-RX-01 → S-RX-02, the one entry for every upload (Today, Get Started, Records).
-// Behind the dev switch; otherwise it goes home.
+// S-RX-01 Add Health Record, the one entry for every upload (Today, Get Started, Documents).
+// Continue uploads the pages, creates the record and opens it.
 export default function AddRecordRoute() {
   const router = useRouter();
-  if (!isRecordsLibraryEnabled()) return <Redirect href="/" />;
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
     <RecordsFrame edges={['top', 'bottom']}>
@@ -19,9 +17,10 @@ export default function AddRecordRoute() {
         name={authService.getSession()?.fullName?.trim() || null}
         pickers={{ takePhoto, choosePhotos, uploadFile }}
         uploadDeps={deviceUploadDeps}
+        removeCopies={removeLocalCopies}
         openSettings={() => void Linking.openSettings()}
         onExit={leave}
-        onViewSaved={(id) => router.replace({ pathname: '/documents/[id]', params: { id } })}
+        onCreated={(id) => router.replace({ pathname: '/records/[id]', params: { id } })}
       />
     </RecordsFrame>
   );

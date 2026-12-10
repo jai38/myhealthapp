@@ -1,4 +1,4 @@
-// DEV ONLY. Every Phase 8 state: R-00, R-DOC-01, R-DOC-02, S-RX-01, S-RX-02 and the S06 v1.1 row,
+// DEV ONLY. Every Phase 8 state: R-00, R-DOC-01, R-DOC-02, S-RX-01 (Plan v2 Phase 4) and the S06 v1.1 row,
 // drawn from the views with fixed synthetic data. No backend, no session.
 // /dev/preview/library?state=…&theme=dark&fontScale=2
 import React, { useEffect, useState } from 'react';
@@ -14,8 +14,8 @@ import { DocumentsList, type DocumentsListProps } from '../recordsLibrary/Docume
 import { RecordDetail, type RecordDetailProps } from '../recordsLibrary/RecordDetail';
 import { RecordsToReviewRow } from '../recordsLibrary/RecordsToReview';
 import { AddHealthRecord, type AddHealthRecordProps } from '../capture/AddHealthRecord';
-import { ReviewDocument, type ReviewDocumentProps } from '../capture/ReviewDocument';
-import { EMPTY_SELECTION, rotate, startEditing } from '../capture/captureModel';
+import { EMPTY_SELECTION } from '../capture/captureModel';
+import { t } from '../../design/strings';
 import { WelcomeToday } from '../today/WelcomeToday';
 import { applyPreviewFontScale } from './previewFontScale';
 import { DETAIL, DETAIL_RESTRICTED, DETAIL_VERIFIED, ONE_PDF, PENDING, ROWS, SUMMARY, SUMMARY_EMPTY, TEN_PAGES, THREE_PAGES, VERIFIED } from './recordsFixtures';
@@ -92,8 +92,9 @@ const add = (over: Partial<AddHealthRecordProps> = {}) => (
     selection={EMPTY_SELECTION}
     preparing={false}
     offline={false}
-    message={null}
+    notice={null}
     accessOff={null}
+    upload={{ kind: 'idle' }}
     onOpenSettings={noop}
     onTakePhoto={noop}
     onChoosePhotos={noop}
@@ -103,43 +104,15 @@ const add = (over: Partial<AddHealthRecordProps> = {}) => (
     onOpenAddSheet={noop}
     onCloseAddSheet={noop}
     tipsOpen={false}
-    onToggleTips={noop}
+    onOpenTips={noop}
+    onCloseTips={noop}
+    onTryAgain={noop}
+    onCancelWaiting={noop}
     onContinue={noop}
     onBack={noop}
     discardOpen={false}
     onDiscard={noop}
     onKeepEditing={noop}
-    {...over}
-  />
-);
-
-const review = (over: Partial<ReviewDocumentProps> = {}) => (
-  <ReviewDocument
-    name="Asha Test"
-    edit={{ ...startEditing(THREE_PAGES), current: 1 }}
-    onSelect={noop}
-    onRotate={noop}
-    onRetake={noop}
-    onMove={noop}
-    onAskRemove={noop}
-    removeOpen={false}
-    onConfirmRemove={noop}
-    onCancelRemove={noop}
-    undoMessage={null}
-    onUndo={noop}
-    onDismissUndo={noop}
-    status="ready"
-    progress={null}
-    onContinue={noop}
-    stopOpen={false}
-    onAskStop={noop}
-    onConfirmStop={noop}
-    onKeepUploading={noop}
-    duplicate={null}
-    onViewSaved={noop}
-    onSaveSeparate={noop}
-    onCancelDuplicate={noop}
-    onBack={noop}
     {...over}
   />
 );
@@ -202,24 +175,19 @@ export const LIBRARY_PREVIEW_STATES: Record<string, () => React.ReactElement> = 
   'srx01-pdf': () => add({ selection: ONE_PDF }),
   'srx01-preparing': () => add({ selection: THREE_PAGES, preparing: true }),
   'srx01-camera-off': () => add({ accessOff: 'camera' }),
-  'srx01-too-large': () => add({ message: 'This file is over 15 MB. Try a smaller file or take photos instead.' }),
+  'srx01-too-large': () => add({ notice: { tone: 'error', title: t('srx01.tooLargeTitle'), body: t('srx01.tooLargeBody') } }),
+  'srx01-already-added': () => add({ selection: THREE_PAGES, notice: { tone: 'info', title: t('srx01.alreadyAdded') } }),
+  'srx01-uploading': () => add({ selection: THREE_PAGES, upload: { kind: 'uploading', done: 1, total: 3 } }),
+  'srx01-saving': () => add({ selection: THREE_PAGES, upload: { kind: 'uploading', done: 3, total: 3 } }),
+  'srx01-failed': () => add({ selection: THREE_PAGES, upload: { kind: 'failed', rejected: false } }),
+  'srx01-rejected': () => add({ selection: THREE_PAGES, upload: { kind: 'failed', rejected: true } }),
+  'srx01-waiting': () => add({ selection: THREE_PAGES, offline: true, upload: { kind: 'waiting' } }),
+  'srx01-photos-off': () => add({ accessOff: 'photos' }),
   'srx01-offline': () => add({ selection: THREE_PAGES, offline: true }),
   'srx01-tips': () => add({ tipsOpen: true }),
   'srx01-add-sheet': () => add({ selection: THREE_PAGES, addSheetOpen: true }),
   'srx01-discard': () => add({ selection: THREE_PAGES, discardOpen: true }),
   'srx01-removed': () => add({ selection: { pages: THREE_PAGES.pages.slice(0, 2) }, undoRemoved: noop }),
-  'srx02-ready': () => review(),
-  'srx02-rotated': () => review({ edit: rotate({ ...startEditing(THREE_PAGES), current: 1 }, 1), undoMessage: 'Page rotated' }),
-  'srx02-pdf': () => review({ edit: startEditing(ONE_PDF) }),
-  'srx02-remove': () => review({ removeOpen: true }),
-  'srx02-uploading': () => review({ status: 'uploading', progress: { sent: 1, total: 4 } }),
-  'srx02-stop': () => review({ status: 'uploading', progress: { sent: 2, total: 4 }, stopOpen: true }),
-  'srx02-failed': () => review({ status: 'failed' }),
-  'srx02-rejected': () => review({ status: 'rejected' }),
-  'srx02-offline': () => review({ status: 'offline' }),
-  'srx02-uploaded': () => review({ status: 'uploaded' }),
-  'srx02-duplicate': () =>
-    review({ duplicate: { documentId: 'rx1', category: 'PRESCRIPTION', documentDate: '2026-11-21', addedAt: '2026-11-22T09:30:00Z', pageCount: 3, restricted: false } }),
   's06-review-3': () => <Frame>{today(3)}</Frame>,
   's06-review-1': () => <Frame>{today(1)}</Frame>,
   's06-review-stale': () => <Frame>{today(3, true)}</Frame>,

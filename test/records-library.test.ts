@@ -209,28 +209,6 @@ describe('records API client (draft shapes, issue #15)', () => {
     const { api } = setup(() => ({ body: { data: { signedUrl: 'https://files.test/x', expiresInSeconds: 301 } } }));
     await expect(api.originalUrl('d1', 1)).rejects.toMatchObject({ code: 'SCHEMA_VALIDATION_ERROR' });
   });
-
-  it('runs the staged upload as start, complete and cancel, keeping the client upload id', async () => {
-    const { api, calls } = setup((url) => {
-      if (url.endsWith('/records/staged-uploads')) {
-        return { body: { data: { stagedUploadId: 's1', pages: [{ index: 0, uploadSignedUrl: 'https://files.test/p0' }], readingCopyUploadUrl: 'https://files.test/rc', expiresInSeconds: 900 } } };
-      }
-      if (url.endsWith('/complete')) return { body: { data: { stagedUploadId: 's1', exactCopyOf: null } } };
-      return { status: 204 };
-    });
-    const intent = await api.startStagedUpload('cu-1', [{ mimeType: 'image/jpeg', fileSizeBytes: 1000, sha256: 'ab'.repeat(32) }], {
-      mimeType: 'application/pdf',
-      fileSizeBytes: 2000,
-      sha256: 'cd'.repeat(32),
-    });
-    expect(intent.stagedUploadId).toBe('s1');
-    expect(JSON.parse(String(calls[0]!.init.body))).toMatchObject({ clientUploadId: 'cu-1' });
-    const done = await api.completeStagedUpload('s1', [{ original: 0, rotation: 90 }]);
-    expect(done.exactCopyOf).toBeNull();
-    await api.cancelStagedUpload('s1');
-    expect(calls[2]!.init.method).toBe('DELETE');
-    expect(calls[2]!.url).toBe('https://api.test/api/v1/records/staged-uploads/s1');
-  });
 });
 
 describe('dev switch', () => {
