@@ -14,8 +14,13 @@ import { AddHealthRecord, type AddHealthRecordProps } from '../capture/AddHealth
 import { EMPTY_SELECTION } from '../capture/captureModel';
 import { t } from '../../design/strings';
 import type { HealthRecordDetail } from '../../services/records/health-records-service';
+import ReadingFlow from '../reading/ReadingFlow';
+import { DuplicateSheet, LeaveSheet, MismatchSheet, PendingSheet } from '../reading/ReadingSheets';
+import { TypeSheet } from '../reading/ReadingViews';
+import { ConnectivityContext } from '../../services/network/useConnectivity';
+import { RECORDS_BY_STATUS, fakeReadingApi, type FakeOptions, type ReadingScenario } from './readingFixtures';
 import { applyPreviewFontScale } from './previewFontScale';
-import { DETAIL_IMAGES, DETAIL_PDF, ONE_PDF, RECORDS, RECORDS_UNREAD, TEN_PAGES, THREE_PAGES, fixtureHealthRecordsApi } from './recordsFixtures';
+import { DETAIL_IMAGES, DETAIL_ONE_PAGE, DETAIL_PDF, ONE_PDF, RECORDS, RECORDS_UNREAD, TEN_PAGES, THREE_PAGES, fixtureHealthRecordsApi } from './recordsFixtures';
 
 const noop = () => {};
 
@@ -116,6 +121,34 @@ const add = (over: Partial<AddHealthRecordProps> = {}) => (
   />
 );
 
+const flowNav = { back: noop, goHome: noop, openRecord: noop, openReview: noop };
+
+/** The real reading flow over the stateful fake: what a person sees on first load of each state. */
+function Flow({ scenario, opts, offline = false, pollMs = 3600000 }: { scenario: ReadingScenario; opts?: FakeOptions; offline?: boolean; pollMs?: number }) {
+  const api = useMemo(() => fakeReadingApi(scenario, opts), [scenario, opts]);
+  return (
+    <ConnectivityContext.Provider value={{ status: offline ? 'offline' : 'online', refresh: async () => {}, refreshing: false }}>
+      <ReadingFlow id="rec-new" nav={flowNav} api={api} openUrl={async () => undefined} pollMs={pollMs} />
+    </ConnectivityContext.Provider>
+  );
+}
+
+const flow = (scenario: ReadingScenario, opts?: FakeOptions, offline = false) => <Flow scenario={scenario} opts={opts} offline={offline} />;
+const SAVED: FakeOptions = { confirmed: true };
+
+const SUMMARY = {
+  total: 5,
+  checked: 2,
+  headline: '2 of 3 medicines confirmed',
+  open: [
+    { id: 'it-med-2', title: 'Testmed B', reason: 'notChecked' as const },
+    { id: 'it-med-3', title: 'Testmed C', reason: 'unable' as const },
+  ],
+  emptyRequired: [] as string[],
+};
+
+const LOOK_ALIKE = { recordId: 'rec-old', title: 'Asha Test prescription', documentType: 'prescription' as const, documentDate: '2026-11-18', provider: 'Testville Clinic', pageCount: 1, savedAt: '2026-11-19T08:00:00Z', matchedOn: ['date' as const, 'provider' as const] };
+
 export const LIBRARY_PREVIEW_STATES: Record<string, () => React.ReactElement> = {
   'rdoc-grouped': () => list(),
   'rdoc-date-unknown': () => list({ records: RECORDS_UNREAD }),
@@ -127,6 +160,39 @@ export const LIBRARY_PREVIEW_STATES: Record<string, () => React.ReactElement> = 
   'rdoc-offline': () => list({ offline: true }),
   'rdoc-offline-none': () => list({ records: null, offline: true }),
   'rdoc-delete-failed': () => list({ deleteFailed: true, onDismissDeleteFailed: noop }),
+  'rdoc-status': () => list({ records: RECORDS_BY_STATUS, onFilter: noop, onContinue: noop }),
+  'rdoc-pending': () => list({ records: RECORDS_BY_STATUS, filter: 'pending', onFilter: noop, onContinue: noop }),
+  'rdoc-pending-empty': () => list({ records: RECORDS_BY_STATUS.filter((r) => r.verificationStatus === 'verified'), filter: 'pending', onFilter: noop }),
+  'rdoc-pending-offline': () => list({ records: RECORDS_BY_STATUS, filter: 'pending', offline: true, onFilter: noop, onContinue: noop }),
+  'rdoc-verified-empty': () => list({ records: RECORDS_BY_STATUS.filter((r) => r.verificationStatus !== 'verified'), filter: 'verified', onFilter: noop }),
+  'rec02-unverified': () => detail({ ...DETAIL_ONE_PAGE, saved: true, typeConfirmed: true, documentType: 'prescription', verificationStatus: 'unverified' }, { onContinue: noop }),
+  'rec02-partial': () => detail({ ...DETAIL_ONE_PAGE, saved: true, typeConfirmed: true, documentType: 'prescription', verificationStatus: 'partially_verified', progress: { total: 4, checked: 3, needAttention: 1 } }, { onContinue: noop }),
+  'rec02-verified': () => detail({ ...DETAIL_ONE_PAGE, saved: true, typeConfirmed: true, documentType: 'prescription', verificationStatus: 'verified' }, { onContinue: noop }),
+  'rec02-reading': () => detail({ ...DETAIL_ONE_PAGE, readingStatus: 'reading' }),
+  'rec02-not-saved': () => detail({ ...DETAIL_ONE_PAGE, readingStatus: 'read', typeConfirmed: true, documentType: 'prescription' }, { onContinue: noop }),
+  'rec02-locked': () => detail({ ...DETAIL_ONE_PAGE, saved: true, typeConfirmed: true, documentType: 'genetic_report', isRestricted: true }, { locked: true, onUnlock: noop }),
+  'rec02-unlock-failed': () => detail({ ...DETAIL_ONE_PAGE, saved: true, typeConfirmed: true, documentType: 'genetic_report', isRestricted: true }, { locked: true, unlockFailed: true, onUnlock: noop }),
+  'rd3a-reading': () => flow('reading'),
+  'rd3a-failed': () => flow('failed'),
+  'rd3a-offline': () => flow('reading', undefined, true),
+  'rd3b-suggested': () => flow('prescription'),
+  'rd3b-lab': () => flow('lab'),
+  'rd3b-cant-tell': () => flow('cantTell'),
+  'rd3b-mixed': () => flow('mixedFile'),
+  'rd3b-genetic': () => flow('genetic'),
+  'rd3c-prescription': () => flow('prescription', SAVED),
+  'rd3c-no-medicines': () => flow('noMedicines', SAVED),
+  'rd3c-unreadable-medicines': () => flow('unreadableMedicines', SAVED),
+  'rd3c-lab': () => flow('lab', SAVED),
+  'rd3c-verify': () => flow('prescription', { saved: true }),
+  'rd3c-bill': () => flow('bill', SAVED),
+  'rd3c-genetic': () => flow('genetic', SAVED),
+  'rd-sheet-type': () => <TypeSheet visible suggested="prescription" onPick={noop} onClose={noop} />,
+  'rd-sheet-type-cant-tell': () => <TypeSheet visible suggested={null} onPick={noop} onClose={noop} />,
+  'rd-sheet-pending': () => <PendingSheet visible summary={SUMMARY} groupTitles={{ medicines: 'Medicines' }} busy={false} onSaveLater={noop} onKeep={noop} />,
+  'rd-sheet-duplicate': () => <DuplicateSheet visible candidate={LOOK_ALIKE} thisThumb={undefined} thisIsPdf={false} thisDate="2026-11-18" thisPages={1} candidateThumb={undefined} busy={false} error={null} onOpenSaved={noop} onUpdatedCopy={noop} onDifferent={noop} onClose={noop} />,
+  'rd-sheet-mismatch': () => <MismatchSheet visible name="Meera Sample" busy={false} error={null} onMine={noop} onNotMine={noop} onClose={noop} />,
+  'rd-sheet-leave': () => <LeaveSheet visible busy={false} error={null} onSaveLater={noop} onDiscard={noop} onKeep={noop} />,
   'rec02-images': () => detail(DETAIL_IMAGES),
   'rec02-pdf': () => detail(DETAIL_PDF),
   'rec02-pdf-failed': () => detail(DETAIL_PDF, { pdfFailed: true }),

@@ -3,7 +3,7 @@
 // server (never the app) works out verification status and counts (D3), a reading is a draft
 // until confirmed, and saving makes no schedule, reminder or dose (D6). Nothing leaves the page.
 import { ApiError } from '../../services/api/client';
-import type { HealthRecordDetail, HealthRecordsApi, SaveResult } from '../../services/records/health-records-service';
+import type { HealthRecord, HealthRecordDetail, HealthRecordsApi, SaveResult } from '../../services/records/health-records-service';
 import type {
   DocumentType,
   ItemChange,
@@ -15,7 +15,7 @@ import type {
   FieldEdits,
   VerificationStatus,
 } from '../../services/records/reading-types';
-import { DETAIL_IMAGES, DETAIL_PDF, PAGE_SVG } from './recordsFixtures';
+import { DETAIL_IMAGES, DETAIL_PDF, PAGE_SVG, RECORDS } from './recordsFixtures';
 
 export type ReadingScenario =
   | 'reading'
@@ -35,6 +35,8 @@ export interface FakeOptions {
   save?: 'saved' | 'name' | 'lookAlike' | 'nameThenLookAlike' | 'openSaved' | 'fails';
   /** Every call fails as if the network were down. */
   down?: boolean;
+  /** The type is already confirmed and the record is being checked, not yet saved (3C). */
+  confirmed?: boolean;
   /** The record starts out saved (Continue Verification). */
   saved?: boolean;
   /** A reading that finishes after this many getReading calls (default: at once). */
@@ -163,6 +165,7 @@ export interface FakeReadingApi extends HealthRecordsApi {
 
 export function fakeReadingApi(scenario: ReadingScenario, opts: FakeOptions = {}): FakeReadingApi {
   const calls: string[] = [];
+  const confirmed = !!(opts.confirmed || opts.saved);
   const baseDetail = scenario === 'unreadableFile' ? DETAIL_PDF : DETAIL_IMAGES;
   let record: HealthRecordDetail = {
     ...baseDetail,
@@ -171,8 +174,8 @@ export function fakeReadingApi(scenario: ReadingScenario, opts: FakeOptions = {}
     titleIsDefault: true,
     saved: opts.saved ?? false,
     readingStatus: scenario === 'reading' ? 'reading' : scenario === 'failed' ? 'failed' : 'read',
-    documentType: TYPE_FOR[scenario] && opts.saved ? TYPE_FOR[scenario] : null,
-    typeConfirmed: !!opts.saved,
+    documentType: TYPE_FOR[scenario] && confirmed ? TYPE_FOR[scenario] : null,
+    typeConfirmed: confirmed,
     isRestricted: false,
   };
   let reads = 0;
@@ -186,10 +189,10 @@ export function fakeReadingApi(scenario: ReadingScenario, opts: FakeOptions = {}
     failureCode: scenario === 'failed' ? 'PROVIDER_ERROR' : scenario === 'unreadableFile' ? undefined : undefined,
     suggestedType: scenario === 'mixedFile' ? 'prescription' : scenario === 'cantTell' || scenario === 'reading' || scenario === 'failed' || scenario === 'unreadableFile' ? null : TYPE_FOR[scenario],
     typeUncertain: scenario === 'cantTell' || scenario === 'unreadableFile',
-    documentType: opts.saved ? TYPE_FOR[scenario] : null,
-    typeConfirmed: !!opts.saved,
-    extractedType: opts.saved ? TYPE_FOR[scenario] : null,
-    contentRead: !!opts.saved,
+    documentType: confirmed ? TYPE_FOR[scenario] : null,
+    typeConfirmed: confirmed,
+    extractedType: confirmed ? TYPE_FOR[scenario] : null,
+    contentRead: ['prescription', 'lab', 'noMedicines', 'unreadableMedicines', 'genetic', 'bill'].includes(scenario),
     mixedFile: mixed ? { segments: [{ fromPage: 1, toPage: 2, type: 'prescription' }, { fromPage: 3, toPage: 3, type: 'laboratory_report' }] } : null,
     counts: scenario === 'prescription' ? { medicines: 3, tests: 1 } : scenario === 'lab' ? { results: 2 } : scenario === 'noMedicines' || scenario === 'unreadableMedicines' ? { medicines: 0, tests: 1 } : {},
     sections:
@@ -204,7 +207,7 @@ export function fakeReadingApi(scenario: ReadingScenario, opts: FakeOptions = {}
     nameMatchesProfile: opts.save === 'name' || opts.save === 'nameThenLookAlike' ? false : true,
     progress: { total: 0, checked: 0, needAttention: 0 },
     verificationStatus: 'unverified',
-    items: opts.saved || ['prescription', 'lab', 'noMedicines', 'unreadableMedicines', 'genetic', 'bill'].includes(scenario) ? itemsFor(scenario) : [],
+    items: confirmed || ['prescription', 'lab', 'noMedicines', 'unreadableMedicines', 'genetic', 'bill'].includes(scenario) ? itemsFor(scenario) : [],
     outOfDate: [],
   };
   if (scenario === 'noMedicines' || scenario === 'unreadableMedicines') reading.items = reading.items.filter((i) => i.group !== 'medicines');
@@ -267,7 +270,10 @@ export function fakeReadingApi(scenario: ReadingScenario, opts: FakeOptions = {}
         record = { ...record, title, titleIsDefault: false };
         return record;
       }),
-    deleteRecord: () => later(() => undefined),
+    deleteRecord: () =>
+      later(() => {
+        log('deleteRecord');
+      }),
     pageSignedUrl: (_id, pageId) => later(() => ({ signedUrl: PAGE_SVG(pageId), expiresInSeconds: 900, mimeType: 'image/jpeg' })),
 
     getReading: () =>
@@ -408,3 +414,15 @@ export function fakeReadingApi(scenario: ReadingScenario, opts: FakeOptions = {}
   };
   return api;
 }
+
+// Records in every status, for Documents (ST-01) and its previews.
+const withStatus = (over: Partial<(typeof RECORDS)[number]>, id: string, title: string) => ({ ...RECORDS[3]!, id, title, saved: true, typeConfirmed: true, documentType: 'prescription' as const, ...over });
+export const RECORDS_BY_STATUS: HealthRecord[] = [
+  withStatus({ readingStatus: 'reading', typeConfirmed: false, documentType: null, saved: false }, 'st-reading', 'Asha Test photo'),
+  withStatus({ verificationStatus: 'unverified' }, 'st-unverified', 'Asha Test prescription'),
+  withStatus({ verificationStatus: 'partially_verified', progress: { total: 4, checked: 3, needAttention: 1 } }, 'st-partial', 'Asha Test follow-up'),
+  withStatus({ verificationStatus: 'verified', documentType: 'laboratory_report' }, 'st-verified', 'Asha Test blood report'),
+  withStatus({ isRestricted: true, documentType: 'genetic_report', title: 'Restricted record', documentDate: null }, 'st-restricted', 'Restricted record'),
+  withStatus({ saved: false, readingStatus: 'read' }, 'st-notsaved', 'Asha Test scan'),
+];
+

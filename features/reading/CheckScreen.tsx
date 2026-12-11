@@ -44,7 +44,7 @@ export function CheckScreen(p: CheckScreenProps) {
   const meta = TYPE_META[p.type];
   const readingNow = p.reading.readingStatus === 'reading';
   return (
-    <View style={styles.fill} testID={`check-${p.type}`}>
+    <View style={styles.fill} testID="check-screen">
       <ScreenHeader title={full ? t('reading.check.title') : t('reading.check.titleBasic')} onBack={p.onBack} />
       <ScrollView contentContainerStyle={readingStyles.page} keyboardShouldPersistTaps="handled">
         {p.note ? <InlineNote testID="check-note" text={p.note} /> : null}

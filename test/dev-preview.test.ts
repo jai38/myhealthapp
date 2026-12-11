@@ -268,3 +268,17 @@ describe('preview clock', () => {
     expect(Date.now()).not.toBe(frozenNowMs());
   });
 });
+
+describe('preview Records to Review (S06 v1.1)', () => {
+  it('Today states carry the records the fake GET /records?pending=true returns, and none by default', async () => {
+    const counts = Object.fromEntries(
+      ['returning', 'toReview', 'toReview-one', 'toReview-offline', 'toReview-newUser'].map((s) => [s, previewScenario('today', s).reviewRecords.length]),
+    );
+    expect(counts).toEqual({ returning: 0, toReview: 2, 'toReview-one': 1, 'toReview-offline': 2, 'toReview-newUser': 1 });
+    expect(previewScenario('today', 'toReview-offline').offline).toBe(true);
+    const res = answer(previewScenario('today', 'toReview'), 'GET', '/records', new URLSearchParams('pending=true'));
+    expect(((await res.json()) as { data: unknown[] }).data).toHaveLength(2);
+    const none = answer(previewScenario('today', 'returning'), 'GET', '/records', new URLSearchParams('pending=true'));
+    expect(((await none.json()) as { data: unknown[] }).data).toHaveLength(0);
+  });
+});
