@@ -26,6 +26,12 @@ const ALLOWED = new Set([
   'features/dev-preview/fixtures.ts',
   'services/profile/health-profile-types.ts',
   'services/profile/health-profile-service.ts',
+  // Plan v2 P5 T3: a hospital summary's "Allergies recorded in hospital" are items the person
+  // checks against the original, shown as written. They are never added to the person's allergies
+  // and nothing reads them for a warning (S-RX-03 v1.4: adding is asked later, after saving).
+  'features/reading/typeRegistry.ts',
+  'features/reading/summaryModel.ts',
+  'features/dev-preview/readingFixtures.ts',
 ]);
 const READS_ALLERGIES = /\ballerg(y|ies|en)\w*\b|allergyStatus|\bAllergy\b|HAS_ALLERGIES/i;
 

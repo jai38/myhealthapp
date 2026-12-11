@@ -116,6 +116,9 @@ export function SummaryView({ model, detailsFailed, onDone, onViewRecord, onFini
           </>
         ) : null}
         {model.tests.length > 0 ? <Group testID="summary-tests" title={t('summary.tests.title')} icon="clipboard-outline" lines={model.tests} /> : null}
+        {model.kept.map((g) => (
+          <Group key={g.id} testID={`summary-kept-${g.id}`} title={g.title} icon="document-text-outline" lines={g.lines} />
+        ))}
       </ScrollView>
       <Footer>
         <FooterButton testID="summary-view-record" label={t('summary.viewRecord')} onPress={onViewRecord} />

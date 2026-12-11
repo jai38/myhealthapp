@@ -74,34 +74,69 @@ export function itemChip(item: ReadingItem): ItemChipKind {
 /** A line is "needs attention" when it is unresolved and something in it was not read clearly. */
 export const needsAttention = (item: ReadingItem) => !isRemoved(item) && (item.state === 'unable_to_verify' || (item.state === 'needs_check' && hasUnclear(item)));
 
-const MAIN_FIELD: Record<string, string> = { medicine: 'medicineName', test: 'text', followup: 'text', diagnosis: 'text', note: 'text', details: 'nameOnDocument' };
+/** The field each kind is named by (the same field the server requires when a line is added). */
+const MAIN_FIELD: Record<string, string> = {
+  medicine: 'medicineName',
+  details: 'nameOnDocument',
+  result: 'testName',
+  narrative: 'title',
+  table: 'title',
+  vital: 'name',
+  procedure: 'name',
+  dose: 'vaccineName',
+  total: 'label',
+  amount: 'label',
+  line: 'description',
+  extra: 'label',
+};
 
 /** The card's title: what was written, as written. A line with no readable name says so. */
 export function itemTitle(item: ReadingItem): string {
   const main = valueOf(item, MAIN_FIELD[item.kind] ?? 'text');
   if (main) return main;
+  if (item.kind === 'narrative' || item.kind === 'table') {
+    const text = valueOf(item, 'text');
+    if (text) return text;
+  }
   if (item.asWritten) return item.asWritten;
   return item.kind === 'medicine' ? t('reading.item.nameUnclear') : t('reading.item.textUnclear');
 }
 
+const join = (parts: Array<string | null | undefined>, sep = ' · ') => parts.filter((x): x is string => !!x).join(sep);
+
 /** "500 mg tablet · 1-0-1": the values as written, joined. Nothing is expanded or converted (D5). */
 export function itemSubtitle(item: ReadingItem): string {
-  if (item.kind === 'medicine') {
-    const strength = fieldOf(item, 'strength');
-    const parts: string[] = [];
-    const s = valueOf(item, 'strength');
-    if (s) parts.push([s, valueOf(item, 'form')].filter(Boolean).join(' '));
-    else if (strength?.unclear) parts.push(t('reading.item.strengthUnclear'));
-    else if (valueOf(item, 'form')) parts.push(valueOf(item, 'form')!);
-    const dose = [valueOf(item, 'amount'), valueOf(item, 'frequency')].filter(Boolean).join(' ');
-    if (dose) parts.push(dose);
-    return parts.join(' · ');
+  switch (item.kind) {
+    case 'medicine': {
+      const strength = fieldOf(item, 'strength');
+      const parts: string[] = [];
+      const s = valueOf(item, 'strength');
+      if (s) parts.push([s, valueOf(item, 'form')].filter(Boolean).join(' '));
+      else if (strength?.unclear) parts.push(t('reading.item.strengthUnclear'));
+      else if (valueOf(item, 'form')) parts.push(valueOf(item, 'form')!);
+      const dose = [valueOf(item, 'amount'), valueOf(item, 'frequency')].filter(Boolean).join(' ');
+      if (dose) parts.push(dose);
+      return parts.join(' · ');
+    }
+    case 'test':
+    case 'followup':
+    case 'referral': {
+      const timing = valueOf(item, 'timing');
+      return timing ? t('reading.item.timing', { timing }) : '';
+    }
+    case 'diagnosis':
+      return valueOf(item, 'label') ?? '';
+    case 'procedure':
+      return join([formatDocumentDate(valueOf(item, 'date')) ?? valueOf(item, 'date'), valueOf(item, 'surgeon')]);
+    case 'vital':
+      return join([valueOf(item, 'value'), valueOf(item, 'unit')], ' ');
+    case 'extra': {
+      const v = valueOf(item, 'value');
+      return v ? `“${v}”` : '';
+    }
+    default:
+      return '';
   }
-  if (item.kind === 'test' || item.kind === 'followup') {
-    const timing = valueOf(item, 'timing');
-    return timing ? t('reading.item.timing', { timing }) : '';
-  }
-  return '';
 }
 
 // ---- Dates -----------------------------------------------------------------------------------------
@@ -267,10 +302,16 @@ export function saveSummary(reading: Reading, type: DocumentType | null, require
     return view.kind !== 'items' && view.kind !== 'noneConfirmed';
   });
   const meds = items.filter((i) => i.kind === 'medicine');
-  const headline =
-    type === 'prescription' && meds.length > 0
-      ? t('reading.save.medsConfirmed', { done: meds.filter((m) => isChecked(m.state)).length, total: meds.length })
-      : t('reading.save.itemsChecked', { done: checked, total: items.length });
+  const countOf = (kind: string) => {
+    const of = items.filter((i) => i.kind === kind);
+    return { done: of.filter((i) => isChecked(i.state)).length, total: of.length };
+  };
+  let headline: string;
+  if (type === 'prescription' && meds.length > 0) headline = t('reading.save.medsConfirmed', { done: meds.filter((m) => isChecked(m.state)).length, total: meds.length });
+  else if (type === 'laboratory_report' && countOf('result').total > 0) headline = t('reading.save.resultsChecked', countOf('result'));
+  else if (type === 'vaccination' && countOf('dose').total > 0) headline = t('reading.save.dosesChecked', countOf('dose'));
+  else if (type === 'genetic_report' || type === 'other_document') headline = t('reading.save.detailsChecked', { done: checked, total: items.length });
+  else headline = t('reading.save.itemsChecked', { done: checked, total: items.length });
   return { total: items.length, checked, open, headline, emptyRequired };
 }
 

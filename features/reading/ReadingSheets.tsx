@@ -191,6 +191,31 @@ export function KeepRestrictedSheet({ visible, onKeep, onRemove, onCancel }: { v
   );
 }
 
+/** After saving a genetic report (v1.7 §6): three plain rows, then Done. No toggles in this release. */
+export function KeptRestrictedSheet({ visible, onDone }: { visible: boolean; onDone: () => void }) {
+  const { color: c } = useTheme();
+  const rows: Array<{ icon: 'eye-off-outline' | 'lock-closed-outline' | 'shield-outline'; text: string }> = [
+    { icon: 'eye-off-outline', text: t('reading.kept.hidden') },
+    { icon: 'lock-closed-outline', text: t('reading.kept.opens') },
+    { icon: 'shield-outline', text: t('reading.kept.sharing') },
+  ];
+  return (
+    <BottomSheet visible={visible} onClose={onDone} title={t('reading.kept.title')} testID="kept-restricted-sheet">
+      <View style={styles.body}>
+        {rows.map((row) => (
+          <View key={row.text} style={styles.line} testID={`kept-row-${row.icon}`}>
+            <Icon name={row.icon} size="md" color={c.text.secondary} />
+            <Text variant="body" style={[styles.flex, { color: c.text.primary }]}>
+              {row.text}
+            </Text>
+          </View>
+        ))}
+        <Button testID="kept-restricted-done" label={t('summary.done')} fullWidth onPress={onDone} />
+      </View>
+    </BottomSheet>
+  );
+}
+
 export function ChangeTypeDialog({ visible, onConfirm, onCancel }: { visible: boolean; onConfirm: () => void; onCancel: () => void }) {
   return (
     <Dialog

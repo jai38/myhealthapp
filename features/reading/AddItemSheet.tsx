@@ -17,27 +17,34 @@ import type { GroupDef } from './typeRegistry';
 
 export interface AddItemSheetProps {
   group: GroupDef | null;
+  /** A lab result is added under its own heading. */
+  section?: string;
+  /** "Add as Separate Result": the form opens with these values and this kind. Its own date is then required. */
+  initial?: { kind: string; values: Record<string, string>; requireDate?: string };
   busy: boolean;
   error: string | null;
   onClose: () => void;
-  onAdd: (kind: string, fields: Record<string, string>) => void;
+  onAdd: (kind: string, fields: Record<string, string>, section?: string) => void;
 }
 
 export function AddItemSheet(p: AddItemSheetProps) {
   return (
     <BottomSheet visible={p.group !== null} onClose={p.onClose} title={t('reading.addsheet.title')} testID="add-sheet">
-      {p.group ? <AddBody key={p.group.group} {...p} group={p.group} /> : null}
+      {p.group ? <AddBody key={`${p.group.group}:${p.section ?? ''}:${p.initial ? 'p' : ''}`} {...p} group={p.group} /> : null}
     </BottomSheet>
   );
 }
 
-function AddBody({ group, busy, error, onAdd }: AddItemSheetProps & { group: GroupDef }) {
+function AddBody({ group, section, initial, busy, error, onAdd }: AddItemSheetProps & { group: GroupDef }) {
   const { color: c } = useTheme();
-  const [kind, setKind] = useState(group.kinds[0]!.kind);
-  const [values, setValues] = useState<Record<string, string>>({});
+  const [kind, setKind] = useState(initial?.kind ?? group.kinds[0]!.kind);
+  const [values, setValues] = useState<Record<string, string>>(initial?.values ?? {});
   const def = group.kinds.find((k) => k.kind === kind) ?? group.kinds[0]!;
   const main = (values[def.mainField] ?? '').trim();
   const mainDef = def.fields.find((f) => f.key === def.mainField);
+  // Every field the kind needs, and a date the person types for a separate result (never copied).
+  const missing = [def.mainField, ...(def.alsoRequired ?? []), ...(initial?.requireDate ? [initial.requireDate] : [])].filter((key) => (values[key] ?? '').trim() === '');
+  const missingDef = def.fields.find((f) => f.key === missing[0]);
 
   const submit = () => {
     const fields: Record<string, string> = {};
@@ -45,7 +52,7 @@ function AddBody({ group, busy, error, onAdd }: AddItemSheetProps & { group: Gro
       const v = (values[f.key] ?? '').trim();
       if (v) fields[f.key] = v;
     }
-    onAdd(kind, fields);
+    onAdd(kind, fields, section);
   };
 
   return (
@@ -53,7 +60,7 @@ function AddBody({ group, busy, error, onAdd }: AddItemSheetProps & { group: Gro
       <Text variant="callout" style={{ color: c.text.secondary }}>
         {t('reading.addsheet.body')}
       </Text>
-      {group.kinds.length > 1 ? (
+      {group.kinds.length > 1 && !initial ? (
         <SegmentedControl testID="add-sheet-kind" options={group.kinds.map((k) => ({ value: k.kind, label: t(k.labelKey) }))} value={kind} onChange={(v) => setKind(v)} />
       ) : null}
       {def.fields.map((f) => {
@@ -69,13 +76,13 @@ function AddBody({ group, busy, error, onAdd }: AddItemSheetProps & { group: Gro
           />
         );
       })}
-      {main === '' && mainDef ? (
+      {missing.length > 0 && (missingDef ?? mainDef) ? (
         <Text variant="caption" style={{ color: c.text.secondary }} testID="add-sheet-need">
-          {t('reading.addsheet.needMain', { field: t(mainDef.labelKey).toLowerCase() })}
+          {t('reading.addsheet.needMain', { field: t((missingDef ?? mainDef)!.labelKey).toLowerCase() })}
         </Text>
       ) : null}
       {error ? <InlineNote testID="add-sheet-error" tone="error" icon="warning-outline" text={error} /> : null}
-      <Button testID="add-sheet-save" label={t('reading.addsheet.save')} loading={busy} disabled={main === ''} fullWidth onPress={submit} />
+      <Button testID="add-sheet-save" label={t('reading.addsheet.save')} loading={busy} disabled={main === '' || missing.length > 0} fullWidth onPress={submit} />
     </View>
   );
 }
