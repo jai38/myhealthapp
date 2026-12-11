@@ -9,7 +9,7 @@ import { getReminderStatus, phonesSignedIn, remindersOnThisPhone, ringingPhoneNa
 import type { ReminderStatus } from '../../services/reminders';
 import { reminderEngine } from '../../services/reminders/engine';
 import { canSetRemindersOnThisPhone, setRemindersOnThisPhone } from '../../services/reminders/device';
-import { listedCourses, reminderToggleInput, type ListedCourse } from './notificationsModel';
+import { listedCourses, remindersBody, type ListedCourse } from './notificationsModel';
 
 /** Notification permission now. Re-read when the app comes back to the front (the person may have changed it in Settings). */
 export function useReminderStatus(): { status: ReminderStatus | null; refresh: () => Promise<void> } {
@@ -95,23 +95,24 @@ export function useThisPhoneReminders(): {
 }
 
 export type CoursesLoad = 'loading' | 'ready' | 'failed';
-type ListApi = Pick<MedicinesApi, 'listCourses' | 'editSchedule'>;
+type ListApi = Pick<MedicinesApi, 'listCourses' | 'setReminders'>;
 
 export type ToggleResult = 'ok' | 'declined' | 'conflict' | 'failed';
 
 /**
- * Turns one medicine's reminders on or off through the existing schedule edit API (PUT /courses/:id/schedule).
- * That call adds a schedule version from now; there is no lighter route in api.md. The first turn-on asks the
- * system for notification permission (D5). A refusal keeps the person's choice and is reported as 'declined'.
+ * Turns one medicine's reminders on or off with PATCH /courses/:id/reminders: in place, no new schedule version, times
+ * and per-time amounts untouched. The first turn-on asks the system for notification permission (D5). A refusal keeps
+ * the person's choice and is reported as 'declined'. A when-needed medicine is never turned on (it has no reminders).
  */
-export async function setCourseReminders(api: Pick<MedicinesApi, 'editSchedule'>, course: ListedCourse, on: boolean): Promise<{ result: ToggleResult; schedule?: Course['schedule'] }> {
-  if (!course.schedule) return { result: 'failed' };
+export async function setCourseReminders(api: Pick<MedicinesApi, 'setReminders'>, course: ListedCourse, on: boolean): Promise<{ result: ToggleResult; schedule?: Course['schedule'] }> {
+  const body = remindersBody(on, course.schedule, course.whenNeeded);
+  if (!course.schedule || !body) return { result: 'failed' };
   try {
     // First turn-on: this phone takes the "rings here" role if free (D7), then the system prompt (D5). Claim and
     // prompt come first so the engine's top-up after the write already sees this phone as on. A refusal keeps
     // the person's choice.
     const permission = on ? await turnOnReminders() : 'granted';
-    const saved = await api.editSchedule(course.id, reminderToggleInput(course.schedule, on));
+    const saved = await api.setReminders(course.id, body);
     return { result: on && permission === 'denied' ? 'declined' : 'ok', schedule: saved.schedule };
   } catch (e) {
     if (e instanceof ApiError && e.statusCode === 409) return { result: 'conflict' };

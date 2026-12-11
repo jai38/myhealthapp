@@ -37,6 +37,8 @@ export const ScheduleSchema = z.object({
   remindersOn: z.boolean().default(false),
   /** Phase 8 T1 (coming): for every-few-hours courses, ring at every dose or only the first of the day. Absent means every dose. */
   everyHoursReminder: z.enum(['every_dose', 'first_dose']).nullish(),
+  /** Phase 8 D14: an amount for a time, kept as typed (never parsed or converted). `{}` (or absent from an older server) when none. Keys are times in `times`. */
+  amounts: z.record(z.string(), z.string()).optional(),
 });
 export type Schedule = z.infer<typeof ScheduleSchema>;
 
@@ -63,7 +65,10 @@ export const DoseSchema = z.object({
   kind: KindSchema,
   strength: z.string().nullable().default(null),
   form: z.string().nullable().default(null),
+  /** The course's amount, unchanged. */
   amountPerDose: z.string().nullable().default(null),
+  /** Phase 8 D14: the amount for this time: the one typed for it, else the course's, else null. Worked out by the server; the app never works one out. */
+  amount: z.string().nullable().optional(),
   scheduledDate: z.string(),
   scheduledTime: z.string(),
   scheduledAt: z.string(),
@@ -225,7 +230,12 @@ export interface ScheduleInput {
   remindersOn?: boolean;
   /** Phase 8 T1 (coming): sent back unchanged only when the server returned one. */
   everyHoursReminder?: 'every_dose' | 'first_dose';
+  /** Phase 8 D14: per-time amounts as typed, keys only times in `times`. Never with `asNeeded` or `everyHours`. */
+  amounts?: Record<string, string>;
 }
+
+/** PATCH /courses/:id/reminders: one switch, no new schedule version. At least one key. */
+export type RemindersBody = { remindersOn: boolean } | { everyHoursReminder: 'every_dose' | 'first_dose' };
 
 export interface CourseDetails {
   kind: Kind;

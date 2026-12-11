@@ -19,7 +19,7 @@ import {
   helpItems,
   isListed,
   medicinesSubtitle,
-  reminderToggleInput,
+  remindersBody,
   settingsRowSubtitle,
   type ListedCourse,
 } from '../../features/notifications/notificationsModel';
@@ -94,22 +94,19 @@ describe('Screen A problems (AT-PR5-01, AT-PR5-10)', () => {
   });
 });
 
-describe('the schedule edit that turns a reminder on or off', () => {
-  it('sends the stored schedule unchanged: times, days, interval, end date and zone; no start date', () => {
+describe('the body of the reminder switch (PATCH /courses/:id/reminders)', () => {
+  it('is only the switch: no times, days, dates or amounts', () => {
     const s = course({ times: ['08:00', '20:00'], days: [1, 3], endDate: '2026-12-01', remindersOn: false }).schedule!;
-    expect(reminderToggleInput(s, true)).toEqual({ timeZone: FAKE_TZ, remindersOn: true, endDate: '2026-12-01', times: ['08:00', '20:00'], days: [1, 3] });
-    const i = course({ times: ['09:00'], intervalDays: 2 }).schedule!;
-    expect(reminderToggleInput(i, false)).toEqual({ timeZone: FAKE_TZ, remindersOn: false, times: ['09:00'], intervalDays: 2 });
+    expect(remindersBody(true, s)).toEqual({ remindersOn: true });
+    expect(remindersBody(false, s)).toEqual({ remindersOn: false });
   });
 
-  it('every few hours sends from and to, never the worked-out times, and keeps a first-dose choice', () => {
-    const h = course({ times: ['06:00', '12:00', '18:00', '24:00'], everyHours: { hours: 6, from: '06:00', to: '24:00' }, everyHoursReminder: 'first_dose' }).schedule!;
-    const out = reminderToggleInput(h, true);
-    expect(out.everyHours).toEqual({ hours: 6, from: '06:00', to: '24:00' });
-    expect(out.times).toBeUndefined();
-    expect(out.everyHoursReminder).toBe('first_dose');
-    // Nothing the server did not send is added.
-    expect(reminderToggleInput(course({ everyHours: { hours: 6, from: '06:00', to: '24:00' } }).schedule!, true).everyHoursReminder).toBeUndefined();
+  it('never turns reminders on for a when-needed medicine, and still allows turning them off', () => {
+    const n = course({ asNeeded: true, times: [] }).schedule!;
+    expect(remindersBody(true, n)).toBeNull();
+    expect(remindersBody(true, course().schedule!, true)).toBeNull();
+    expect(remindersBody(true, null)).toBeNull();
+    expect(remindersBody(false, n)).toEqual({ remindersOn: false });
   });
 });
 

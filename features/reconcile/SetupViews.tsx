@@ -19,7 +19,8 @@ import { useTheme } from '../../design/theme';
 import { t, type StringKey } from '../../design/strings';
 import type { Change, CourseRef, Decision, Line } from '../../services/reconcile/reconcile-types';
 import { isoToPartial, partialToIso, shortDate, weekdayName } from '../medicines/medicineFormat';
-import type { ScheduleDraft } from '../medicines/scheduleModel';
+import { amountAt, withAddedSlot, withAmount, withoutSlot, type ScheduleDraft } from '../medicines/scheduleModel';
+import { TimeAmountField } from '../medicines/TimeAmountField';
 import { formatDocumentDate, typeName } from '../reading/readingModel';
 import type { DocumentType } from '../../services/records/reading-types';
 import { draftEnd, draftLine, fromPrescription, lineTitle, oddFrequency, timesLine, trackingMissing, verifiedValue } from './reconcileModel';
@@ -149,6 +150,7 @@ export function SetupView(p: SetupViewProps) {
                       {t('rx4.b.hint', { timing })}
                     </Text>
                   ) : null}
+                  <TimeAmountField testID={`rx4-time-amount-${i}`} n={i + 1} value={amountAt(d, i)} onChange={(text) => set({ amounts: withAmount(d, i, text) })} helper={t('rx4.b.timeAmountHelper')} />
                 </View>
                 {d.times.length > 1 ? (
                   <Pressable
@@ -157,7 +159,7 @@ export function SetupView(p: SetupViewProps) {
                     accessibilityLabel={t('rx4.b.removeTime', { n: i + 1 })}
                     onPress={() => {
                       setRemoved((r) => r + 1);
-                      set({ times: d.times.filter((_, j) => j !== i) });
+                      set(withoutSlot(d, i));
                     }}
                     style={styles.remove}
                   >
@@ -166,7 +168,7 @@ export function SetupView(p: SetupViewProps) {
                 ) : null}
               </View>
             ))}
-            {d.times.length < 12 ? <ActionButton testID="rx4-time-add" label={t('rx4.b.addTime')} onPress={() => set({ times: [...d.times, null] })} /> : null}
+            {d.times.length < 12 ? <ActionButton testID="rx4-time-add" label={t('rx4.b.addTime')} onPress={() => set(withAddedSlot(d))} /> : null}
             <ChipGroup
               testID="rx4-days"
               label={`${t('rx4.b.days')} · ${t('rx4.b.daysNote')}`}

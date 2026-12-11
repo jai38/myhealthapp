@@ -178,6 +178,14 @@ export function dayGroups(today: Today): { part: DayPart; doses: Dose[]; taken: 
     .map((g) => ({ part: g.group, doses: g.doses, taken: g.doses.filter((d) => d.status === 'TAKEN').length }));
 }
 
+/**
+ * The amount for one dose (D14): the server's `amount` (typed for that time, else the course's). An older server sends
+ * only the course's `amountPerDose`. Null when neither: nothing is invented, parsed or converted.
+ */
+export function doseAmount(d: { amount?: string | null; amountPerDose?: string | null }): string | null {
+  return d.amount ?? d.amountPerDose ?? null;
+}
+
 /** "500 mg · 1 tablet · 10:00 AM": what is recorded, nothing invented. */
 export function doseDetail(parts: { strength?: string | null; amount?: string | null; time: string }): string {
   return [parts.strength, parts.amount, parts.time]

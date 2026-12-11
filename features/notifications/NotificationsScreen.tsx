@@ -14,7 +14,7 @@ import { ReminderHelpView } from './ReminderHelpView';
 import { helpItems, previewCourse, type HelpAction } from './notificationsModel';
 import { useReminderStatus, usePhoneCount, useScheduledCourses, useThisPhoneReminders } from './useReminderData';
 
-type Api = Pick<MedicinesApi, 'listCourses' | 'editSchedule'>;
+type Api = Pick<MedicinesApi, 'listCourses' | 'setReminders'>;
 
 export interface NotificationsNav {
   back: () => void;

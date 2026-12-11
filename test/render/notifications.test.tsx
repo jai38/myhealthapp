@@ -237,7 +237,7 @@ describe('Screen B', () => {
     expect(screen.getByTestId('pn-b-foot')).toHaveTextContent(/Tap a medicine to change its times/);
   });
 
-  it('turning a switch on writes remindersOn through the schedule edit, asks permission once, writes no intake', async () => {
+  it('turning a switch on writes remindersOn through PATCH /reminders (no schedule edit), asks permission once, writes no intake', async () => {
     n.setStatus('undetermined');
     let asked = 0;
     n.mod.getPermissionsAsync.mockImplementation(async () => ({ status: asked ? 'granted' : 'undetermined', canAskAgain: true }));
@@ -248,7 +248,8 @@ describe('Screen B', () => {
     const { f } = await show();
     await fireEvent(screen.getByTestId('pn-b-switch-b'), 'valueChange', true);
     await waitFor(() => expect(screen.getByTestId('pn-b-switch-b').props.value).toBe(true));
-    expect(f.calls.filter((c) => c.method === 'editSchedule' && c.id === 'b')).toHaveLength(1);
+    expect(f.calls.filter((c) => c.method === 'setReminders' && c.id === 'b')).toHaveLength(1);
+    expect(f.calls.filter((c) => c.method === 'editSchedule')).toHaveLength(0);
     expect(f.courses.find((c) => c.id === 'b')!.schedule).toMatchObject({ remindersOn: true, times: ['08:00', '20:00'] });
     expect(n.mod.requestPermissionsAsync).toHaveBeenCalledTimes(1);
     await fireEvent(screen.getByTestId('pn-b-switch-c'), 'valueChange', true);
@@ -263,7 +264,8 @@ describe('Screen B', () => {
     await waitFor(() => expect(screen.getByTestId('pn-b-switch-a').props.value).toBe(false));
     expect(f.courses.find((c) => c.id === 'a')!.schedule?.remindersOn).toBe(false);
     expect(f.courses.find((c) => c.id === 'a')!.status).toBe('ACTIVE');
-    expect(f.calls.filter((c) => c.method === 'editSchedule')).toHaveLength(1);
+    expect(f.calls.filter((c) => c.method === 'setReminders')).toHaveLength(1);
+    expect(f.calls.filter((c) => c.method === 'editSchedule')).toHaveLength(0);
     noIntakeCalls(f);
   });
 
@@ -425,13 +427,15 @@ describe('M02 reminder switch (D5, D6)', () => {
 
   it('every-few-hours: "Every dose · Change" opens the choice and writes everyHoursReminder', async () => {
     const f = createFakeMedicines(seed());
-    const edit = vi.spyOn(f.api, 'editSchedule');
+    const edit = vi.spyOn(f.api, 'setReminders');
+    const put = vi.spyOn(f.api, 'editSchedule');
     await open(f, 'c');
     expect(screen.getByTestId('med-detail-every')).toHaveTextContent(/Every dose/);
     await fireEvent.press(screen.getByTestId('med-detail-every-change'));
     await fireEvent.press(screen.getByTestId('med-detail-every-first_dose'));
     await waitFor(() => expect(edit).toHaveBeenCalledTimes(1));
-    expect(edit.mock.calls[0]![1]).toMatchObject({ everyHoursReminder: 'first_dose', everyHours: { hours: 6, from: '06:00', to: '12:00' }, remindersOn: false });
+    expect(edit.mock.calls[0]![1]).toEqual({ everyHoursReminder: 'first_dose' });
+    expect(put).not.toHaveBeenCalled();
     noIntakeCalls(f);
   });
 

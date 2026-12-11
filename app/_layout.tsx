@@ -64,6 +64,11 @@ function RootLayoutContent() {
       (recordId) => {
         setTimeout(() => router.navigate({ pathname: '/records/[id]', params: { id: recordId } }), 100);
       },
+      // AT-NB-14: a tap on a server push marks its bell item read, then opens its place.
+      {
+        phones: () => setTimeout(() => router.navigate({ pathname: '/privacy-security', params: { screen: 'phones' } }), 100),
+        centre: () => setTimeout(() => router.navigate('/notification-centre'), 100),
+      },
     );
 
     return () => {

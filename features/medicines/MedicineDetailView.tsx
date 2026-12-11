@@ -16,6 +16,7 @@ import { useTheme } from '../../design/theme';
 import { t, type StringKey } from '../../design/strings';
 import type { CourseDetail, Dose } from '../../services/medicines/medicine-types';
 import { clock, hhmmInZone, shortDate } from './medicineFormat';
+import { doseAmount } from '../today/todayModel';
 import {
   courseMeta,
   detailActions,
@@ -204,6 +205,16 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
               {k.amountPerDose ? <LabelRow label={t('med.detail.amount')} value={k.amountPerDose} /> : null}
               {k.foodTiming ? <LabelRow label={t('med.detail.food')} value={t(`med.m03.food.${k.foodTiming}` as StringKey)} /> : null}
               {iso ? <LabelRow testID="med-detail-schedule" label={t('med.detail.schedule')} value={scheduleSummary(iso)} /> : null}
+              {iso && Object.keys(iso.amounts ?? {}).length > 0 ? (
+                <LabelRow
+                  testID="med-detail-amounts"
+                  label={t('med.detail.amountsTitle')}
+                  value={iso.times
+                    .filter((x) => iso.amounts?.[x])
+                    .map((x) => `${clock(x)} · ${iso.amounts?.[x]}`)
+                    .join('\n')}
+                />
+              ) : null}
               {k.instructions ? <LabelRow label={t('med.detail.instructions')} value={k.instructions} /> : null}
               {!k.amountPerDose && !k.foodTiming && !iso && !k.instructions ? (
                 <Text variant="callout" style={{ color: c.text.secondary }}>
@@ -399,8 +410,8 @@ function DoseLine({ dose, formatTime }: { dose: Dose; formatTime: (d: Date) => s
         <Text variant="bodyStrong" tabular style={{ color: c.text.primary }}>
           {clock(dose.displayTime)}
         </Text>
-        <Text variant="caption" style={{ color: c.text.secondary }}>
-          {t(`med.detail.group.${dose.group}` as StringKey)}
+        <Text variant="caption" style={{ color: c.text.secondary }} testID={`med-dose-${dose.scheduledTime.replace(':', '')}-detail`}>
+          {[t(`med.detail.group.${dose.group}` as StringKey), doseAmount(dose)].filter((x) => x).join(' · ')}
         </Text>
       </View>
       <DoseChip state={doseDisplayState(dose)} formatTime={formatTime} testID={`med-dose-${dose.scheduledTime.replace(':', '')}-status`} />
