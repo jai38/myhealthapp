@@ -6,9 +6,9 @@ import { t } from '../../design/strings';
 import { renderPreview } from './support/renderPreview';
 
 const DAY = '2026-11-06';
-const DUE = `preview-dose-tm-b-${DAY}-1000`; // Testmed B 20 mg, 10:00, due now at 10:30
-const NOT_CONFIRMED = `preview-dose-tm-a-${DAY}-0800`; // Testmed A, 08:00, nobody recorded it
-const TAKEN = `preview-dose-tm-d-${DAY}-0900`; // Testmed D, recorded at 09:05
+const DUE = `tm-b-${DAY}-1000`; // Testmed B 20 mg, 10:00, due now at 10:30
+const NOT_CONFIRMED = `tm-a-${DAY}-0800`; // Testmed A, 08:00, nobody recorded it
+const TAKEN = `tm-d-${DAY}-0900`; // Testmed D, recorded at 09:05
 
 async function hero() {
   return screen.findByTestId('today-hero');
@@ -24,7 +24,7 @@ describe('S06 Today', () => {
     expect(await hero()).toBeTruthy();
     expect(screen.getByTestId('today-greeting')).toHaveTextContent(/^Good morning, Asha/);
     expect(screen.getByTestId('today-hero-headline')).toHaveTextContent('1 of 5 taken');
-    expect(screen.getByTestId('today-hero')).toHaveTextContent(/Next: Testmed B 20 mg · 10:00/);
+    expect(screen.getByTestId('today-hero')).toHaveTextContent(/Next: Testmed C 10 mg · 1:00 PM/);
     expect(screen.getByTestId('today-hero')).toHaveTextContent(/1 needs confirming/);
     expect(screen.getByTestId('today-hero')).not.toHaveTextContent('%');
 
@@ -178,44 +178,6 @@ describe('S06 Today', () => {
     await renderPreview('today', 'returning');
     await hero();
     expect(screen.getByTestId(`today-row-${NOT_CONFIRMED}`)).toHaveTextContent(/Tap to update/);
-    expect(screen.getByTestId(`today-row-preview-dose-tm-c-${DAY}-1300`)).not.toHaveTextContent(/Tap to update/);
-  });
-});
-
-describe('ST-01 snooze line on Today', () => {
-  it('a snoozed dose shows "Due now" with "Reminder again at", and never Taken', async () => {
-    const { render } = await import('@testing-library/react-native');
-    const React = await import('react');
-    const { TodayGroupCard } = await import('../../features/today/TodayParts');
-    const dose = {
-      id: 'snz',
-      medicationId: 'm1',
-      patientProfileId: 'p1',
-      scheduledTime: new Date(2026, 10, 6, 10, 0).toISOString(),
-      status: 'SNOOZED' as const,
-      actionTime: null,
-      snoozeMinutes: 15,
-      createdAt: '2026-11-01T00:00:00.000Z',
-      updatedAt: new Date(2026, 10, 6, 10, 20).toISOString(),
-    };
-    const item = { dose, state: { kind: 'dueNow' as const, remindAt: new Date(2026, 10, 6, 10, 35) }, scheduledMs: new Date(dose.scheduledTime).getTime() };
-    await render(
-      React.createElement(TodayGroupCard, {
-        group: { part: 'morning', items: [item], taken: 0, total: 1 },
-        expanded: false,
-        onToggle: () => {},
-        medicationFor: () => null,
-        markTakenId: null,
-        markTakenDisabledReason: null,
-        onMarkTaken: () => {},
-        onOpen: () => {},
-        onMore: () => {},
-        canUpdate: () => true,
-      }),
-    );
-    const row = screen.getByTestId('today-row-snz');
-    expect(row).toHaveTextContent(/Due now/);
-    expect(row).toHaveTextContent(/Reminder again at 10:35/);
-    expect(row).not.toHaveTextContent(/Taken/);
+    expect(screen.getByTestId(`today-row-tm-c-${DAY}-1300`)).not.toHaveTextContent(/Tap to update/);
   });
 });

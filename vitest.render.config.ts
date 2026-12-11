@@ -12,6 +12,8 @@ export default defineConfig({
     environment: 'node',
     // RNTL registers its matchers and its after-each cleanup on the global `expect`/`afterEach`.
     globals: true,
+    // The Today fixtures are Asia/Kolkata days; the phone's zone is the zone Today asks for.
+    env: { TZ: 'Asia/Kolkata' },
     include: ['test/render/**/*.test.{ts,tsx}'],
     setupFiles: ['test/render/support/require-hook.ts', 'test/render/support/setup.tsx'],
   },

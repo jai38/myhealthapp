@@ -1,10 +1,9 @@
-// S06 Today (04b task 13; designes/design/screens.md). Built on todayModel and doseStatusDisplay,
-// unchanged. Clinical rules (CLAUDE.md 10-15):
-// - A dose becomes Taken only when the user taps Mark as Taken (or Taken in a row's menu). That
-//   logs the current time; Undo puts the dose back to PENDING within about 5 seconds.
-// - An unrecorded past dose shows Not confirmed. Nothing here marks a dose Missed.
-// - The hero counts recorded Taken doses only.
-// - Paused and stopped medicines' doses never appear (todayModel leaves them out).
+// S06 Today and the S07 dose update (Phase v2-6 T3), over GET /today. Clinical rules (CLAUDE.md 10-15):
+// - A dose becomes Taken only when the person taps Mark as Taken, or saves "Yes, I took it" in S07.
+//   Mark as Taken logs the current time and offers Undo for about 5 seconds; Undo deletes that entry.
+// - An unrecorded past dose shows Not confirmed. Nothing here marks a dose Missed or Taken.
+// - Statuses come from the server (D2). Paused, stopped, completed and when-needed medicines never
+//   reach this screen.
 import React, { useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -13,159 +12,126 @@ import { Text } from '../../design/components/Foundations/Text';
 import { Button } from '../../design/components/Actions/Button';
 import { UndoToast } from '../../design/components/Actions/UndoToast';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
-import { NoticeSlot } from '../../design/components/Glass';
+import { GlassCard, GroupHeader, NoticeSlot } from '../../design/components/Glass';
 import { space } from '../../design/tokens';
 import { t } from '../../design/strings';
-import { medicationStore } from '../../services/medications/medication-store';
+import type { Dose, TodayCompact } from '../../services/medicines/medicine-types';
+import type { IntakeBody } from '../../services/medicines/medicine-types';
 import { medicineOpenTarget } from '../shell/tabs';
 import { initialProcessingStatus, previewDoseUpdate } from '../dev-preview/previewSeam';
-import { useToday } from './useToday';
-import { useDoseActions } from './useDoseActions';
-import type { TodayDose } from './todayModel';
-import { asNeededMedications, formatTodayTime } from './todaySections';
+import { useToday, type TodayApi } from './useToday';
 import {
-  allTodayItems,
+  allDoses,
+  canOpenDoseUpdate,
+  clockIn,
+  dayGroups,
+  doseKey,
+  greetingFor,
   heroModel,
-  markTakenDoseId,
-  todayGroups,
+  markTakenDose,
   todayNotices,
-} from './todayView';
-import type { DayPart } from './todayView';
+} from './todayModel';
+import type { DayPart } from './todayModel';
 import { GetStartedSheet, ProfileCompletionCard, WelcomeToday } from './WelcomeToday';
 import { useHealthProfile } from '../healthProfile/useHealthProfile';
 import { firstName, profileCard } from '../healthProfile/healthProfileModel';
+import { authService } from '../../services/auth/auth-service';
 import { DoseUpdateSheet } from './DoseUpdateSheet';
-import { canOpenDoseUpdate } from './doseUpdate';
-import type { DoseUpdateRequest } from './doseUpdate';
-import type { DoseLog } from '../../services/medications/medication-service';
-import { TodayAsNeeded } from './TodayActions';
 import { ReviewRow } from './ReviewRow';
 import { useRecordsToReview } from './useRecordsToReview';
 import {
+  CompactRow,
+  DoseRow,
   TodayGreetingV4,
   TodayGroupCard,
   TodayHero,
   TodayQuickActionsV4,
   TodaySkeleton,
 } from './TodayParts';
+import { hhmmInZone } from '../medicines/medicineFormat';
 
 const SAVED_NOTICE_MS = 4000;
 
-export default function HomeScreen() {
+export default function HomeScreen({ api, now }: { api?: TodayApi; now?: () => number } = {}) {
   const router = useRouter();
   const [expanded, setExpanded] = useState<ReadonlySet<DayPart>>(new Set());
-  const [undo, setUndo] = useState<{ doseId: string; message: string } | null>(null);
-  const [menuFor, setMenuFor] = useState<TodayDose | null>(null);
-  const [updating, setUpdating] = useState<TodayDose | null>(null);
+  const [undo, setUndo] = useState<{ entryId: string; before: Dose; message: string } | null>(null);
+  const [menuFor, setMenuFor] = useState<Dose | null>(null);
+  const [updating, setUpdating] = useState<Dose | null>(null);
+  const [listFor, setListFor] = useState<string | null>(null);
   const [getStartedOpen, setGetStartedOpen] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
-  // S05 is the first-time Today; its profile card shows until the profile is complete.
   const health = useHealthProfile();
   const toReview = useRecordsToReview();
   const openReviewList = () => router.push('/documents?filter=pending');
+  const session = authService.getSession();
 
-  const {
-    screenState,
-    groups,
-    next,
-    greeting,
-    isOffline,
-    lastUpdatedAt,
-    retry,
-    nowMs,
-    medications,
-    session,
-    loadDashboardData,
-  } = useToday();
-  // Dev preview only (null in release): an upload can already be showing in the notice slot.
-  // The real upload flow returns with the staged capture (P4/P5).
-  const [confirmationNotice, setConfirmationNotice] = useState<string | null>(null);
+  const { screenState, today, failed, isOffline, lastUpdatedAt, nowMs, retry, markTaken, undoTaken, saveUpdate } = useToday(api, now);
   const uploading = initialProcessingStatus();
   const isProcessing = uploading !== null;
-  const { actionNotice, handleRecordAsNeededDose } = useDoseActions(medications);
 
   // Dev preview only (null in release): open S07 for one dose once it has loaded.
   const previewSheet = previewDoseUpdate();
   const [previewOpened, setPreviewOpened] = useState(false);
   useEffect(() => {
-    if (!previewSheet || previewOpened) return;
-    const item = allTodayItems(groups).find((d) => d.dose.id === previewSheet.doseId);
-    if (item) {
+    if (!previewSheet || previewOpened || !today) return;
+    const dose = allDoses(today).find((d) => doseKey(d) === previewSheet.doseId);
+    if (dose) {
       setPreviewOpened(true);
-      setUpdating(item);
+      setUpdating(dose);
     }
-  }, [previewSheet, previewOpened, groups]);
+  }, [previewSheet, previewOpened, today]);
 
-  const medicationFor = (id: string) =>
-    medications.find((m) => m.id === id) ?? medicationStore.getMedicationById(id);
-  const allMeds = medications.length > 0 ? medications : medicationStore.getMedications();
-  const asNeeded = asNeededMedications(allMeds);
-  const items = allTodayItems(groups);
-  const nextName = next ? next.medication?.nameAsWritten || t('today.unknownMedicine') : null;
-  const hero = heroModel({
-    screenState,
-    items,
-    next: next && nextName ? { name: nextName, time: formatTodayTime(new Date(next.scheduledMs)) } : null,
-  });
-  const markTakenId = markTakenDoseId(groups);
+  const zone = today?.timeZone ?? 'Asia/Kolkata';
+  const formatTime = clockIn(zone);
+  const hero = heroModel(screenState, today);
+  const markTakenKeyDose = today ? markTakenDose(today) : null;
+  const markTakenKey = markTakenKeyDose ? doseKey(markTakenKeyDose) : null;
   const offlineReason = isOffline ? t('today.offlineNoMark') : null;
+  const listRow: TodayCompact | null = today?.compact.find((c) => c.courseId === listFor) ?? null;
 
   const notices = todayNotices({
     toastVisible: undo !== null,
-    loadError: screenState === 'error' ? t('feedback.errorBody') : null,
-    uploadError: null,
+    loadError: screenState === 'error' || (failed && !isOffline) ? t('feedback.errorBody') : null,
     uploading,
-    saved: savedNotice ?? confirmationNotice ?? actionNotice,
+    saved: savedNotice,
   });
 
-  // Plan v2 Phase 4: Upload Record and Get Started's Health Record open S-RX-01, the one entry
-  // for every upload. Medicines and the other Get Started options aren't live yet (D1).
   const openUpload = () => router.push('/add-record');
   const openManualAdd = () => router.push('/medicine/schedule');
-  const openMedicine = (item: TodayDose) =>
-    router.push(medicineOpenTarget(item.dose.medicationId, Date.now().toString()));
+  const openMedicine = (dose: Dose) => router.push(medicineOpenTarget(dose.courseId, Date.now().toString()));
   // S07 opens only for a Due now or Not confirmed dose; other rows open the medicine.
-  const canUpdate = (item: TodayDose) =>
-    canOpenDoseUpdate(item.dose, medicationFor(item.dose.medicationId), nowMs);
-  const openRow = (item: TodayDose) => (canUpdate(item) ? setUpdating(item) : openMedicine(item));
+  const openRow = (dose: Dose) => (canOpenDoseUpdate(dose) ? (setListFor(null), setUpdating(dose)) : openMedicine(dose));
 
-  // S07 Save: records exactly what the patient chose. Throws when not saved, so the sheet
-  // offers Retry; the store has already put the dose back as it was.
-  const saveUpdate = async (dose: DoseLog, request: DoseUpdateRequest) => {
-    await medicationStore.recordAction(
-      dose.id,
-      request.action,
-      undefined,
-      request.action === 'TAKEN'
-        ? { actionTime: request.actionTime }
-        : request.action === 'SKIPPED' && request.skipReason
-          ? { skipReason: request.skipReason }
-          : {},
-    );
-    setUpdating(null);
-    const name = medicationFor(dose.medicationId)?.nameAsWritten || t('today.unknownMedicine');
-    setSavedNotice(t('doseUpdate.saved', { name }));
+  const flashSaved = (dose: Dose) => {
+    setSavedNotice(t('doseUpdate.saved', { name: dose.nameAsWritten || t('today.unknownMedicine') }));
     setTimeout(() => setSavedNotice(null), SAVED_NOTICE_MS);
   };
 
-  // Mark as Taken: the user's explicit tap logs the current time, then offers Undo.
-  const markTaken = async (doseId: string) => {
+  // S07 Save: records exactly what the person chose. Throws when not saved, so the sheet offers Retry.
+  const onSave = async (dose: Dose, body: IntakeBody) => {
+    await saveUpdate(dose, body);
+    setUpdating(null);
+    flashSaved(dose);
+  };
+
+  // Mark as Taken: the person's explicit tap logs the current time, then offers Undo.
+  const onMarkTaken = async (dose: Dose) => {
     try {
-      const saved = await medicationStore.recordAction(doseId, 'TAKEN');
-      const name = medicationFor(saved.medicationId)?.nameAsWritten || t('today.unknownMedicine');
-      const time = formatTodayTime(new Date(saved.actionTime ?? Date.now()));
-      setUndo({ doseId, message: t('today.markedTaken', { name, time }) });
+      const saved = await markTaken(dose);
+      const time = formatTime(new Date((now ?? Date.now)()));
+      setUndo({ entryId: saved.entryId, before: saved.before, message: t('today.markedTaken', { name: dose.nameAsWritten, time }) });
     } catch {
       Alert.alert(t('status.doseActionFailedTitle'), t('status.doseActionFailedBody'));
     }
   };
 
-  const undoTaken = async () => {
+  const onUndo = async () => {
     const current = undo;
     setUndo(null);
     if (!current) return;
     try {
-      await medicationStore.undoAction(current.doseId);
+      await undoTaken(current.entryId, current.before);
     } catch {
       Alert.alert(t('status.doseActionFailedTitle'), t('status.doseActionFailedBody'));
     }
@@ -183,6 +149,8 @@ export default function HomeScreen() {
   const card = profileCard(health.profile?.completeness);
   const openProfileCard = () => router.push('/health-profile?mode=missing');
   const welcome = screenState === 'newUser';
+  const hour = Number(hhmmInZone(nowMs, zone).slice(0, 2));
+  const greeting = greetingFor(hour, session?.fullName);
 
   return (
     <Screen
@@ -191,7 +159,7 @@ export default function HomeScreen() {
         <UndoToast
           visible={undo !== null}
           message={undo?.message ?? ''}
-          onUndo={() => void undoTaken()}
+          onUndo={() => void onUndo()}
           onDismiss={() => setUndo(null)}
           testID="today-undo-toast"
         />
@@ -200,10 +168,9 @@ export default function HomeScreen() {
       <View style={styles.page}>
         {welcome ? null : <TodayGreetingV4 text={t(greeting.key, greeting.params)} />}
 
-        {/* Offline: the app's offline banner says so; Today adds when its data is from. */}
         {isOffline && lastUpdatedAt !== null ? (
           <Text variant="caption" tone="secondary" tabular testID="today-last-updated">
-            {t('feedback.lastUpdated', { time: formatTodayTime(new Date(lastUpdatedAt)) })}
+            {t('feedback.lastUpdated', { time: formatTime(new Date(lastUpdatedAt)) })}
           </Text>
         ) : null}
 
@@ -227,30 +194,36 @@ export default function HomeScreen() {
           />
         ) : null}
 
-        {showDay ? (
+        {showDay && today ? (
           <>
             <TodayHero model={hero} />
             <ReviewRow count={toReview} offline={isOffline} onPress={openReviewList} />
-            {todayGroups(items).map((group) => (
+            {dayGroups(today).map((group) => (
               <TodayGroupCard
                 key={group.part}
-                group={group}
+                part={group.part}
+                doses={group.doses}
                 expanded={expanded.has(group.part)}
                 onToggle={() => toggle(group.part)}
-                medicationFor={medicationFor}
-                markTakenId={markTakenId}
+                markTakenKey={markTakenKey}
                 markTakenDisabledReason={offlineReason}
-                onMarkTaken={(id) => void markTaken(id)}
+                onMarkTaken={(dose) => void onMarkTaken(dose)}
                 onOpen={openRow}
-                canUpdate={canUpdate}
                 onMore={setMenuFor}
+                formatTime={formatTime}
               />
             ))}
-            {asNeeded.length > 0 ? (
-              <TodayAsNeeded medications={asNeeded} onTookDose={(med) => void handleRecordAsNeededDose(med)} />
+            {today.compact.length > 0 ? (
+              <View style={styles.group} testID="today-compact">
+                <GroupHeader title={t('today.compactTitle')} />
+                <GlassCard padding={space.md}>
+                  {today.compact.map((row) => (
+                    <CompactRow key={row.courseId} row={row} onOpen={(r) => setListFor(r.courseId)} />
+                  ))}
+                </GlassCard>
+              </View>
             ) : null}
             <TodayQuickActionsV4 onUpload={openUpload} onAdd={openManualAdd} disabled={isProcessing} />
-            {/* S05 decision: once doses exist, the profile card sits below today's medicines. */}
             {card ? <ProfileCompletionCard model={card} onPress={openProfileCard} /> : null}
           </>
         ) : null}
@@ -259,17 +232,17 @@ export default function HomeScreen() {
       <BottomSheet
         visible={menuFor !== null}
         onClose={() => setMenuFor(null)}
-        title={menuFor ? medicationFor(menuFor.dose.medicationId)?.nameAsWritten : undefined}
+        title={menuFor?.nameAsWritten}
         testID="today-row-menu"
       >
         <View style={styles.menu}>
-          {menuFor && canUpdate(menuFor) ? (
+          {menuFor && canOpenDoseUpdate(menuFor) ? (
             <Button
               label={t('today.updateDose')}
               onPress={() => {
-                const item = menuFor;
+                const dose = menuFor;
                 setMenuFor(null);
-                setUpdating(item);
+                setUpdating(dose);
               }}
               testID="today-row-menu-update"
             />
@@ -279,9 +252,9 @@ export default function HomeScreen() {
               label={t('today.openMedicine')}
               variant="secondary"
               onPress={() => {
-                const item = menuFor;
+                const dose = menuFor;
                 setMenuFor(null);
-                openMedicine(item);
+                openMedicine(dose);
               }}
               testID="today-row-menu-open"
             />
@@ -289,14 +262,21 @@ export default function HomeScreen() {
         </View>
       </BottomSheet>
 
+      <BottomSheet visible={listRow !== null} onClose={() => setListFor(null)} title={listRow?.nameAsWritten} testID="today-compact-list">
+        <View style={styles.menu}>
+          {listRow?.doses.map((dose) => (
+            <DoseRow key={doseKey(dose)} dose={dose} formatTime={formatTime} onOpen={openRow} testID={`today-list-row-${doseKey(dose)}`} />
+          ))}
+        </View>
+      </BottomSheet>
+
       <DoseUpdateSheet
-        dose={updating?.dose ?? null}
-        medication={updating ? (medicationFor(updating.dose.medicationId) ?? null) : null}
+        dose={updating}
         nowMs={nowMs}
         offline={isOffline}
         onClose={() => setUpdating(null)}
-        onSave={saveUpdate}
-        initialDraft={previewSheet && updating?.dose.id === previewSheet.doseId ? previewSheet.draft : undefined}
+        onSave={onSave}
+        initialDraft={previewSheet && updating && doseKey(updating) === previewSheet.doseId ? previewSheet.draft : undefined}
       />
 
       <GetStartedSheet
@@ -313,5 +293,6 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   page: { gap: space.xl, paddingTop: space.sm },
+  group: { gap: space.md },
   menu: { gap: space.md, paddingVertical: space.md },
 });

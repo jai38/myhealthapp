@@ -8,6 +8,8 @@ import {
   CourseListSchema,
   IntakePageSchema,
   IntakeResultSchema,
+  TodaySchema,
+  type Today,
   type CourseDetail,
   type CourseList,
   type CourseTab,
@@ -29,6 +31,8 @@ async function data<S extends z.ZodTypeAny>(reply: Promise<unknown>, schema: S):
 }
 
 export interface MedicinesApi {
+  /** GET /today?timeZone= : today's doses, statuses worked out on the server (D2). */
+  getToday(timeZone: string): Promise<Today>;
   /** GET /courses?tab=&kind= : counts are for the kind asked. */
   listCourses(tab: CourseTab, kind: KindFilter): Promise<CourseList>;
   /** GET /courses/:id : today's doses are for `timeZone`. */
@@ -61,6 +65,7 @@ const enc = encodeURIComponent;
 
 export function createMedicinesApi(client: ApiClient = api): MedicinesApi {
   return {
+    getToday: (timeZone) => data(client.get(`/today?timeZone=${enc(timeZone)}`), TodaySchema),
     listCourses: (tab, kind) => data(client.get(`/courses?tab=${tab}&kind=${kind}`), CourseListSchema),
     getCourse: (id, timeZone) => data(client.get(`/courses/${enc(id)}?timeZone=${enc(timeZone)}`), CourseDetailSchema),
     createCourse: (body) => data(client.post('/courses', body), CourseDetailSchema),

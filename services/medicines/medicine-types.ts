@@ -33,6 +33,8 @@ export const ScheduleSchema = z.object({
   startDate: z.string(),
   endDate: z.string().nullable().default(null),
   timeZone: z.string(),
+  /** Phase 7 T1: the person's own reminders switch. Off unless they turned it on. */
+  remindersOn: z.boolean().default(false),
 });
 export type Schedule = z.infer<typeof ScheduleSchema>;
 
@@ -162,6 +164,49 @@ export type IntakePage = z.infer<typeof IntakePageSchema>;
 export const IntakeResultSchema = z.object({ entry: IntakeEntrySchema, dose: DoseSchema.nullable().default(null) });
 export type IntakeResult = z.infer<typeof IntakeResultSchema>;
 
+// ---- GET /today (api.md, "Medicines") -------------------------------------------------------
+
+export const TodayNextDoseSchema = z.object({
+  courseId: z.string(),
+  nameAsWritten: z.string(),
+  scheduledAt: z.string(),
+  displayTime: z.string(),
+});
+
+export const TodayCompactSchema = z.object({
+  courseId: z.string(),
+  nameAsWritten: z.string(),
+  kind: KindSchema,
+  strength: z.string().nullable().default(null),
+  intervalHours: z.number(),
+  taken: z.number().int(),
+  total: z.number().int(),
+  dueNow: z.number().int().default(0),
+  needsConfirming: z.number().int().default(0),
+  nextDose: z
+    .object({ scheduledAt: z.string(), displayTime: z.string(), status: z.enum(['DUE_NOW', 'UPCOMING']) })
+    .nullable()
+    .default(null),
+  doses: z.array(DoseSchema).default([]),
+});
+export type TodayCompact = z.infer<typeof TodayCompactSchema>;
+
+export const TodaySchema = z.object({
+  date: z.string(),
+  timeZone: z.string(),
+  hero: z.object({
+    taken: z.number().int(),
+    total: z.number().int(),
+    dueNow: z.number().int().default(0),
+    needsConfirming: z.number().int().default(0),
+    nextDose: TodayNextDoseSchema.nullable().default(null),
+    allDone: z.boolean().default(false),
+  }),
+  groups: z.array(z.object({ group: z.enum(['morning', 'afternoon', 'evening']), doses: z.array(DoseSchema) })).default([]),
+  compact: z.array(TodayCompactSchema).default([]),
+});
+export type Today = z.infer<typeof TodaySchema>;
+
 // ---- Request bodies (api.md) -----------------------------------------------------------------
 
 export interface ScheduleInput {
@@ -173,6 +218,7 @@ export interface ScheduleInput {
   startDate?: string;
   endDate?: string | null;
   timeZone?: string;
+  remindersOn?: boolean;
 }
 
 export interface CourseDetails {

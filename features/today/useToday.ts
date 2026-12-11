@@ -1,105 +1,153 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { medicationStore, toLocalDateString } from '../../services/medications/medication-store';
-import type { DoseLog, MedicationRecord } from '../../services/medications/medication-service';
+// S06 Today's data: GET /today for the phone's own time zone, the actions that write an intake, and
+// nothing else. Only an explicit call to markTaken or saveUpdate writes an entry (rules 14, 15); a
+// reload, the minute tick, coming back online or opening the app never does. Nothing here logs a
+// medicine name (rule 8).
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { ApiError } from '../../services/api/client';
+import { medicinesApi, type MedicinesApi } from '../../services/medicines/medicines-service';
+import type { Dose, IntakeBody, Today } from '../../services/medicines/medicine-types';
 import { useConnectivity } from '../../services/network/useConnectivity';
-import { useTodayData } from './useTodayData';
-import {
-  greetingFor,
-  groupTodayDoses,
-  todayScreenState,
-  type GroupedTodayDoses,
-  type TodayDose,
-  type TodayScreenState,
-} from './todayModel';
-import type { StringKey } from '../../design/strings';
+import { deviceTimeZone } from '../medicines/medicineFormat';
+import { markTakenBody, todayScreenState, withDose, type TodayScreenState } from './todayModel';
 
 const TICK_MS = 60_000;
 
-export interface UseTodayResult {
-  screenState: TodayScreenState;
-  groups: GroupedTodayDoses;
-  /** The one next dose (see pickNextDose), with its medicine when known. */
-  next: (TodayDose & { medication: MedicationRecord | null }) | null;
-  greeting: { key: StringKey; params?: { name: string } };
-  /** True only when the connection is known to be down. Unknown is not offline. */
-  isOffline: boolean;
-  /** Epoch ms of the last successful load in this app run, or null. */
-  lastUpdatedAt: number | null;
-  loadFailed: boolean;
-  retry: () => Promise<void>;
-  nowMs: number;
-  medications: MedicationRecord[];
-  todayDoses: DoseLog[];
-  session: ReturnType<typeof useTodayData>['session'];
-  recentEvents: ReturnType<typeof useTodayData>['recentEvents'];
-  totalRecordsCount: number;
-  loadDashboardData: () => Promise<void>;
+export type TodayApi = Pick<MedicinesApi, 'getToday' | 'listCourses' | 'recordIntake' | 'deleteIntake'>;
+
+// The last successful load, for the offline view. In memory for this app run only.
+let lastToday: { today: Today; at: number } | null = null;
+export function clearTodayCache(): void {
+  lastToday = null;
 }
 
-/** Today's data and states. Reminder sync and timeline loading stay in useTodayData. */
-export function useToday(): UseTodayResult {
-  const data = useTodayData();
-  const { status } = useConnectivity();
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
-  const [storeVersion, setStoreVersion] = useState(0);
+export interface UseTodayResult {
+  screenState: TodayScreenState;
+  today: Today | null;
+  isOffline: boolean;
+  /** The last load failed (the cached day, if any, is still shown). */
+  failed: boolean;
+  /** Epoch ms of the last successful load in this app run, or null. */
+  lastUpdatedAt: number | null;
+  nowMs: number;
+  retry: () => Promise<void>;
+  /** The explicit Mark as Taken tap: logs now. Returns the entry id for Undo. */
+  markTaken: (dose: Dose) => Promise<{ entryId: string; before: Dose }>;
+  /** Undo within the toast: deletes that entry, so the dose goes back with no trace of Taken. */
+  undoTaken: (entryId: string, before: Dose) => Promise<void>;
+  /** S07 Save: records exactly what the person chose. Throws when it was not saved. */
+  saveUpdate: (dose: Dose, body: IntakeBody) => Promise<void>;
+}
 
-  // Move upcoming -> due now -> not confirmed without a reload.
+export function useToday(api: TodayApi = medicinesApi, now: () => number = () => Date.now()): UseTodayResult {
+  const timeZone = useMemo(deviceTimeZone, []);
+  const offline = useConnectivity().status === 'offline';
+  const [today, setToday] = useState<Today | null>(lastToday?.today ?? null);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(lastToday?.at ?? null);
+  const [failed, setFailed] = useState(false);
+  const [hasCourses, setHasCourses] = useState<boolean | null>(null);
+  const [nowMs, setNowMs] = useState(now);
+  const seq = useRef(0);
+  const busy = useRef(false);
+
+  const load = useCallback(async () => {
+    const mine = ++seq.current;
+    setNowMs(now());
+    try {
+      const res = await api.getToday(timeZone);
+      if (mine !== seq.current) return;
+      lastToday = { today: res, at: now() };
+      setToday(res);
+      setLastUpdatedAt(lastToday.at);
+      setFailed(false);
+      if (res.hero.total > 0) setHasCourses(true);
+      else {
+        // An empty day is "nothing due" for someone with medicines, and the first-time Today (S05) for
+        // someone with none at all.
+        // The counts cover every tab, so one call tells us.
+        const { counts } = await api.listCourses('scheduled', 'all');
+        if (mine !== seq.current) return;
+        setHasCourses(counts.scheduled + counts.paused + counts.history > 0);
+      }
+    } catch {
+      if (mine !== seq.current) return;
+      setFailed(true);
+    }
+  }, [api, timeZone, now]);
+
   useEffect(() => {
-    const id = setInterval(() => setNowMs(Date.now()), TICK_MS);
+    void load();
+  }, [load]);
+
+  // The server moves a dose from Upcoming to Due now to Not confirmed with time; ask again each minute.
+  useEffect(() => {
+    const id = setInterval(() => {
+      setNowMs(now());
+      if (!busy.current) void load();
+    }, TICK_MS);
     return () => clearInterval(id);
-  }, []);
+  }, [load, now]);
 
-  // Re-read doses whenever the medication store changes.
-  useEffect(() => medicationStore.subscribe(() => setStoreVersion((v) => v + 1)), []);
+  const focused = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (focused.current) void load();
+      focused.current = true;
+    }, [load]),
+  );
+  const wasOffline = useRef(offline);
+  useEffect(() => {
+    if (wasOffline.current && !offline) void load();
+    wasOffline.current = offline;
+  }, [offline, load]);
 
-  const { medications, session, initialized, loadFailed, lastUpdatedAt, loadDashboardData } = data;
-
-  const todayDoses = useMemo(
-    () => medicationStore.getDosesForDate(toLocalDateString(new Date(nowMs))),
-    // storeVersion is the store's change signal.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [nowMs, storeVersion],
+  const markTaken = useCallback(
+    async (dose: Dose) => {
+      if (busy.current) throw new ApiError(0, 'BUSY', 'Already saving');
+      busy.current = true;
+      try {
+        const res = await api.recordIntake(dose.courseId, markTakenBody(dose));
+        if (res.dose) setToday((cur) => (cur ? withDose(cur, res.dose as Dose) : cur));
+        else void load();
+        return { entryId: res.entry.id, before: dose };
+      } catch (e) {
+        if (e instanceof ApiError && e.statusCode === 409) void load();
+        throw e;
+      } finally {
+        busy.current = false;
+      }
+    },
+    [api, load],
   );
 
-  const medFor = useCallback(
-    (id: string) => medications.find((m) => m.id === id) ?? medicationStore.getMedicationById(id),
-    [medications],
+  const undoTaken = useCallback(
+    async (entryId: string, before: Dose) => {
+      busy.current = true;
+      try {
+        await api.deleteIntake(entryId);
+        setToday((cur) => (cur ? withDose(cur, before) : cur));
+      } finally {
+        busy.current = false;
+        void load();
+      }
+    },
+    [api, load],
   );
 
-  const groups = useMemo(() => groupTodayDoses(todayDoses, nowMs, medFor), [todayDoses, nowMs, medFor]);
+  const saveUpdate = useCallback(
+    async (dose: Dose, body: IntakeBody) => {
+      try {
+        const res = await api.recordIntake(dose.courseId, body);
+        if (res.dose) setToday((cur) => (cur ? withDose(cur, res.dose as Dose) : cur));
+        void load();
+      } catch (e) {
+        if (e instanceof ApiError && e.statusCode === 409) void load();
+        throw e;
+      }
+    },
+    [api, load],
+  );
 
-  const screenState = todayScreenState({
-    initialized,
-    loadFailed,
-    medications,
-    doses: todayDoses,
-    nowMs,
-    loadSettled: lastUpdatedAt !== null || loadFailed,
-  });
-
-  const next = groups.next
-    ? { ...groups.next, medication: medFor(groups.next.dose.medicationId) ?? null }
-    : null;
-
-  const greeting = greetingFor(new Date(nowMs).getHours(), session?.fullName);
-
-  const retry = useCallback(() => loadDashboardData(), [loadDashboardData]);
-
-  return {
-    screenState,
-    groups,
-    next,
-    greeting,
-    isOffline: status === 'offline',
-    lastUpdatedAt,
-    loadFailed,
-    retry,
-    nowMs,
-    medications,
-    todayDoses,
-    session,
-    recentEvents: data.recentEvents,
-    totalRecordsCount: data.totalRecordsCount,
-    loadDashboardData,
-  };
+  const screenState = todayScreenState({ today, failed, hasCourses });
+  return { screenState, today, failed, isOffline: offline, lastUpdatedAt, nowMs, retry: load, markTaken, undoTaken, saveUpdate };
 }

@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { buildReminderSyncPayload } from '../services/medications/reminder-sync';
 
 const NOW = new Date('2026-11-05T10:00:00').getTime();
@@ -37,12 +36,5 @@ describe('buildReminderSyncPayload', () => {
       endDate: '2026-12-01',
     });
     expect(Object.keys(m)).not.toContain('status');
-  });
-
-  it('is used by both Home and Medicines screens', () => {
-    for (const f of ['../features/today/useTodayData.ts']) {
-      const src = readFileSync(new URL(f, import.meta.url), 'utf-8');
-      expect(src).toContain('buildReminderSyncPayload(');
-    }
   });
 });

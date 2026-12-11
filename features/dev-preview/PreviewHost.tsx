@@ -25,7 +25,7 @@ import { ConnectivityContext } from '../../services/network/useConnectivity';
 import { ConnectivityBanner } from '../system/ConnectivityBanner';
 import { ScreenHeader } from '../shell/ScreenHeader';
 import { shellTabs } from '../shell/tabs';
-import HomeScreen from '../today/HomeScreen';
+import { TodayStatePreview } from './TodayPreview';
 import RecordsScreen from '../records/RecordsScreen';
 import { MedicinesTabPreview } from './MedicinesPreview';
 import ProfileScreen from '../account/ProfileScreen';
@@ -83,7 +83,7 @@ function waitForStore(): Promise<void> {
 function ScreenFor({ screen, state }: { screen: PreviewScreen; state: string }) {
   switch (screen) {
     case 'today':
-      return <HomeScreen />;
+      return <TodayStatePreview state={state} />;
     case 'records':
       return <RecordsScreen />;
     case 'medicines':

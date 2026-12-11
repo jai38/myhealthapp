@@ -1,7 +1,7 @@
 // M03 Schedule a Medicine or Supplement: the draft, what is missing on each page, and the request
 // body. Pure. Nothing here invents a time (B1, D5): dose times and the from/to of "every few hours"
 // start empty and are sent only when the person picked them. Strength and the amount are kept as
-// written (D6); nothing is converted. Reminders are not part of this phase (D8).
+// written (D6); nothing is converted. The reminders switch is the person's own choice, off unless they turn it on (Phase 7 T1); it sends no notification yet.
 import type { PartialDate } from '../../design/components/Inputs/partialDate';
 import type { Time24 } from '../../design/components/Inputs/time';
 import { t, type StringKey } from '../../design/strings';
@@ -71,6 +71,8 @@ export interface ScheduleDraft {
   durationN: string;
   durationUnit: DurationUnit;
   notes: string;
+  /** The person's reminders switch (`remindersOn` on the schedule). Off by default. */
+  remindersOn: boolean;
 }
 
 export function emptyDraft(today: string): ScheduleDraft {
@@ -97,6 +99,7 @@ export function emptyDraft(today: string): ScheduleDraft {
     durationN: '',
     durationUnit: 'days',
     notes: '',
+    remindersOn: false,
   };
 }
 
@@ -119,6 +122,7 @@ export function draftFromCourse(c: CourseDetail, today: string): ScheduleDraft {
   }
   const s = c.schedule;
   if (s) {
+    d.remindersOn = s.remindersOn;
     if (s.asNeeded) d.how = 'whenNeeded';
     else if (s.everyHours) {
       d.how = 'hours';
@@ -307,9 +311,9 @@ export function hoursTimes(d: Pick<ScheduleDraft, 'everyHours' | 'hoursFrom' | '
 
 export function scheduleInput(d: ScheduleDraft, timeZone: string): ScheduleInput {
   const start = partialToIso(d.start) ?? undefined;
-  if (d.how === 'whenNeeded') return { asNeeded: true, startDate: start, timeZone };
+  if (d.how === 'whenNeeded') return { asNeeded: true, startDate: start, timeZone, remindersOn: false };
   const end = endIso(d);
-  const base: ScheduleInput = { startDate: start, endDate: end, timeZone };
+  const base: ScheduleInput = { startDate: start, endDate: end, timeZone, remindersOn: d.remindersOn };
   if (d.how === 'hours') {
     return {
       ...base,
@@ -361,6 +365,7 @@ export function draftIsDirty(d: ScheduleDraft, today: string): boolean {
     d.specials.length > 0 ||
     d.specialText !== '' ||
     d.notes !== '' ||
+    d.remindersOn ||
     d.how !== e.how ||
     d.endMode !== e.endMode
   );

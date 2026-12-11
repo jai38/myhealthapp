@@ -9,7 +9,7 @@ import {
   nextSameMedicineMs,
   pickNextDose,
   todayScreenState,
-} from '../features/today/todayModel';
+} from '../services/medications/dose-model';
 import { doseStatusDisplay } from '../design/status';
 import { t } from '../design/strings';
 import type { DoseLog, MedicationRecord } from '../services/medications/medication-service';
@@ -161,13 +161,6 @@ describe('pickNextDose', () => {
   it('never picks a notConfirmed dose; empty gives null', () => {
     expect(pickNextDose([stale], now)).toBeNull();
     expect(pickNextDose([], now)).toBeNull();
-  });
-  it('both screens use the shared rule', () => {
-    const src = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
-    // Medicines calls the rule directly; Today gets `next` from useToday, which groups with it.
-    expect(src('../features/today/useToday.ts')).toContain('groupTodayDoses');
-    expect(src('../features/today/HomeScreen.tsx')).toMatch(/useToday\(\)/);
-    expect(src('../features/today/HomeScreen.tsx')).not.toMatch(/scheduledTime\)\.getTime\(\) - now/);
   });
 });
 
