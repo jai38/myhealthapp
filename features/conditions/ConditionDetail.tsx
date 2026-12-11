@@ -1,7 +1,8 @@
 // R-CON-01 Screen B, one condition (Plan v2 Phase 9 T7), with its Keep private confirm, "It's Over Now"
 // and Remove sheets. A view: the container in Conditions.tsx loads the condition and runs the changes.
 // Nothing here diagnoses, explains, grades or advises. Wordings are shown exactly as written.
-// Link a Record, Link a Medicine, Merge and See on Timeline are not here yet: they are T8 and T12.
+// T8 adds Link a Record, Link a Medicine, Merge with Undo, and the See on Timeline button (shown only once
+// the timeline screen exists).
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '../../design/components/Actions/Button';
@@ -16,9 +17,12 @@ import { size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { Condition, ConditionRemovalReason } from '../../services/conditions/conditions-types';
-import { ErrorNote, LinkButton } from '../signin/SigninParts';
+import { ErrorNote, InfoNote, LinkButton } from '../signin/SigninParts';
 import { DetailLayout, LoadFailed, LoadingBlock, RowGroup, SectionLabel } from '../profile/ProfileParts';
+import { LinkSheets } from './LinkSheets';
 import { Pill, PrivateMark, YearMonthFields } from './ConditionParts';
+import type { DetailLinking } from './useDetailLinking';
+import { UndoToast } from '../../design/components/Actions/UndoToast';
 import {
   REMOVAL_REASONS,
   certaintyWord,
@@ -76,6 +80,10 @@ export interface ConditionDetailViewProps {
   onCancelRemove: () => void;
   onRestore: () => void;
   restoring: boolean;
+  /** Link a Record, Link a Medicine, Merge and Undo (T8). */
+  linking: DetailLinking;
+  /** "See on Timeline": absent until the timeline screen exists (T10), so no button shows. */
+  onSeeTimeline?: () => void;
 }
 
 export function ConditionDetailView(p: ConditionDetailViewProps) {
@@ -110,6 +118,9 @@ export function ConditionDetailView(p: ConditionDetailViewProps) {
         onSecondary={p.onCancelPrivate}
         onClose={p.onCancelPrivate}
       />
+
+      <LinkSheets l={p.linking} />
+      <UndoToast testID="con-merge-toast" visible={p.linking.toast.visible} message={p.linking.toast.message} onUndo={p.linking.onToastUndo} onDismiss={p.linking.onToastDismiss} />
 
       <BottomSheet visible={p.overOpen} onClose={p.onOverCancel} title={t('con.over.title')} testID="con-over-sheet">
         <View style={styles.stack}>
@@ -163,8 +174,10 @@ function Body(p: ConditionDetailViewProps & { detail: Condition }) {
   const history = historyLines(d.history);
   const different = d.differentRecords.length > 0;
   const source = d.source === 'DOCUMENT' ? t('con.detail.sourceDocument') : t('con.detail.sourceYou');
+  const l = p.linking;
   return (
     <>
+      {l.notice ? <InfoNote testID="con-detail-notice" body={l.notice} /> : null}
       <View style={styles.chips} testID="con-detail-chips" accessible accessibilityLabel={[statusWord(d.status), certaintyWord(d.certainty), d.isPrivate ? t('con.private') : null].filter(Boolean).join(', ')}>
         <Pill testID="con-detail-status" label={statusWord(d.status)} />
         <Pill testID="con-detail-certainty" label={certaintyWord(d.certainty)} />
@@ -293,6 +306,7 @@ function Body(p: ConditionDetailViewProps & { detail: Condition }) {
             {t('con.detail.noRecords')}
           </Text>
         )}
+        {!d.removed ? <LinkButton testID="con-link-record-open" label={`+ ${t('con.detail.linkRecord')}`} onPress={l.onOpenRecords} /> : null}
       </View>
 
       {d.courses.length > 0 ? (
@@ -303,15 +317,23 @@ function Body(p: ConditionDetailViewProps & { detail: Condition }) {
           </Text>
           <RowGroup>
             {d.courses.map((m) => (
-              <Pressable key={m.id} testID={`con-medicine-${m.id}`} accessibilityRole="button" accessibilityLabel={m.nameAsWritten} onPress={() => p.onOpenMedicine(m.id)} style={styles.line}>
-                <Text variant="bodyStrong" style={[{ color: c.text.primary }, styles.flex]}>
-                  {m.nameAsWritten}
-                </Text>
-                <Icon name="chevron-forward" size="sm" color={c.text.tertiary} />
-              </Pressable>
+              <View key={m.id} style={styles.recordRow}>
+                <Pressable testID={`con-medicine-${m.id}`} accessibilityRole="button" accessibilityLabel={t('con.detail.openMedicine', { title: m.nameAsWritten })} onPress={() => p.onOpenMedicine(m.id)} style={[styles.line, styles.flex]}>
+                  <Text variant="bodyStrong" style={[{ color: c.text.primary }, styles.flex]}>
+                    {m.nameAsWritten}
+                  </Text>
+                  <Icon name="chevron-forward" size="sm" color={c.text.tertiary} />
+                </Pressable>
+                {!d.removed ? <LinkButton testID={`con-unlink-course-${m.id}`} label={l.unlinkingCourseId === m.id ? t('con.link.working') : t('con.detail.unlink')} tone="secondary" onPress={() => l.onUnlinkCourse(m.id)} /> : null}
+              </View>
             ))}
           </RowGroup>
+          {l.unlinkCourseFailed ? <ErrorNote testID="con-unlink-course-failed" body={t('con.unlinkMedicineFailed')} /> : null}
+          {!d.removed ? <LinkButton testID="con-link-medicine-open" label={`+ ${t('con.detail.linkMedicine')}`} onPress={l.onOpenCourses} /> : null}
         </View>
+      ) : !d.removed ? (
+        // No medicine linked yet: just the button (the "little data" board draws no empty section).
+        <LinkButton testID="con-link-medicine-open" label={`+ ${t('con.detail.linkMedicine')}`} onPress={l.onOpenCourses} />
       ) : null}
 
       {history.length > 0 ? (
@@ -320,17 +342,35 @@ function Body(p: ConditionDetailViewProps & { detail: Condition }) {
           <Text variant="caption" style={{ color: c.text.secondary, paddingHorizontal: space.xs }}>
             {t('con.detail.changesHelp')}
           </Text>
-          {history.map((h) => (
-            <Text key={h.id} variant="body" style={{ color: c.text.primary, paddingHorizontal: space.xs }}>
-              {h.text}
-            </Text>
-          ))}
+          {history.map((h) => {
+            // "Merged with ‘Hypertension’ 5 Jan · Undo": only while the server says this merge can still be undone.
+            const canUndo = h.code === 'MERGED' && h.mergeId !== null && d.merges.some((m) => m.id === h.mergeId);
+            return (
+              <View key={h.id} style={styles.historyLine}>
+                <Text variant="body" style={[{ color: c.text.primary }, styles.flex]} testID={`con-history-${h.id}`}>
+                  {h.text}
+                </Text>
+                {canUndo ? (
+                  <LinkButton
+                    testID={`con-history-undo-${h.mergeId}`}
+                    label={l.undoingId === h.mergeId ? t('con.merge.merging') : t('con.history.undo')}
+                    onPress={() => l.onUndoHistory(h.mergeId!)}
+                  />
+                ) : null}
+              </View>
+            );
+          })}
+          {l.undoProblem ? (
+            <ErrorNote testID="con-undo-failed" body={t(l.undoProblem === 'cannot' ? 'con.merge.cannotUndo' : l.undoProblem === 'already' ? 'con.merge.alreadyUndone' : 'con.merge.undoFailed')} />
+          ) : null}
         </View>
       ) : null}
 
       {!d.removed ? (
         <View style={styles.stack}>
+          {p.onSeeTimeline ? <Button testID="con-detail-timeline" label={t('con.detail.medicalTimeline')} variant="secondary" fullWidth onPress={p.onSeeTimeline} /> : null}
           <Button testID="con-detail-edit" label={t('con.detail.edit')} variant="secondary" fullWidth onPress={p.onEdit} />
+          <LinkButton testID="con-detail-merge" label={t('con.merge.start')} onPress={l.onOpenMerge} />
           {d.status === 'PAST' ? (
             <LinkButton testID="con-detail-markcurrent" label={t('con.detail.markCurrent')} onPress={p.onMarkCurrent} />
           ) : (
@@ -366,4 +406,5 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: size.touchMin, paddingHorizontal: space.lg, paddingVertical: space.sm },
   recordRow: { flexDirection: 'row', alignItems: 'center', paddingRight: space.sm },
   differentHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  historyLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.xs },
 });

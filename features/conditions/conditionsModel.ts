@@ -119,7 +119,7 @@ const HISTORY_KEYS: Record<string, StringKey> = {
 };
 
 /** "Added 3 Dec by you", "Marked as past 1 Jan": oldest first, in the person's own words. A code the app does not know is left out. */
-export function historyLines(history: Condition['history']): { id: string; text: string }[] {
+export function historyLines(history: Condition['history']): { id: string; text: string; code: string; mergeId: string | null; name: string }[] {
   return [...history]
     .sort((a, b) => a.at.localeCompare(b.at))
     .flatMap((h) => {
@@ -131,7 +131,7 @@ export function historyLines(history: Condition['history']): { id: string; text:
       else if (h.code === 'MERGED_INTO') text = t('con.history.mergedInto', { name, date });
       else if (h.code === 'EDITS_KEPT_AFTER_UNMERGE') text = t('con.history.editsKept', { name });
       else if (HISTORY_KEYS[h.code]) text = t(HISTORY_KEYS[h.code]!, { date });
-      return text ? [{ id: h.id, text }] : [];
+      return text ? [{ id: h.id, text, code: h.code, mergeId: h.mergeId, name }] : [];
     });
 }
 

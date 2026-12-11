@@ -1,6 +1,7 @@
 // R-CON-01 Medical Conditions (Plan v2 Phase 9 T7): the list (Screen A), one condition (Screen B) and add
-// or edit (Screen D), with Keep private, "It's Over Now", Remove and Restore. Screen C (suggestions,
-// merge, linking) is T8: the "N to review" card opens /conditions/suggestions, which T8 fills.
+// or edit (Screen D), with Keep private, "It's Over Now", Remove and Restore. T8 adds, on the detail, Link a
+// Record, Link a Medicine, Merge and Undo (useDetailLinking). Screen C (suggestions) is Suggestions.tsx: its
+// Add as Condition opens the form here with the suggestion's words and saves through the suggestion's route.
 // Rules: nothing is created without the person's Save (rule 10); Since is never prefilled (rule 13);
 // no condition name is ever logged or sent anywhere but the person's own API (rule 8); the person's
 // id is never sent (the token is the identity, rule 3). The list is kept in memory for one signed-in
@@ -11,6 +12,9 @@ import { createSessionCache, type SessionCache } from '../../services/auth/sessi
 import { conditionsApi, type ConditionsApi } from '../../services/conditions/conditions-service';
 import type { Condition, ConditionList, ConditionPatch, ConditionRemovalReason } from '../../services/conditions/conditions-types';
 import { useConnectivity } from '../../services/network/useConnectivity';
+import { SEE_ON_TIMELINE_READY } from './conditionsFlags';
+import { linkSources, type LinkSources } from './linkSources';
+import { useDetailLinking } from './useDetailLinking';
 import { ConditionDetailView, type DetailLoad, type Work } from './ConditionDetail';
 import { ConditionFormView, type FormWork } from './ConditionForm';
 import { ConditionsListView } from './ConditionsList';
@@ -42,6 +46,8 @@ export interface ConditionsNav {
   /** Screen C (T8). */
   openSuggestions: () => void;
   addRecord: () => void;
+  /** "See on Timeline", filtered to one condition. Called only when the timeline screen exists (SEE_ON_TIMELINE_READY). */
+  openTimeline: (conditionId: string) => void;
 }
 
 export function useConditionsNav(): ConditionsNav {
@@ -51,6 +57,9 @@ export function useConditionsNav(): ConditionsNav {
     openMedicine: (id) => router.push({ pathname: '/medicine/[id]', params: { id } }),
     openSuggestions: () => router.push('/conditions/suggestions'),
     addRecord: () => router.push('/add-record'),
+    // The timeline screen is T10 and is not built yet, so SEE_ON_TIMELINE_READY keeps the button off. Until T10
+    // lands this opens Records (the placeholder); T10 points it at /timeline with the condition filter.
+    openTimeline: () => router.push('/records'),
   };
 }
 
@@ -61,6 +70,8 @@ export interface AddPrefill {
   certainty?: 'CONFIRMED' | 'SUSPECTED' | null;
   /** YYYY-MM-DD, from `firstMentioned`. */
   firstMentioned?: string | null;
+  /** The record item this came from: Save goes through POST /conditions/suggestions/:itemId/add. */
+  itemId?: string;
 }
 
 type Back = { name: 'list' } | { name: 'detail'; id: string; direct: boolean };
@@ -77,6 +88,8 @@ export function ConditionsScreen({
   initialAdd,
   now = () => new Date(),
   cache = listCache,
+  sources = linkSources,
+  timelineReady = SEE_ON_TIMELINE_READY,
 }: {
   onBack: () => void;
   api?: ConditionsApi;
@@ -88,6 +101,10 @@ export function ConditionsScreen({
   /** Add opened from a suggestion: the form with what it supplies. */
   initialAdd?: AddPrefill;
   now?: () => Date;
+  /** Where the Link a Record and Link a Medicine pickers read the person's own records and medicines from. */
+  sources?: LinkSources;
+  /** The timeline screen exists: show See on Timeline. Off until T10. */
+  timelineReady?: boolean;
 }) {
   const offline = useConnectivity().status === 'offline';
   const live = useRef(true);
@@ -167,7 +184,24 @@ export function ConditionsScreen({
     void loadDetail(detailId);
   }, [detailId, loadDetail]);
 
+  const linking = useDetailLinking({
+    api,
+    sources,
+    detail,
+    list,
+    loadList,
+    onDetail: (next) => setDetail(next),
+    // A merge: the kept condition is now the one on screen (the merged-away id is 404).
+    onKept: (kept) => {
+      setDetail(kept);
+      setDetailLoad('ready');
+      setScreen({ name: 'detail', id: kept.id, direct: false });
+    },
+    onReloadDetail: (id) => void loadDetail(id),
+  });
+
   const resetDetailState = () => {
+    linking.reset();
     setActionFailed(false);
     setPrivateConfirmOpen(false);
     setOverOpen(false);
@@ -316,6 +350,8 @@ export function ConditionsScreen({
           setRefusal(null);
           setScreen({ name: 'form', draft, original: draft, back: { name: 'detail', id, direct }, hint: null, hintFor: null });
         }}
+        linking={linking}
+        onSeeTimeline={timelineReady && nav ? () => nav.openTimeline(id) : undefined}
         onOpenRecord={(recordId) => nav?.openRecord(recordId)}
         onOpenMedicine={(courseId) => nav?.openMedicine(courseId)}
         unlinkingId={unlinkingId}
@@ -438,7 +474,10 @@ export function ConditionsScreen({
         leaveForm();
         return;
       }
-      const made = await api.create(addAnyway ? { ...createBody(draft), addAnyway: true } : createBody(draft));
+      const body = addAnyway ? { ...createBody(draft), addAnyway: true } : createBody(draft);
+      // From a suggestion the server also adds the wording and the record link; nothing else creates from one.
+      if (initialAdd?.itemId) await api.addSuggestion(initialAdd.itemId, body);
+      else await api.create(body);
       await loadList();
       if (!live.current) return;
       setWork('idle');
@@ -490,7 +529,7 @@ export function ConditionsScreen({
 /** The route's screen: reads `id` (open one condition) and `add` with a suggestion's words (open Add). */
 export default function ConditionsRouteScreen({ onBack }: { onBack: () => void }) {
   const nav = useConditionsNav();
-  const params = useLocalSearchParams<{ id?: string; add?: string; name?: string; certainty?: string; firstMentioned?: string }>();
+  const params = useLocalSearchParams<{ id?: string; add?: string; name?: string; certainty?: string; firstMentioned?: string; itemId?: string }>();
   const id = typeof params.id === 'string' && params.id !== '' ? params.id : undefined;
   const add =
     !id && params.add === '1' && typeof params.name === 'string' && params.name.trim() !== ''
@@ -499,6 +538,7 @@ export default function ConditionsRouteScreen({ onBack }: { onBack: () => void }
           matched: null,
           certainty: params.certainty === 'SUSPECTED' ? ('SUSPECTED' as const) : params.certainty === 'CONFIRMED' ? ('CONFIRMED' as const) : null,
           firstMentioned: typeof params.firstMentioned === 'string' ? params.firstMentioned : null,
+          itemId: typeof params.itemId === 'string' && params.itemId !== '' ? params.itemId : undefined,
         }
       : undefined;
   return <ConditionsScreen onBack={onBack} nav={nav} initialOpenId={id} initialAdd={add} />;

@@ -14,8 +14,12 @@ import { ConditionDetailView, type ConditionDetailViewProps } from '../condition
 import { ConditionFormView, type ConditionFormViewProps } from '../conditions/ConditionForm';
 import { ConditionsScreen } from '../conditions/Conditions';
 import { ConditionsListView } from '../conditions/ConditionsList';
+import { SuggestionsScreen, SuggestionsView, type SuggestionsViewProps } from '../conditions/Suggestions';
+import type { DetailLinking, MergeView } from '../conditions/useDetailLinking';
 import { EMPTY_DRAFT, draftFromCondition, pickSuggestion, typeName, type ConditionDraft } from '../conditions/conditionsModel';
-import { CONDITIONS, CONDITIONS_MANY_PAST, DIFFERENT, HBP, fakeConditionsApi, listOf } from './conditionsFixtures';
+import { CONDITIONS, CONDITIONS_MANY_PAST, DIFFERENT, HBP, fakeConditionsApi, fakeLinkSources, listOf } from './conditionsFixtures';
+import { DISCHARGE_ITEMS, FAKE_COURSES, FAKE_RECORDS, HOSPITAL, ITEMS, VISIT, sug } from './suggestionsFixtures';
+import type { Suggestions } from '../../services/conditions/conditions-types';
 
 const noop = () => {};
 const NOW = new Date(2026, 11, 11, 10, 30);
@@ -25,12 +29,98 @@ const NOW = new Date(2026, 11, 11, 10, 30);
 function Live({ conditions = CONDITIONS, toReview = 2, openId, fail, never, offline }: { conditions?: typeof CONDITIONS; toReview?: number; openId?: string; fail?: boolean; never?: boolean; offline?: boolean }) {
   const [cache] = useState(() => createSessionCache<ConditionList>());
   const [api] = useState(() => fakeConditionsApi(conditions, { toReview, fail, never, firstMentioned: { 'High blood pressure': '2026-10-12' } }));
+  const [sources] = useState(() => fakeLinkSources());
   return (
     <ConnectivityContext.Provider value={{ status: offline ? 'offline' : 'online', refresh: async () => {}, refreshing: false }}>
-      <ConditionsScreen onBack={noop} api={api} cache={cache} initialOpenId={openId} now={() => NOW} />
+      <ConditionsScreen onBack={noop} api={api} cache={cache} initialOpenId={openId} now={() => NOW} sources={sources} />
     </ConnectivityContext.Provider>
   );
 }
+
+/** Screen C over the fake API: Add, Link, Not a Condition, None of These and Restore all work in the preview. */
+function LiveSuggestions({ items, fail, never, offline }: { items?: typeof ITEMS; fail?: boolean; never?: boolean; offline?: boolean }) {
+  const [api] = useState(() => fakeConditionsApi(CONDITIONS, { items, fail, never }));
+  return (
+    <ConnectivityContext.Provider value={{ status: offline ? 'offline' : 'online', refresh: async () => {}, refreshing: false }}>
+      <SuggestionsScreen onBack={noop} api={api} nav={{ openAdd: noop }} />
+    </ConnectivityContext.Provider>
+  );
+}
+
+const rowsOf = (list: typeof CONDITIONS) => [...listOf(list).current, ...listOf(list).past];
+const suggestionsOf = (items: typeof ITEMS): Suggestions => {
+  const group = (rows: typeof ITEMS) => {
+    const m = new Map<string, { record: (typeof ITEMS)[number]['record']; suggestions: (typeof ITEMS)[number]['suggestion'][] }>();
+    for (const r of rows) {
+      const g = m.get(r.record.id) ?? { record: r.record, suggestions: [] };
+      g.suggestions.push(r.suggestion);
+      m.set(r.record.id, g);
+    }
+    return [...m.values()];
+  };
+  const waiting = items.filter((i) => !i.dismissedAt);
+  const dismissed = items.filter((i) => i.dismissedAt);
+  return { count: waiting.length, groups: group(waiting), dismissedCount: dismissed.length, dismissed: group(dismissed) };
+};
+const suggestProps: SuggestionsViewProps = {
+  data: suggestionsOf(ITEMS),
+  failed: false,
+  offline: false,
+  conditions: rowsOf(CONDITIONS),
+  onRetry: noop,
+  onBack: noop,
+  onAdd: noop,
+  onLinkTo: noop,
+  onChooseCondition: noop,
+  onDismiss: noop,
+  onRestore: noop,
+  onNoneInGroup: noop,
+  dismissedOpen: false,
+  onToggleDismissed: noop,
+  busyKey: null,
+  failedKey: null,
+  picking: null,
+  onPick: noop,
+  onClosePick: noop,
+};
+
+// ---- The detail's link and merge state, fixed ---------------------------------------------------------------------
+
+const closedMerge: MergeView = { step: 'closed', fromName: '', candidates: [], into: null, needChoice: false, choice: null, working: false, failed: false };
+const idleLinking: DetailLinking = {
+  records: { open: false, load: 'ready', items: [], workingId: null, failed: false },
+  courses: { open: false, load: 'ready', items: [], workingId: null, failed: false },
+  onOpenRecords: noop,
+  onCloseRecords: noop,
+  onRetryRecords: noop,
+  onPickRecord: noop,
+  onOpenCourses: noop,
+  onCloseCourses: noop,
+  onRetryCourses: noop,
+  onPickCourse: noop,
+  onUnlinkCourse: noop,
+  unlinkingCourseId: null,
+  unlinkCourseFailed: false,
+  merge: closedMerge,
+  onOpenMerge: noop,
+  onCloseMerge: noop,
+  onChooseInto: noop,
+  onBackToPick: noop,
+  onChoice: noop,
+  onConfirmMerge: noop,
+  toast: { visible: false, message: '' },
+  onToastUndo: noop,
+  onToastDismiss: noop,
+  onUndoHistory: noop,
+  undoingId: null,
+  undoProblem: null,
+  notice: null,
+};
+const MERGED_HBP = {
+  ...HBP,
+  merges: [{ id: 'merge-1', mergedConditionId: 'con-x', mergedName: 'Hypertension', at: '2026-12-11T08:00:00.000Z' }],
+  history: [...HBP.history, { id: 'h-m', code: 'MERGED', at: '2026-12-11T08:00:00.000Z', relatedCondition: { id: 'con-x', nameAsTyped: 'Hypertension' }, recordId: null, mergeId: 'merge-1', extra: {} }],
+};
 
 // ---- Views with fixed state ---------------------------------------------------------------------------------------
 
@@ -71,6 +161,7 @@ const detailProps: ConditionDetailViewProps = {
   onCancelRemove: noop,
   onRestore: noop,
   restoring: false,
+  linking: idleLinking,
 };
 const detail = (extra: Partial<ConditionDetailViewProps> = {}) => <ConditionDetailView {...detailProps} {...extra} />;
 
@@ -145,6 +236,38 @@ export const CONDITIONS_PREVIEW_STATES: Record<string, () => React.ReactElement>
   'detail-private-confirm': () => detail({ privateConfirmOpen: true }),
   'detail-over': () => detail({ overOpen: true }),
   'detail-remove': () => detail({ removeOpen: true }),
+  // Links and merge, on the detail
+  'detail-link-record': () => detail({ linking: { ...idleLinking, records: { open: true, load: 'ready', items: FAKE_RECORDS, workingId: null, failed: false } } }),
+  'detail-link-record-empty': () => detail({ linking: { ...idleLinking, records: { open: true, load: 'ready', items: [], workingId: null, failed: false } } }),
+  'detail-link-record-failed': () => detail({ linking: { ...idleLinking, records: { open: true, load: 'failed', items: [], workingId: null, failed: false } } }),
+  'detail-link-medicine': () => detail({ linking: { ...idleLinking, courses: { open: true, load: 'ready', items: FAKE_COURSES, workingId: null, failed: false } } }),
+  'detail-merge-pick': () => detail({ linking: { ...idleLinking, merge: { ...closedMerge, step: 'pick', fromName: 'High blood pressure', candidates: rowsOf(CONDITIONS).filter((c) => c.id !== 'con-1') } } }),
+  'detail-merge-confirm': () =>
+    detail({ linking: { ...idleLinking, merge: { ...closedMerge, step: 'confirm', fromName: 'High blood pressure', into: rowsOf(CONDITIONS)[0]!, needChoice: false } } }),
+  'detail-merge-choice': () =>
+    detail({ linking: { ...idleLinking, merge: { ...closedMerge, step: 'confirm', fromName: 'High blood pressure', into: rowsOf(CONDITIONS)[0]!, needChoice: true, choice: null } } }),
+  'detail-merged': () => detail({ detail: MERGED_HBP, linking: { ...idleLinking, toast: { visible: true, message: 'Merged ‘Hypertension’ into ‘High blood pressure’.' } } }),
+  'detail-merge-cannot-undo': () => detail({ detail: MERGED_HBP, linking: { ...idleLinking, undoProblem: 'cannot' } }),
+  'detail-live-merge': () => <Live openId="con-1" />,
+  // Screen C
+  'suggest-default': () => <LiveSuggestions />,
+  'suggest-discharge': () => <LiveSuggestions items={DISCHARGE_ITEMS} />,
+  'suggest-empty': () => <LiveSuggestions items={[]} />,
+  'suggest-loading': () => <LiveSuggestions never />,
+  'suggest-failed': () => <LiveSuggestions fail />,
+  'suggest-offline': () => <LiveSuggestions offline />,
+  'suggest-dismissed': () => <SuggestionsView {...suggestProps} dismissedOpen />,
+  'suggest-pick': () => <SuggestionsView {...suggestProps} picking={ITEMS[3]!.suggestion} />,
+  // Not shipped yet: the card as it will look once a clinician signs off the "Often means" list (D2, O1).
+  'suggest-often-means': () => (
+    <SuggestionsView
+      {...suggestProps}
+      data={suggestionsOf([
+        { record: VISIT, suggestion: sug('item-o1', 'TESTABBR', { oftenMeans: ['Test meaning'] }) },
+        { record: HOSPITAL, suggestion: sug('item-o2', 'TESTABBR2') },
+      ])}
+    />
+  ),
   // Screen D
   'form-empty': () => <Form />,
   'form-filled': () => <Form start={FILLED} />,

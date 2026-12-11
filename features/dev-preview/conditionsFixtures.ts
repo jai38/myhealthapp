@@ -4,7 +4,9 @@
 // an id it does not hold). Nothing leaves the page.
 import { ApiError } from '../../services/api/client';
 import type { ConditionsApi } from '../../services/conditions/conditions-service';
-import type { Condition, ConditionBody, ConditionList, ConditionPatch, ConditionRow, RemovedRow } from '../../services/conditions/conditions-types';
+import type { Condition, ConditionBody, ConditionList, ConditionPatch, ConditionRow, RemovedRow, SuggestionGroup, Suggestions } from '../../services/conditions/conditions-types';
+import type { LinkSources } from '../conditions/linkSources';
+import { FAKE_COURSES, FAKE_RECORDS, ITEMS } from './suggestionsFixtures';
 
 const STAMP = '2026-12-03T08:00:00.000Z';
 
@@ -143,10 +145,14 @@ export interface FakeConditions extends ConditionsApi {
 /** An in-memory server with the real routes' refusals. */
 export function fakeConditionsApi(
   start: readonly Condition[] = CONDITIONS,
-  opts: { toReview?: number; fail?: boolean; never?: boolean; firstMentioned?: Record<string, string> } = {},
+  opts: { toReview?: number; fail?: boolean; never?: boolean; firstMentioned?: Record<string, string>; items?: typeof ITEMS; recordsToLink?: typeof FAKE_RECORDS } = {},
 ): FakeConditions {
   let all: Condition[] = start.map((c) => ({ ...c, records: [...c.records], wordings: [...c.wordings], history: [...c.history] }));
   let n = 100;
+  // Suggestions: what is waiting, dismissed, or already used (added or linked).
+  const pool = (opts.items ?? ITEMS).map((i) => ({ ...i, suggestion: { ...i.suggestion }, dismissedAt: i.dismissedAt as string | undefined, used: false }));
+  const snapshots = new Map<string, { from: Condition; intoBefore: Condition }>();
+  const known = opts.recordsToLink ?? FAKE_RECORDS;
   const calls: unknown[][] = [];
   const respond = <T,>(name: string, args: unknown[], fn: () => T): Promise<T> => {
     calls.push([name, ...args]);
@@ -226,10 +232,174 @@ export function fakeConditionsApi(
           note({ ...x, records: x.records.filter((r) => r.id !== recordId), wordings: x.wordings.filter((w) => w.recordId !== recordId), recordCount: x.records.length - 1 }, 'RECORD_UNLINKED'),
         );
       }),
+    linkRecord: (id, recordId) =>
+      respond('linkRecord', [id, recordId], () => {
+        const c = find(id);
+        const rec = known.find((r) => r.id === recordId) ?? c.records.find((r) => r.id === recordId);
+        if (c.removed || !rec) throw new ApiError(404, 'NOT_FOUND', 'Not found');
+        if (c.records.some((r) => r.id === recordId)) return c;
+        return touch(id, (x) =>
+          note(
+            { ...x, records: [{ id: rec.id, title: rec.title, documentType: rec.documentType, documentDate: rec.documentDate, isRestricted: false, linkedAt: STAMP }, ...x.records], recordCount: x.records.length + 1 },
+            'RECORD_LINKED',
+          ),
+        );
+      }),
+    linkCourse: (id, courseId) =>
+      respond('linkCourse', [id, courseId], () => {
+        const course = FAKE_COURSES.find((m) => m.id === courseId);
+        if (!course) throw new ApiError(404, 'NOT_FOUND', 'Not found');
+        if (find(id).courses.some((m) => m.id === courseId)) return find(id);
+        return touch(id, (x) => note({ ...x, courses: [...x.courses, { id: course.id, nameAsWritten: course.nameAsWritten, status: 'ACTIVE' }] }, 'COURSE_LINKED'));
+      }),
+    unlinkCourse: (id, courseId) =>
+      respond('unlinkCourse', [id, courseId], () => {
+        if (!find(id).courses.some((m) => m.id === courseId)) throw new ApiError(404, 'NOT_FOUND', 'Not found');
+        return touch(id, (x) => note({ ...x, courses: x.courses.filter((m) => m.id !== courseId) }, 'COURSE_UNLINKED'));
+      }),
+    merge: (id, intoId, keepCertainty) =>
+      respond('merge', [id, intoId, keepCertainty], () => {
+        const from = find(id);
+        const into = find(intoId);
+        if (from.removed || into.removed || id === intoId) throw new ApiError(404, 'NOT_FOUND', 'Not found');
+        if (from.certainty !== into.certainty && !keepCertainty) throw new ApiError(409, 'CERTAINTY_CHOICE_REQUIRED', 'Choose how sure');
+        const mergeId = `merge-${n++}`;
+        snapshots.set(mergeId, { from, intoBefore: into });
+        const ids = new Set(into.records.map((r) => r.id));
+        const courseIds = new Set(into.courses.map((m) => m.id));
+        const records = [...into.records, ...from.records.filter((r) => !ids.has(r.id))];
+        const merged: Condition = note(
+          {
+            ...into,
+            certainty: keepCertainty ?? into.certainty,
+            isPrivate: into.isPrivate || from.isPrivate,
+            wordings: [...into.wordings, ...from.wordings],
+            records,
+            recordCount: records.length,
+            courses: [...into.courses, ...from.courses.filter((m) => !courseIds.has(m.id))],
+            merges: [{ id: mergeId, mergedConditionId: from.id, mergedName: from.nameAsTyped, at: '2026-12-11T08:00:00.000Z' }, ...into.merges],
+          },
+          'MERGED',
+        );
+        const last = merged.history[merged.history.length - 1]!;
+        merged.history[merged.history.length - 1] = { ...last, relatedCondition: { id: from.id, nameAsTyped: from.nameAsTyped }, mergeId, extra: { keptCertainty: keepCertainty ?? into.certainty, otherCertainties: [from.certainty] } };
+        all = all.filter((x) => x.id !== from.id).map((x) => (x.id === intoId ? merged : x));
+        return merged;
+      }),
+    undoMerge: (id, mergeId) =>
+      respond('undoMerge', [id, mergeId], () => {
+        const kept = find(id);
+        const snap = snapshots.get(mergeId);
+        if (!snap || !kept.merges.some((m) => m.id === mergeId)) throw new ApiError(404, 'NOT_FOUND', 'Not found');
+        if (kept.removed) throw new ApiError(409, 'MERGE_CANNOT_BE_UNDONE', 'Cannot undo');
+        const back: Condition = note(
+          {
+            ...kept,
+            wordings: snap.intoBefore.wordings,
+            records: snap.intoBefore.records,
+            recordCount: snap.intoBefore.records.length,
+            courses: snap.intoBefore.courses,
+            merges: kept.merges.filter((m) => m.id !== mergeId),
+          },
+          'MERGE_UNDONE',
+        );
+        all = [...all.filter((x) => x.id !== id), back, snap.from];
+        snapshots.delete(mergeId);
+        return back;
+      }),
+    suggestions: () =>
+      respond('suggestions', [], (): Suggestions => {
+        const group = (rows: typeof pool): SuggestionGroup[] => {
+          const byRecord = new Map<string, SuggestionGroup>();
+          for (const r of rows) {
+            const g = byRecord.get(r.record.id) ?? { record: r.record, suggestions: [] };
+            g.suggestions.push({ ...r.suggestion, ...(r.dismissedAt ? { dismissedAt: r.dismissedAt } : {}) });
+            byRecord.set(r.record.id, g);
+          }
+          // Newest record first.
+          return [...byRecord.values()].sort((a, b) => (b.record.documentDate ?? '').localeCompare(a.record.documentDate ?? ''));
+        };
+        const waiting = pool.filter((r) => !r.used && !r.dismissedAt);
+        const dismissed = pool.filter((r) => !r.used && r.dismissedAt);
+        return { count: waiting.length, groups: group(waiting), dismissedCount: dismissed.length, dismissed: group(dismissed) };
+      }),
+    addSuggestion: (itemId, body: ConditionBody) =>
+      respond('addSuggestion', [itemId, body], () => {
+        const item = pool.find((r) => r.suggestion.itemId === itemId && !r.used);
+        if (!item) throw new ApiError(404, 'NOT_FOUND', 'Not found');
+        const dup = all.find((c) => !c.removed && (same(c.nameAsTyped, body.nameAsTyped) || (body.matchedName && c.matchedName && same(c.matchedName, body.matchedName))));
+        if (dup && !body.addAnyway) throw new ApiError(409, 'CONDITION_ALREADY_LISTED', 'listed', { conditionId: dup.id });
+        const made: Condition = {
+          ...base,
+          id: `con-${n++}`,
+          nameAsTyped: body.nameAsTyped,
+          matchedName: body.matchedName ?? null,
+          status: body.status,
+          certainty: body.certainty,
+          since: body.since ?? null,
+          until: body.until ?? null,
+          notes: body.notes ?? null,
+          isPrivate: body.isPrivate ?? false,
+          source: 'DOCUMENT',
+          sourceRecordId: item.record.id,
+          wordings: [{ id: `w-${n++}`, wording: item.suggestion.wording, oftenMeans: [], recordId: item.record.id, recordTitle: item.record.title, documentType: item.record.documentType, documentDate: item.record.documentDate }],
+          records: [{ id: item.record.id, title: item.record.title, documentType: item.record.documentType, documentDate: item.record.documentDate, isRestricted: false, linkedAt: STAMP }],
+          history: [{ id: `h-${n++}`, code: 'ADDED', at: '2026-12-11T08:00:00.000Z', relatedCondition: null, recordId: null, mergeId: null, extra: {} }],
+        };
+        item.used = true;
+        all = [...all, made];
+        return made;
+      }),
+    linkSuggestion: (itemId, conditionId) =>
+      respond('linkSuggestion', [itemId, conditionId], () => {
+        const item = pool.find((r) => r.suggestion.itemId === itemId && !r.used);
+        const c = find(conditionId);
+        if (!item || c.removed) throw new ApiError(404, 'NOT_FOUND', 'Not found');
+        item.used = true;
+        return touch(conditionId, (x) =>
+          note(
+            {
+              ...x,
+              wordings: [...x.wordings, { id: `w-${n++}`, wording: item.suggestion.wording, oftenMeans: [], recordId: item.record.id, recordTitle: item.record.title, documentType: item.record.documentType, documentDate: item.record.documentDate }],
+              records: x.records.some((r) => r.id === item.record.id)
+                ? x.records
+                : [{ id: item.record.id, title: item.record.title, documentType: item.record.documentType, documentDate: item.record.documentDate, isRestricted: false, linkedAt: STAMP }, ...x.records],
+            },
+            'WORDING_ADDED',
+          ),
+        );
+      }),
+    dismissSuggestion: (itemId) =>
+      respond('dismissSuggestion', [itemId], () => {
+        const item = pool.find((r) => r.suggestion.itemId === itemId && !r.used);
+        if (!item) throw new ApiError(404, 'NOT_FOUND', 'Not found');
+        item.dismissedAt = '2026-12-11T08:00:00.000Z';
+        return { itemId, dismissed: true };
+      }),
+    restoreSuggestion: (itemId) =>
+      respond('restoreSuggestion', [itemId], () => {
+        const item = pool.find((r) => r.suggestion.itemId === itemId && !r.used);
+        if (!item) throw new ApiError(404, 'NOT_FOUND', 'Not found');
+        item.dismissedAt = undefined;
+        return { itemId, dismissed: false };
+      }),
+    dismissAll: (recordId) =>
+      respond('dismissAll', [recordId], () => {
+        const rows = pool.filter((r) => r.record.id === recordId && !r.used && !r.dismissedAt);
+        if (!pool.some((r) => r.record.id === recordId)) throw new ApiError(404, 'NOT_FOUND', 'Not found');
+        for (const r of rows) r.dismissedAt = '2026-12-11T08:00:00.000Z';
+        return { recordId, dismissed: rows.length };
+      }),
     firstMentioned: (wording) =>
       respond('firstMentioned', [wording], () => {
         const hit = Object.entries(opts.firstMentioned ?? {}).find(([k]) => same(k, wording));
         return { firstMentioned: hit ? hit[1] : null, recordCount: hit ? 1 : 0 };
       }),
   };
+}
+
+/** The person's own records and medicines for the link pickers, with no network. */
+export function fakeLinkSources(opts: { records?: typeof FAKE_RECORDS; courses?: typeof FAKE_COURSES; fail?: boolean } = {}): LinkSources {
+  const go = <T,>(v: T): Promise<T> => (opts.fail ? Promise.reject(new ApiError(0, 'NETWORK_ERROR', 'down')) : Promise.resolve(v));
+  return { records: () => go(opts.records ?? FAKE_RECORDS), courses: () => go(opts.courses ?? FAKE_COURSES) };
 }
