@@ -20,7 +20,7 @@ export default function AddRecordRoute() {
         removeCopies={removeLocalCopies}
         openSettings={() => void Linking.openSettings()}
         onExit={leave}
-        onCreated={(id) => router.replace({ pathname: '/records/[id]', params: { id } })}
+        onCreated={(id) => router.replace({ pathname: '/review/[id]', params: { id } })}
       />
     </RecordsFrame>
   );

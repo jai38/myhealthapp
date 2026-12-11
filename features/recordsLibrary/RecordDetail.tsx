@@ -18,7 +18,8 @@ import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { HealthRecordDetail, RecordPage } from '../../services/records/health-records-service';
 import { MAX_TITLE_LENGTH, aboutText } from './recordsModel';
-import { HeaderIcon, NoteCard, NotReadChip, ScreenHeader, TypeTile, recordsStyles } from './RecordsParts';
+import { HeaderIcon, NoteCard, RecordStatusChip, ScreenHeader, TypeTile, recordsStyles } from './RecordsParts';
+import { recordStatus, rowAction, typeName, verifyActionLabel, type RecordStatusView } from '../reading/readingModel';
 
 export type DetailLoad = 'loading' | 'ready' | 'failed' | 'notFound';
 export type ThumbState = { state: 'loading' } | { state: 'ready'; uri: string } | { state: 'failed' };
@@ -51,11 +52,35 @@ export interface RecordDetailProps {
   deleteOpen: boolean;
   onConfirmDelete: () => void;
   onCancelDelete: () => void;
+  /** Continue Verification / Verify Record / Continue: opens the reading flow on this record. */
+  onContinue?: () => void;
+  /** A restricted record stays locked until the device confirms it is the person (Phase 5). */
+  locked?: boolean;
+  unlockFailed?: boolean;
+  onUnlock?: () => void;
+}
+
+function statusBody(view: RecordStatusView, saved: boolean): string {
+  if (!saved && view.kind !== 'reading' && view.kind !== 'notRead') return t('record.status.notSavedBody');
+  switch (view.kind) {
+    case 'reading':
+      return t('record.status.readingBody');
+    case 'notRead':
+      return t('record.notReadBody');
+    case 'verified':
+      return t('record.status.verifiedBody');
+    case 'partial':
+      return view.checked ? t('record.status.partialBody', { done: view.checked.done, total: view.checked.total }) : t('record.status.partialBodyNoCount');
+    default:
+      return t('record.status.unverifiedBody');
+  }
 }
 
 export function RecordDetail(p: RecordDetailProps) {
   const { color: c } = useTheme();
   const r = p.record;
+  const status = r ? recordStatus(r) : { kind: 'notRead' as const };
+  const action = r ? rowAction(r) : null;
 
   if (p.load === 'notFound') {
     return (
@@ -94,33 +119,63 @@ export function RecordDetail(p: RecordDetailProps) {
         actions={<HeaderIcon testID="rec02-more" icon="ellipsis-horizontal" label={t('record.menu')} onPress={p.onOpenMenu} />}
       />
       <ScrollView contentContainerStyle={recordsStyles.page}>
-        <View style={recordsStyles.section} testID="rec02-original">
-          <Text variant="title3" accessibilityRole="header" style={{ color: c.text.primary }}>
-            {t('record.original')}
-          </Text>
-          {r.fileType === 'PDF' ? <PdfTile record={r} onOpen={p.onOpenPdf} failed={p.pdfFailed} /> : <Strip {...p} pages={r.pages} />}
-        </View>
-
-        <GlassCard testID="rec02-status" style={styles.status}>
-          <NotReadChip testID="rec02-status-chip" />
-          <Text variant="bodyStrong" style={{ color: c.text.primary }}>
-            {t('record.notReadTitle')}
-          </Text>
-          <Text variant="callout" style={{ color: c.text.secondary }}>
-            {t('record.notReadBody')}
-          </Text>
-        </GlassCard>
-
-        <View style={recordsStyles.section} testID="rec02-about">
-          <Text variant="title3" accessibilityRole="header" style={{ color: c.text.primary }}>
-            {t('record.about')}
-          </Text>
-          <GlassCard>
-            <Text variant="body" style={{ color: c.text.primary }} testID="rec02-added">
-              {aboutText(r)}
+        {p.locked ? (
+          <GlassCard testID="rec02-locked" style={styles.status}>
+            <Icon name="lock-closed-outline" size="lg" color={c.text.secondary} />
+            <Text variant="bodyStrong" style={{ color: c.text.primary }}>
+              {t('record.lockedTitle')}
             </Text>
+            <Text variant="callout" style={{ color: c.text.secondary }}>
+              {t('record.lockedBody')}
+            </Text>
+            {p.unlockFailed ? (
+              <Text variant="callout" style={{ color: c.text.error }} accessibilityRole="alert" testID="rec02-unlock-failed">
+                {t('record.unlockFailed')}
+              </Text>
+            ) : null}
+            <Button testID="rec02-unlock" label={t('record.unlock')} onPress={p.onUnlock ?? (() => undefined)} />
           </GlassCard>
-        </View>
+        ) : (
+          <>
+            <View style={recordsStyles.section} testID="rec02-original">
+              <Text variant="title3" accessibilityRole="header" style={{ color: c.text.primary }}>
+                {t('record.original')}
+              </Text>
+              {r.fileType === 'PDF' ? <PdfTile record={r} onOpen={p.onOpenPdf} failed={p.pdfFailed} /> : <Strip {...p} pages={r.pages} />}
+            </View>
+
+            <GlassCard testID="rec02-status" style={styles.status}>
+              <RecordStatusChip testID="rec02-status-chip" view={status} />
+              <Text variant="callout" style={{ color: c.text.secondary }}>
+                {statusBody(status, r.saved)}
+              </Text>
+              {action && p.onContinue ? (
+                <Button
+                  testID="rec02-continue"
+                  label={r.saved ? verifyActionLabel(r.verificationStatus) : t('rstatus.continue')}
+                  variant="secondary"
+                  onPress={p.onContinue}
+                />
+              ) : null}
+            </GlassCard>
+
+            <View style={recordsStyles.section} testID="rec02-about">
+              <Text variant="title3" accessibilityRole="header" style={{ color: c.text.primary }}>
+                {t('record.about')}
+              </Text>
+              <GlassCard>
+                {r.typeConfirmed && r.documentType ? (
+                  <Text variant="callout" style={{ color: c.text.secondary }} testID="rec02-type">
+                    {t('record.type')}: {typeName(r.documentType)}
+                  </Text>
+                ) : null}
+                <Text variant="body" style={{ color: c.text.primary }} testID="rec02-added">
+                  {aboutText(r)}
+                </Text>
+              </GlassCard>
+            </View>
+          </>
+        )}
       </ScrollView>
 
       <BottomSheet visible={p.menuOpen} onClose={p.onCloseMenu} title={t('record.menu')} testID="rec02-menu-sheet">

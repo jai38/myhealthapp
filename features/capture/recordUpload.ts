@@ -20,9 +20,12 @@ export class UploadRejected extends Error {
   }
 }
 
+/** The three upload steps and the record they make: all this flow ever calls. */
+export type UploadApi = Pick<HealthRecordsApi, 'uploadIntent' | 'confirmUpload' | 'createRecord'>;
+
 export interface RecordUploadRun {
   pages: readonly CapturedPage[];
-  api: HealthRecordsApi;
+  api: UploadApi;
   deps: UploadDeps;
   /** Page key to confirmed document id. Kept by the caller so Try Again only redoes what's left. */
   confirmed: Map<string, string>;

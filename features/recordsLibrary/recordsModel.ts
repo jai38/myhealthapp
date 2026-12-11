@@ -10,6 +10,8 @@
 import { t } from '../../design/strings';
 import type { StringKey } from '../../design/strings';
 import type { HealthRecord } from '../../services/records/health-records-service';
+import { recordStatus, recordStatusWords } from '../reading/readingModel';
+import { TYPE_META } from '../reading/typeRegistry';
 
 const k = (key: string) => t(key as StringKey);
 
@@ -88,8 +90,24 @@ export function pagesText(record: Pick<HealthRecord, 'fileType' | 'pageCount'>):
   return one ? t('documents.pageOne') : t('documents.pages', { count: record.pageCount });
 }
 
+/** "Prescription · 3 pages": the confirmed type, when there is one, then the pages. A restricted record names nothing. */
+export function rowDetail(record: HealthRecord): string {
+  const pages = pagesText(record);
+  if (!record.typeConfirmed || !record.documentType || record.isRestricted) return pages;
+  return `${t(TYPE_META[record.documentType].titleKey)} · ${pages}`;
+}
+
 export function rowA11y(record: HealthRecord): string {
-  return t('documents.rowA11y', { title: record.title, detail: pagesText(record), status: t('documents.notRead') });
+  return t('documents.rowA11y', { title: record.title, detail: rowDetail(record), status: recordStatusWords(recordStatus(record)) });
+}
+
+export type DocumentsFilter = 'all' | 'pending' | 'verified';
+
+/** All / Pending Verification / Verified. Pending is the server's own meaning: saved and not Verified (RX-VER-09). */
+export function filterByStatus(records: HealthRecord[], filter: DocumentsFilter): HealthRecord[] {
+  if (filter === 'all') return records;
+  if (filter === 'pending') return records.filter((r) => r.saved && r.verificationStatus !== 'verified');
+  return records.filter((r) => r.saved && r.verificationStatus === 'verified');
 }
 
 /** "Added to Ayoreni 10 Dec 2026 · 3 pages". */

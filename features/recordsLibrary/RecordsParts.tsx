@@ -9,7 +9,8 @@ import { radius, size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { HealthRecord } from '../../services/records/health-records-service';
-import { pagesText, rowA11y } from './recordsModel';
+import { pagesText, rowA11y, rowDetail } from './recordsModel';
+import { recordStatus, recordStatusWords, rowAction, showsReadingMarker, type RecordStatusView } from '../reading/readingModel';
 
 /** "Not read yet" (D2): an icon and the words, never colour alone. */
 export function NotReadChip({ testID }: { testID?: string }) {
@@ -25,6 +26,46 @@ export function NotReadChip({ testID }: { testID?: string }) {
   );
 }
 
+const STATUS_ICON: Record<RecordStatusView['kind'], IconName> = {
+  reading: 'time-outline',
+  notRead: 'time-outline',
+  unverified: 'ellipse-outline',
+  partial: 'contrast-outline',
+  verified: 'checkmark-circle',
+};
+
+/**
+ * A document's status (ST-01 §3): an icon and the words, never colour alone. Verified is green,
+ * Partially Verified amber, everything else grey-blue. The server's status is shown as it is.
+ */
+export function RecordStatusChip({ view, testID }: { view: RecordStatusView; testID?: string }) {
+  const { color: c } = useTheme();
+  const tone = view.kind === 'verified' ? c.dose.taken : view.kind === 'partial' ? c.dose.notConfirmed : c.dose.upcoming;
+  const label = recordStatusWords(view);
+  return (
+    <View style={[styles.chip, { backgroundColor: tone.bg }]} testID={testID} accessible accessibilityLabel={label}>
+      <Icon name={STATUS_ICON[view.kind]} size="sm" color={tone.fg} />
+      <Text variant="chip" style={{ color: tone.fg }}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+/** A row marker beside the status (ST-01 §3): Reading…, Restricted record, Not saved yet. */
+export function MarkerChip({ icon, label, testID }: { icon: IconName; label: string; testID?: string }) {
+  const { color: c } = useTheme();
+  const tone = c.dose.upcoming;
+  return (
+    <View style={[styles.chip, { backgroundColor: tone.bg }]} testID={testID} accessible accessibilityLabel={label}>
+      <Icon name={icon} size="sm" color={tone.fg} />
+      <Text variant="chip" style={{ color: tone.fg }}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
 export function TypeTile({ icon }: { icon: IconName }) {
   const { color: c } = useTheme();
   return (
@@ -34,32 +75,68 @@ export function TypeTile({ icon }: { icon: IconName }) {
   );
 }
 
-/** R-DOC-01 row: the title, its pages, and "Not read yet". The whole row opens the record. */
-export function RecordRow({ record, onOpen, testID }: { record: HealthRecord; onOpen: (record: HealthRecord) => void; testID?: string }) {
+/** R-DOC-01 row: the title, its type and pages, the status and its markers. The whole row opens the record. */
+export function RecordRow({
+  record,
+  onOpen,
+  onContinue,
+  testID,
+}: {
+  record: HealthRecord;
+  onOpen: (record: HealthRecord) => void;
+  /** Continue Verification / Verify Record: opens the reading flow on this record. */
+  onContinue?: (record: HealthRecord) => void;
+  testID?: string;
+}) {
   const { color: c } = useTheme();
   const id = testID ?? `doc-row-${record.id}`;
+  const status = recordStatus(record);
+  const action = rowAction(record);
   return (
-    <Pressable
-      testID={id}
-      accessibilityRole="button"
-      accessibilityLabel={rowA11y(record)}
-      onPress={() => onOpen(record)}
-      style={({ pressed }) => [styles.row, pressed && styles.dim]}
-    >
-      <TypeTile icon={record.fileType === 'PDF' ? 'document-text-outline' : 'images-outline'} />
-      <View style={styles.words}>
-        <Text variant="bodyStrong" style={{ color: c.text.primary }} testID={`${id}-title`}>
-          {record.title}
-        </Text>
-        <Text variant="caption" tabular style={{ color: c.text.secondary }}>
-          {pagesText(record)}
-        </Text>
-        <View style={styles.statusLine}>
-          <NotReadChip testID={`${id}-status`} />
+    <View>
+      <Pressable
+        testID={id}
+        accessibilityRole="button"
+        accessibilityLabel={rowA11y(record)}
+        onPress={() => onOpen(record)}
+        style={({ pressed }) => [styles.row, pressed && styles.dim]}
+      >
+        <TypeTile icon={record.isRestricted ? 'lock-closed-outline' : record.fileType === 'PDF' ? 'document-text-outline' : 'images-outline'} />
+        <View style={styles.words}>
+          <Text variant="bodyStrong" style={{ color: c.text.primary }} testID={`${id}-title`}>
+            {record.title}
+          </Text>
+          <Text variant="caption" tabular style={{ color: c.text.secondary }} testID={`${id}-detail`}>
+            {rowDetail(record)}
+          </Text>
+          <View style={styles.statusLine}>
+            <RecordStatusChip view={status} testID={`${id}-status`} />
+            {record.isRestricted ? <MarkerChip testID={`${id}-restricted`} icon="lock-closed-outline" label={t('rstatus.restricted')} /> : null}
+            {showsReadingMarker(record) ? <MarkerChip testID={`${id}-reading`} icon="time-outline" label={t('rstatus.reading')} /> : null}
+            {!record.saved && record.typeConfirmed ? <MarkerChip testID={`${id}-unsaved`} icon="document-attach-outline" label={t('rstatus.notSaved')} /> : null}
+            {status.kind === 'unverified' && record.saved ? (
+              <Text variant="caption" style={{ color: c.text.secondary }} testID={`${id}-note`}>
+                {t('rstatus.unverifiedNote')}
+              </Text>
+            ) : null}
+          </View>
         </View>
-      </View>
-      <Icon name="chevron-forward" size="md" color={c.text.tertiary} />
-    </Pressable>
+        <Icon name="chevron-forward" size="md" color={c.text.tertiary} />
+      </Pressable>
+      {action && onContinue ? (
+        <Pressable
+          testID={`${id}-continue`}
+          accessibilityRole="button"
+          accessibilityLabel={action === 'continue' ? t('rstatus.continue') : t('rstatus.verify')}
+          onPress={() => onContinue(record)}
+          style={({ pressed }) => [styles.rowAction, { backgroundColor: c.bg.tintBlue }, pressed && styles.dim]}
+        >
+          <Text variant="bodyStrong" style={{ color: c.text.link }}>
+            {action === 'continue' ? t('rstatus.continue') : t('rstatus.verify')}
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
@@ -208,6 +285,7 @@ const styles = StyleSheet.create({
   statusLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, marginTop: space.xxs },
   chip: { flexDirection: 'row', alignItems: 'center', gap: space.xxs, paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.full },
   tile: { width: 40, height: 40, borderRadius: radius.iconChip, alignItems: 'center', justifyContent: 'center' },
+  rowAction: { alignSelf: 'flex-start', minHeight: size.touchMin, justifyContent: 'center', paddingHorizontal: space.lg, borderRadius: radius.full, marginLeft: space.md + 40 + space.md, marginBottom: space.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 68, paddingHorizontal: space.md, paddingVertical: space.md },
   words: { flex: 1, gap: 2 },
   divided: { borderTopWidth: StyleSheet.hairlineWidth * 2 },

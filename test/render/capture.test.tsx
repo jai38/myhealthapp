@@ -6,11 +6,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { LibraryPreview } from '../../features/dev-preview/RecordsLibraryPreview';
 import { CaptureFlow } from '../../features/capture/CaptureFlow';
-import type { UploadDeps } from '../../features/capture/recordUpload';
+import type { UploadApi, UploadDeps } from '../../features/capture/recordUpload';
 import { ONE_PDF, THREE_PAGES } from '../../features/dev-preview/recordsFixtures';
 import { ConnectivityContext } from '../../services/network/useConnectivity';
 import { ApiError } from '../../services/api/client';
-import type { HealthRecordsApi } from '../../services/records/health-records-service';
 
 const THEMES = ['light', 'dark'] as const;
 const id = (s: string) => screen.getByTestId(s);
@@ -149,17 +148,12 @@ describe('S-RX-01 flow', () => {
       uploadFile: vi.fn(async () => ({ kind: 'cancelled' as const })),
       ...over,
     }) as never;
-  const fakeApi = (over: Partial<HealthRecordsApi> = {}): HealthRecordsApi => {
+  const fakeApi = (over: Partial<UploadApi> = {}): UploadApi => {
     let n = 0;
     return {
       uploadIntent: vi.fn(async () => ({ storageKey: `documents/p/${++n}`, uploadSignedUrl: `https://files.test/${n}`, expiresInSeconds: 900 })),
       confirmUpload: vi.fn(async (i) => `doc-${i.storageKey.split('/').pop()}`),
       createRecord: vi.fn(async () => ({ id: 'rec-1' }) as never),
-      listRecords: vi.fn(),
-      getRecord: vi.fn(),
-      renameRecord: vi.fn(),
-      deleteRecord: vi.fn(),
-      pageSignedUrl: vi.fn(),
       ...over,
     };
   };

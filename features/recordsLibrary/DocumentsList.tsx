@@ -7,12 +7,13 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Skeleton } from '../../design/components/Feedback/Skeleton';
 import { EmptyState } from '../../design/components/Feedback/EmptyState';
 import { SearchField } from '../../design/components/Inputs/SearchField';
+import { SegmentedControl } from '../../design/components/Containers/SegmentedControl';
 import { Text } from '../../design/components/Foundations/Text';
 import { size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { HealthRecord } from '../../services/records/health-records-service';
-import { filterByTitle, groupRecords } from './recordsModel';
+import { filterByStatus, filterByTitle, groupRecords, type DocumentsFilter } from './recordsModel';
 import { AddRecordPill, HeaderIcon, NoteCard, OfflineLine, RecordRow, RowsCard, ScreenHeader, recordsStyles } from './RecordsParts';
 
 export interface DocumentsListProps {
@@ -26,7 +27,12 @@ export interface DocumentsListProps {
   onRetry: () => void;
   onBack: () => void;
   onOpenRecord: (record: HealthRecord) => void;
+  /** Continue Verification / Verify Record on a row: opens the reading flow. */
+  onContinue?: (record: HealthRecord) => void;
   onAdd: () => void;
+  /** All, Pending Verification or Verified. Defaults to All. */
+  filter?: DocumentsFilter;
+  onFilter?: (filter: DocumentsFilter) => void;
   /** null when search is closed. */
   search: string | null;
   onOpenSearch: () => void;
@@ -38,7 +44,9 @@ export function DocumentsList(p: DocumentsListProps) {
   const { color: c } = useTheme();
   const searching = p.search !== null;
   const q = p.search?.trim() ?? '';
-  const shown = p.records ? (searching ? filterByTitle(p.records, q) : p.records) : null;
+  const filter = p.filter ?? 'all';
+  const byStatus = p.records ? filterByStatus(p.records, filter) : null;
+  const shown = byStatus ? (searching ? filterByTitle(byStatus, q) : byStatus) : null;
   const groups = shown ? groupRecords(shown) : [];
   const offlineEmpty = p.offline && !p.records;
 
@@ -71,7 +79,24 @@ export function DocumentsList(p: DocumentsListProps) {
       )}
 
       <ScrollView contentContainerStyle={recordsStyles.page} keyboardShouldPersistTaps="handled">
-        {p.offline && p.records ? <OfflineLine testID="rdoc-offline" text={t('documents.offlineSaved')} /> : null}
+        {!searching && p.records && p.records.length > 0 && p.onFilter ? (
+          <SegmentedControl
+            testID="rdoc-filter"
+            options={[
+              { value: 'all', label: t('documents.filterAll') },
+              { value: 'pending', label: t('documents.filterPending') },
+              { value: 'verified', label: t('documents.filterVerified') },
+            ]}
+            value={filter}
+            onChange={p.onFilter}
+          />
+        ) : null}
+        {p.offline && p.records ? <OfflineLine testID="rdoc-offline" text={filter === 'pending' ? t('documents.pendingMayBeOld') : t('documents.offlineSaved')} /> : null}
+        {filter === 'pending' && shown && shown.length > 0 && !searching ? (
+          <Text variant="callout" style={{ color: c.text.secondary }} testID="rdoc-pending-note" accessibilityLiveRegion="polite">
+            {shown.length === 1 ? t('documents.pendingNoteOne') : t('documents.pendingNote', { count: shown.length })}
+          </Text>
+        ) : null}
 
         {p.deleteFailed ? (
           <NoteCard
@@ -106,6 +131,13 @@ export function DocumentsList(p: DocumentsListProps) {
             body={t('documents.emptyBody')}
             action={{ label: t('records.addHealthRecord'), onPress: p.onAdd }}
           />
+        ) : !searching && filter !== 'all' && shown.length === 0 ? (
+          <EmptyState
+            testID={filter === 'pending' ? 'rdoc-pending-empty' : 'rdoc-verified-empty'}
+            icon="checkmark-circle-outline"
+            title={filter === 'pending' ? t('documents.pendingEmptyTitle') : t('documents.verifiedEmptyTitle')}
+            body={filter === 'pending' ? t('documents.pendingEmptyBody') : t('documents.verifiedEmptyBody')}
+          />
         ) : searching && q && shown.length === 0 ? (
           <NoteCard
             testID="rdoc-search-empty"
@@ -121,7 +153,7 @@ export function DocumentsList(p: DocumentsListProps) {
               </Text>
               <RowsCard>
                 {g.records.map((record) => (
-                  <RecordRow key={record.id} record={record} onOpen={p.onOpenRecord} />
+                  <RecordRow key={record.id} record={record} onOpen={p.onOpenRecord} onContinue={p.onContinue} />
                 ))}
               </RowsCard>
             </View>
