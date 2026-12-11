@@ -7,10 +7,10 @@ import { useRecordsNav } from '../features/recordsLibrary/useRecordsNav';
 // Pending Verification, as Today's Records to Review does (S06 v1.1).
 export default function DocumentsRoute() {
   const nav = useRecordsNav();
-  const { filter } = useLocalSearchParams<{ filter?: string }>();
+  const { filter, sort, search } = useLocalSearchParams<{ filter?: string; sort?: string; search?: string }>();
   return (
     <RecordsFrame>
-      <DocumentsScreen nav={nav} initialFilter={filter === 'pending' ? 'pending' : 'all'} />
+      <DocumentsScreen nav={nav} initialFilter={filter === 'pending' ? 'pending' : 'all'} initialSort={sort === 'added' ? 'added' : undefined} initialSearch={search === '1'} />
     </RecordsFrame>
   );
 }

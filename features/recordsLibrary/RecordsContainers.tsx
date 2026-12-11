@@ -19,6 +19,7 @@ import { RecordViewer } from './RecordViewer';
 import { PageUrlCache } from './pageUrls';
 import { pendingDelete, type PendingDeleteStore } from './pendingDelete';
 import { checkTitle, type DocumentsFilter } from './recordsModel';
+import { pdfViewRange } from './viewerMath';
 
 export function RecordsFrame({ children, edges = ['top'] }: { children: React.ReactNode; edges?: ('top' | 'bottom')[] }) {
   const { color: c } = useTheme();
@@ -30,7 +31,8 @@ export function RecordsFrame({ children, edges = ['top'] }: { children: React.Re
 }
 
 export interface RecordsNav {
-  openDocuments: () => void;
+  /** Documents, All. `sort: 'added'` is See All under Recently added; `search` opens the search at once. */
+  openDocuments: (opts?: { sort?: 'added'; search?: boolean }) => void;
   openRecord: (id: string) => void;
   /** The reading flow: Continue Verification, or finishing a record left half-checked. */
   openReview: (id: string) => void;
@@ -51,18 +53,35 @@ export function DocumentsScreen({
   api = healthRecordsApi,
   store = pendingDelete,
   initialFilter = 'all',
+  initialSort,
+  initialSearch = false,
+  resetKey,
 }: {
-  nav: Pick<RecordsNav, 'openRecord' | 'addRecord' | 'back'> & Partial<Pick<RecordsNav, 'openReview'>>;
+  /** `back` is absent when Documents is the Records landing. */
+  nav: Pick<RecordsNav, 'openRecord' | 'addRecord'> & Partial<Pick<RecordsNav, 'openReview' | 'back'>>;
   api?: Pick<HealthRecordsApi, 'listRecords'>;
   store?: PendingDeleteStore;
   /** Pending Verification starts selected when Today's Records to Review opens Documents (S06 v1.1). */
   initialFilter?: DocumentsFilter;
+  /** 'added' when opened by See All Documents on Records home. */
+  initialSort?: 'added';
+  /** Opens with search already open (the search icon on Records home). */
+  initialSearch?: boolean;
+  /** Changes when the Records tab is tapped again (Documents as the landing): All, no search, top. */
+  resetKey?: number;
 }) {
   const offline = useConnectivity().status === 'offline';
   const [records, setRecords] = useState<HealthRecord[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [search, setSearch] = useState<string | null>(null);
+  const [search, setSearch] = useState<string | null>(initialSearch ? '' : null);
   const [filter, setFilter] = useState<DocumentsFilter>(initialFilter);
+  const [sort, setSort] = useState<'added' | undefined>(initialSort);
+  useEffect(() => {
+    if (!resetKey) return;
+    setFilter('all');
+    setSearch(null);
+    setSort(undefined);
+  }, [resetKey]);
   const seq = useRef(0);
   const pending = usePendingDelete(store);
 
@@ -111,6 +130,8 @@ export function DocumentsScreen({
       onDismissDeleteFailed={() => store.dismissFailure()}
       onRetry={() => void load()}
       onBack={nav.back}
+      sort={sort}
+      scrollToTopKey={resetKey}
       onOpenRecord={(record) => nav.openRecord(record.id)}
       onContinue={nav.openReview ? (record) => nav.openReview?.(record.id) : undefined}
       filter={filter}
@@ -131,15 +152,12 @@ export function RecordDetailScreen({
   nav,
   api = healthRecordsApi,
   store = pendingDelete,
-  openUrl,
   onDeleted,
 }: {
   id: string;
   nav: Pick<RecordsNav, 'back'> & Partial<Pick<RecordsNav, 'openReview' | 'openReconcile'>>;
   api?: HealthRecordsApi;
   store?: PendingDeleteStore;
-  /** Opens a PDF's short-lived link outside the app (Linking.openURL). */
-  openUrl: (url: string) => Promise<unknown>;
   /** After a delete is confirmed: the route leaves this screen; the Undo toast shows elsewhere. */
   onDeleted: () => void;
 }) {
@@ -206,14 +224,17 @@ export function RecordDetailScreen({
     if (pageIds) for (const pageId of pageIds.split(',')) loadThumb(pageId, false);
   }, [pageIds, loadThumb]);
 
+  // A PDF opens in the in-app viewer, page by page through the render route (D17). It never leaves
+  // the app and nothing is downloaded.
+  const pdfRange = useMemo(() => (record?.fileType === 'PDF' ? pdfViewRange(record) : null), [record]);
+  const pdfFile = record?.pages[0];
   const openPdf = () => {
-    const page = record?.pages[0];
-    if (!page) return;
+    if (!pdfRange || !pdfFile) {
+      setPdfFailed(true);
+      return;
+    }
     setPdfFailed(false);
-    cache
-      .get(page.id, true)
-      .then((url) => openUrl(url.signedUrl))
-      .catch(() => setPdfFailed(true));
+    setViewerIndex(0);
   };
 
   const saveRename = () => {
@@ -295,6 +316,16 @@ export function RecordDetailScreen({
       />
       {record && record.fileType === 'IMAGES' && !locked ? (
         <RecordViewer visible={viewerIndex !== null} pages={record.pages} startIndex={viewerIndex ?? 0} cache={cache} onClose={() => setViewerIndex(null)} />
+      ) : null}
+      {record && record.fileType === 'PDF' && !locked && pdfRange && pdfFile ? (
+        <RecordViewer
+          visible={viewerIndex !== null}
+          pages={record.pages}
+          pdf={{ pageId: pdfFile.id, from: pdfRange.from, to: pdfRange.to }}
+          startIndex={viewerIndex ?? 0}
+          cache={cache}
+          onClose={() => setViewerIndex(null)}
+        />
       ) : null}
     </>
   );

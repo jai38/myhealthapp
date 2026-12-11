@@ -4,7 +4,6 @@
 import type { HealthRecord } from '../../services/records/health-records-service';
 import { RECORDS } from './recordsFixtures';
 import type { DoseLog, MedicationRecord } from '../../services/medications/medication-service';
-import type { TimelineEvent } from '../../services/timeline/timeline-service';
 import type { UserSession } from '../../services/auth/auth-service';
 import type { HealthProfile } from '../../services/profile/health-profile-types';
 import type { EmergencyContact } from '../../services/profile/emergency-contact-service';
@@ -165,50 +164,6 @@ const ALL_DONE_TODAY: DoseLog[] = [
   dose(C, 0, '09:30', 'skipped'),
 ];
 
-// ---- Timeline ------------------------------------------------------------------------------
-
-function event(
-  n: number,
-  eventType: string,
-  eventDate: string,
-  title: string,
-  summary: string,
-  extra: Partial<TimelineEvent> = {},
-): TimelineEvent {
-  return {
-    id: `preview-event-${String(n).padStart(2, '0')}`,
-    patientProfileId: PATIENT,
-    eventType,
-    eventDate,
-    dateIsUncertain: false,
-    datePrecision: 'EXACT',
-    title,
-    summary,
-    sourceDocumentId: null,
-    sourcePrescriptionId: null,
-    isVerified: true,
-    createdAt: STAMP,
-    updatedAt: STAMP,
-    ...extra,
-  };
-}
-
-// 12 events over two years, newest first.
-export const PREVIEW_EVENTS: TimelineEvent[] = [
-  event(12, 'PRESCRIPTION', '2026-10-21', 'Testclinic prescription', 'Three synthetic medicines prescribed.', { sourceDocumentId: 'preview-doc-12', sourcePrescriptionId: 'preview-rx-12' }),
-  event(11, 'CONSULTATION', '2026-10-21', 'Testclinic review visit', 'Routine synthetic follow-up.'),
-  event(10, 'INVESTIGATION', '2026-08-14', 'Sample lab: blood panel', 'Synthetic result summary, all values in range.', { sourceDocumentId: 'preview-doc-10' }),
-  event(9, 'PRESCRIPTION', '2026-05-03', 'Demo hospital prescription', 'Two synthetic medicines prescribed.', { sourceDocumentId: 'preview-doc-09', sourcePrescriptionId: 'preview-rx-09', isVerified: false }),
-  event(8, 'PROCEDURE', '2026-02-19', 'Sample minor procedure', 'Synthetic day procedure, no follow-up needed.'),
-  event(7, 'CONSULTATION', '2026-01-11', 'Testclinic general visit', 'Synthetic check-up.'),
-  event(6, 'INVESTIGATION', '2025-11-27', 'Sample scan report', 'Synthetic imaging summary.', { sourceDocumentId: 'preview-doc-06' }),
-  event(5, 'PRESCRIPTION', '2025-09-08', 'Demo hospital prescription', 'One synthetic medicine prescribed.', { sourceDocumentId: 'preview-doc-05', sourcePrescriptionId: 'preview-rx-05' }),
-  event(4, 'CONSULTATION', '2025-06', 'Testclinic visit (month only)', 'Exact day was not written on the document.', { datePrecision: 'MONTH_ONLY', dateIsUncertain: true, isVerified: false }),
-  event(3, 'INVESTIGATION', '2025-03-30', 'Sample lab: urine test', 'Synthetic result summary.', { sourceDocumentId: 'preview-doc-03' }),
-  event(2, 'PROCEDURE', '2025-01-16', 'Sample vaccination', 'Synthetic vaccination record.'),
-  event(1, 'CONSULTATION', '2024-11-05', 'Testclinic first visit', 'Synthetic first consultation.'),
-];
-
 // ---- Scenarios -----------------------------------------------------------------------------
 
 export interface PreviewScenario {
@@ -216,8 +171,8 @@ export interface PreviewScenario {
   medications: MedicationRecord[];
   /** What the fake `/medications/doses` returns. */
   doses: DoseLog[];
-  /** What the fake `/timeline` filters and pages. */
-  events: TimelineEvent[];
+  /** What the fake `GET /records` (the full list, newest first) returns: Records home and Documents. */
+  records: HealthRecord[];
   /** True: the fake backend answers every request with a server error. */
   apiFails: boolean;
   /** True: the connectivity context says offline. */
@@ -287,7 +242,7 @@ const BASE: PreviewScenario = {
   healthProfile: PROFILE_FIVE_OF_EIGHT,
   medications: [],
   doses: [],
-  events: PREVIEW_EVENTS,
+  records: [],
   apiFails: false,
   offline: false,
   uploading: false,
@@ -396,8 +351,22 @@ export function previewScenario(screen: PreviewScreen, state: string): PreviewSc
     }
   }
   if (screen === 'records') {
-    // Records reads the timeline and the report counts; the medicines feed the date strip.
-    return { ...BASE, medications: ALL_MEDICINES, doses: [...recentDays(SIX_ACTIVE), ...DUE_NOW_TODAY] };
+    // R-00 Records home: the list of records feeds the Documents count and Recently added.
+    switch (state) {
+      case 'firstTime':
+        return { ...BASE, records: [] };
+      case 'loading':
+        return { ...BASE, loading: true };
+      case 'loadFailed':
+        return { ...BASE, apiFails: true };
+      case 'offline':
+        // Offline with the records already loaded: the banner and the counts kept from this phone.
+        return { ...BASE, offline: true, records: RECORDS };
+      case 'offlineEmpty':
+        return { ...BASE, offline: true, apiFails: true };
+      default:
+        return { ...BASE, records: RECORDS };
+    }
   }
   return { ...BASE, medications: ALL_MEDICINES, doses: [...DUE_NOW_TODAY] };
 }

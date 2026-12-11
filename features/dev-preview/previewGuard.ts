@@ -42,7 +42,8 @@ export const PREVIEW_STATES = {
     'update-failed',
     'update-offline',
   ],
-  records: ['timeline', 'filteredEmpty'],
+  // R-00 Records home. home = Documents plus the rows that arrive with later tasks, drawn as dev-only stubs.
+  records: ['home', 'firstTime', 'loading', 'loadFailed', 'offline', 'offlineEmpty', 'documentsOnly'],
   medicines: ['list', 'empty', 'paused', 'history', 'loading', 'loadFailed', 'offline', 'reaction'],
   // PR-01: the Profile tab. missing = S04 skipped; unanswered = no answer to the S04 question.
   profile: ['signedIn', 'missing', 'unanswered', 'noneKnown', 'loading', 'loadFailed', 'offline'],

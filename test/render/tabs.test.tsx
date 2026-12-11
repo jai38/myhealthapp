@@ -27,27 +27,6 @@ describe('Today tab', () => {
   });
 });
 
-describe('Records tab', () => {
-  it('timeline: search and the synthetic events', async () => {
-    await renderPreview('records', 'timeline');
-    expect(await screen.findByTestId('timeline-search')).toBeTruthy();
-    expect(await screen.findByText('Testclinic review visit')).toBeTruthy();
-  });
-
-  it('a search with no match shows the no-results state', async () => {
-    await renderPreview('records', 'timeline');
-    await screen.findByText('Testclinic review visit');
-    await fireEvent.changeText(screen.getByTestId('timeline-search'), 'zzz-no-such-record');
-    expect(await screen.findByTestId('timeline-no-match')).toBeTruthy();
-  });
-
-  it('has no Reports segment any more', async () => {
-    await renderPreview('records', 'timeline');
-    await screen.findByTestId('timeline-search');
-    expect(screen.queryByTestId('records-view')).toBeNull();
-  });
-});
-
 describe('Medicines tab', () => {
   it('list: the medicines list with the synthetic medicines', async () => {
     await renderPreview('medicines', 'list');
@@ -85,7 +64,7 @@ describe('tab bar (04b task 9)', () => {
     await renderPreview('today', 'nothingDue');
     expect(screen.queryByLabelText(/search/i)).toBeNull();
     expect(screen.getByLabelText(/^Notifications/)).toBeTruthy();
-    await renderPreview('records', 'timeline');
+    await renderPreview('records', 'home');
     expect(screen.queryByLabelText(/^Notifications/)).toBeNull();
   });
 });

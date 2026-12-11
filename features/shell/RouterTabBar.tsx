@@ -2,6 +2,7 @@ import React from 'react';
 import { TabBar } from '../../design/components/Navigation/TabBar';
 import type { TabKey } from '../../design/components/Navigation/navStyle';
 import { routeNameForTab, tabKeyForRoute } from './tabs';
+import { emitTabReselect } from './tabReselect';
 
 // The parts of the router's tab bar props this adapter uses.
 export interface RouterTabBarProps {
@@ -24,6 +25,8 @@ export function RouterTabBar({ state, navigation }: RouterTabBarProps) {
     if (!route) return;
     const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
     if (!event.defaultPrevented) navigation.navigate(route.name, route.params);
+    // Already on this tab: its landing returns to the top (or its first view).
+    if (key === active) emitTabReselect(key);
   };
 
   return <TabBar active={active} onSelect={onSelect} testID="tab-bar" />;

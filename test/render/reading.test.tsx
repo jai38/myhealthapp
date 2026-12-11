@@ -90,7 +90,7 @@ async function mount(scenario: ReadingScenario, opts: FakeOptions = {}, extra: {
   const view = await render(
     <ThemeProvider scheme={extra.theme ?? 'light'}>
       <ConnectivityContext.Provider value={{ status: extra.offline ? 'offline' : 'online', refresh: async () => {}, refreshing: false }}>
-        <ReadingFlow id="rec-new" nav={n} api={api} openUrl={async () => undefined} pollMs={extra.pollMs ?? 3600000} />
+        <ReadingFlow id="rec-new" nav={n} api={api} pollMs={extra.pollMs ?? 3600000} />
       </ConnectivityContext.Provider>
     </ThemeProvider>,
   );
@@ -511,7 +511,7 @@ describe('Documents, record detail and Today', () => {
 
   it('record detail: Continue Verification opens the review', async () => {
     const detail = { ...DETAIL_ONE_PAGE, saved: true, typeConfirmed: true, documentType: 'prescription' as const, verificationStatus: 'partially_verified' as const };
-    await render(online(<RecordDetailScreen id="rec-1" nav={dnav} api={fixtureHealthRecordsApi({ detail })} store={quiet()} openUrl={async () => undefined} onDeleted={vi.fn()} />));
+    await render(online(<RecordDetailScreen id="rec-1" nav={dnav} api={fixtureHealthRecordsApi({ detail })} store={quiet()} onDeleted={vi.fn()} />));
     await fireEvent.press(await find('rec02-continue'));
     expect(dnav.openReview).toHaveBeenCalledWith('rec-1');
   });
@@ -522,7 +522,7 @@ describe('Documents, record detail and Today', () => {
     vi.resetModules();
     const { RecordDetailScreen: Screen } = await import('../../features/recordsLibrary/RecordsContainers');
     const detail = { ...DETAIL_ONE_PAGE, saved: true, typeConfirmed: true, documentType: 'genetic_report' as const, isRestricted: true };
-    await render(online(<Screen id="rec-1" nav={dnav} api={fixtureHealthRecordsApi({ detail })} store={quiet()} openUrl={async () => undefined} onDeleted={vi.fn()} />));
+    await render(online(<Screen id="rec-1" nav={dnav} api={fixtureHealthRecordsApi({ detail })} store={quiet()} onDeleted={vi.fn()} />));
     expect(await find('rec02-locked')).toBeTruthy();
     absent('rec02-original');
     expect(await find('rec02-unlock-failed')).toBeTruthy();

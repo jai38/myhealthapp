@@ -10,7 +10,6 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
 }));
 
 import { medicationStore } from '../services/medications/medication-store';
-import { adherenceDotStatus } from '../features/records/adherenceDots';
 import type { MedicationRecord, DoseLog } from '../services/medications/medication-service';
 
 const med: MedicationRecord = {
@@ -90,30 +89,5 @@ describe('getAdherenceForDate', () => {
   it('leaves out doses of paused medicines', async () => {
     await medicationStore.syncFromServer([{ ...med, status: 'INACTIVE' }], [dose('08:00', 'PENDING')]);
     expect(medicationStore.getAdherenceForDate('2026-10-10', at('23:00')).total).toBe(0);
-  });
-});
-
-describe('adherenceDotStatus', () => {
-  const c = (taken: number, upcoming: number, total: number, skipped = 0, missed = 0) => ({
-    taken,
-    skipped,
-    missed,
-    upcoming,
-    total,
-  });
-  it('a day with no doses is none', () => {
-    expect(adherenceDotStatus(c(0, 0, 0))).toBe('none');
-  });
-  it('a day where every dose is Not confirmed is neutral no-data, not caution', () => {
-    expect(adherenceDotStatus(c(0, 0, 2))).toBe('none');
-  });
-  it('one taken plus one Not confirmed is not caution: an unrecorded dose never colours the dot', () => {
-    expect(adherenceDotStatus(c(1, 0, 2))).not.toBe('partial');
-    expect(adherenceDotStatus(c(1, 0, 2))).toBe('pending');
-  });
-  it('all taken is complete; taken plus a recorded skip is partial; still-upcoming stays neutral', () => {
-    expect(adherenceDotStatus(c(2, 0, 2))).toBe('complete');
-    expect(adherenceDotStatus(c(1, 0, 2, 1))).toBe('partial');
-    expect(adherenceDotStatus(c(1, 1, 3, 1))).toBe('pending');
   });
 });

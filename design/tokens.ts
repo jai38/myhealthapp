@@ -58,6 +58,8 @@ export interface ThemeColors {
     tintBlue: string;
     tintTeal: string;
     tabBar: string;
+    /** The record viewer's backdrop: near-black in both themes (Phase 9 D19). Its text and icons use text.onViewer. */
+    viewer: string;
   };
   text: {
     primary: string;
@@ -71,6 +73,9 @@ export interface ThemeColors {
     error: string;
     /** Disabled button labels: still 4.5:1 (the designer's decision). Disabled links use tertiary. */
     disabled: string;
+    /** Icons and text on bg.viewer, and a quieter pair for hints. Light in both themes. */
+    onViewer: string;
+    onViewerSecondary: string;
   };
   action: {
     /** Fills, icons and the focus ring. Not for text: use text.link. */
@@ -128,6 +133,7 @@ const lightColors: ThemeColors = {
     tintBlue: '#E4F0FC',
     tintTeal: '#E6F8F3',
     tabBar: 'rgba(255,255,255,0.80)',
+    viewer: '#05080D',
   },
   text: {
     primary: '#0F172A',
@@ -138,6 +144,8 @@ const lightColors: ThemeColors = {
     teal: fixedLight.tealText,
     error: '#D0101F',
     disabled: fixedLight.disabledText,
+    onViewer: '#F7FAFF',
+    onViewerSecondary: '#B7C4D6',
   },
   action: {
     blue: fixedLight.actionBlue,
@@ -169,6 +177,7 @@ const darkColors: ThemeColors = {
     tintBlue: 'rgba(46,144,255,0.14)',
     tintTeal: 'rgba(32,215,197,0.12)',
     tabBar: 'rgba(12,27,45,0.84)',
+    viewer: '#05080D',
   },
   text: {
     primary: '#F7FAFF',
@@ -179,6 +188,8 @@ const darkColors: ThemeColors = {
     teal: '#20D7C5',
     error: '#FF6B76',
     disabled: '#8EA0B5',
+    onViewer: '#F7FAFF',
+    onViewerSecondary: '#B7C4D6',
   },
   action: {
     blue: '#2E90FF',

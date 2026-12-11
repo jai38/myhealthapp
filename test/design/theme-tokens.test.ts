@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   contrastRatio,
   flatten,
+  relativeLuminance,
   themeContrastPairs,
 } from '../../design/contrast';
 import { color, layout, motion, radius, size, themes } from '../../design/tokens';
@@ -105,6 +106,20 @@ describe.each(['light', 'dark'] as const)('%s theme contrast', (name) => {
       expect(ratio).toBeGreaterThanOrEqual(p.min);
     },
   );
+});
+
+describe.each(['light', 'dark'] as const)('bg.viewer in the %s theme (Phase 9 D19)', (name) => {
+  const c = themes[name].color;
+
+  it('is near-black in both themes, with its own contrast pairs for icons and text', () => {
+    expect(relativeLuminance(c.bg.viewer)).toBeLessThan(0.01);
+    expect(themeContrastPairs(name).filter((p) => p.name.includes('onViewer')).map((p) => p.name)).toEqual([
+      `${name}: text.onViewer on bg.viewer`,
+      `${name}: text.onViewerSecondary on bg.viewer`,
+    ]);
+    expect(contrastRatio(c.text.onViewer, c.bg.viewer)).toBeGreaterThanOrEqual(7);
+    expect(contrastRatio(c.text.onViewerSecondary, c.bg.viewer)).toBeGreaterThanOrEqual(4.5);
+  });
 });
 
 describe("the designer's contrast fix (19 November 2026)", () => {

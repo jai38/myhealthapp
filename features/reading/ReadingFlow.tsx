@@ -21,6 +21,7 @@ import type { DocumentType, FieldEdits, ItemChange, LookAlike, Reading, ReadingI
 import { NoteCard, ScreenHeader, recordsStyles } from '../recordsLibrary/RecordsParts';
 import { PageUrlCache } from '../recordsLibrary/pageUrls';
 import { RecordViewer } from '../recordsLibrary/RecordViewer';
+import { pdfViewRange } from '../recordsLibrary/viewerMath';
 import { Skeleton } from '../../design/components/Feedback/Skeleton';
 import { AddItemSheet } from './AddItemSheet';
 import { CheckScreen, type SaveState } from './CheckScreen';
@@ -62,7 +63,6 @@ export interface ReadingFlowProps {
   nav: ReadingFlowNav;
   api?: HealthRecordsApi;
   /** Opens a PDF's short-lived link outside the app. */
-  openUrl: (url: string) => Promise<unknown>;
   /** How often to ask whether reading has finished. */
   pollMs?: number;
   /** A split made this record: how many documents the file had. */
@@ -84,7 +84,7 @@ export function errorText(error: unknown, fallback = t('reading.error')): string
   return fallback;
 }
 
-export default function ReadingFlow({ id, nav, api = healthRecordsApi, openUrl, pollMs = 3000, split }: ReadingFlowProps) {
+export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 3000, split }: ReadingFlowProps) {
   const offline = useConnectivity().status === 'offline';
   const [load, setLoad] = useState<'loading' | 'ready' | 'failed' | 'notFound'>('loading');
   const [record, setRecord] = useState<HealthRecordDetail | null>(null);
@@ -584,15 +584,17 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, openUrl, 
     void doSave({ nameDecision: 'mine' }).finally(() => setDecisionBusy(false));
   };
 
+  // The original opens in the in-app viewer: photos page by page, a PDF through the render route
+  // (D17). For a PDF, `page` is the 0-based page of the PDF file.
+  const pdfRange = useMemo(() => (record?.fileType === 'PDF' ? pdfViewRange(record) : null), [record]);
   const openOriginal = (page = 0) => {
     if (!record) return;
     if (record.fileType === 'PDF') {
-      const first = record.pages[0];
-      if (!first) return;
-      images.cache
-        .get(first.id, true)
-        .then((url) => openUrl(url.signedUrl))
-        .catch(() => setNotice(t('record.pdfOpenFailed')));
+      if (!pdfRange || !record.pages[0]) {
+        setNotice(t('record.pdfOpenFailed'));
+        return;
+      }
+      setViewer(Math.min(Math.max(0, page + 1 - pdfRange.from), pdfRange.to - pdfRange.from));
     } else setViewer(page);
   };
 
@@ -768,6 +770,16 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, openUrl, 
         onDifferent={() => decideDuplicate('different')}
         onClose={() => setDup(null)}
       />
+      {record.fileType === 'PDF' && pdfRange && record.pages[0] ? (
+        <RecordViewer
+          visible={viewer !== null}
+          pages={record.pages}
+          pdf={{ pageId: record.pages[0].id, from: pdfRange.from, to: pdfRange.to }}
+          startIndex={viewer ?? 0}
+          cache={images.cache}
+          onClose={() => setViewer(null)}
+        />
+      ) : null}
       {viewerPages.length > 0 ? <RecordViewer visible={viewer !== null} pages={viewerPages} startIndex={viewer ?? 0} cache={images.cache} onClose={() => setViewer(null)} /> : null}
       <UndoToast testID="reading-removed-toast" visible={removed !== null} message={t('reading.removedUndo')} onUndo={() => void undoRemove()} onDismiss={() => setRemoved(null)} />
     </View>

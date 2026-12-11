@@ -95,6 +95,8 @@ export function fixtureHealthRecordsApi(
     deleteRecord: () => pending(() => undefined),
     pageSignedUrl: (_id, pageId) =>
       pending(() => ({ signedUrl: PAGE_SVG(`${pageId}-${++n}`), expiresInSeconds: opts.expiresInSeconds ?? 900, mimeType: 'image/jpeg' })),
+    pageRenderUrl: (_id, pageId, page) =>
+      pending(() => ({ signedUrl: PAGE_SVG(`${pageId} p${page}-${++n}`), expiresInSeconds: opts.expiresInSeconds ?? 900, mimeType: 'image/png' })),
   };
 }
 

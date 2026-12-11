@@ -74,7 +74,7 @@ async function mount(scenario: ReadingScenario, opts: FakeOptions = {}, theme: '
   await render(
     <ThemeProvider scheme={theme}>
       <ConnectivityContext.Provider value={{ status: 'online', refresh: async () => {}, refreshing: false }}>
-        <ReadingFlow id="rec-new" nav={n} api={api} openUrl={async () => undefined} pollMs={3600000} />
+        <ReadingFlow id="rec-new" nav={n} api={api} pollMs={3600000} />
       </ConnectivityContext.Provider>
     </ThemeProvider>,
   );
@@ -209,7 +209,7 @@ describe.each(THEMES)('Laboratory report (%s)', (theme) => {
     await render(
       <ThemeProvider scheme={theme}>
         <ConnectivityContext.Provider value={{ status: 'online', refresh: async () => {}, refreshing: false }}>
-          <ReadingFlow id="rec-new" nav={n} api={api} openUrl={async () => undefined} pollMs={3600000} />
+          <ReadingFlow id="rec-new" nav={n} api={api} pollMs={3600000} />
         </ConnectivityContext.Provider>
       </ThemeProvider>,
     );
@@ -468,7 +468,7 @@ describe.each(THEMES)('Medical bill (%s)', (theme) => {
     await render(
       <ThemeProvider scheme={theme}>
         <ConnectivityContext.Provider value={{ status: 'online', refresh: async () => {}, refreshing: false }}>
-          <ReadingFlow id="rec-new" nav={n} api={api} openUrl={async () => undefined} pollMs={3600000} />
+          <ReadingFlow id="rec-new" nav={n} api={api} pollMs={3600000} />
         </ConnectivityContext.Provider>
       </ThemeProvider>,
     );

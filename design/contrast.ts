@@ -149,6 +149,9 @@ export function themeContrastPairs(name: ThemeName): ContrastPair[] {
     // Disabled labels meet 4.5:1 too (the designer's decision, 19 November 2026).
     p('text.disabled', c.text.disabled, 'action.disabledBg', flatten(c.action.disabledBg, surface)),
     // Blue fills and icons are UI parts: 3:1.
+    // The viewer: its text and icons on its near-black backdrop (D19).
+    p('text.onViewer', c.text.onViewer, 'bg.viewer', c.bg.viewer),
+    p('text.onViewerSecondary', c.text.onViewerSecondary, 'bg.viewer', c.bg.viewer),
     p('action.blue', c.action.blue, 'bg.screen', screen, MIN_UI),
     p('action.blue', c.action.blue, 'bg.glass', glass, MIN_UI),
   );

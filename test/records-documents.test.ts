@@ -200,3 +200,68 @@ describe('viewer maths', () => {
     expect(v.pageAfter(1, 1, 3)).toBe(2);
   });
 });
+
+describe('PageUrlCache for PDF pages (render route, D17)', () => {
+  const setup = (expiresInSeconds = 900) => {
+    let now = 1_000_000;
+    let n = 0;
+    const pageSignedUrl = vi.fn(async () => ({ signedUrl: `https://files.test/photo-${++n}`, expiresInSeconds, mimeType: 'image/jpeg' }));
+    const pageRenderUrl = vi.fn(async (_r: string, _p: string, page: number) => ({ signedUrl: `https://files.test/render-${page}-${++n}`, expiresInSeconds, mimeType: 'image/png' }));
+    return { cache: new PageUrlCache({ pageSignedUrl, pageRenderUrl }, 'r1', () => now), pageRenderUrl, pageSignedUrl, advance: (ms: number) => (now += ms) };
+  };
+
+  it('keeps one link per PDF page, apart from the file’s own link', async () => {
+    const { cache, pageRenderUrl, pageSignedUrl } = setup();
+    const a = await cache.get('p1', false, 1);
+    const b = await cache.get('p1', false, 2);
+    expect(a.signedUrl).not.toBe(b.signedUrl);
+    expect(await cache.get('p1', false, 1)).toBe(a);
+    expect(pageRenderUrl).toHaveBeenCalledTimes(2);
+    expect(pageRenderUrl).toHaveBeenCalledWith('r1', 'p1', 1);
+    expect(pageSignedUrl).not.toHaveBeenCalled();
+    expect(cache.peek('p1', 2)).toBe(b.signedUrl);
+    expect(cache.peek('p1')).toBeNull();
+  });
+
+  it('asks again when the link has run out, and never trusts more than 900 s', async () => {
+    const { cache, pageRenderUrl, advance } = setup(7200);
+    await cache.get('p1', false, 1);
+    advance(14 * 60 * 1000);
+    await cache.get('p1', false, 1);
+    expect(pageRenderUrl).toHaveBeenCalledTimes(1);
+    advance(60 * 1000);
+    await cache.get('p1', false, 1);
+    expect(pageRenderUrl).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('Rule 6: the render route', () => {
+  it('asks for the page with its own query, 1-based, with no patient id', async () => {
+    const c = { get: vi.fn().mockResolvedValue({ data: { signedUrl: 'https://files.test/x', expiresInSeconds: 900, mimeType: 'image/png', page: 2 } }), post: vi.fn(), patch: vi.fn(), delete: vi.fn() };
+    const link = await createHealthRecordsApi(c as never).pageRenderUrl('r 1', 'p/1', 2);
+    expect(link.expiresInSeconds).toBeLessThanOrEqual(900);
+    expect(c.get.mock.calls[0]).toEqual(['/records/r%201/pages/p%2F1/render?page=2']);
+    expect(JSON.stringify(c.get.mock.calls)).not.toMatch(/patientProfileId/);
+  });
+});
+
+describe('Rule 6 and D17: record PDFs never leave the app', () => {
+  it('no screen that shows a record opens a link outside the app', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const root = join(__dirname, '..');
+    for (const file of [
+      'features/recordsLibrary/RecordsContainers.tsx',
+      'features/recordsLibrary/RecordViewer.tsx',
+      'features/recordsLibrary/RecordDetail.tsx',
+      'features/reading/ReadingFlow.tsx',
+      'features/records/RecordsHome.tsx',
+      'features/records/RecordsScreen.tsx',
+      'app/records/[id].tsx',
+      'app/review/[id].tsx',
+    ]) {
+      const source = readFileSync(join(root, file), 'utf8');
+      expect(source, file).not.toMatch(/openURL|openUrl|Linking/);
+    }
+  });
+});

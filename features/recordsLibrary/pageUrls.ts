@@ -7,6 +7,8 @@ import type { HealthRecordsApi, PageSignedUrl } from '../../services/records/hea
 /** Ask again this long before the link ends, so a page doesn't fail mid-view. */
 export const EXPIRY_MARGIN_MS = 30_000;
 
+const keyOf = (pageId: string, pdfPage?: number): string => (pdfPage === undefined ? pageId : `${pageId}#${pdfPage}`);
+
 interface Entry {
   url: PageSignedUrl;
   freshUntilMs: number;
@@ -17,33 +19,42 @@ export class PageUrlCache {
   private inflight = new Map<string, Promise<PageSignedUrl>>();
 
   constructor(
-    private readonly api: Pick<HealthRecordsApi, 'pageSignedUrl'>,
+    private readonly api: Pick<HealthRecordsApi, 'pageSignedUrl'> & Partial<Pick<HealthRecordsApi, 'pageRenderUrl'>>,
     private readonly recordId: string,
     private readonly now: () => number = Date.now,
   ) {}
 
   /** The link in hand if it is still good, else null. Never goes to the network. */
-  peek(pageId: string): string | null {
-    const entry = this.entries.get(pageId);
+  peek(pageId: string, pdfPage?: number): string | null {
+    const entry = this.entries.get(keyOf(pageId, pdfPage));
     return entry && entry.freshUntilMs > this.now() ? entry.url.signedUrl : null;
   }
 
-  /** A good link: the one in hand, or a new one. `force` skips the one in hand (a load failed). */
-  async get(pageId: string, force = false): Promise<PageSignedUrl> {
-    const held = this.entries.get(pageId);
+  /**
+   * A good link: the one in hand, or a new one. `force` skips the one in hand (a load failed).
+   * With `pdfPage` it is the link for that page of a PDF, drawn as an image by the render route.
+   */
+  async get(pageId: string, force = false, pdfPage?: number): Promise<PageSignedUrl> {
+    const key = keyOf(pageId, pdfPage);
+    const held = this.entries.get(key);
     if (!force && held && held.freshUntilMs > this.now()) return held.url;
-    const pending = this.inflight.get(pageId);
+    const pending = this.inflight.get(key);
     if (pending) return pending;
-    const request = this.api
-      .pageSignedUrl(this.recordId, pageId)
+    const fetchLink =
+      pdfPage === undefined
+        ? this.api.pageSignedUrl(this.recordId, pageId)
+        : this.api.pageRenderUrl
+          ? this.api.pageRenderUrl(this.recordId, pageId, pdfPage)
+          : Promise.reject(new Error('render route unavailable'));
+    const request = fetchLink
       .then((url) => {
         // Never trust a link past 15 minutes, whatever the reply said.
         const seconds = Math.min(url.expiresInSeconds, 900);
-        this.entries.set(pageId, { url, freshUntilMs: this.now() + seconds * 1000 - EXPIRY_MARGIN_MS });
+        this.entries.set(key, { url, freshUntilMs: this.now() + seconds * 1000 - EXPIRY_MARGIN_MS });
         return url;
       })
-      .finally(() => this.inflight.delete(pageId));
-    this.inflight.set(pageId, request);
+      .finally(() => this.inflight.delete(key));
+    this.inflight.set(key, request);
     return request;
   }
 
