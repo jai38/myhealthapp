@@ -1,11 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MedicationRecord, DoseLog, SkipReason, medicationService } from './medication-service';
 import { authService } from '../auth/auth-service';
-import {
-  scheduleSnoozeReminder,
-  cancelSnoozeRemindersForMedication,
-  dismissDeliveredNotificationsForMedication,
-} from '../notifications/notification-service';
 import { doseDisplayStateFor, nextSameMedicineMs } from './dose-model';
 
 export interface AdherenceCounts {
@@ -392,18 +387,6 @@ class MedicationStore {
           }
           throw err;
         }
-      }
-
-      // Device-side effects run only once the dose is really saved.
-      if (action === 'SNOOZED') {
-        const med = this.meds.find((m) => m.id === existing.medicationId);
-        if (med) {
-          scheduleSnoozeReminder(med.id, med.nameAsWritten, snoozeMinutes).catch(() => {});
-        }
-      } else if (action === 'TAKEN' || action === 'SKIPPED' || action === 'MISSED') {
-        // Clear active snooze and dismiss any delivered notification banner
-        cancelSnoozeRemindersForMedication(existing.medicationId).catch(() => {});
-        dismissDeliveredNotificationsForMedication(existing.medicationId).catch(() => {});
       }
 
       return updated;

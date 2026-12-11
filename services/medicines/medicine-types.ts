@@ -35,6 +35,8 @@ export const ScheduleSchema = z.object({
   timeZone: z.string(),
   /** Phase 7 T1: the person's own reminders switch. Off unless they turned it on. */
   remindersOn: z.boolean().default(false),
+  /** Phase 8 T1 (coming): for every-few-hours courses, ring at every dose or only the first of the day. Absent means every dose. */
+  everyHoursReminder: z.enum(['every_dose', 'first_dose']).nullish(),
 });
 export type Schedule = z.infer<typeof ScheduleSchema>;
 

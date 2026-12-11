@@ -20,13 +20,9 @@ import { AppLockGate } from '../features/signin/AppLockGate';
 import { isPhoneSignInEnabled } from '../services/config/phoneSignIn';
 import { loadPreferences } from '../services/settings/preferences';
 import { useAppStatus } from '../features/app-status/useAppStatus';
-import { medicineOpenTarget } from '../features/shell/tabs';
 import { isGalleryEnabled, isGalleryPath } from '../design/gallery/galleryGuard';
 import { isPreviewEnabled, isPreviewPath } from '../features/dev-preview/previewGuard';
-import {
-  requestNotificationPermissions,
-  registerNotificationResponseListener,
-} from '../services/notifications/notification-service';
+import { registerReminderResponses, startReminders } from '../services/reminders';
 
 function RootLayoutContent() {
   const [session, setSession] = useState<UserSession | null>(authService.getSession());
@@ -47,31 +43,26 @@ function RootLayoutContent() {
       setSession(current);
       setEndReason(authService.getEndReason());
       setInitialized(true);
-      if (current) {
-        // Prompt for notification permissions on startup if authenticated
-        requestNotificationPermissions().catch(() => {});
-      }
     });
 
     // Only the initial load ends the restoring state; this subscriber just follows later changes.
     const unsubscribe = authService.subscribe((currentSession) => {
       setSession(currentSession);
       setEndReason(authService.getEndReason());
-      if (currentSession) {
-        requestNotificationPermissions().catch(() => {});
-      }
     });
 
-    // Handle tapping on medication notification to open medication modal
-    const unsubNotification = registerNotificationResponseListener((medicationId) => {
-      setTimeout(() => {
-        router.push(medicineOpenTarget(medicationId, Date.now().toString()));
-      }, 100);
+    // Phase 8 T2: reminders are scheduled on the phone from the person's courses. Notification permission is
+    // never asked here: only when the person first turns a reminder on (D5).
+    const stopReminders = startReminders();
+    // A tap on a reminder opens Today (D3). Nothing is recorded by it.
+    const unsubNotification = registerReminderResponses(() => {
+      setTimeout(() => router.navigate('/'), 100);
     });
 
     return () => {
       unsubscribe();
       unsubNotification();
+      stopReminders();
     };
   }, []);
 

@@ -6,7 +6,6 @@ import {
   MedicationDetail,
 } from '../services/medications/medication-service';
 import { ApiClient } from '../services/api/client';
-import { PLATFORM_LIMITS } from '../services/notifications/actual-count-scheduler';
 
 describe('Phase 4 Mobile: Medication Management, Safety Rules & Notification Scheduling', () => {
   let mockClient: ApiClient;
@@ -201,117 +200,6 @@ describe('Phase 4 Mobile: Medication Management, Safety Rules & Notification Sch
         expect.anything()
       );
       expect(corrected.status).toBe('TAKEN');
-    });
-  });
-
-  describe('Local Notification Projection & Safety Caps (ADR-006)', () => {
-    it('RULE 6: Maps pending doses to privacy-preserving notifications without leaking drug names on lock screen', () => {
-      const now = new Date('2026-10-12T07:00:00Z');
-      const doses: DoseLog[] = [
-        {
-          id: 'dl-1',
-          medicationId: 'med-1',
-          patientProfileId: 'pat-1',
-          scheduledTime: '2026-10-12T08:00:00Z',
-          status: 'PENDING',
-          createdAt: '2026-10-12T00:00:00Z',
-          updatedAt: '2026-10-12T00:00:00Z',
-        },
-        {
-          id: 'dl-2',
-          medicationId: 'med-1',
-          patientProfileId: 'pat-1',
-          scheduledTime: '2026-10-12T20:00:00Z',
-          status: 'PENDING',
-          createdAt: '2026-10-12T00:00:00Z',
-          updatedAt: '2026-10-12T00:00:00Z',
-        },
-      ];
-
-      const medMap = new Map<string, MedicationRecord>();
-      medMap.set('med-1', sampleMedication);
-
-      const notifs = medicationService.projectLocalNotifications(doses, medMap, 'ios', now);
-      expect(notifs.length).toBe(2);
-
-      // Verify privacy on lock screen
-      for (const n of notifs) {
-        expect(n.title).toBe('Medication Reminder');
-        expect(n.body).toBe('It is time for your scheduled medication.');
-        // Lock screen text must NOT contain drug name or dosage for PHI privacy
-        expect(n.body).not.toContain('Telmisartan');
-        expect(n.body).not.toContain('40mg');
-      }
-    });
-
-    it('RULE 6: Enforces strict platform notification limits (iOS 60 cap / Android 100 cap)', () => {
-      const now = new Date('2026-10-12T07:00:00Z');
-      // Create 80 upcoming pending doses
-      const doses: DoseLog[] = [];
-      for (let i = 1; i <= 80; i++) {
-        doses.push({
-          id: `dl-${i}`,
-          medicationId: 'med-1',
-          patientProfileId: 'pat-1',
-          scheduledTime: new Date(now.getTime() + i * 3600 * 1000).toISOString(),
-          status: 'PENDING',
-          createdAt: '2026-10-12T00:00:00Z',
-          updatedAt: '2026-10-12T00:00:00Z',
-        });
-      }
-
-      const medMap = new Map<string, MedicationRecord>();
-      medMap.set('med-1', sampleMedication);
-
-      // iOS test: capped at 60
-      const iosNotifs = medicationService.projectLocalNotifications(doses, medMap, 'ios', now);
-      expect(iosNotifs.length).toBe(PLATFORM_LIMITS.ios.maxScheduledNotifications);
-      expect(iosNotifs.length).toBe(60);
-
-      // Android test: allows up to 100, so all 80 fit
-      const androidNotifs = medicationService.projectLocalNotifications(doses, medMap, 'android', now);
-      expect(androidNotifs.length).toBe(80);
-    });
-
-    it('RULE 6 & 7: Excludes past or already taken doses from future notifications', () => {
-      const now = new Date('2026-10-12T12:00:00Z');
-      const doses: DoseLog[] = [
-        {
-          id: 'dl-past',
-          medicationId: 'med-1',
-          patientProfileId: 'pat-1',
-          scheduledTime: '2026-10-12T08:00:00Z', // In the past
-          status: 'PENDING',
-          createdAt: '2026-10-12T00:00:00Z',
-          updatedAt: '2026-10-12T00:00:00Z',
-        },
-        {
-          id: 'dl-taken',
-          medicationId: 'med-1',
-          patientProfileId: 'pat-1',
-          scheduledTime: '2026-10-12T14:00:00Z', // Future, but already marked TAKEN
-          status: 'TAKEN',
-          createdAt: '2026-10-12T00:00:00Z',
-          updatedAt: '2026-10-12T00:00:00Z',
-        },
-        {
-          id: 'dl-future',
-          medicationId: 'med-1',
-          patientProfileId: 'pat-1',
-          scheduledTime: '2026-10-12T20:00:00Z', // Future, PENDING
-          status: 'PENDING',
-          createdAt: '2026-10-12T00:00:00Z',
-          updatedAt: '2026-10-12T00:00:00Z',
-        },
-      ];
-
-      const medMap = new Map<string, MedicationRecord>();
-      medMap.set('med-1', sampleMedication);
-
-      const notifs = medicationService.projectLocalNotifications(doses, medMap, 'ios', now);
-      // Only the future PENDING dose should be scheduled
-      expect(notifs.length).toBe(1);
-      expect(notifs[0].scheduleId).toBe('dl-future');
     });
   });
 
