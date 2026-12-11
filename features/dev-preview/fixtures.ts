@@ -194,6 +194,8 @@ export interface PreviewScenario {
   doseUpdate: PreviewSeam['doseUpdate'];
   /** What the fake `GET /records?pending=true` returns: Records to Review on Today (S06 v1.1). */
   reviewRecords: HealthRecord[];
+  /** The conditions counts in the fake `GET /records/summary` (Plan v2 Phase 9 T7). Counts only, never a name. */
+  conditionsSummary: { current: number; notSure: number; past: number; toReview: number };
 }
 
 /** A phone account past S03 (4 of 8 done) that has also entered a height: 5 of 8. */
@@ -251,6 +253,7 @@ const BASE: PreviewScenario = {
   actionFails: false,
   doseUpdate: null,
   reviewRecords: [],
+  conditionsSummary: { current: 0, notSure: 0, past: 0, toReview: 0 },
 };
 
 /** The Not confirmed dose in the returning day: Testmed A 500 mg at 08:00. */
@@ -361,11 +364,13 @@ export function previewScenario(screen: PreviewScreen, state: string): PreviewSc
         return { ...BASE, apiFails: true };
       case 'offline':
         // Offline with the records already loaded: the banner and the counts kept from this phone.
-        return { ...BASE, offline: true, records: RECORDS };
+        return { ...BASE, offline: true, records: RECORDS, conditionsSummary: { current: 2, notSure: 1, past: 2, toReview: 2 } };
       case 'offlineEmpty':
         return { ...BASE, offline: true, apiFails: true };
+      case 'homeNoReview':
+        return { ...BASE, records: RECORDS, conditionsSummary: { current: 3, notSure: 0, past: 2, toReview: 0 } };
       default:
-        return { ...BASE, records: RECORDS };
+        return { ...BASE, records: RECORDS, conditionsSummary: { current: 2, notSure: 1, past: 2, toReview: 2 } };
     }
   }
   return { ...BASE, medications: ALL_MEDICINES, doses: [...DUE_NOW_TODAY] };

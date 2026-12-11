@@ -1330,7 +1330,8 @@ export const en = {
   'help.lead': 'Need a hand with Ayoreni? Write to us and we will help you by email.',
   'help.emailLabel': 'Support email',
   'help.emailAction': 'Email support',
-  'help.articlesSoon': 'Help articles are coming soon.',
+  'help.articlesTitle': 'Help articles',
+  'help.bullet': '•',
 
   'pr2.title': 'Allergies & Reactions',
   'pr2.lead': 'What you react to, and what happened. Only you can see this.',

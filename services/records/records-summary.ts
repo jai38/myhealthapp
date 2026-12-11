@@ -1,21 +1,30 @@
-// What Records home (R-00) reads: the Documents count and the 3 newest records, and later one line
-// per section (D20). Today it is built from the existing `GET /records` list. When
-// `GET /records/summary` is on main, only `createSummaryApi` below changes: the screen, the
-// sections and the tests read `RecordsSummary` and nothing else.
+// What Records home (R-00) reads, from one route: `GET /records/summary` (api.md, D20). Counts, and
+// the 3 newest saved records with their type and date only. The screen, the sections and the tests
+// read `RecordsSummary` and nothing else.
 //
-// D1: only counts, and the latest entry's type and date, ever reach a summary line. Types and dates
-// are used only when the server vouches for them (`typeConfirmed`, `documentDate`). Nothing here
-// logs a title or a count (rule 8).
-import { healthRecordsApi, type HealthRecord, type HealthRecordsApi } from './health-records-service';
+// D1: only counts, and the latest entry's type and date, ever reach a summary line. A condition's
+// name is never in it. Nothing here logs a title or a count (rule 8).
+import { api, type ApiClient } from '../api/client';
+import { replyData } from '../profile/resource-store';
+import { RecordsSummaryReplySchema, type RecordsSummaryReply } from '../conditions/conditions-types';
+import type { HealthRecord } from './health-records-service';
+import { DocumentTypeSchema } from './reading-types';
 
 export const RECENT_COUNT = 3;
 
 export interface RecordsSummary {
   documents: {
-    /** Every record in Documents, restricted ones included and not named (R-00 §7). */
+    /** Every saved record in Documents, restricted ones included and not named (R-00 §7). */
     count: number;
-    /** The newest added, newest first, at most RECENT_COUNT. */
+    /** The newest saved, newest first, at most RECENT_COUNT. */
     recent: HealthRecord[];
+  };
+  conditions: {
+    current: number;
+    notSure: number;
+    past: number;
+    /** Wordings waiting in "Check what your doctors wrote". */
+    toReview: number;
   };
 }
 
@@ -28,12 +37,44 @@ export function newestAdded(records: HealthRecord[], limit = RECENT_COUNT): Heal
   return [...records].sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0)).slice(0, limit);
 }
 
-/** The adapter over the list route. Swap this one function for `GET /records/summary`. */
-export function createSummaryApi(records: Pick<HealthRecordsApi, 'listRecords'> = healthRecordsApi): RecordsSummaryApi {
+/**
+ * One summary row as a list row. The summary sends no file type or page count (ui-needs), so those stay
+ * unknown (0 pages: the row then names the type and nothing about pages). Every record in it is saved,
+ * so its type is the one the person confirmed.
+ */
+export function recentRecord(r: RecordsSummaryReply['recent'][number]): HealthRecord {
+  const type = DocumentTypeSchema.safeParse(r.documentType);
+  return {
+    id: r.id,
+    title: r.title,
+    titleIsDefault: false,
+    readingStatus: 'read',
+    verificationStatus: r.verificationStatus,
+    documentType: type.success ? type.data : null,
+    typeConfirmed: true,
+    saved: true,
+    savedAt: r.savedAt,
+    isRestricted: r.isRestricted,
+    documentDate: r.documentDate,
+    fileType: 'IMAGES',
+    pageCount: 0,
+    createdAt: r.savedAt,
+    updatedAt: r.savedAt,
+  };
+}
+
+export function summaryFromReply(reply: RecordsSummaryReply): RecordsSummary {
+  return {
+    documents: { count: reply.documents.count, recent: reply.recent.slice(0, RECENT_COUNT).map(recentRecord) },
+    conditions: { ...reply.conditions },
+  };
+}
+
+/** The adapter over `GET /records/summary`. */
+export function createSummaryApi(client: Pick<ApiClient, 'get'> = api): RecordsSummaryApi {
   return {
     async getSummary() {
-      const list = await records.listRecords();
-      return { documents: { count: list.length, recent: newestAdded(list) } };
+      return summaryFromReply(await replyData(client.get('/records/summary'), RecordsSummaryReplySchema));
     },
   };
 }
