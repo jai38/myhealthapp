@@ -9,5 +9,6 @@ export function useReadingNav(): ReadingFlowNav {
     goHome: () => router.replace('/'),
     openRecord: (id) => router.replace({ pathname: '/records/[id]', params: { id } }),
     openReview: (id, split) => router.replace({ pathname: '/review/[id]', params: split ? { id, split: String(split) } : { id } }),
+    openReconcile: (id, start) => router.replace({ pathname: '/reconcile/[id]', params: start ? { id, start } : { id } }),
   };
 }

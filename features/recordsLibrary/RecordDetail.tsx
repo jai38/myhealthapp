@@ -2,6 +2,7 @@
 // yet", no action), About this record, and the ⋯ menu with Rename and Delete. A view: the
 // container owns the data. Waits for reading (Phase 5): verification, what you checked,
 // medicines from this record, linked records, Change Type, the reminder, history, restricted records.
+import { RECONCILE_TYPES } from '../reconcile/entryModel';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -54,6 +55,8 @@ export interface RecordDetailProps {
   onCancelDelete: () => void;
   /** Continue Verification / Verify Record / Continue: opens the reading flow on this record. */
   onContinue?: () => void;
+  /** S-RX-04 Review Medicines, for a saved prescription, consultation or hospital record. */
+  onReviewMedicines?: () => void;
   /** A restricted record stays locked until the device confirms it is the person (Phase 5). */
   locked?: boolean;
   unlockFailed?: boolean;
@@ -156,6 +159,9 @@ export function RecordDetail(p: RecordDetailProps) {
                   variant="secondary"
                   onPress={p.onContinue}
                 />
+              ) : null}
+              {r.saved && p.onReviewMedicines && r.documentType && RECONCILE_TYPES.includes(r.documentType) ? (
+                <Button testID="rec02-review-medicines" label={t('rx4.record.review')} variant="secondary" onPress={p.onReviewMedicines} />
               ) : null}
             </GlassCard>
 

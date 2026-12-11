@@ -9,6 +9,7 @@ import type { DocumentType, Reading, ReadingItem, VerificationStatus } from '../
 import { pagesText } from '../recordsLibrary/recordsModel';
 import { activeItems, formatDocumentDate, isChecked, itemSubtitle, itemTitle, valueOf } from './readingModel';
 import { TYPE_META } from './typeRegistry';
+import { reconcileEntry } from '../reconcile/entryModel';
 
 export interface SummaryLine {
   id: string;
@@ -31,6 +32,8 @@ export interface SummaryModel {
   readingFailed: boolean;
   /** Not Verified and the reading is usable: Finish Checking opens 3C again. */
   canFinish: boolean;
+  /** S-RX-04 has something to review: the confirmed medicines, or only the follow-ups. */
+  review: 'medicines' | 'followups' | null;
 }
 
 export function summaryModel(record: HealthRecordDetail, reading: Reading | null): SummaryModel {
@@ -86,6 +89,7 @@ export function summaryModel(record: HealthRecordDetail, reading: Reading | null
     stillReading,
     readingFailed,
     canFinish: status !== 'verified' && usable,
+    review: usable ? (reconcileEntry(type, items)?.kind ?? null) : null,
   };
 }
 

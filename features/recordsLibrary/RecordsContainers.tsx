@@ -33,6 +33,8 @@ export interface RecordsNav {
   openRecord: (id: string) => void;
   /** The reading flow: Continue Verification, or finishing a record left half-checked. */
   openReview: (id: string) => void;
+  /** S-RX-04 Review medicines. */
+  openReconcile?: (id: string) => void;
   addRecord: () => void;
   back: () => void;
 }
@@ -132,7 +134,7 @@ export function RecordDetailScreen({
   onDeleted,
 }: {
   id: string;
-  nav: Pick<RecordsNav, 'back'> & Partial<Pick<RecordsNav, 'openReview'>>;
+  nav: Pick<RecordsNav, 'back'> & Partial<Pick<RecordsNav, 'openReview' | 'openReconcile'>>;
   api?: HealthRecordsApi;
   store?: PendingDeleteStore;
   /** Opens a PDF's short-lived link outside the app (Linking.openURL). */
@@ -256,6 +258,7 @@ export function RecordDetailScreen({
         unlockFailed={unlockFailed}
         onUnlock={unlock}
         onContinue={nav.openReview ? () => nav.openReview?.(id) : undefined}
+        onReviewMedicines={nav.openReconcile ? () => nav.openReconcile?.(id) : undefined}
         menuOpen={menuOpen}
         onOpenMenu={() => setMenuOpen(true)}
         onCloseMenu={() => setMenuOpen(false)}
