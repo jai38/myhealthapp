@@ -1,0 +1,420 @@
+// M03 Schedule a Medicine or Supplement: the draft, what is missing on each page, and the request
+// body. Pure. Nothing here invents a time (B1, D5): dose times and the from/to of "every few hours"
+// start empty and are sent only when the person picked them. Strength and the amount are kept as
+// written (D6); nothing is converted. Reminders are not part of this phase (D8).
+import type { PartialDate } from '../../design/components/Inputs/partialDate';
+import type { Time24 } from '../../design/components/Inputs/time';
+import { t, type StringKey } from '../../design/strings';
+import type { CourseDetail, CreateCourseBody, FoodTiming, Kind, ScheduleInput } from '../../services/medicines/medicine-types';
+import {
+  addDays,
+  clock,
+  daysBetween,
+  hhmm,
+  isRealDate,
+  isoToPartial,
+  parseDate,
+  partialToIso,
+  shortDate,
+  weekdayName,
+} from './medicineFormat';
+
+export type HowOften = 'daily' | 'weekdays' | 'interval' | 'hours' | 'whenNeeded';
+export type EndMode = 'untilStopped' | 'onDate' | 'duration';
+export type DurationUnit = 'days' | 'weeks' | 'months';
+
+export const FORMS = ['tablet', 'capsule', 'syrup', 'drops', 'inhaler', 'injection', 'cream', 'sachet', 'powder', 'other'] as const;
+export type FormKey = (typeof FORMS)[number];
+export const UNITS = ['tablet', 'capsule', 'mL', 'drops', 'puffs', 'units', 'sachet', 'scoop', 'g', 'pills', 'spoon'] as const;
+export type UnitKey = (typeof UNITS)[number];
+export const SPECIALS = ['crush', 'tongue', 'shake', 'water'] as const;
+export type SpecialKey = (typeof SPECIALS)[number];
+
+/** The unit list entry a form suggests. Only a starting point; the person can change it. */
+const FORM_UNIT: Record<FormKey, UnitKey> = {
+  tablet: 'tablet',
+  capsule: 'capsule',
+  syrup: 'mL',
+  drops: 'drops',
+  inhaler: 'puffs',
+  injection: 'units',
+  cream: 'g',
+  sachet: 'sachet',
+  powder: 'scoop',
+  other: 'tablet',
+};
+export function unitForForm(form: FormKey | null): UnitKey {
+  return form ? FORM_UNIT[form] : 'tablet';
+}
+
+export interface ScheduleDraft {
+  kind: Kind | null;
+  name: string;
+  strength: string;
+  form: FormKey | null;
+  amount: string;
+  unit: UnitKey;
+  how: HowOften;
+  weekdays: number[];
+  intervalDays: number;
+  everyHours: number;
+  hoursFrom: Time24 | null;
+  hoursTo: Time24 | null;
+  /** Empty slots stay null until the person picks (never pre-filled). */
+  times: (Time24 | null)[];
+  food: FoodTiming | null;
+  specials: SpecialKey[];
+  specialText: string;
+  start: PartialDate | null;
+  endMode: EndMode;
+  endDate: PartialDate | null;
+  durationN: string;
+  durationUnit: DurationUnit;
+  notes: string;
+}
+
+export function emptyDraft(today: string): ScheduleDraft {
+  return {
+    kind: null,
+    name: '',
+    strength: '',
+    form: null,
+    amount: '',
+    unit: 'tablet',
+    how: 'daily',
+    weekdays: [],
+    intervalDays: 2,
+    everyHours: 6,
+    hoursFrom: null,
+    hoursTo: null,
+    times: [null],
+    food: null,
+    specials: [],
+    specialText: '',
+    start: isoToPartial(today),
+    endMode: 'untilStopped',
+    endDate: null,
+    durationN: '',
+    durationUnit: 'days',
+    notes: '',
+  };
+}
+
+/** A draft from an existing course, for Edit Schedule and Start a New Course: details and times, as stored. */
+export function draftFromCourse(c: CourseDetail, today: string): ScheduleDraft {
+  const d = emptyDraft(today);
+  d.kind = c.kind;
+  d.name = c.nameAsWritten;
+  d.strength = c.strength ?? '';
+  d.food = c.foodTiming;
+  d.notes = c.notes ?? '';
+  d.specialText = c.instructions ?? '';
+  const amount = /^(\S+)\s+(.+)$/.exec(c.amountPerDose ?? '');
+  if (amount) {
+    d.amount = amount[1] as string;
+    const unit = UNITS.find((u) => u === amount[2]);
+    if (unit) d.unit = unit;
+  } else if (c.amountPerDose) {
+    d.amount = c.amountPerDose;
+  }
+  const s = c.schedule;
+  if (s) {
+    if (s.asNeeded) d.how = 'whenNeeded';
+    else if (s.everyHours) {
+      d.how = 'hours';
+      d.everyHours = s.everyHours.hours;
+      d.hoursFrom = toTime(s.everyHours.from);
+      d.hoursTo = toTime(s.everyHours.to);
+    } else if (s.intervalDays) {
+      d.how = 'interval';
+      d.intervalDays = s.intervalDays;
+      d.times = s.times.map(toTime);
+    } else if (s.days.length > 0) {
+      d.how = 'weekdays';
+      d.weekdays = [...s.days];
+      d.times = s.times.map(toTime);
+    } else {
+      d.how = 'daily';
+      d.times = s.times.length > 0 ? s.times.map(toTime) : [null];
+    }
+  }
+  return d;
+}
+
+function toTime(v: string): Time24 | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(v);
+  if (!m) return null;
+  return { hour: Number(m[1]) === 24 ? 24 : Number(m[1]), minute: Number(m[2]) };
+}
+
+export function timeToHhmm(v: Time24): string {
+  return hhmm(v.hour, v.minute);
+}
+
+/** "From" 12:00 AM is 00:00; a "to" of 12:00 AM means the midnight ending the day: '24:00' (api.md). */
+export function hoursToValue(v: Time24): string {
+  return v.hour === 0 && v.minute === 0 ? '24:00' : timeToHhmm(v);
+}
+
+// ---- Amount ----------------------------------------------------------------------------------
+
+/** "1", "½", "1½", "0.5", "1/2", "2.5": what a person writes for an amount. Never converted. */
+export function amountIsValid(raw: string): boolean {
+  const v = raw.trim();
+  if (v.length === 0 || v.length > 12) return false;
+  return /^(\d+([.,]\d+)?|\d*\s?[½¼¾]|\d+\/\d+)$/.test(v);
+}
+
+export function amountText(d: Pick<ScheduleDraft, 'amount' | 'unit'>): string {
+  return `${d.amount.trim()} ${unitLabel(d.unit)}`;
+}
+
+export function unitLabel(u: UnitKey): string {
+  return t(`med.unit.${u}` as StringKey);
+}
+
+// ---- Instructions --------------------------------------------------------------------------------
+
+/** The chosen special-instruction chips and the free text, as written, joined into one line. */
+export function instructionsText(d: Pick<ScheduleDraft, 'specials' | 'specialText'>): string {
+  const chips = SPECIALS.filter((s) => d.specials.includes(s)).map((s) => t(`med.m03.special.${s}` as StringKey));
+  const own = d.specialText.trim();
+  return [...chips, ...(own ? [own] : [])].join('; ');
+}
+
+// ---- End date ---------------------------------------------------------------------------------
+
+export function addMonths(date: string, n: number): string {
+  const p = parseDate(date);
+  if (!p) return date;
+  const total = p.m - 1 + n;
+  const y = p.y + Math.floor(total / 12);
+  const m = ((total % 12) + 12) % 12;
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m, Math.min(p.d, last))).toISOString().slice(0, 10);
+}
+
+/** "For N days/weeks/months": the course runs N units from the start, so it ends on the last day of them. */
+export function durationEnd(start: string, n: number, unit: DurationUnit): string {
+  if (unit === 'days') return addDays(start, n - 1);
+  if (unit === 'weeks') return addDays(start, n * 7 - 1);
+  return addDays(addMonths(start, n), -1);
+}
+
+export function endIso(d: ScheduleDraft): string | null {
+  if (d.endMode === 'untilStopped') return null;
+  if (d.endMode === 'onDate') return partialToIso(d.endDate);
+  const n = Number(d.durationN);
+  const start = partialToIso(d.start);
+  if (!start || !Number.isInteger(n) || n < 1 || n > 999) return null;
+  return durationEnd(start, n, d.durationUnit);
+}
+
+// ---- Page checks -------------------------------------------------------------------------------
+
+export type MissingKey =
+  | 'kind'
+  | 'name'
+  | 'amount'
+  | 'times'
+  | 'days'
+  | 'hours'
+  | 'start'
+  | 'startPast'
+  | 'end'
+  | 'endBeforeStart'
+  | null;
+
+export function page1Missing(d: ScheduleDraft, needsAmount = true): MissingKey {
+  if (d.kind === null) return 'kind';
+  if (d.name.trim() === '') return 'name';
+  if (needsAmount && !amountIsValid(d.amount)) return 'amount';
+  return null;
+}
+
+export function page1Ready(d: ScheduleDraft): boolean {
+  return page1Missing(d) === null;
+}
+
+export function page2Missing(d: ScheduleDraft, today: string, opts: { pastStartAllowed?: boolean } = {}): MissingKey {
+  const start = partialToIso(d.start);
+  if (!start || !isRealDate(start)) return 'start';
+  if (!opts.pastStartAllowed && start < today) return 'startPast';
+  if (d.how === 'whenNeeded') return null;
+  if (d.how === 'hours') {
+    if (!d.hoursFrom || !d.hoursTo) return 'hours';
+    if (hoursTimes(d) === null) return 'hours';
+  } else {
+    if (d.times.length === 0 || d.times.some((x) => x === null)) return 'times';
+    if (new Set(d.times.map((x) => timeToHhmm(x as Time24))).size !== d.times.length) return 'times';
+    if (d.how === 'weekdays' && d.weekdays.length === 0) return 'days';
+  }
+  if (d.endMode !== 'untilStopped') {
+    const end = endIso(d);
+    if (!end || !isRealDate(end)) return 'end';
+    if (end < start) return 'endBeforeStart';
+    if (end < today) return 'end';
+  }
+  return null;
+}
+
+export function missingText(key: MissingKey): string | null {
+  switch (key) {
+    case null:
+      return null;
+    case 'kind':
+      return t('med.m03.missing.kind');
+    case 'name':
+    case 'amount':
+      return t('med.m03.missing.p1');
+    case 'times':
+      return t('med.m03.missing.p2times');
+    case 'days':
+      return t('med.m03.missing.p2days');
+    case 'hours':
+      return t('med.m03.missing.p2hours');
+    case 'start':
+    case 'startPast':
+      return t('med.m03.missing.p2start');
+    case 'end':
+    case 'endBeforeStart':
+      return t('med.m03.missing.p2end');
+    default: {
+      const unhandled: never = key;
+      return unhandled;
+    }
+  }
+}
+
+// ---- Every few hours -------------------------------------------------------------------------------
+
+/**
+ * The doses a day of "every N hours from–to" makes, worked out the way the server does (api.md):
+ * 6:00 AM to 12:00 AM every 6 hours is 06:00, 12:00, 18:00, 24:00. Null when from/to are missing, the
+ * range is empty, or it would make more than 24 doses a day. Only for the example line.
+ */
+export function hoursTimes(d: Pick<ScheduleDraft, 'everyHours' | 'hoursFrom' | 'hoursTo'>): string[] | null {
+  if (!d.hoursFrom || !d.hoursTo) return null;
+  const from = d.hoursFrom.hour * 60 + d.hoursFrom.minute;
+  const to = d.hoursTo.hour === 0 && d.hoursTo.minute === 0 ? 24 * 60 : d.hoursTo.hour * 60 + d.hoursTo.minute;
+  if (to <= from || d.everyHours < 1) return null;
+  const out: string[] = [];
+  for (let m = from; m <= to; m += d.everyHours * 60) out.push(hhmm(Math.floor(m / 60), m % 60));
+  return out.length > 24 ? null : out;
+}
+
+// ---- The request ---------------------------------------------------------------------------------
+
+export function scheduleInput(d: ScheduleDraft, timeZone: string): ScheduleInput {
+  const start = partialToIso(d.start) ?? undefined;
+  if (d.how === 'whenNeeded') return { asNeeded: true, startDate: start, timeZone };
+  const end = endIso(d);
+  const base: ScheduleInput = { startDate: start, endDate: end, timeZone };
+  if (d.how === 'hours') {
+    return {
+      ...base,
+      everyHours: {
+        hours: d.everyHours,
+        from: timeToHhmm(d.hoursFrom as Time24),
+        to: hoursToValue(d.hoursTo as Time24),
+      },
+    };
+  }
+  const times = (d.times.filter((x): x is Time24 => x !== null).map(timeToHhmm)).sort();
+  if (d.how === 'weekdays') return { ...base, times, days: [...d.weekdays].sort() };
+  if (d.how === 'interval') return { ...base, times, intervalDays: d.intervalDays };
+  return { ...base, times };
+}
+
+function blankToNull(s: string): string | null {
+  const v = s.trim();
+  return v === '' ? null : v;
+}
+
+/** POST /courses body. Name and strength go as typed (D6); notes are the only "additional detail" the API takes. */
+export function createBody(d: ScheduleDraft, timeZone: string): CreateCourseBody {
+  const instructions = instructionsText(d);
+  return {
+    kind: d.kind as Kind,
+    nameAsWritten: d.name.trim(),
+    strength: blankToNull(d.strength),
+    form: d.form ? t(`med.form.${d.form}` as StringKey) : null,
+    amountPerDose: d.how === 'whenNeeded' && !amountIsValid(d.amount) ? null : amountText(d),
+    foodTiming: d.food,
+    instructions: instructions === '' ? null : instructions,
+    notes: blankToNull(d.notes),
+    schedule: scheduleInput(d, timeZone),
+  };
+}
+
+/** Whether the person has typed anything worth a "Discard this medicine?" question. */
+export function draftIsDirty(d: ScheduleDraft, today: string): boolean {
+  const e = emptyDraft(today);
+  return (
+    d.kind !== null ||
+    d.name !== '' ||
+    d.strength !== '' ||
+    d.form !== null ||
+    d.amount !== '' ||
+    d.times.some((x) => x !== null) ||
+    d.food !== null ||
+    d.specials.length > 0 ||
+    d.specialText !== '' ||
+    d.notes !== '' ||
+    d.how !== e.how ||
+    d.endMode !== e.endMode
+  );
+}
+
+// ---- Words for the sheets and the review page -------------------------------------------------------
+
+export function howOftenValue(d: ScheduleDraft): string {
+  switch (d.how) {
+    case 'daily':
+      return t('med.m03.often.daily');
+    case 'weekdays':
+      return d.weekdays.length === 0
+        ? t('med.m03.often.weekdays')
+        : t('med.m03.often.weekdaysValue', { days: [...d.weekdays].sort().map(weekdayName).join(', ') });
+    case 'interval':
+      return t('med.m03.often.intervalValue', { n: d.intervalDays });
+    case 'hours':
+      return d.hoursFrom && d.hoursTo
+        ? t('med.m03.often.hoursValue', {
+            n: d.everyHours,
+            from: clock(timeToHhmm(d.hoursFrom)),
+            to: clock(hoursToValue(d.hoursTo)),
+          })
+        : t('med.m03.often.hours');
+    case 'whenNeeded':
+      return t('med.m03.often.whenNeeded');
+    default: {
+      const unhandled: never = d.how;
+      return unhandled;
+    }
+  }
+}
+
+export function timesValue(d: ScheduleDraft): string {
+  if (d.how === 'whenNeeded') return t('med.m03.sum.timeUnknown');
+  const list = d.how === 'hours' ? (hoursTimes(d) ?? []) : d.times.filter((x): x is Time24 => x !== null).map(timeToHhmm).sort();
+  return list.map(clock).join(' · ');
+}
+
+export function endValue(d: ScheduleDraft, today: string): string {
+  if (d.how === 'whenNeeded' || d.endMode === 'untilStopped') return t('med.m03.end.untilStopped');
+  const end = endIso(d);
+  if (!end) return t('med.m03.end.untilStopped');
+  return d.endMode === 'duration'
+    ? t('med.m03.end.durationValue', { n: d.durationN, unit: t(`med.m03.end.${d.durationUnit}` as StringKey), date: shortDate(end, today) })
+    : t('med.m03.end.endsOn', { date: shortDate(end, today) });
+}
+
+export function startEndValue(d: ScheduleDraft, today: string): string {
+  const start = partialToIso(d.start);
+  const startText = start ? (start === today ? t('med.when.today') : shortDate(start, today)) : '';
+  const endText = d.how === 'whenNeeded' ? '' : ` · ${endValue(d, today)}`;
+  return `${startText}${endText}`;
+}
+
+export { daysBetween };

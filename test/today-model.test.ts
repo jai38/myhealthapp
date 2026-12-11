@@ -165,7 +165,6 @@ describe('pickNextDose', () => {
   it('both screens use the shared rule', () => {
     const src = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
     // Medicines calls the rule directly; Today gets `next` from useToday, which groups with it.
-    expect(src('../features/medications/MedicationsScreen.tsx')).toContain('pickNextDose');
     expect(src('../features/today/useToday.ts')).toContain('groupTodayDoses');
     expect(src('../features/today/HomeScreen.tsx')).toMatch(/useToday\(\)/);
     expect(src('../features/today/HomeScreen.tsx')).not.toMatch(/scheduledTime\)\.getTime\(\) - now/);

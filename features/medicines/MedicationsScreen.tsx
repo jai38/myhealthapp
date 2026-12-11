@@ -1,0 +1,188 @@
+// M01 container: loads the tab from GET /courses, keeps the filter, tab and search, and sends each
+// row and Add choice to its route. Writes nothing. Nothing here logs medicine names (rule 8).
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { UndoToast } from '../../design/components/Actions/UndoToast';
+import { Toast } from '../../design/components/Feedback/Toast';
+import { t } from '../../design/strings';
+import { medicinesApi, type MedicinesApi } from '../../services/medicines/medicines-service';
+import type { Course, CourseList, CourseTab, KindFilter } from '../../services/medicines/medicine-types';
+import { useConnectivity } from '../../services/network/useConnectivity';
+import { deviceTimeZone } from './medicineFormat';
+import { todayFor } from './medicineModel';
+import { MedicationsView, type AddChoice } from './MedicationsView';
+import { medicineNotice, type MedicineNoticeStore } from './medicineNotice';
+
+export interface MedicinesNav {
+  openCourse: (id: string) => void;
+  schedule: () => void;
+  record: (fromId?: string) => void;
+  scan: () => void;
+}
+
+export function useMedicinesNav(): MedicinesNav {
+  const router = useRouter();
+  return {
+    openCourse: (id) => router.push({ pathname: '/medicine/[id]', params: { id } }),
+    schedule: () => router.push('/medicine/schedule'),
+    record: (fromId) => (fromId ? router.push({ pathname: '/medicine/record', params: { from: fromId } }) : router.push('/medicine/record')),
+    scan: () => router.push('/add-record'),
+  };
+}
+
+// What the last successful load showed, per tab and filter: the "saved on this phone" list while
+// offline. Kept in memory for this app run only.
+const lastLists = new Map<string, CourseList>();
+
+export function clearMedicineListCache(): void {
+  lastLists.clear();
+}
+
+function useNotice(store: MedicineNoticeStore) {
+  return useSyncExternalStore(store.subscribe, store.getState, store.getState);
+}
+
+export function MedicationsContainer({
+  nav,
+  api = medicinesApi,
+  notices = medicineNotice,
+  now = () => Date.now(),
+  initialTab = 'scheduled',
+}: {
+  nav: MedicinesNav;
+  api?: Pick<MedicinesApi, 'listCourses' | 'deleteCourse'>;
+  notices?: MedicineNoticeStore;
+  now?: () => number;
+  initialTab?: CourseTab;
+}) {
+  const offline = useConnectivity().status === 'offline';
+  const timeZone = deviceTimeZone();
+  const [tab, setTab] = useState<CourseTab>(initialTab);
+  const [kind, setKind] = useState<KindFilter>('all');
+  const [list, setList] = useState<CourseList | null>(null);
+  const [counts, setCounts] = useState<CourseList['counts'] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [search, setSearch] = useState<string | null>(null);
+  const [earlierExpanded, setEarlierExpanded] = useState(false);
+  const [notStartedExpanded, setNotStartedExpanded] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [nowMs, setNowMs] = useState(now);
+  const seq = useRef(0);
+  const notice = useNotice(notices);
+
+  const load = useCallback(async () => {
+    const mine = ++seq.current;
+    setFailed(false);
+    setNowMs(now());
+    try {
+      const res = await api.listCourses(tab, kind);
+      if (mine !== seq.current) return;
+      lastLists.set(`${tab}|${kind}`, res);
+      setList(res);
+      setCounts(res.counts);
+      // The last paused medicine was resumed or stopped while on Paused: back to Scheduled.
+      if (tab === 'paused' && res.counts.paused === 0) setTab('scheduled');
+    } catch {
+      if (mine !== seq.current) return;
+      const saved = lastLists.get(`${tab}|${kind}`);
+      if (saved) {
+        setList(saved);
+        setCounts(saved.counts);
+      }
+      setFailed(true);
+    }
+  }, [api, tab, kind, now]);
+
+  useEffect(() => {
+    setList(null);
+    void load();
+  }, [load]);
+
+  const focused = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (focused.current) void load();
+      focused.current = true;
+    }, [load]),
+  );
+  const wasOffline = useRef(offline);
+  useEffect(() => {
+    if (wasOffline.current && !offline) void load();
+    wasOffline.current = offline;
+  }, [offline, load]);
+
+  // A change made elsewhere (M02, M03, M04) leaves a notice; the list is stale then.
+  const lastNotice = useRef(notice);
+  useEffect(() => {
+    if (notice && notice !== lastNotice.current) void load();
+    lastNotice.current = notice;
+  }, [notice, load]);
+
+  const choose = (choice: AddChoice) => {
+    setAddOpen(false);
+    if (choice === 'scan') nav.scan();
+    else if (choice === 'schedule') nav.schedule();
+    else nav.record();
+  };
+
+  const showing = offline && !list ? lastLists.get(`${tab}|${kind}`) ?? null : list;
+
+  return (
+    <>
+      <MedicationsView
+        tab={tab}
+        onTab={(next) => {
+          setTab(next);
+          setSearch(null);
+        }}
+        kind={kind}
+        onKind={setKind}
+        counts={counts ?? showing?.counts ?? null}
+        courses={showing ? showing.courses : null}
+        failed={failed}
+        offline={offline}
+        today={todayFor(nowMs, timeZone)}
+        timeZone={timeZone}
+        search={search}
+        onOpenSearch={() => setSearch('')}
+        onSearchChange={setSearch}
+        onCloseSearch={() => setSearch(null)}
+        earlierExpanded={earlierExpanded}
+        onToggleEarlier={() => setEarlierExpanded((v) => !v)}
+        notStartedExpanded={notStartedExpanded}
+        onToggleNotStarted={() => setNotStartedExpanded((v) => !v)}
+        onOpenCourse={(c: Course) => nav.openCourse(c.id)}
+        onTookThis={(c: Course) => nav.record(c.id)}
+        onRetry={() => void load()}
+        addOpen={addOpen}
+        onOpenAdd={() => setAddOpen(true)}
+        onCloseAdd={() => setAddOpen(false)}
+        onChoose={choose}
+      />
+      {notice?.undoCourseId ? (
+        <UndoToast
+          testID="med-notice"
+          visible
+          message={notice.message}
+          onUndo={() => {
+            const id = notice.undoCourseId as string;
+            notices.set(null);
+            void api
+              .deleteCourse(id)
+              .then(() => load())
+              .catch(() => notices.set({ message: t('med.m04.undoFailed') }));
+          }}
+          onDismiss={() => notices.set(null)}
+        />
+      ) : notice ? (
+        <Toast testID="med-notice" visible message={notice.message} onHide={() => notices.set(null)} />
+      ) : null}
+    </>
+  );
+}
+
+// The tab route.
+export default function MedicationsScreen() {
+  const nav = useMedicinesNav();
+  return <MedicationsContainer nav={nav} />;
+}

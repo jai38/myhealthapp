@@ -1,0 +1,219 @@
+// M03 container: the draft, the page, the same-name check and the save. Add (POST /courses), Edit
+// Schedule (PUT /courses/:id/schedule, a new version from now) and Start a New Course (POST
+// /courses/:id/new-course). Confirm is one tap and idempotent: a second tap while saving is ignored.
+// Nothing is sent until Confirm, and no time is ever filled in for the person (B1, D5).
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { t } from '../../design/strings';
+import { ApiError } from '../../services/api/client';
+import { authService } from '../../services/auth/auth-service';
+import { medicinesApi, type MedicinesApi } from '../../services/medicines/medicines-service';
+import type { Course, CourseTab } from '../../services/medicines/medicine-types';
+import { useConnectivity } from '../../services/network/useConnectivity';
+import { firstName as firstNameOf } from '../healthProfile/healthProfileModel';
+import { NoteCard, partStyles } from './MedicineParts';
+import { deviceTimeZone } from './medicineFormat';
+import { todayFor } from './medicineModel';
+import { medicineNotice, type MedicineNoticeStore } from './medicineNotice';
+import { sameNameCourse } from './recordModel';
+import { createBody, draftFromCourse, draftIsDirty, emptyDraft, scheduleInput, type ScheduleDraft } from './scheduleModel';
+import { ScheduleView, type DuplicateCheck, type SchedulePage } from './ScheduleView';
+import { Skeleton } from '../../design/components/Feedback/Skeleton';
+import { View } from 'react-native';
+
+export type ScheduleMode = 'add' | 'edit' | 'new';
+
+export interface ScheduleNav {
+  /** Leave the form (Back, Discard, or after a save). */
+  leave: () => void;
+  /** After Start a New Course: open the new course. */
+  openCourse: (id: string) => void;
+  viewCourse: (id: string) => void;
+}
+
+export function useScheduleNav(): ScheduleNav {
+  const router = useRouter();
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/medications'));
+  return {
+    leave,
+    openCourse: (id) => router.replace({ pathname: '/medicine/[id]', params: { id } }),
+    viewCourse: (id) => router.push({ pathname: '/medicine/[id]', params: { id } }),
+  };
+}
+
+type Api = Pick<MedicinesApi, 'createCourse' | 'editSchedule' | 'newCourse' | 'getCourse' | 'listCourses'>;
+
+const STATUS_WORD: Record<string, 'courseStatus.active' | 'courseStatus.paused' | 'courseStatus.stopped' | 'courseStatus.completed' | 'courseStatus.inactive'> = {
+  ACTIVE: 'courseStatus.active',
+  PAUSED: 'courseStatus.paused',
+  DISCONTINUED: 'courseStatus.stopped',
+  COMPLETED: 'courseStatus.completed',
+  INACTIVE: 'courseStatus.inactive',
+};
+
+export function ScheduleContainer({
+  mode,
+  courseId,
+  nav,
+  api = medicinesApi,
+  notices = medicineNotice,
+  now = () => Date.now(),
+  firstName,
+  initialPage,
+}: {
+  mode: ScheduleMode;
+  courseId?: string;
+  nav: ScheduleNav;
+  api?: Api;
+  notices?: MedicineNoticeStore;
+  now?: () => number;
+  firstName?: string;
+  initialPage?: SchedulePage;
+}) {
+  const offline = useConnectivity().status === 'offline';
+  const timeZone = deviceTimeZone();
+  const today = todayFor(now(), timeZone);
+  const name = firstName ?? firstNameOf(authService.getSession()?.fullName) ?? '';
+  const [draft, setDraft] = useState<ScheduleDraft | null>(mode === 'add' ? emptyDraft(today) : null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [page, setPage] = useState<SchedulePage>(initialPage ?? (mode === 'add' ? 1 : 2));
+  const [howOpen, setHowOpen] = useState(false);
+  const [endOpen, setEndOpen] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState<string | null>(null);
+  const [duplicate, setDuplicate] = useState<DuplicateCheck>({ kind: 'checking' });
+  const busy = useRef(false);
+  const [baseName, setBaseName] = useState('');
+
+  const loadCourse = useCallback(async () => {
+    if (mode === 'add' || !courseId) return;
+    setLoadFailed(false);
+    try {
+      const c = await api.getCourse(courseId, timeZone);
+      setBaseName(c.nameAsWritten);
+      setDraft(draftFromCourse(c, today));
+    } catch {
+      setLoadFailed(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, courseId, mode, timeZone]);
+
+  useEffect(() => {
+    void loadCourse();
+  }, [loadCourse]);
+
+  // The same-name check runs when the Review page opens (M03 §4.2): any status, same name only.
+  const checkedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (mode !== 'add' || page !== 3 || !draft) return;
+    const key = draft.name.trim().toLowerCase();
+    if (checkedFor.current === key) return;
+    checkedFor.current = key;
+    setDuplicate({ kind: 'checking' });
+    void (async () => {
+      try {
+        const tabs: CourseTab[] = ['scheduled', 'paused', 'history'];
+        const lists = await Promise.all(tabs.map((tab) => api.listCourses(tab, 'all')));
+        const all: Course[] = lists.flatMap((l) => l.courses);
+        const found = sameNameCourse(all, draft.name);
+        if (checkedFor.current !== key) return;
+        setDuplicate(found ? { kind: 'found', courseId: found.id, status: t(STATUS_WORD[found.status] ?? 'courseStatus.active') } : { kind: 'none' });
+      } catch {
+        if (checkedFor.current === key) setDuplicate({ kind: 'failed' });
+      }
+    })();
+  }, [mode, page, draft, api]);
+
+  const back = () => {
+    if (page === 3) return setPage(2);
+    if (page === 2 && mode !== 'edit') return setPage(1);
+    if (draft && mode === 'add' && draftIsDirty(draft, today)) return setDiscardOpen(true);
+    nav.leave();
+  };
+
+  const confirm = async () => {
+    if (!draft || busy.current) return;
+    busy.current = true;
+    setSaving(true);
+    setSaveFailed(null);
+    try {
+      if (mode === 'add') {
+        const made = await api.createCourse(createBody(draft, timeZone));
+        notices.set({ message: t('med.m03.added', { name: made.nameAsWritten }) });
+        nav.leave();
+      } else if (mode === 'edit' && courseId) {
+        await api.editSchedule(courseId, scheduleInput(draft, timeZone));
+        notices.set({ message: t('med.m03.scheduleSaved', { name: baseName }) });
+        nav.leave();
+      } else if (courseId) {
+        const made = await api.newCourse(courseId, createBody(draft, timeZone));
+        notices.set({ message: t('med.m03.courseStarted', { name: made.nameAsWritten }) });
+        nav.openCourse(made.id);
+      }
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'COURSE_PAUSED') setSaveFailed(t('med.m03.paused409'));
+      else if (e instanceof ApiError && (e.code === 'COURSE_NOT_ACTIVE' || e.code === 'COURSE_NOT_FINISHED')) setSaveFailed(t('med.m03.notActive409'));
+      else setSaveFailed(t('med.m03.saveFailed'));
+      busy.current = false;
+      setSaving(false);
+      return;
+    }
+    // Stay "saving" after success: the screen is leaving, and a second tap must not send again.
+    busy.current = true;
+  };
+
+  if (!draft) {
+    return (
+      <View style={partStyles.page} testID={loadFailed ? 'med-m03-load-failed' : 'med-m03-loading'}>
+        {loadFailed ? (
+          <NoteCard icon="warning-outline" title={t('med.detail.loadFailed')} action={{ label: t('common.retry'), onPress: () => void loadCourse(), testID: 'med-m03-retry' }} />
+        ) : (
+          <Skeleton shape="block" height={160} />
+        )}
+      </View>
+    );
+  }
+
+  return (
+    <ScheduleView
+      page={page}
+      draft={draft}
+      onDraft={(next) => {
+        setDraft(next);
+        setSaveFailed(null);
+      }}
+      today={today}
+      firstName={name}
+      mode={mode}
+      onPage={setPage}
+      onBack={back}
+      onConfirm={() => void confirm()}
+      saving={saving}
+      saveFailed={saveFailed}
+      offline={offline}
+      duplicate={duplicate}
+      onViewDuplicate={nav.viewCourse}
+      howOpen={howOpen}
+      onOpenHow={() => setHowOpen(true)}
+      onCloseHow={() => setHowOpen(false)}
+      endOpen={endOpen}
+      onOpenEnd={() => setEndOpen(true)}
+      onCloseEnd={() => setEndOpen(false)}
+      discardOpen={discardOpen}
+      onDiscard={() => {
+        setDiscardOpen(false);
+        nav.leave();
+      }}
+      onKeepEditing={() => setDiscardOpen(false)}
+    />
+  );
+}
+
+export default function ScheduleScreen() {
+  const nav = useScheduleNav();
+  const params = useLocalSearchParams<{ mode?: string; id?: string }>();
+  const mode: ScheduleMode = params.mode === 'edit' || params.mode === 'new' ? params.mode : 'add';
+  const id = typeof params.id === 'string' ? params.id : undefined;
+  return <ScheduleContainer mode={id || mode === 'add' ? mode : 'add'} courseId={id} nav={nav} />;
+}

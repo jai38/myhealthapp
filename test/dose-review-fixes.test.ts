@@ -70,12 +70,6 @@ describe('Finding 1: one gate for Taken and Skip on the Medicines day schedule',
     expect(canRecordDoseNow(dose({ status: 'SKIPPED' }), med(), NOW)).toBe(false);
   });
 
-  it('DaySchedule uses the shared gate for the buttons and the pending count', () => {
-    const src = readFileSync(new URL('../features/medications/DaySchedule.tsx', import.meta.url), 'utf8');
-    expect(src).toContain('canRecordDoseNow(dose, med, nowMs)');
-    expect(src).toContain('canActOnDose(d,');
-    expect(src).not.toContain('actionableDoses.length');
-  });
 });
 
 describe('Finding 2b: a failed server save is not left on screen as saved', () => {

@@ -156,6 +156,9 @@ function RootLayoutContent() {
                   <Stack.Screen name="documents" options={{ headerShown: false }} />
                   <Stack.Screen name="add-record" options={{ headerShown: false }} />
                   <Stack.Screen name="records/[id]" options={{ headerShown: false }} />
+                  <Stack.Screen name="medicine/[id]" options={{ headerShown: false }} />
+                  <Stack.Screen name="medicine/schedule" options={{ headerShown: false, gestureEnabled: false }} />
+                  <Stack.Screen name="medicine/record" options={{ headerShown: false, gestureEnabled: false }} />
                   <Stack.Screen name="review/[id]" options={{ headerShown: false, gestureEnabled: false }} />
                   <Stack.Screen name="privacy-security" options={{ headerShown: false }} />
                   <Stack.Screen name="change-number" options={{ headerShown: false }} />

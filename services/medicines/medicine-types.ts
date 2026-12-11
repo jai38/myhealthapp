@@ -1,0 +1,223 @@
+// Plan v2 Phase 6: the medicine engine's shapes (api.md, "Medicines"). Course, schedule version,
+// intake entry and dose. Dose status is worked out on the server (D2); nothing here derives one.
+// `nameAsWritten` is kept exactly as typed and `normalizedMedicineName` is never filled (rule 12).
+import { z } from 'zod';
+
+export const KindSchema = z.enum(['medicine', 'supplement']);
+export type Kind = z.infer<typeof KindSchema>;
+
+export const FoodTimingSchema = z.enum(['BEFORE_FOOD', 'WITH_FOOD', 'AFTER_FOOD', 'ANY_TIME']);
+export type FoodTiming = z.infer<typeof FoodTimingSchema>;
+
+export const CourseStatusSchema = z.enum(['ACTIVE', 'PAUSED', 'DISCONTINUED', 'COMPLETED', 'INACTIVE']);
+export type CourseStatus = z.infer<typeof CourseStatusSchema>;
+
+export const SkipReasonSchema = z.enum(['FELT_UNWELL', 'DOCTOR_ADVISED', 'RAN_OUT', 'SIDE_EFFECTS', 'OTHER']);
+export type SkipReason = z.infer<typeof SkipReasonSchema>;
+
+export const DoseStatusSchema = z.enum(['UPCOMING', 'DUE_NOW', 'TAKEN', 'SKIPPED', 'MISSED', 'NOT_CONFIRMED']);
+export type ServerDoseStatus = z.infer<typeof DoseStatusSchema>;
+
+export const ScheduleSchema = z.object({
+  version: z.number().int(),
+  asNeeded: z.boolean(),
+  /** 'HH:mm', sorted. '24:00' (every few hours, until 12 AM) is midnight ending its date. */
+  times: z.array(z.string()),
+  /** ISO weekdays, 1 Monday to 7 Sunday. Empty means every day. */
+  days: z.array(z.number().int()).default([]),
+  intervalDays: z.number().int().nullable().default(null),
+  everyHours: z
+    .object({ hours: z.number().int(), from: z.string(), to: z.string() })
+    .nullable()
+    .default(null),
+  startDate: z.string(),
+  endDate: z.string().nullable().default(null),
+  timeZone: z.string(),
+});
+export type Schedule = z.infer<typeof ScheduleSchema>;
+
+export const IntakeEntrySchema = z.object({
+  id: z.string(),
+  courseId: z.string(),
+  status: z.enum(['taken', 'skipped', 'missed']),
+  scheduledDate: z.string().nullable().default(null),
+  scheduledTime: z.string().nullable().default(null),
+  actualAt: z.string().nullable().default(null),
+  occurredAt: z.string(),
+  skipReason: SkipReasonSchema.nullable().default(null),
+  precision: z.enum(['exact', 'day', 'approximate', 'period']).default('exact'),
+  approximate: z.boolean().default(false),
+  approxLabel: z.string().nullable().default(null),
+  rangeFrom: z.string().nullable().default(null),
+  rangeTo: z.string().nullable().default(null),
+});
+export type IntakeEntry = z.infer<typeof IntakeEntrySchema>;
+
+export const DoseSchema = z.object({
+  courseId: z.string(),
+  nameAsWritten: z.string(),
+  kind: KindSchema,
+  strength: z.string().nullable().default(null),
+  form: z.string().nullable().default(null),
+  amountPerDose: z.string().nullable().default(null),
+  scheduledDate: z.string(),
+  scheduledTime: z.string(),
+  scheduledAt: z.string(),
+  displayTime: z.string(),
+  group: z.enum(['morning', 'afternoon', 'evening']),
+  status: DoseStatusSchema,
+  dueFrom: z.string().optional(),
+  dueUntil: z.string().optional(),
+  entry: z
+    .object({
+      id: z.string(),
+      status: z.enum(['taken', 'skipped', 'missed']),
+      actualAt: z.string().nullable().default(null),
+      skipReason: SkipReasonSchema.nullable().default(null),
+    })
+    .nullable()
+    .default(null),
+});
+export type Dose = z.infer<typeof DoseSchema>;
+
+export const NextDoseSchema = z.object({
+  scheduledDate: z.string(),
+  scheduledTime: z.string(),
+  scheduledAt: z.string(),
+});
+export type NextDose = z.infer<typeof NextDoseSchema>;
+
+export const CourseSchema = z.object({
+  id: z.string(),
+  kind: KindSchema,
+  nameAsWritten: z.string(),
+  normalizedMedicineName: z.null().default(null),
+  strength: z.string().nullable().default(null),
+  form: z.string().nullable().default(null),
+  amountPerDose: z.string().nullable().default(null),
+  foodTiming: FoodTimingSchema.nullable().default(null),
+  instructions: z.string().nullable().default(null),
+  notes: z.string().nullable().default(null),
+  status: CourseStatusSchema,
+  source: z.enum(['ADDED_BY_YOU', 'RECORDED', 'PRESCRIBED']),
+  takenFor: z.string().nullable().default(null),
+  route: z.string().nullable().default(null),
+  systemOfMedicine: z.string().nullable().default(null),
+  suggestedBy: z.enum(['MYSELF', 'DOCTOR', 'PHARMACIST', 'FAMILY_FRIEND']).nullable().default(null),
+  whenNeeded: z.boolean().default(false),
+  schedule: ScheduleSchema.nullable().default(null),
+  nextDose: NextDoseSchema.nullable().default(null),
+  pausedSince: z.string().nullable().default(null),
+  pauseReason: z.string().nullable().default(null),
+  stoppedOn: z.string().nullable().default(null),
+  stopReason: z.string().nullable().default(null),
+  completedOn: z.string().nullable().default(null),
+  endedAsPlanned: z.boolean().default(false),
+  reactionOnRecord: z.boolean().default(false),
+  previousCourseId: z.string().nullable().default(null),
+  takenCount: z.number().int().default(0),
+  lastTakenAt: z.string().nullable().default(null),
+  /** Only on a History row. */
+  historySection: z.enum(['taken', 'prescribed_not_started']).optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type Course = z.infer<typeof CourseSchema>;
+
+export const EarlierDetailsSchema = z.object({
+  replacedAt: z.string(),
+  kind: KindSchema.nullable().default(null),
+  nameAsWritten: z.string().nullable().default(null),
+  strength: z.string().nullable().default(null),
+  form: z.string().nullable().default(null),
+  amountPerDose: z.string().nullable().default(null),
+  foodTiming: FoodTimingSchema.nullable().default(null),
+  instructions: z.string().nullable().default(null),
+  notes: z.string().nullable().default(null),
+});
+export type EarlierDetails = z.infer<typeof EarlierDetailsSchema>;
+
+export const CourseDetailSchema = CourseSchema.extend({
+  scheduleVersions: z.array(ScheduleSchema.extend({ effectiveFrom: z.string().nullable().default(null), effectiveUntil: z.string().nullable().default(null) })).default([]),
+  todaysDoses: z.array(DoseSchema).default([]),
+  history: z.array(IntakeEntrySchema).default([]),
+  historyCount: z.number().int().default(0),
+  earlierDetails: z.array(EarlierDetailsSchema).default([]),
+});
+export type CourseDetail = z.infer<typeof CourseDetailSchema>;
+
+export type CourseTab = 'scheduled' | 'paused' | 'history';
+export type KindFilter = 'all' | 'medicine' | 'supplement';
+
+export const CourseListSchema = z.object({
+  tab: z.enum(['scheduled', 'paused', 'history']),
+  counts: z.object({ scheduled: z.number().int(), paused: z.number().int(), history: z.number().int() }),
+  courses: z.array(CourseSchema),
+});
+export type CourseList = z.infer<typeof CourseListSchema>;
+
+export const IntakePageSchema = z.object({ entries: z.array(IntakeEntrySchema), nextBefore: z.string().nullable().default(null) });
+export type IntakePage = z.infer<typeof IntakePageSchema>;
+
+export const IntakeResultSchema = z.object({ entry: IntakeEntrySchema, dose: DoseSchema.nullable().default(null) });
+export type IntakeResult = z.infer<typeof IntakeResultSchema>;
+
+// ---- Request bodies (api.md) -----------------------------------------------------------------
+
+export interface ScheduleInput {
+  asNeeded?: boolean;
+  times?: string[];
+  days?: number[];
+  intervalDays?: number;
+  everyHours?: { hours: number; from: string; to: string };
+  startDate?: string;
+  endDate?: string | null;
+  timeZone?: string;
+}
+
+export interface CourseDetails {
+  kind: Kind;
+  nameAsWritten: string;
+  strength?: string | null;
+  form?: string | null;
+  amountPerDose?: string | null;
+  foodTiming?: FoodTiming | null;
+  instructions?: string | null;
+  notes?: string | null;
+}
+
+export type CreateCourseBody = CourseDetails & { schedule: ScheduleInput };
+export type EditDetailsBody = Partial<CourseDetails>;
+export type NewCourseBody = Partial<CourseDetails> & { schedule: ScheduleInput };
+
+export type RecordWhen =
+  | { type: 'once'; date: string; time: string }
+  | {
+      type: 'once';
+      approximate: { label: 'today' | 'yesterday' | 'this_week' | 'about_2_weeks_ago' | 'this_month' | 'earlier'; month?: string };
+    }
+  | { type: 'few_days'; from: string; to: string; timesPerDay: 1 | 2 | 3 | 4 }
+  | { type: 'period'; fromMonth: string; toMonth: string; approximate?: boolean };
+
+export interface RecordMedicineBody {
+  kind: Kind;
+  nameAsWritten: string;
+  strength?: string | null;
+  form?: string | null;
+  amountPerDose?: string | null;
+  takenFor?: string | null;
+  suggestedBy?: 'MYSELF' | 'DOCTOR' | 'PHARMACIST' | 'FAMILY_FRIEND' | null;
+  route?: string | null;
+  systemOfMedicine?: string | null;
+  notes?: string | null;
+  timeZone?: string;
+  when: RecordWhen;
+}
+
+export interface IntakeBody {
+  status: 'taken' | 'skipped' | 'missed';
+  scheduledDate?: string;
+  scheduledTime?: string;
+  actualAt?: string;
+  skipReason?: SkipReason;
+}

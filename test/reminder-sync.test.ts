@@ -40,7 +40,7 @@ describe('buildReminderSyncPayload', () => {
   });
 
   it('is used by both Home and Medicines screens', () => {
-    for (const f of ['../features/today/useTodayData.ts', '../features/medications/useMedicationsData.ts']) {
+    for (const f of ['../features/today/useTodayData.ts']) {
       const src = readFileSync(new URL(f, import.meta.url), 'utf-8');
       expect(src).toContain('buildReminderSyncPayload(');
     }

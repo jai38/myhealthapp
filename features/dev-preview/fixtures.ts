@@ -370,12 +370,9 @@ export function previewScenario(screen: PreviewScreen, state: string): PreviewSc
     }
   }
   if (screen === 'medicines') {
-    if (state === 'empty') return BASE;
-    return {
-      ...BASE,
-      medications: ALL_MEDICINES,
-      doses: [...recentDays(SIX_ACTIVE), ...MANY_DUE_TODAY, ...comingDays(SIX_ACTIVE)],
-    };
+    // The Medications tab reads /courses through the fake medicines API (MedicinesPreview.tsx).
+    // This scenario only drives the shell around it: the offline banner.
+    return { ...BASE, offline: state === 'offline' };
   }
   if (screen === 'profile') {
     const full = { ...BASE, healthProfile: PROFILE_WITH_ALLERGIES, emergencyContact: CONTACT };
