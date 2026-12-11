@@ -21,6 +21,8 @@ const ALLOWED = new Set([
   'features/profile/ProfileTab.tsx',
   'features/dev-preview/ProfileScreensPreview.tsx',
   'app/allergies.tsx',
+  // Plan v2 P9 T11: the in-app help articles are static copy (the Emergency card help file). They hold no allergy data and read none.
+  'features/help/helpArticles.ts',
   // Plan v2 P6 T2: "View Reaction" on a medicine only opens the Allergies screen. It reads nothing.
   'features/medicines/MedicineDetailScreen.tsx',
   'app/_layout.tsx',
