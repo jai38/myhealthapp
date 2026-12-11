@@ -1,0 +1,127 @@
+// M04 container: the draft and the save. POST /medicine-records makes a course with its dose
+// entries and no schedule. Nothing is sent until Save; a second tap while saving is ignored.
+// Undo (on the tab) deletes the course just made, so no entry is left behind.
+import React, { useEffect, useRef, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { t } from '../../design/strings';
+import { medicinesApi, type MedicinesApi } from '../../services/medicines/medicines-service';
+import type { Course } from '../../services/medicines/medicine-types';
+import { useConnectivity } from '../../services/network/useConnectivity';
+import { deviceTimeZone } from './medicineFormat';
+import { todayFor } from './medicineModel';
+import { medicineNotice, type MedicineNoticeStore } from './medicineNotice';
+import { emptyRecord, recordBody, recordFromCourse, recordIsDirty, recordIssue, sameNameCourse, savedWhen, type RecordDraft } from './recordModel';
+import { RecordView } from './RecordView';
+
+export interface RecordNav {
+  leave: () => void;
+}
+
+export function useRecordNav(): RecordNav {
+  const router = useRouter();
+  return { leave: () => (router.canGoBack() ? router.back() : router.replace('/medications')) };
+}
+
+type Api = Pick<MedicinesApi, 'recordMedicine' | 'getCourse' | 'listCourses'>;
+
+export function RecordContainer({
+  fromId,
+  nav,
+  api = medicinesApi,
+  notices = medicineNotice,
+  now = () => Date.now(),
+  initial,
+}: {
+  fromId?: string;
+  nav: RecordNav;
+  api?: Api;
+  notices?: MedicineNoticeStore;
+  now?: () => number;
+  initial?: RecordDraft;
+}) {
+  const offline = useConnectivity().status === 'offline';
+  const tz = deviceTimeZone();
+  const [draft, setDraft] = useState<RecordDraft>(initial ?? emptyRecord());
+  const [existing, setExisting] = useState<Course[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const busy = useRef(false);
+
+  // I Took This / Record Another Dose: name, strength, form and amount from the earlier entry. Dates stay empty.
+  useEffect(() => {
+    if (!fromId) return;
+    let live = true;
+    api
+      .getCourse(fromId, tz)
+      .then((c) => live && setDraft(recordFromCourse(c)))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fromId]);
+
+  // For the "you also have this" line only. A failure just means no line.
+  useEffect(() => {
+    let live = true;
+    Promise.all((['scheduled', 'paused', 'history'] as const).map((tab) => api.listCourses(tab, 'all')))
+      .then((lists) => live && setExisting(lists.flatMap((l) => l.courses)))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const issue = recordIssue(draft, now(), tz);
+  const same = sameNameCourse(existing, draft.name);
+
+  const save = async () => {
+    if (busy.current || recordIssue(draft, now(), tz) !== null || offline) return;
+    busy.current = true;
+    setSaving(true);
+    setSaveFailed(false);
+    try {
+      const made = await api.recordMedicine(recordBody(draft, tz));
+      notices.set({
+        message: t('med.m04.saved', { name: made.nameAsWritten, when: savedWhen(draft, todayFor(now(), tz)) }),
+        undoCourseId: made.id,
+      });
+      nav.leave();
+    } catch {
+      setSaveFailed(true);
+      busy.current = false;
+      setSaving(false);
+    }
+  };
+
+  return (
+    <RecordView
+      draft={draft}
+      onDraft={(d) => {
+        setDraft(d);
+        setSaveFailed(false);
+      }}
+      issue={issue}
+      sameName={same ? same.nameAsWritten : null}
+      onBack={() => (recordIsDirty(draft) && !fromId ? setDiscardOpen(true) : nav.leave())}
+      onSave={() => void save()}
+      saving={saving}
+      saveFailed={saveFailed}
+      offline={offline}
+      discardOpen={discardOpen}
+      onDiscard={() => {
+        setDiscardOpen(false);
+        nav.leave();
+      }}
+      onKeepEditing={() => setDiscardOpen(false)}
+    />
+  );
+}
+
+export default function RecordScreen() {
+  const nav = useRecordNav();
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  return <RecordContainer fromId={typeof from === 'string' ? from : undefined} nav={nav} />;
+}

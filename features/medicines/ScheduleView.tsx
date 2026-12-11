@@ -1,0 +1,618 @@
+// M03 Schedule a Medicine or Supplement: three pages (Medicine, Schedule, Review), the How often and
+// End date sheets, and the discard dialog. A view: the container owns the draft and the save.
+// Nothing is pre-filled that the person did not choose: dose times start empty (B1, D5), the
+// "every few hours" from and to start empty, and reminders are shown off (D8). The reaction
+// warning for a recorded reaction is Phase 7; `reactionSlot` is its hook and is empty here.
+import React, { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Button } from '../../design/components/Actions/Button';
+import { Accordion } from '../../design/components/Containers/Accordion';
+import { BottomSheet } from '../../design/components/Containers/BottomSheet';
+import { Dialog } from '../../design/components/Containers/Dialog';
+import { Stepper } from '../../design/components/Containers/Stepper';
+import { Icon } from '../../design/components/Foundations/Icon';
+import { Text } from '../../design/components/Foundations/Text';
+import { GlassCard, PrimaryButton, RadioOptionRow } from '../../design/components/Glass';
+import { ChipGroup } from '../../design/components/Inputs/ChipGroup';
+import { DateField } from '../../design/components/Inputs/DateField';
+import { MultilineField } from '../../design/components/Inputs/MultilineField';
+import { NumberUnitField } from '../../design/components/Inputs/NumberUnitField';
+import { SelectSheet } from '../../design/components/Inputs/SelectSheet';
+import { Switch } from '../../design/components/Inputs/Switch';
+import { TextField } from '../../design/components/Inputs/TextField';
+import { TimeField } from '../../design/components/Inputs/TimeField';
+import { FieldLabel } from '../../design/components/Inputs/FieldBox';
+import type { Time24 } from '../../design/components/Inputs/time';
+import { radius, size, space } from '../../design/tokens';
+import { useTheme } from '../../design/theme';
+import { t, type StringKey } from '../../design/strings';
+import type { FoodTiming, Kind } from '../../services/medicines/medicine-types';
+import { clock } from './medicineFormat';
+import { PageHeader, NoteCard, partStyles } from './MedicineParts';
+import {
+  FORMS,
+  SPECIALS,
+  UNITS,
+  amountIsValid,
+  endIso,
+  endValue,
+  hoursTimes,
+  howOftenValue,
+  instructionsText,
+  missingText,
+  page1Missing,
+  page2Missing,
+  startEndValue,
+  timeToHhmm,
+  timesValue,
+  unitForForm,
+  unitLabel,
+  type DurationUnit,
+  type EndMode,
+  type FormKey,
+  type HowOften,
+  type ScheduleDraft,
+  type SpecialKey,
+  type UnitKey,
+} from './scheduleModel';
+
+export type SchedulePage = 1 | 2 | 3;
+
+/** What the same-name check found on the Review page. */
+export type DuplicateCheck = { kind: 'checking' } | { kind: 'none' } | { kind: 'failed' } | { kind: 'found'; status: string; courseId: string };
+
+export interface ScheduleViewProps {
+  page: SchedulePage;
+  draft: ScheduleDraft;
+  onDraft: (next: ScheduleDraft) => void;
+  today: string;
+  firstName: string;
+  mode: 'add' | 'edit' | 'new';
+  /** Edit Schedule keeps the course's details: page 1 is skipped. */
+  onPage: (page: SchedulePage) => void;
+  onBack: () => void;
+  onConfirm: () => void;
+  saving: boolean;
+  saveFailed: string | null;
+  offline: boolean;
+  duplicate: DuplicateCheck;
+  onViewDuplicate: (courseId: string) => void;
+  /** Phase 7 hook: the reaction warning for a recorded reaction. Always null in this phase. */
+  reactionSlot?: React.ReactNode;
+  howOpen: boolean;
+  onOpenHow: () => void;
+  onCloseHow: () => void;
+  endOpen: boolean;
+  onOpenEnd: () => void;
+  onCloseEnd: () => void;
+  discardOpen: boolean;
+  onDiscard: () => void;
+  onKeepEditing: () => void;
+}
+
+const stepNames = () => [t('med.m03.step.medicine'), t('med.m03.step.schedule'), t('med.m03.step.review')];
+
+export function ScheduleView(p: ScheduleViewProps) {
+  const title = p.mode === 'edit' ? t('med.m03.titleEdit') : p.mode === 'new' ? t('med.m03.titleNew') : t('med.m03.title');
+  return (
+    <View style={partStyles.fill} testID={`med-m03-page${p.page}`}>
+      <PageHeader title={title} onBack={p.onBack} />
+      <View style={styles.stepper}>
+        <Stepper testID="med-m03-steps" steps={stepNames()} current={p.page - 1} />
+      </View>
+      <ScrollView contentContainerStyle={partStyles.page} keyboardShouldPersistTaps="handled">
+        {p.page === 1 ? <Page1 {...p} /> : p.page === 2 ? <Page2 {...p} /> : <Page3 {...p} />}
+      </ScrollView>
+      <HowOftenSheet {...p} />
+      <EndSheet {...p} />
+      <Dialog
+        visible={p.discardOpen}
+        title={t('med.m03.discard.title')}
+        body={t('med.m03.discard.body')}
+        primaryLabel={t('med.m03.discard.confirm')}
+        onPrimary={p.onDiscard}
+        secondaryLabel={t('med.m03.discard.keep')}
+        onSecondary={p.onKeepEditing}
+        destructive
+        onClose={p.onKeepEditing}
+        testID="med-m03-discard"
+      />
+    </View>
+  );
+}
+
+function Footer({ missing, children }: { missing: string | null; children: React.ReactNode }) {
+  const { color: c } = useTheme();
+  return (
+    <View style={styles.footer}>
+      {missing ? (
+        <Text variant="callout" style={{ color: c.text.secondary }} testID="med-m03-missing" accessibilityLiveRegion="polite">
+          {missing}
+        </Text>
+      ) : null}
+      {children}
+    </View>
+  );
+}
+
+function ForLine({ firstName }: { firstName: string }) {
+  const { color: c } = useTheme();
+  return (
+    <View style={styles.gap2}>
+      <FieldLabel>{t('med.f.for')}</FieldLabel>
+      <Text variant="body" style={{ color: c.text.primary }} testID="med-for">
+        {t('med.f.forYou', { name: firstName })}
+      </Text>
+      <Text variant="caption" style={{ color: c.text.secondary }}>
+        {t('med.f.requiredNote')}
+      </Text>
+    </View>
+  );
+}
+
+// ---- Page 1 ----------------------------------------------------------------------------------------
+
+function Page1(p: ScheduleViewProps) {
+  const d = p.draft;
+  const set = (patch: Partial<ScheduleDraft>) => p.onDraft({ ...d, ...patch });
+  const missing = missingText(page1Missing(d));
+  return (
+    <>
+      <ForLine firstName={p.firstName} />
+      <ChipGroup
+        testID="med-kind"
+        label={t('med.f.kind')}
+        options={[
+          { value: 'medicine', label: t('med.f.medicine') },
+          { value: 'supplement', label: t('med.f.supplement') },
+        ]}
+        selected={d.kind ? [d.kind] : []}
+        onChange={(next) => next[0] && set({ kind: next[0] as Kind })}
+      />
+      <TextField
+        testID="med-name"
+        label={t('med.f.name')}
+        value={d.name}
+        onChangeText={(name) => set({ name })}
+        helper={t('med.f.nameHelper')}
+        maxLength={200}
+        autoCapitalize="none"
+        autoCorrect={false}
+      />
+      <TextField testID="med-strength" label={t('med.f.strength')} value={d.strength} onChangeText={(strength) => set({ strength })} helper={t('med.f.strengthHelper')} maxLength={100} />
+      <SelectSheet
+        testID="med-form"
+        label={t('med.f.form')}
+        title={t('med.f.formTitle')}
+        placeholder={t('med.f.formPlaceholder')}
+        options={FORMS.map((f) => ({ value: f, label: t(`med.form.${f}` as StringKey) }))}
+        value={d.form}
+        onChange={(form) => set({ form: form as FormKey, unit: unitForForm(form as FormKey) })}
+      />
+      <AmountField draft={d} onChange={(amount, unit) => set({ amount, unit })} />
+      <Footer missing={missing}>
+        <PrimaryButton testID="med-m03-next" label={t('med.m03.nextSchedule')} onPress={() => p.onPage(2)} disabled={missing !== null} />
+      </Footer>
+    </>
+  );
+}
+
+export function AmountField({
+  draft,
+  onChange,
+  required = true,
+}: {
+  draft: { amount: string; unit: UnitKey };
+  onChange: (amount: string, unit: UnitKey) => void;
+  required?: boolean;
+}) {
+  const labels = UNITS.map(unitLabel);
+  return (
+    <NumberUnitField
+      testID="med-amount"
+      label={required ? t('med.f.amount') : t('med.f.amountOptional')}
+      value={draft.amount}
+      onChangeText={(text) => onChange(text, draft.unit)}
+      units={labels}
+      unit={unitLabel(draft.unit)}
+      onUnitChange={(u) => onChange(draft.amount, UNITS[labels.indexOf(u)] ?? draft.unit)}
+      helper={t('med.f.amountHelper')}
+      error={draft.amount.trim() !== '' && !amountIsValid(draft.amount) ? t('med.f.amountInvalid') : undefined}
+    />
+  );
+}
+
+// ---- Page 2 ----------------------------------------------------------------------------------------
+
+function Page2(p: ScheduleViewProps) {
+  const { color: c } = useTheme();
+  const d = p.draft;
+  const set = (patch: Partial<ScheduleDraft>) => p.onDraft({ ...d, ...patch });
+  const [removed, setRemoved] = useState(0);
+  const whenNeeded = d.how === 'whenNeeded';
+  const key = page2Missing(d, p.today, { pastStartAllowed: false });
+  const missing = missingText(key);
+  const hourTimes = d.how === 'hours' ? hoursTimes(d) : null;
+
+  return (
+    <>
+      <View style={styles.gap2}>
+        <FieldLabel>{t('med.m03.howOften')}</FieldLabel>
+        <ValueRow testID="med-howoften" value={howOftenValue(d)} onPress={p.onOpenHow} />
+        {hourTimes ? (
+          <Text variant="caption" tabular style={{ color: c.text.secondary }} testID="med-hours-example">
+            {hourTimes.map(clock).join(' · ')}
+          </Text>
+        ) : null}
+      </View>
+
+      {whenNeeded ? null : d.how === 'hours' ? null : (
+        <View style={styles.gap2} testID="med-times">
+          <FieldLabel>{t('med.m03.times')}</FieldLabel>
+          {d.times.map((tm, i) => (
+            <View key={`${removed}-${i}`} style={styles.timeRow}>
+              <View style={styles.fill}>
+                <TimeField
+                  testID={`med-time-${i}`}
+                  label={t('med.m03.timeN', { n: i + 1 })}
+                  value={tm}
+                  onChange={(v) => set({ times: d.times.map((x, j) => (j === i ? v : x)) })}
+                />
+              </View>
+              {d.times.length > 1 ? (
+                <Pressable
+                  testID={`med-time-remove-${i}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('med.m03.removeTime', { n: i + 1 })}
+                  onPress={() => {
+                    setRemoved((r) => r + 1);
+                    set({ times: d.times.filter((_, j) => j !== i) });
+                  }}
+                  style={styles.removeTime}
+                >
+                  <Icon name="trash-outline" size="md" color={c.text.error} />
+                </Pressable>
+              ) : null}
+            </View>
+          ))}
+          {d.times.length < 12 ? <Button testID="med-time-add" label={t('med.m03.addTime')} variant="secondary" onPress={() => set({ times: [...d.times, null] })} /> : null}
+        </View>
+      )}
+
+      <ChipGroup
+        testID="med-food"
+        label={t('med.m03.food')}
+        options={(['BEFORE_FOOD', 'WITH_FOOD', 'AFTER_FOOD', 'ANY_TIME'] as FoodTiming[]).map((f) => ({ value: f, label: t(`med.m03.food.${f}` as StringKey) }))}
+        selected={d.food ? [d.food] : []}
+        allowNone
+        onChange={(next) => set({ food: (next[0] as FoodTiming | undefined) ?? null })}
+      />
+
+      <View style={styles.gap2}>
+        <ChipGroup
+          testID="med-special"
+          label={t('med.m03.special')}
+          multi
+          options={SPECIALS.map((s) => ({ value: s, label: t(`med.m03.special.${s}` as StringKey) }))}
+          selected={d.specials}
+          onChange={(next) => set({ specials: next as SpecialKey[] })}
+        />
+        <TextField testID="med-special-text" label={t('med.m03.specialOwn')} value={d.specialText} onChangeText={(specialText) => set({ specialText })} helper={t('med.m03.specialOwnHelper')} maxLength={400} />
+      </View>
+
+      <DateField testID="med-start" label={t('med.m03.start')} value={d.start} onChange={(start) => set({ start })} helper={key === 'startPast' ? t('med.m03.start.past') : undefined} />
+
+      {whenNeeded ? null : (
+        <View style={styles.gap2}>
+          <FieldLabel>{t('med.m03.end')}</FieldLabel>
+          <ValueRow testID="med-end" value={endValue(d, p.today)} onPress={p.onOpenEnd} />
+          {key === 'endBeforeStart' ? (
+            <Text variant="caption" tone="danger">
+              {t('med.m03.end.beforeStart')}
+            </Text>
+          ) : null}
+        </View>
+      )}
+
+      <View style={styles.gap2}>
+        <Switch testID="med-reminders" label={t('med.m03.reminders')} value={false} onValueChange={() => {}} disabled helper={t('med.m03.remindersOff')} />
+        <Text variant="caption" style={{ color: c.text.secondary }} testID="med-reminders-note">
+          {t('med.m03.remindersNote')}
+        </Text>
+      </View>
+
+      <Footer missing={missing}>
+        <View style={styles.buttons}>
+          {p.mode === 'edit' ? null : <Button testID="med-m03-back" label={t('med.m03.back')} variant="secondary" onPress={() => p.onPage(1)} />}
+          <PrimaryButton testID="med-m03-next" label={t('med.m03.nextReview')} onPress={() => p.onPage(3)} disabled={missing !== null} />
+        </View>
+      </Footer>
+    </>
+  );
+}
+
+function ValueRow({ value, onPress, testID }: { value: string; onPress: () => void; testID: string }) {
+  const { color: c } = useTheme();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={value}
+      onPress={onPress}
+      style={({ pressed }) => [styles.valueRow, { borderColor: c.text.tertiary, backgroundColor: c.bg.glass }, pressed && partStyles.dim]}
+    >
+      <Text variant="body" style={{ color: c.text.primary, flex: 1 }}>
+        {value}
+      </Text>
+      <Icon name="chevron-forward" size="md" color={c.text.secondary} />
+    </Pressable>
+  );
+}
+
+// ---- Page 3 ----------------------------------------------------------------------------------------
+
+function Page3(p: ScheduleViewProps) {
+  const { color: c } = useTheme();
+  const d = p.draft;
+  const row = (label: string, value: string, page: SchedulePage, id: string) => (
+    <Pressable
+      key={id}
+      testID={`med-sum-${id}`}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: ${value}. ${t('med.m03.sum.edit', { field: label })}`}
+      onPress={() => p.onPage(page)}
+      style={({ pressed }) => [styles.sumRow, pressed && partStyles.dim]}
+    >
+      <Text variant="callout" style={{ color: c.text.secondary }}>
+        {label}
+      </Text>
+      <Text variant="callout" tabular style={{ color: c.text.primary, flex: 1, textAlign: 'right' }}>
+        {value}
+      </Text>
+    </Pressable>
+  );
+  const meta = [d.strength.trim(), d.form ? t(`med.form.${d.form}` as StringKey) : '', d.kind === 'supplement' ? t('med.f.supplement') : t('med.f.medicine')].filter(Boolean).join(' · ');
+  const instructions = instructionsText(d);
+  const confirmLabel = p.mode === 'edit' ? t('med.m03.confirmEdit') : p.mode === 'new' ? t('med.m03.confirmNew') : t('med.m03.confirm');
+  return (
+    <>
+      <GlassCard testID="med-summary" style={styles.gap2}>
+        <Text variant="title2" style={{ color: c.text.primary }} testID="med-sum-name">
+          {d.name.trim()}
+        </Text>
+        <Text variant="callout" style={{ color: c.text.secondary }}>
+          {meta}
+        </Text>
+        {p.mode === 'edit' ? null : row(t('med.m03.sum.amount'), d.amount.trim() === '' ? '' : `${d.amount.trim()} ${unitLabel(d.unit)}`, 1, 'amount')}
+        {row(t('med.m03.sum.often'), howOftenValue(d), 2, 'often')}
+        {row(t('med.m03.sum.times'), timesValue(d), 2, 'times')}
+        {d.food ? row(t('med.m03.sum.food'), t(`med.m03.food.${d.food}` as StringKey), 2, 'food') : null}
+        {instructions ? row(t('med.m03.sum.instructions'), instructions, 2, 'instructions') : null}
+        {row(t('med.m03.sum.startEnd'), startEndValue(d, p.today), 2, 'startend')}
+        {row(t('med.m03.sum.reminders'), t('med.m03.sum.remindersOff'), 2, 'reminders')}
+      </GlassCard>
+
+      {p.mode === 'add' ? (
+        p.duplicate.kind === 'none' ? (
+          <NoteCard testID="med-dup-none" icon="checkmark-circle" title={t('med.m03.dup.none')} body={t('med.m03.dup.noneBody')} />
+        ) : p.duplicate.kind === 'found' ? (
+          <NoteCard
+            testID="med-dup-found"
+            tone="caution"
+            icon="information-circle-outline"
+            title={t('med.m03.dup.some', { name: d.name.trim() })}
+            body={t('med.m03.dup.someBody', { status: p.duplicate.status })}
+            action={{ label: t('med.m03.dup.view'), onPress: () => p.onViewDuplicate((p.duplicate as { courseId: string }).courseId), testID: 'med-dup-view' }}
+          />
+        ) : p.duplicate.kind === 'failed' ? (
+          <NoteCard testID="med-dup-failed" icon="information-circle-outline" title={t('med.m03.dup.failed')} />
+        ) : (
+          <NoteCard testID="med-dup-checking" icon="time-outline" title={t('med.m03.dup.checking')} />
+        )
+      ) : null}
+
+      {p.reactionSlot ?? null}
+
+      {p.mode === 'edit' ? null : (
+        <Accordion testID="med-additional" title={t('med.m03.details')}>
+          <View style={styles.gap2}>
+            <Text variant="caption" style={{ color: c.text.secondary }}>
+              {t('med.m03.detailsHelp')}
+            </Text>
+            <MultilineField testID="med-notes" label={t('med.f.notes')} value={d.notes} onChangeText={(notes) => p.onDraft({ ...d, notes })} maxLength={1000} helper={t('med.f.notesHelper')} />
+          </View>
+        </Accordion>
+      )}
+
+      {p.saveFailed ? (
+        <Text variant="callout" style={{ color: c.text.error }} testID="med-m03-failed" accessibilityRole="alert">
+          {p.saveFailed}
+        </Text>
+      ) : null}
+      {p.offline ? (
+        <Text variant="callout" style={{ color: c.text.secondary }} testID="med-m03-offline">
+          {t('med.m03.offline')}
+        </Text>
+      ) : null}
+      {p.mode === 'edit' ? (
+        <Text variant="caption" style={{ color: c.text.secondary }}>
+          {t('med.m03.editNote')}
+        </Text>
+      ) : p.mode === 'new' ? (
+        <Text variant="caption" style={{ color: c.text.secondary }}>
+          {t('med.m03.newNote')}
+        </Text>
+      ) : null}
+      <View style={styles.buttons}>
+        <Button testID="med-m03-back" label={t('med.m03.back')} variant="secondary" onPress={() => p.onPage(2)} />
+        <PrimaryButton testID="med-m03-confirm" label={p.saving ? t('med.m03.saving') : confirmLabel} onPress={p.onConfirm} disabled={p.saving || p.offline} />
+      </View>
+    </>
+  );
+}
+
+// ---- Sheets ----------------------------------------------------------------------------------------
+
+function Stepperish({ value, onChange, label, min, max, testID }: { value: number; onChange: (n: number) => void; label: string; min: number; max: number; testID: string }) {
+  const { color: c } = useTheme();
+  return (
+    <View style={styles.stepRow}>
+      <Pressable testID={`${testID}-minus`} accessibilityRole="button" accessibilityLabel={t('med.m03.often.minus')} disabled={value <= min} onPress={() => onChange(value - 1)} style={[styles.stepBtn, { backgroundColor: c.bg.tintBlue }]}>
+        <Text variant="title3" style={{ color: c.text.link }}>
+          −
+        </Text>
+      </Pressable>
+      <Text variant="title2" tabular style={{ color: c.text.primary }} testID={`${testID}-value`}>
+        {value}
+      </Text>
+      <Pressable testID={`${testID}-plus`} accessibilityRole="button" accessibilityLabel={t('med.m03.often.plus')} disabled={value >= max} onPress={() => onChange(value + 1)} style={[styles.stepBtn, { backgroundColor: c.bg.tintBlue }]}>
+        <Text variant="title3" style={{ color: c.text.link }}>
+          +
+        </Text>
+      </Pressable>
+      <Text variant="body" style={{ color: c.text.secondary }}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+function HowOftenSheet(p: ScheduleViewProps) {
+  const { color: c } = useTheme();
+  const d = p.draft;
+  const [local, setLocal] = useState({ how: d.how, weekdays: d.weekdays, intervalDays: d.intervalDays, everyHours: d.everyHours, hoursFrom: d.hoursFrom, hoursTo: d.hoursTo });
+  // Each time the sheet opens it starts from the draft.
+  const [wasOpen, setWasOpen] = useState(false);
+  if (p.howOpen && !wasOpen) {
+    setWasOpen(true);
+    setLocal({ how: d.how, weekdays: d.weekdays, intervalDays: d.intervalDays, everyHours: d.everyHours, hoursFrom: d.hoursFrom, hoursTo: d.hoursTo });
+  } else if (!p.howOpen && wasOpen) {
+    setWasOpen(false);
+  }
+  if (!p.howOpen) return null;
+  const options: { how: HowOften; label: string; eg: string }[] = [
+    { how: 'daily', label: t('med.m03.often.daily'), eg: t('med.m03.often.dailyEg') },
+    { how: 'weekdays', label: t('med.m03.often.weekdays'), eg: t('med.m03.often.weekdaysEg') },
+    { how: 'interval', label: t('med.m03.often.interval'), eg: t('med.m03.often.intervalEg') },
+    { how: 'hours', label: t('med.m03.often.hours'), eg: t('med.m03.often.hoursEg') },
+    { how: 'whenNeeded', label: t('med.m03.often.whenNeeded'), eg: t('med.m03.often.whenNeededEg') },
+  ];
+  const example = local.how === 'hours' ? hoursTimes({ everyHours: local.everyHours, hoursFrom: local.hoursFrom, hoursTo: local.hoursTo }) : null;
+  const apply = () => {
+    // A choice that needs times keeps its empty slots; one that doesn't drops them.
+    p.onDraft({
+      ...d,
+      how: local.how,
+      weekdays: local.weekdays,
+      intervalDays: local.intervalDays,
+      everyHours: local.everyHours,
+      hoursFrom: local.hoursFrom,
+      hoursTo: local.hoursTo,
+      endMode: local.how === 'whenNeeded' ? 'untilStopped' : d.endMode,
+      times: d.times.length === 0 ? [null] : d.times,
+    });
+    p.onCloseHow();
+  };
+  return (
+    <BottomSheet visible onClose={p.onCloseHow} title={t('med.m03.howOftenSheet')} testID="med-how-sheet">
+      <View style={styles.sheetBody}>
+        {options.map((o) => (
+          <RadioOptionRow key={o.how} testID={`med-how-${o.how}`} label={o.label} detail={o.eg} selected={local.how === o.how} onPress={() => setLocal({ ...local, how: o.how })} />
+        ))}
+        {local.how === 'weekdays' ? (
+          <ChipGroup
+            testID="med-how-days"
+            label={t('med.m03.often.pickDays')}
+            multi
+            options={[1, 2, 3, 4, 5, 6, 7].map((n) => ({ value: String(n), label: t(`med.weekday.${n}` as StringKey) }))}
+            selected={local.weekdays.map(String)}
+            onChange={(next) => setLocal({ ...local, weekdays: next.map(Number).sort() })}
+          />
+        ) : null}
+        {local.how === 'interval' ? (
+          <Stepperish testID="med-how-interval" value={local.intervalDays} min={2} max={30} label={t('med.m03.often.days')} onChange={(n) => setLocal({ ...local, intervalDays: n })} />
+        ) : null}
+        {local.how === 'hours' ? (
+          <View style={styles.gap2}>
+            <Stepperish testID="med-how-hours" value={local.everyHours} min={1} max={12} label={t('med.m03.often.hoursLabel')} onChange={(n) => setLocal({ ...local, everyHours: n })} />
+            <TimeField testID="med-hours-from" label={t('med.m03.often.from')} value={local.hoursFrom} onChange={(v: Time24 | null) => setLocal({ ...local, hoursFrom: v })} />
+            <TimeField testID="med-hours-to" label={t('med.m03.often.to')} value={local.hoursTo} onChange={(v: Time24 | null) => setLocal({ ...local, hoursTo: v })} />
+            <Text variant="callout" tabular style={{ color: c.text.secondary }} testID="med-how-example">
+              {example ? example.map(clock).join(' · ') : t('med.m03.often.exampleNeedFromTo')}
+            </Text>
+          </View>
+        ) : null}
+        <PrimaryButton testID="med-how-apply" label={t('med.m03.often.apply')} onPress={apply} />
+      </View>
+    </BottomSheet>
+  );
+}
+
+function EndSheet(p: ScheduleViewProps) {
+  const d = p.draft;
+  const [mode, setMode] = useState<EndMode>(d.endMode);
+  const [endDate, setEndDate] = useState(d.endDate);
+  const [n, setN] = useState(d.durationN);
+  const [unit, setUnit] = useState<DurationUnit>(d.durationUnit);
+  const [wasOpen, setWasOpen] = useState(false);
+  if (p.endOpen && !wasOpen) {
+    setWasOpen(true);
+    setMode(d.endMode);
+    setEndDate(d.endDate);
+    setN(d.durationN);
+    setUnit(d.durationUnit);
+  } else if (!p.endOpen && wasOpen) {
+    setWasOpen(false);
+  }
+  if (!p.endOpen) return null;
+  const candidate: ScheduleDraft = { ...d, endMode: mode, endDate, durationN: n, durationUnit: unit };
+  const iso = endIso(candidate);
+  const ok = mode === 'untilStopped' || (iso !== null && iso >= p.today);
+  return (
+    <BottomSheet visible onClose={p.onCloseEnd} title={t('med.m03.end.sheet')} testID="med-end-sheet">
+      <View style={styles.sheetBody}>
+        <RadioOptionRow testID="med-end-untilStopped" label={t('med.m03.end.untilStopped')} detail={t('med.m03.end.untilStoppedEg')} selected={mode === 'untilStopped'} onPress={() => setMode('untilStopped')} />
+        <RadioOptionRow testID="med-end-onDate" label={t('med.m03.end.onDate')} detail={t('med.m03.end.onDateEg')} selected={mode === 'onDate'} onPress={() => setMode('onDate')} />
+        <RadioOptionRow testID="med-end-duration" label={t('med.m03.end.duration')} detail={t('med.m03.end.durationEg')} selected={mode === 'duration'} onPress={() => setMode('duration')} />
+        {mode === 'onDate' ? <DateField testID="med-end-date" label={t('med.m03.end.sheet')} value={endDate} onChange={setEndDate} helper={iso && iso < p.today ? t('med.m03.end.invalid') : undefined} /> : null}
+        {mode === 'duration' ? (
+          <View style={styles.gap2}>
+            <TextField testID="med-end-n" label={t('med.m03.end.number')} value={n} onChangeText={(v) => setN(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" />
+            <ChipGroup
+              testID="med-end-unit"
+              options={(['days', 'weeks', 'months'] as DurationUnit[]).map((u) => ({ value: u, label: t(`med.m03.end.${u}` as StringKey) }))}
+              selected={[unit]}
+              onChange={(next) => next[0] && setUnit(next[0] as DurationUnit)}
+            />
+          </View>
+        ) : null}
+        <PrimaryButton
+          testID="med-end-apply"
+          label={t('med.m03.often.apply')}
+          disabled={!ok}
+          onPress={() => {
+            p.onDraft({ ...d, endMode: mode, endDate, durationN: n, durationUnit: unit });
+            p.onCloseEnd();
+          }}
+        />
+      </View>
+    </BottomSheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  stepper: { paddingHorizontal: space.lg },
+  gap2: { gap: space.sm },
+  footer: { gap: space.sm },
+  buttons: { flexDirection: 'row', gap: space.md, alignItems: 'center' },
+  timeRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
+  removeTime: { width: size.touchMin, height: size.touchMin, alignItems: 'center', justifyContent: 'center' },
+  valueRow: { minHeight: size.touchMin, borderWidth: 1, borderRadius: radius.input, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  sumRow: { flexDirection: 'row', gap: space.md, justifyContent: 'space-between', minHeight: size.touchMin, alignItems: 'center' },
+  sheetBody: { gap: space.md, paddingVertical: space.md },
+  stepRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  stepBtn: { width: size.touchMin, height: size.touchMin, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
+});
+
+export { timeToHhmm };

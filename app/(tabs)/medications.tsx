@@ -1,4 +1,4 @@
-// Thin Expo Router route. The medication routine screen lives in features/medications/.
-import MedicationsScreen from '../../features/medications/MedicationsScreen';
+// Thin Expo Router route. The Medications tab lives in features/medicines/.
+import MedicationsScreen from '../../features/medicines/MedicationsScreen';
 
 export default MedicationsScreen;
