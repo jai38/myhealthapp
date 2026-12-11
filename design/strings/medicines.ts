@@ -62,6 +62,8 @@ export const medicineStrings = {
   'med.history.notStartedTitle': 'Prescribed, not started',
   'med.history.notStartedSub': 'From your prescriptions. Not taken or not recorded yet.',
   'med.history.iTookThis': 'I Took This',
+  'med.history.notStartedFromRx': 'From your prescription · saved {date}',
+  'med.history.notStartedSaved': 'Saved {date}',
   'med.history.takenToday': 'Taken today, {time}',
   'med.history.takenOn': 'Taken {when}',
   'med.history.takenTimes': 'Taken {count} times · {when}',

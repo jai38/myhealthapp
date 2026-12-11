@@ -14,19 +14,53 @@ import { ConsentView } from '../settings/ConsentView';
 import { HelpView } from '../settings/HelpView';
 import type { Preferences } from '../../services/settings/preferences';
 import { BloodGroupSheet, HeightSheet, WeightSheet } from '../profile/HealthSheets';
-import { AllergiesView, AllergyFormView, type AllergiesViewProps, type AllergyFormViewProps } from '../profile/Allergies';
+import { AllergiesView, type AllergiesViewProps } from '../profile/Allergies';
+import { AllergyDetailView, type AllergyDetailViewProps } from '../profile/AllergyDetail';
+import { AllergyFormView, ReactionFormView, type AllergyFormViewProps, type ReactionFormViewProps } from '../profile/AllergyForm';
+import { EMPTY_ENTRY, EMPTY_REACTION, draftFromAllergy as entryDraftFrom, reactionDraftFrom } from '../profile/allergyModel';
+import type { AllergyDetail, RemovedAllergy } from '../../services/profile/health-profile-types';
 import { ImplantFormView, ImplantsView, type ImplantFormViewProps, type ImplantsViewProps } from '../profile/Implants';
 import { EmergencyContactView, type EmergencyContactViewProps } from '../profile/EmergencyContact';
 import { EMPTY_CONTACT, EMPTY_IMPLANT, draftFromImplant, type ImplantDraft } from '../profile/profileModel';
-import { EMPTY_ALLERGY, draftFromAllergy, formFromProfile } from '../healthProfile/healthProfileModel';
+import { formFromProfile } from '../healthProfile/healthProfileModel';
 
 const noop = () => {};
 const STAMP = '2026-11-01T00:00:00.000Z';
 const NOW = new Date(2026, 10, 6, 10, 30);
 
-const PENICILLIN: Allergy = { id: 'alg-1', allergenAsTyped: 'Penic', matchedName: 'Penicillin', category: 'MEDICINE', reaction: 'Rash', severity: 'MODERATE' };
-const TESTNUT: Allergy = { id: 'alg-2', allergenAsTyped: 'Testnut', matchedName: null, category: null, reaction: null, severity: 'SEVERE' };
-const MILK: Allergy = { id: 'alg-3', allergenAsTyped: 'Milk', matchedName: 'Milk', category: 'FOOD', reaction: 'Stomach ache', severity: 'MILD' };
+const PENICILLIN: Allergy = {
+  id: 'alg-1', allergenAsTyped: 'Penic', matchedName: 'Penicillin', category: 'MEDICINE', reaction: null, severity: null,
+  kind: 'ALLERGY', certainty: 'CONFIRMED', howSureAnswered: true, notes: 'Told by Dr. Test.', source: 'ADDED_BY_YOU', mostSevere: 'SEVERE',
+  reactions: [
+    { id: 'rx-1', whatHappened: 'Swelling', severity: 'SEVERE', when: { year: 2019, month: 6 }, whatWasDone: 'TREATED_BY_DOCTOR', createdAt: '2026-11-03T00:00:00.000Z' },
+    { id: 'rx-2', whatHappened: 'Rash', severity: 'MODERATE', when: { year: 2015, month: null }, whatWasDone: 'STOPPED_IT', createdAt: '2026-11-02T00:00:00.000Z' },
+  ],
+};
+const TESTNUT: Allergy = {
+  id: 'alg-2', allergenAsTyped: 'Testnut', matchedName: null, category: null, reaction: null, severity: null,
+  kind: 'NOT_SURE', certainty: 'SUSPECTED', howSureAnswered: true, source: 'ADDED_BY_YOU',
+  reactions: [{ id: 'rx-3', whatHappened: 'Sneezing', severity: 'MILD', when: null, whatWasDone: null }],
+};
+const MILK: Allergy = {
+  id: 'alg-3', allergenAsTyped: 'Milk', matchedName: 'Milk', category: 'FOOD', reaction: null, severity: null,
+  kind: 'SIDE_EFFECT', certainty: 'SUSPECTED', howSureAnswered: false, source: 'ADDED_BY_YOU',
+  reactions: [{ id: 'rx-4', whatHappened: 'Stomach ache', severity: 'MILD', when: { year: 2024, month: null }, whatWasDone: null }],
+};
+const SULFA: Allergy = {
+  id: 'alg-4', allergenAsTyped: 'Testsulfa', matchedName: null, category: 'MEDICINE', reaction: null, severity: null,
+  kind: 'ALLERGY', certainty: 'SUSPECTED', howSureAnswered: true, source: 'DOCUMENT', sourceRecordId: 'rec-1', editedFromDocument: true,
+  reactions: [{ id: 'rx-5', whatHappened: 'Hives', severity: 'MODERATE', when: { year: 2021, month: 3 }, whatWasDone: null }],
+};
+const REMOVED_ONE: RemovedAllergy = {
+  id: 'alg-9', allergenAsTyped: 'Testprin', matchedName: null, category: 'MEDICINE', kind: 'ALLERGY', certainty: 'SUSPECTED', howSureAnswered: true,
+  source: 'ADDED_BY_YOU', reactions: [], removedAt: '2026-12-02T08:00:00.000Z', removalReason: 'RULED_OUT',
+};
+const DETAIL: AllergyDetail = {
+  ...PENICILLIN,
+  history: [{ action: 'ALLERGY_CREATED', at: '2026-11-16T08:00:00.000Z' }, { action: 'ALLERGY_UPDATED', at: '2026-12-03T08:00:00.000Z' }],
+  medicines: [{ courseId: 'c-1', nameAsWritten: 'Penicillin 250 mg', status: 'INACTIVE' }],
+};
+const DETAIL_DOC: AllergyDetail = { ...SULFA, history: [{ action: 'ALLERGY_CREATED', at: '2026-11-05T08:00:00.000Z' }], medicines: [] };
 
 const PROFILE: HealthProfile = {
   heightCm: 162,
@@ -37,7 +71,7 @@ const PROFILE: HealthProfile = {
   weightValue: 58,
   bloodGroup: 'B_POS',
   allergyStatus: 'HAS_ALLERGIES',
-  allergies: [PENICILLIN, TESTNUT, MILK],
+  allergies: [PENICILLIN, SULFA, MILK, TESTNUT],
   completeness: { done: 8, total: 8, missing: [] },
 };
 const PROFILE_IN: HealthProfile = { ...PROFILE, heightCm: 167.64, heightUnit: 'in', heightValue: 66, weightKg: 58.0, weightUnit: 'lb', weightValue: 127.9 };
@@ -98,31 +132,84 @@ const sheetProps = { visible: true, status: 'idle' as const, onSave: noop, onClo
 // ---- Allergies ------------------------------------------------------------------------------------------------
 
 function allergies(profile: HealthProfile | null, extra: Partial<AllergiesViewProps> = {}) {
-  return <AllergiesView profile={profile} failed={false} onRetry={noop} onBack={noop} onAdd={noop} onEdit={noop} onChooseStatus={noop} statusWork="idle" {...extra} />;
+  return <AllergiesView profile={profile} failed={false} onRetry={noop} onBack={noop} onAdd={noop} onOpen={noop} onChooseStatus={noop} statusWork="idle" {...extra} />;
 }
 
 function allergyForm(extra: Partial<AllergyFormViewProps> = {}) {
   return (
     <AllergyFormView
-      draft={EMPTY_ALLERGY}
+      draft={EMPTY_ENTRY}
       onDraftChange={noop}
       suggestions={[]}
       work="idle"
+      refusal={null}
+      offline={false}
+      now={NOW}
       onSave={noop}
+      onMerge={noop}
+      onViewExisting={noop}
       onBack={noop}
-      onRemove={noop}
-      removeFailed={false}
       discardOpen={false}
       onDiscard={noop}
       onKeepEditing={noop}
+      {...extra}
+    />
+  );
+}
+
+function allergyDetail(extra: Partial<AllergyDetailViewProps> = {}) {
+  return (
+    <AllergyDetailView
+      load="ready"
+      detail={DETAIL}
+      onRetry={noop}
+      onBack={noop}
+      onEdit={noop}
+      onRemove={noop}
+      onAddReaction={noop}
+      onEditReaction={noop}
+      onOpenMedicine={noop}
+      onOpenSource={noop}
+      scheduledNotice={null}
+      onViewScheduled={noop}
+      onCloseNotice={noop}
       removeOpen={false}
+      removeReason={null}
+      onReasonChange={noop}
       removing={false}
+      removeFailed={false}
       onConfirmRemove={noop}
       onCancelRemove={noop}
       {...extra}
     />
   );
 }
+
+function reactionForm(extra: Partial<ReactionFormViewProps> = {}) {
+  return (
+    <ReactionFormView
+      draft={EMPTY_REACTION}
+      onDraftChange={noop}
+      name="Penicillin"
+      now={NOW}
+      work="idle"
+      offline={false}
+      onSave={noop}
+      onBack={noop}
+      discardOpen={false}
+      onDiscard={noop}
+      onKeepEditing={noop}
+      deleteOpen={false}
+      deleting={false}
+      deleteFailed={false}
+      onConfirmDelete={noop}
+      onCancelDelete={noop}
+      {...extra}
+    />
+  );
+}
+
+const FILLED_ENTRY = { ...EMPTY_ENTRY, typed: 'Penic', match: { name: 'Penicillin', category: 'MEDICINE' as const }, type: 'MEDICINE' as const, kind: 'ALLERGY' as const, certainty: 'SUSPECTED' as const };
 
 const SUGGESTIONS = [
   { name: 'Penicillin', category: 'MEDICINE' as const },
@@ -239,6 +326,10 @@ export const PROFILE_SCREEN_STATES: Record<string, ProfileScreenState> = {
 
   // PR-02 Allergies & Reactions
   'al-list': { root: 'allergies', render: () => allergies(PROFILE) },
+  'al-removed': { root: 'allergies', render: () => allergies(PROFILE, { removed: [REMOVED_ONE], removedOpen: true }) },
+  'al-removed-closed': { root: 'allergies', render: () => allergies(PROFILE, { removed: [REMOVED_ONE], removedOpen: false }) },
+  'al-restore-failed': { root: 'allergies', render: () => allergies(PROFILE, { removed: [REMOVED_ONE], removedOpen: true, restoreProblem: { id: 'alg-9', kind: 'failed' } }) },
+  'al-restore-listed': { root: 'allergies', render: () => allergies(PROFILE, { removed: [REMOVED_ONE], removedOpen: true, restoreProblem: { id: 'alg-9', kind: 'listed' } }) },
   'al-none': { root: 'allergies', render: () => allergies(NONE_KNOWN) },
   'al-notsure': { root: 'allergies', render: () => allergies(NOT_SURE) },
   'al-unanswered': { root: 'allergies', render: () => allergies(UNANSWERED) },
@@ -246,18 +337,36 @@ export const PROFILE_SCREEN_STATES: Record<string, ProfileScreenState> = {
   'al-failed': { root: 'allergies', render: () => allergies(null, { failed: true }) },
   'al-offline': { root: 'allergies', render: () => allergies(PROFILE, { failed: true }) },
   'al-status-failed': { root: 'allergies', render: () => allergies(UNANSWERED, { statusWork: 'failed' }) },
+  'al-detail': { root: 'allergy-detail', render: () => allergyDetail() },
+  'al-detail-doc': { root: 'allergy-detail', render: () => allergyDetail({ detail: DETAIL_DOC }) },
+  'al-detail-howsure': { root: 'allergy-detail', render: () => allergyDetail({ detail: { ...DETAIL, howSureAnswered: false, certainty: 'SUSPECTED' } }) },
+  'al-detail-bare': { root: 'allergy-detail', render: () => allergyDetail({ detail: { ...DETAIL, reactions: [], notes: null, medicines: [] } }) },
+  'al-detail-loading': { root: 'allergy-detail', render: () => allergyDetail({ load: 'loading', detail: null }) },
+  'al-detail-failed': { root: 'allergy-detail', render: () => allergyDetail({ load: 'failed', detail: null }) },
+  'al-detail-notfound': { root: 'allergy-detail', render: () => allergyDetail({ load: 'notFound', detail: null }) },
+  'al-detail-remove': { root: 'allergy-remove-sheet', render: () => allergyDetail({ removeOpen: true, removeReason: 'RULED_OUT' }) },
+  'al-detail-remove-failed': { root: 'allergy-remove-sheet', render: () => allergyDetail({ removeOpen: true, removeFailed: true }) },
+  'al-detail-scheduled': { root: 'allergy-scheduled-notice', render: () => allergyDetail({ scheduledNotice: { name: 'Amoxicillin 500 mg', courseId: 'c-2' } }) },
   'al-form-new': { root: 'allergy-form', render: () => allergyForm() },
-  'al-form-typing': { root: 'allergy-form', render: () => allergyForm({ draft: { ...EMPTY_ALLERGY, typed: 'Penic' }, suggestions: SUGGESTIONS }) },
-  'al-form-picked': {
+  'al-form-typing': { root: 'allergy-form', render: () => allergyForm({ draft: { ...EMPTY_ENTRY, typed: 'Penic' }, suggestions: SUGGESTIONS }) },
+  'al-form-filled': {
     root: 'allergy-form',
-    render: () => allergyForm({ draft: { ...EMPTY_ALLERGY, typed: 'Penic', match: SUGGESTIONS[0]!, reaction: 'Rash', severity: 'MODERATE' } }),
+    render: () => allergyForm({ draft: { ...FILLED_ENTRY, reaction: { ...EMPTY_REACTION, happened: ['Rash'], severity: 'MODERATE', year: '2019', month: 6, done: 'STOPPED_IT' } } }),
   },
-  'al-form-edit': { root: 'allergy-form', render: () => allergyForm({ draft: draftFromAllergy(PENICILLIN) }) },
-  'al-form-failed': { root: 'allergy-form', render: () => allergyForm({ draft: { ...EMPTY_ALLERGY, typed: 'Testnut' }, work: 'failed' }) },
-  'al-form-saving': { root: 'allergy-form', render: () => allergyForm({ draft: { ...EMPTY_ALLERGY, typed: 'Testnut' }, work: 'saving' }) },
-  'al-discard': { root: 'allergy-discard', render: () => allergyForm({ draft: { ...EMPTY_ALLERGY, typed: 'Testnut' }, discardOpen: true }) },
-  'al-remove': { root: 'allergy-remove-dialog', render: () => allergyForm({ draft: draftFromAllergy(PENICILLIN), removeOpen: true }) },
-  'al-remove-failed': { root: 'allergy-remove-dialog', render: () => allergyForm({ draft: draftFromAllergy(PENICILLIN), removeOpen: true, removeFailed: true }) },
+  'al-form-edit': { root: 'allergy-form', render: () => allergyForm({ draft: entryDraftFrom(PENICILLIN) }) },
+  'al-form-duplicate': {
+    root: 'allergy-form',
+    render: () => allergyForm({ draft: { ...FILLED_ENTRY, reaction: { ...EMPTY_REACTION, happened: ['Rash'] } }, refusal: { kind: 'listed', existingId: 'alg-1' } }),
+  },
+  'al-form-differs': { root: 'allergy-form', render: () => allergyForm({ draft: FILLED_ENTRY, refusal: { kind: 'differs', existingId: 'alg-1' } }) },
+  'al-form-failed': { root: 'allergy-form', render: () => allergyForm({ draft: FILLED_ENTRY, work: 'failed' }) },
+  'al-form-saving': { root: 'allergy-form', render: () => allergyForm({ draft: FILLED_ENTRY, work: 'saving' }) },
+  'al-form-offline': { root: 'allergy-form', render: () => allergyForm({ draft: FILLED_ENTRY, offline: true }) },
+  'al-discard': { root: 'allergy-discard', render: () => allergyForm({ draft: FILLED_ENTRY, discardOpen: true }) },
+  'al-rx-new': { root: 'reaction-form', render: () => reactionForm() },
+  'al-rx-edit': { root: 'reaction-form', render: () => reactionForm({ draft: reactionDraftFrom(PENICILLIN.reactions![0]!), onDelete: noop }) },
+  'al-rx-failed': { root: 'reaction-form', render: () => reactionForm({ draft: reactionDraftFrom(PENICILLIN.reactions![0]!), work: 'failed' }) },
+  'al-rx-delete': { root: 'reaction-delete-dialog', render: () => reactionForm({ draft: reactionDraftFrom(PENICILLIN.reactions![0]!), onDelete: noop, deleteOpen: true }) },
 
   // PR-03 v1.2 Implants and devices
   'im-list': { root: 'implants', render: () => implants(IMPLANTS) },

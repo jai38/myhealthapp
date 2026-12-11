@@ -147,8 +147,9 @@ export class ApiClient {
     });
   }
 
-  delete<T>(endpoint: string, schema?: ZodSchema<T>): Promise<T> {
-    return this.request<T>(endpoint, { method: 'DELETE', schema });
+  /** `body` is for the few DELETE routes that take one (a removal reason). */
+  delete<T>(endpoint: string, schema?: ZodSchema<T>, body?: unknown): Promise<T> {
+    return this.request<T>(endpoint, { method: 'DELETE', body: body ? JSON.stringify(body) : undefined, schema });
   }
 }
 

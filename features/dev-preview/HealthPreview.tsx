@@ -98,7 +98,10 @@ function stuckStore(fail: boolean) {
   const never = () => new Promise<never>(() => {});
   const failing = () => Promise.reject(new Error('offline'));
   const call = fail ? failing : never;
-  const api: HealthProfileApi = { get: call, save: call, addAllergy: call, updateAllergy: call, deleteAllergy: call };
+  const api: HealthProfileApi = {
+    get: call, save: call, addAllergy: call, updateAllergy: call, deleteAllergy: call,
+    getAllergy: call, matchAllergies: call, listRemoved: call, restoreAllergy: call, addReaction: call, updateReaction: call, deleteReaction: call,
+  };
   return createHealthProfileStore(api);
 }
 

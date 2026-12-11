@@ -1,47 +1,59 @@
-// PR-02 · Allergies & Reactions, scoped to what the API stores today: the allergen (as typed, or
-// matched from the bundled list), one reaction, a severity, and the answer to "any known
-// allergies?" (has / none known / not sure). Add, edit and remove.
-//
-// Not here yet, because the API has no field for it: allergy kind, "how sure", several
-// reactions, notes, dates, sources, the Removed list and Restore.
-//
-// Allergies are stored and shown, never acted on (D3): every row looks the same whatever its
-// severity, and nothing outside this screen reads them.
-import React, { useState } from 'react';
+// PR-02 · Allergies & Reactions (Plan v2 Phase 7 T3, the full detail): the list with its groups and
+// the Removed section, one entry's page, add and edit, one reaction, Remove with a reason, and Restore.
+// Allergies are the person's own record. Every warning built on them is information only (D8): this
+// screen never says a medicine is safe, and nothing here is added without the person's own action.
+import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Dialog } from '../../design/components/Containers/Dialog';
-import { ChipGroup } from '../../design/components/Inputs/ChipGroup';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Button } from '../../design/components/Actions/Button';
-import { GlassCard, PrimaryButton } from '../../design/components/Glass';
+import { GlassCard } from '../../design/components/Glass';
+import { Icon } from '../../design/components/Foundations/Icon';
 import { Text } from '../../design/components/Foundations/Text';
-import { radius, size, space } from '../../design/tokens';
+import { space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
+import { medicinesApi } from '../../services/medicines/medicines-service';
+import { useConnectivity } from '../../services/network/useConnectivity';
 import { healthProfileStore, type HealthProfileStore } from '../../services/profile/health-profile-service';
-import type { Allergy, AllergenSuggestion, AllergyStatus, HealthProfile, Severity } from '../../services/profile/health-profile-types';
+import type { Allergy, AllergyDetail, AllergyStatus, HealthProfile, Reaction, RemovalReason, RemovedAllergy } from '../../services/profile/health-profile-types';
 import { suggestAllergens } from '../healthProfile/allergenList';
+import { ErrorNote } from '../signin/SigninParts';
+import { AddBar, DetailLayout, LoadFailed, LoadingBlock, RowGroup, SectionLabel, StaleNote } from './ProfileParts';
+import { ALLERGY_GROUP_KEYS, allergyCard, groupAllergies, type AllergyGroupKey } from './profileModel';
+import { Pill } from './AllergyParts';
+import { AllergyDetailView, type DetailLoad } from './AllergyDetail';
+import { AllergyFormView, ReactionFormView, type WorkStatus } from './AllergyForm';
 import {
-  CATEGORY_KEYS,
-  EMPTY_ALLERGY,
-  SEVERITIES,
-  SEVERITY_KEYS,
-  allergenFieldText,
-  allergyBody,
-  canSaveAllergy,
+  EMPTY_ENTRY,
+  EMPTY_REACTION,
+  canSaveEntry,
+  canSaveReaction,
+  chipWords,
+  createBody,
   draftFromAllergy,
-  pickSuggestion,
-  showAddAsTyped,
-  typeAllergen,
-  type AllergyDraft,
-} from '../healthProfile/healthProfileModel';
-import { ErrorNote, Field, LinkButton } from '../signin/SigninParts';
-import { AddBar, DetailLayout, LoadFailed, LoadingBlock, NavRow, RowGroup, SectionLabel, StaleNote } from './ProfileParts';
-import { ALLERGY_GROUP_KEYS, allergyCard, allergyPatchBody, allergyLine, allergyName, groupAllergies } from './profileModel';
+  entryIsDirty,
+  entryName,
+  howSureAnswered,
+  isNotFound,
+  isSevere,
+  mergeBody,
+  patchBody,
+  reactionBody,
+  reactionDraftFrom,
+  refusalOf,
+  removedLine,
+  rowLine,
+  rowSource,
+  spokenRow,
+  type EntryDraft,
+  type ReactionDraft,
+  type SaveRefusal,
+} from './allergyModel';
 import { useResource } from './useResource';
 
-export type WorkStatus = 'idle' | 'saving' | 'failed';
+export type { WorkStatus };
 
-// ---- List ---------------------------------------------------------------------------------------------
+// ---- List (Screen A) ---------------------------------------------------------------------------------------------
 
 export interface AllergiesViewProps {
   profile: HealthProfile | null;
@@ -49,10 +61,17 @@ export interface AllergiesViewProps {
   onRetry: () => void;
   onBack: () => void;
   onAdd: () => void;
-  onEdit: (allergy: Allergy) => void;
+  onOpen: (allergy: Allergy) => void;
   onChooseStatus: (status: Exclude<AllergyStatus, 'HAS_ALLERGIES'>) => void;
   /** The answer being saved, or a failed save, for the status card. */
   statusWork: WorkStatus;
+  /** The Removed list; null when it could not be loaded (the section is then left out). */
+  removed?: RemovedAllergy[] | null;
+  removedOpen?: boolean;
+  onToggleRemoved?: () => void;
+  onRestore?: (id: string) => void;
+  restoringId?: string | null;
+  restoreProblem?: { id: string; kind: 'failed' | 'listed' } | null;
 }
 
 export function AllergiesView(p: AllergiesViewProps) {
@@ -60,6 +79,7 @@ export function AllergiesView(p: AllergiesViewProps) {
   const stale = p.failed && p.profile !== null;
   const card = p.profile ? allergyCard(p.profile) : null;
   const busy = p.statusWork === 'saving';
+  const removed = p.removed ?? [];
   return (
     <DetailLayout testID="allergies" title={t('pr2.title')} lead={t('pr2.lead')} onBack={p.onBack}>
       {stale ? <StaleNote onRetry={p.onRetry} /> : null}
@@ -96,294 +116,528 @@ export function AllergiesView(p: AllergiesViewProps) {
               <SectionLabel>{t(ALLERGY_GROUP_KEYS[group.key])}</SectionLabel>
               <RowGroup>
                 {group.items.map((a) => (
-                  <NavRow
-                    key={a.id}
-                    testID={`allergy-${a.id}`}
-                    title={allergyName(a)}
-                    subtitle={allergyLine(a) || undefined}
-                    accessibilityLabel={t('pr2.rowSpoken', { name: allergyName(a), detail: allergyLine(a) || t('pr2.noDetail') })}
-                    onPress={() => p.onEdit(a)}
-                  />
+                  <AllergyRow key={a.id} allergy={a} onPress={() => p.onOpen(a)} />
                 ))}
               </RowGroup>
+              {group.key !== 'MEDICINE' ? <FoodNote group={group.key} /> : null}
             </View>
           ))}
           {p.profile.allergies.length > 0 ? <AddBar testID="allergies-add" label={t('pr2.add')} onPress={p.onAdd} /> : null}
+
+          {removed.length > 0 ? (
+            <View style={styles.group} testID="allergies-removed">
+              <Pressable
+                testID="allergies-removed-toggle"
+                accessibilityRole="button"
+                accessibilityState={{ expanded: Boolean(p.removedOpen) }}
+                accessibilityLabel={`${t('pr2.removed', { count: removed.length })}, ${t(p.removedOpen ? 'pr2.removedHide' : 'pr2.removedShow')}`}
+                onPress={p.onToggleRemoved}
+                style={styles.removedHead}
+              >
+                <Text variant="bodyStrong" style={{ color: c.text.secondary }}>
+                  {t('pr2.removed', { count: removed.length })}
+                </Text>
+                <Text variant="bodyStrong" style={{ color: c.text.link }}>
+                  {t(p.removedOpen ? 'pr2.removedHide' : 'pr2.removedShow')}
+                </Text>
+              </Pressable>
+              {p.removedOpen ? (
+                <RowGroup testID="allergies-removed-list">
+                  {removed.map((r) => (
+                    <View key={r.id} style={styles.removedRow} testID={`allergy-removed-${r.id}`}>
+                      <View style={styles.flex}>
+                        <Text variant="bodyStrong" style={{ color: c.text.primary }}>
+                          {entryName(r)}
+                        </Text>
+                        <Text variant="caption" style={{ color: c.text.secondary }}>
+                          {removedLine(r)}
+                        </Text>
+                        {p.restoreProblem?.id === r.id ? (
+                          <Text variant="caption" accessibilityRole="alert" style={{ color: c.text.error }} testID={`allergy-restore-problem-${r.id}`}>
+                            {p.restoreProblem.kind === 'listed' ? t('pr2.restoreListed', { name: entryName(r) }) : t('pr2.restoreFailed')}
+                          </Text>
+                        ) : null}
+                      </View>
+                      <Button
+                        testID={`allergy-restore-${r.id}`}
+                        label={p.restoringId === r.id ? t('pr2.restoring') : t('pr2.restore')}
+                        variant="secondary"
+                        onPress={() => p.onRestore?.(r.id)}
+                        disabled={p.restoringId !== null && p.restoringId !== undefined}
+                      />
+                    </View>
+                  ))}
+                </RowGroup>
+              ) : null}
+            </View>
+          ) : null}
+
+          <Text variant="caption" style={{ color: c.text.tertiary }} testID="allergies-footnote">
+            {t('pr2.footnote')}
+          </Text>
         </>
       )}
     </DetailLayout>
   );
 }
 
-// ---- Add / edit -----------------------------------------------------------------------------------------
-
-export interface AllergyFormViewProps {
-  draft: AllergyDraft;
-  onDraftChange: (draft: AllergyDraft) => void;
-  suggestions: readonly AllergenSuggestion[];
-  work: WorkStatus;
-  onSave: () => void;
-  /** Back or Cancel. The container asks "Discard this entry?" when something would be lost. */
-  onBack: () => void;
-  onRemove: () => void;
-  removeFailed: boolean;
-  discardOpen: boolean;
-  onDiscard: () => void;
-  onKeepEditing: () => void;
-  removeOpen: boolean;
-  removing: boolean;
-  onConfirmRemove: () => void;
-  onCancelRemove: () => void;
-}
-
-export function AllergyFormView(p: AllergyFormViewProps) {
+function FoodNote({ group }: { group: AllergyGroupKey }) {
   const { color: c } = useTheme();
-  const { draft } = p;
-  const editing = draft.editingId !== null;
-  const typed = draft.typed.trim();
-  // "Add as typed" closes the list without picking a suggestion.
-  const [closedFor, setClosedFor] = useState<string | null>(null);
-  const listOpen = typed.length >= 2 && draft.match === null && closedFor !== draft.typed;
-  const saving = p.work === 'saving';
-  const name = typed || t('pr2.thisAllergy');
   return (
-    <>
-      <DetailLayout
-        testID="allergy-form"
-        title={editing ? t('pr2.editTitle') : t('pr2.addTitle')}
-        onBack={p.onBack}
-        footer={
-          <View style={styles.footer}>
-            {p.work === 'failed' ? <ErrorNote testID="allergy-save-failed" body={t('pr2.saveFailed')} /> : null}
-            <PrimaryButton
-              testID="allergy-save"
-              label={saving ? t('s04.savingAllergy') : t('pr3.save')}
-              onPress={p.onSave}
-              disabled={!canSaveAllergy(draft) || saving}
-            />
-          </View>
-        }
-      >
-        <View style={styles.formGroup}>
-          <Field
-            testID="allergy-allergen"
-            label={t('s04.allergen')}
-            value={allergenFieldText(draft)}
-            onChangeText={(text) => {
-              setClosedFor(null);
-              p.onDraftChange(typeAllergen(draft, text));
-            }}
-            placeholder={t('s04.allergenPlaceholder')}
-            autoCapitalize="words"
-            autoCorrect={false}
-            maxLength={100}
-          />
-          {draft.match ? (
-            <Text variant="caption" style={{ color: c.text.secondary }} testID="allergy-category">
-              {t(CATEGORY_KEYS[draft.match.category])}
-            </Text>
-          ) : null}
-          {listOpen ? (
-            <View testID="allergy-suggestions" style={[styles.suggestions, { backgroundColor: c.bg.surface, borderColor: c.bg.divider }]}>
-              {p.suggestions.map((s) => (
-                <Pressable
-                  key={`${s.name}-${s.category}`}
-                  testID={`allergy-suggestion-${s.name}`}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${s.name}, ${t(CATEGORY_KEYS[s.category])}`}
-                  onPress={() => p.onDraftChange(pickSuggestion(draft, s))}
-                  style={[styles.suggestion, { borderBottomColor: c.bg.divider }]}
-                >
-                  <Text variant="bodyStrong" style={{ color: c.text.primary, flexShrink: 1 }}>
-                    {s.name}
-                  </Text>
-                  <Text variant="caption" style={{ color: c.text.tertiary }}>
-                    {t(CATEGORY_KEYS[s.category])}
-                  </Text>
-                </Pressable>
-              ))}
-              {showAddAsTyped(draft, [...p.suggestions]) ? (
-                <Pressable
-                  testID="allergy-add-as-typed"
-                  accessibilityRole="button"
-                  accessibilityLabel={t('s04.addAsTyped', { text: typed })}
-                  onPress={() => setClosedFor(draft.typed)}
-                  style={styles.suggestion}
-                >
-                  <Text variant="body" style={{ color: c.text.primary, flexShrink: 1 }}>
-                    {t('s04.addAsTyped', { text: typed })}
-                  </Text>
-                </Pressable>
-              ) : null}
-            </View>
-          ) : null}
-        </View>
-
-        <Field
-          testID="allergy-reaction"
-          label={`${t('s04.reaction')} · ${t('common.optional')}`}
-          value={draft.reaction}
-          onChangeText={(reaction) => p.onDraftChange({ ...draft, reaction })}
-          placeholder={t('s04.reactionPlaceholder')}
-          maxLength={200}
-        />
-
-        <View style={styles.formGroup}>
-          <Text variant="caption" style={{ color: c.text.secondary }}>
-            {`${t('s04.severity')} · ${t('common.optional')}`}
-          </Text>
-          <ChipGroup
-            testID="allergy-severity"
-            allowNone
-            options={SEVERITIES.map((s) => ({ value: s, label: t(SEVERITY_KEYS[s]) }))}
-            selected={draft.severity ? [draft.severity] : []}
-            onChange={(next) => p.onDraftChange({ ...draft, severity: (next[0] as Severity | undefined) ?? null })}
-          />
-        </View>
-
-        {editing ? <LinkButton testID="allergy-remove" label={t('pr2.remove')} tone="danger" onPress={p.onRemove} /> : null}
-      </DetailLayout>
-
-      <Dialog
-        visible={p.discardOpen}
-        testID="allergy-discard"
-        title={t('pr2.discardTitle')}
-        primaryLabel={t('pr2.keepEditing')}
-        onPrimary={p.onKeepEditing}
-        secondaryLabel={t('pr2.discard')}
-        onSecondary={p.onDiscard}
-        onClose={p.onKeepEditing}
-      />
-      <Dialog
-        visible={p.removeOpen}
-        testID="allergy-remove-dialog"
-        title={t('s04.removeTitle', { name })}
-        body={p.removeFailed ? t('s04.allergyRemoveFailed') : t('s04.removeBody')}
-        primaryLabel={p.removing ? t('pr2.removing') : t('s04.removeConfirm')}
-        onPrimary={p.onConfirmRemove}
-        secondaryLabel={t('common.cancel')}
-        onSecondary={p.onCancelRemove}
-        destructive
-        onClose={p.onCancelRemove}
-      />
-    </>
+    <Text variant="caption" style={{ color: c.text.tertiary }} testID={`allergies-note-${group}`}>
+      {t('pr2.foodNote')}
+    </Text>
   );
 }
 
-// ---- Container ---------------------------------------------------------------------------------------------
+function AllergyRow({ allergy: a, onPress }: { allergy: Allergy; onPress: () => void }) {
+  const { color: c } = useTheme();
+  const chips = chipWords(a);
+  const source = rowSource(a);
+  const marked = isSevere(a);
+  return (
+    <Pressable testID={`allergy-${a.id}`} accessibilityRole="button" accessibilityLabel={spokenRow(a)} onPress={onPress} style={styles.row}>
+      {/* An entry whose worst reaction is marked Severe gets an amber marker on its left edge. It is not an alarm, and no entry is ranked above another. */}
+      <View testID={marked ? `allergy-${a.id}-marker` : undefined} style={[styles.marker, { backgroundColor: marked ? c.dose.notConfirmed.fg : 'transparent' }]} />
+      <View style={styles.rowText}>
+        <Text variant="bodyStrong" style={{ color: c.text.primary }} testID={`allergy-${a.id}-title`}>
+          {entryName(a)}
+        </Text>
+        <View style={styles.chips}>
+          <Pill testID={`allergy-${a.id}-certainty`} label={chips.certainty} />
+          <Pill testID={`allergy-${a.id}-kind`} label={chips.kind} />
+        </View>
+        <Text variant="caption" style={{ color: c.text.secondary }} testID={`allergy-${a.id}-subtitle`}>
+          {rowLine(a)}
+        </Text>
+        {source ? (
+          <Text variant="caption" style={{ color: c.text.tertiary }} testID={`allergy-${a.id}-source`}>
+            {source}
+          </Text>
+        ) : null}
+        {!howSureAnswered(a) ? (
+          <Text variant="caption" style={{ color: c.text.link }} testID={`allergy-${a.id}-addsure`}>
+            {t('pr2.addHowSure')}
+          </Text>
+        ) : null}
+      </View>
+      <Icon name="chevron-forward" size="sm" color={c.text.tertiary} />
+    </Pressable>
+  );
+}
 
-export function AllergiesScreen({ onBack, store = healthProfileStore }: { onBack: () => void; store?: HealthProfileStore }) {
+// ---- Container ---------------------------------------------------------------------------------------------------------
+
+export interface AllergiesNav {
+  openMedicine: (courseId: string) => void;
+  openRecord: (recordId: string) => void;
+}
+
+export function useAllergiesNav(): AllergiesNav {
+  const router = useRouter();
+  return {
+    openMedicine: (id) => router.push({ pathname: '/medicine/[id]', params: { id } }),
+    openRecord: (id) => router.push({ pathname: '/records/[id]', params: { id } }),
+  };
+}
+
+/** The medicine the server matched by name that is running on a schedule, if any: for the notice after an Add. */
+export type ScheduledLookup = (detail: AllergyDetail) => Promise<{ name: string; courseId: string } | null>;
+
+/** Effective status comes from the Scheduled tab, so an ended course is never called "taking". */
+export const scheduledFromTab: ScheduledLookup = async (detail) => {
+  const matched = new Set((detail.medicines ?? []).map((m) => m.courseId));
+  if (matched.size === 0) return null;
+  const list = await medicinesApi.listCourses('scheduled', 'all');
+  const hit = list.courses.find((c) => matched.has(c.id));
+  return hit ? { name: hit.nameAsWritten, courseId: hit.id } : null;
+};
+
+type Back = { name: 'list' } | { name: 'detail'; id: string; direct: boolean };
+type Screen =
+  | { name: 'list' }
+  | { name: 'detail'; id: string; direct: boolean }
+  | { name: 'form'; draft: EntryDraft; original: EntryDraft; back: Back }
+  | { name: 'reaction'; allergyId: string; draft: ReactionDraft; original: ReactionDraft; direct: boolean };
+
+export function AllergiesScreen({
+  onBack,
+  store = healthProfileStore,
+  nav,
+  initialOpenId,
+  now = () => new Date(),
+  scheduledLookup = scheduledFromTab,
+}: {
+  onBack: () => void;
+  store?: HealthProfileStore;
+  nav?: AllergiesNav;
+  /** View Reaction from a medicine opens this entry directly; Back returns to where it came from. */
+  initialOpenId?: string;
+  now?: () => Date;
+  scheduledLookup?: ScheduledLookup;
+}) {
+  const offline = useConnectivity().status === 'offline';
   const profile = useResource(store);
-  const [form, setForm] = useState<{ draft: AllergyDraft; original: AllergyDraft } | null>(null);
+  const service = store.service;
+  const [screen, setScreen] = useState<Screen>(initialOpenId ? { name: 'detail', id: initialOpenId, direct: true } : { name: 'list' });
   const [statusWork, setStatusWork] = useState<WorkStatus>('idle');
   const [work, setWork] = useState<WorkStatus>('idle');
+  const [refusal, setRefusal] = useState<SaveRefusal | null>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
+
+  const [removed, setRemoved] = useState<RemovedAllergy[] | null>(null);
+  const [removedOpen, setRemovedOpen] = useState(false);
+  const [restoringId, setRestoringId] = useState<string | null>(null);
+  const [restoreProblem, setRestoreProblem] = useState<{ id: string; kind: 'failed' | 'listed' } | null>(null);
+
+  const [detail, setDetail] = useState<AllergyDetail | null>(null);
+  const [detailLoad, setDetailLoad] = useState<DetailLoad>('loading');
+  const [notice, setNotice] = useState<{ name: string; courseId: string } | null>(null);
   const [removeOpen, setRemoveOpen] = useState(false);
+  const [removeReason, setRemoveReason] = useState<RemovalReason | null>(null);
   const [removing, setRemoving] = useState(false);
   const [removeFailed, setRemoveFailed] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
+  const live = useRef(true);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
 
-  const openForm = (draft: AllergyDraft) => {
-    setWork('idle');
-    setForm({ draft, original: draft });
+  const loadRemoved = async () => {
+    try {
+      const list = await service.listRemoved();
+      if (live.current) setRemoved(list);
+    } catch {
+      if (live.current) setRemoved(null);
+    }
   };
-  const closeForm = () => {
-    setForm(null);
+  useEffect(() => {
+    void loadRemoved();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const detailId = screen.name === 'detail' ? screen.id : null;
+  const loadDetail = async (id: string) => {
+    try {
+      const d = await service.getAllergy(id);
+      if (!live.current) return;
+      setDetail(d);
+      setDetailLoad('ready');
+    } catch (e) {
+      if (!live.current) return;
+      setDetailLoad(isNotFound(e) ? 'notFound' : 'failed');
+    }
+  };
+  useEffect(() => {
+    if (detailId === null) return;
+    void loadDetail(detailId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detailId]);
+
+  const toList = () => {
+    setScreen({ name: 'list' });
     setDiscardOpen(false);
-    setRemoveOpen(false);
-    setRemoveFailed(false);
+    setRefusal(null);
+    setWork('idle');
+  };
+  const openDetail = (id: string, direct = false) => {
+    setDetail((d) => (d?.id === id ? d : null));
+    setDetailLoad('loading');
+    setScreen({ name: 'detail', id, direct });
+  };
+  const reloadAll = async () => {
+    await Promise.all([store.load().catch(() => undefined), loadRemoved()]);
   };
 
-  if (form === null) {
+  // ---- List
+  if (screen.name === 'list') {
     return (
       <AllergiesView
         profile={profile.data}
         failed={profile.failed}
         onRetry={profile.reload}
         onBack={onBack}
-        onAdd={() => openForm(EMPTY_ALLERGY)}
-        onEdit={(a) => openForm(draftFromAllergy(a))}
+        onAdd={() => {
+          setWork('idle');
+          setRefusal(null);
+          setScreen({ name: 'form', draft: EMPTY_ENTRY, original: EMPTY_ENTRY, back: { name: 'list' } });
+        }}
+        onOpen={(a) => openDetail(a.id)}
         statusWork={statusWork}
         onChooseStatus={async (allergyStatus) => {
           setStatusWork('saving');
           try {
-            store.set(await store.service.save({ allergyStatus }));
+            store.set(await service.save({ allergyStatus }));
             setStatusWork('idle');
           } catch {
             setStatusWork('failed');
+          }
+        }}
+        removed={removed}
+        removedOpen={removedOpen}
+        onToggleRemoved={() => setRemovedOpen((v) => !v)}
+        restoringId={restoringId}
+        restoreProblem={restoreProblem}
+        onRestore={async (id) => {
+          setRestoringId(id);
+          setRestoreProblem(null);
+          try {
+            await service.restoreAllergy(id);
+            await reloadAll();
+          } catch (e) {
+            setRestoreProblem({ id, kind: refusalOf(e).kind === 'listed' ? 'listed' : 'failed' });
+          } finally {
+            if (live.current) setRestoringId(null);
           }
         }}
       />
     );
   }
 
-  const { draft, original } = form;
-  const dirty = JSON.stringify(draft) !== JSON.stringify(original);
+  // ---- Entry detail
+  if (screen.name === 'detail') {
+    const { id, direct } = screen;
+    return (
+      <AllergyDetailView
+        load={detailLoad}
+        detail={detail?.id === id ? detail : null}
+        onRetry={() => {
+          setDetailLoad('loading');
+          void loadDetail(id);
+        }}
+        onBack={() => {
+          setNotice(null);
+          if (direct) onBack();
+          else toList();
+        }}
+        onEdit={() => {
+          if (!detail) return;
+          const draft = draftFromAllergy(detail);
+          setWork('idle');
+          setRefusal(null);
+          setScreen({ name: 'form', draft, original: draft, back: { name: 'detail', id, direct } });
+        }}
+        onRemove={() => {
+          setRemoveReason(null);
+          setRemoveFailed(false);
+          setRemoveOpen(true);
+        }}
+        onAddReaction={() => {
+          setWork('idle');
+          setScreen({ name: 'reaction', allergyId: id, draft: EMPTY_REACTION, original: EMPTY_REACTION, direct });
+        }}
+        onEditReaction={(r: Reaction) => {
+          const draft = reactionDraftFrom(r);
+          setWork('idle');
+          setScreen({ name: 'reaction', allergyId: id, draft, original: draft, direct });
+        }}
+        onOpenMedicine={(courseId) => nav?.openMedicine(courseId)}
+        onOpenSource={(recordId) => nav?.openRecord(recordId)}
+        scheduledNotice={notice}
+        onViewScheduled={() => {
+          const target = notice;
+          setNotice(null);
+          if (target) nav?.openMedicine(target.courseId);
+        }}
+        onCloseNotice={() => setNotice(null)}
+        removeOpen={removeOpen}
+        removeReason={removeReason}
+        onReasonChange={setRemoveReason}
+        removing={removing}
+        removeFailed={removeFailed}
+        onCancelRemove={() => {
+          setRemoveOpen(false);
+          setRemoveFailed(false);
+        }}
+        onConfirmRemove={async () => {
+          setRemoving(true);
+          setRemoveFailed(false);
+          try {
+            await service.deleteAllergy(id, removeReason);
+            await reloadAll();
+            setRemoveOpen(false);
+            setDetail(null);
+            if (direct) onBack();
+            else toList();
+          } catch {
+            setRemoveFailed(true);
+          } finally {
+            if (live.current) setRemoving(false);
+          }
+        }}
+      />
+    );
+  }
+
+  // ---- One reaction
+  if (screen.name === 'reaction') {
+    const { allergyId, draft, original, direct } = screen;
+    const dirty = JSON.stringify(draft) !== JSON.stringify(original);
+    const backToDetail = () => {
+      setDiscardOpen(false);
+      setDeleteOpen(false);
+      setWork('idle');
+      setScreen({ name: 'detail', id: allergyId, direct });
+    };
+    return (
+      <ReactionFormView
+        draft={draft}
+        onDraftChange={(next) => setScreen({ ...screen, draft: next })}
+        name={detail?.id === allergyId ? entryName(detail) : ''}
+        now={now()}
+        work={work}
+        offline={offline}
+        onSave={async () => {
+          const body = reactionBody(draft);
+          if (!body || !canSaveReaction(draft, now())) return;
+          setWork('saving');
+          try {
+            if (draft.id) await service.updateReaction(allergyId, draft.id, body);
+            else await service.addReaction(allergyId, body);
+            await Promise.all([loadDetail(allergyId), store.load().catch(() => undefined)]);
+            backToDetail();
+          } catch {
+            setWork('failed');
+          }
+        }}
+        onBack={() => (dirty ? setDiscardOpen(true) : backToDetail())}
+        discardOpen={discardOpen}
+        onDiscard={backToDetail}
+        onKeepEditing={() => setDiscardOpen(false)}
+        onDelete={() => {
+          setDeleteFailed(false);
+          setDeleteOpen(true);
+        }}
+        deleteOpen={deleteOpen}
+        deleting={deleting}
+        deleteFailed={deleteFailed}
+        onCancelDelete={() => {
+          setDeleteOpen(false);
+          setDeleteFailed(false);
+        }}
+        onConfirmDelete={async () => {
+          if (!draft.id) return;
+          setDeleting(true);
+          setDeleteFailed(false);
+          try {
+            await service.deleteReaction(allergyId, draft.id);
+            await Promise.all([loadDetail(allergyId), store.load().catch(() => undefined)]);
+            backToDetail();
+          } catch {
+            setDeleteFailed(true);
+          } finally {
+            if (live.current) setDeleting(false);
+          }
+        }}
+      />
+    );
+  }
+
+  // ---- Add / edit an entry
+  const { draft, original, back } = screen;
+  const dirty = entryIsDirty(draft, original);
+  const leaveForm = () => {
+    setDiscardOpen(false);
+    setRefusal(null);
+    setWork('idle');
+    if (back.name === 'detail') setScreen({ name: 'detail', id: back.id, direct: back.direct });
+    else toList();
+  };
 
   const save = async () => {
+    if (!canSaveEntry(draft, now())) return;
     setWork('saving');
+    setRefusal(null);
     try {
-      if (draft.editingId) await store.service.updateAllergy(draft.editingId, allergyPatchBody(draft));
-      else await store.service.addAllergy(allergyBody(draft));
+      if (draft.editingId) {
+        await service.updateAllergy(draft.editingId, patchBody(draft));
+        await Promise.all([loadDetail(draft.editingId), reloadAll()]);
+        leaveForm();
+        return;
+      }
+      const made = await service.addAllergy(createBody(draft));
       // Saving an allergy also sets the answer to "has allergies" on the server: load it back.
-      await store.load();
-      closeForm();
-    } catch {
-      setWork('failed');
+      await reloadAll();
+      toList();
+      // The server matched this name against the person's medicines; one on a schedule gets a notice.
+      // Nothing is paused or stopped (PR2-OD-6).
+      try {
+        const found = await scheduledLookup(await service.getAllergy(made.id));
+        if (found && live.current) {
+          openDetail(made.id);
+          setNotice(found);
+        }
+      } catch {
+        // No notice: the entry is saved either way.
+      }
+    } catch (e) {
+      const r = refusalOf(e);
+      setRefusal(r);
+      setWork(r.kind === 'failed' ? 'failed' : 'idle');
     }
   };
 
-  const confirmRemove = async () => {
-    if (!draft.editingId) return;
-    setRemoving(true);
-    setRemoveFailed(false);
+  const merge = async () => {
+    if (refusal?.kind !== 'listed') return;
+    const existingId = refusal.existingId;
+    setWork('saving');
     try {
-      await store.service.deleteAllergy(draft.editingId);
-      await store.load();
-      closeForm();
-    } catch {
-      setRemoveFailed(true);
-    } finally {
-      setRemoving(false);
+      await service.addAllergy(mergeBody(draft));
+      await reloadAll();
+      setRefusal(null);
+      setWork('idle');
+      openDetail(existingId);
+    } catch (e) {
+      const r = refusalOf(e);
+      if (r.kind !== 'failed') setRefusal(r);
+      setWork(r.kind === 'failed' ? 'failed' : 'idle');
     }
   };
 
   return (
     <AllergyFormView
       draft={draft}
-      onDraftChange={(next) => setForm({ draft: next, original })}
+      onDraftChange={(next) => setScreen({ ...screen, draft: next })}
       suggestions={suggestAllergens(draft.match ? '' : draft.typed)}
       work={work}
-      onSave={save}
-      onBack={() => (dirty ? setDiscardOpen(true) : closeForm())}
-      onRemove={() => setRemoveOpen(true)}
-      removeFailed={removeFailed}
-      discardOpen={discardOpen}
-      onDiscard={closeForm}
-      onKeepEditing={() => setDiscardOpen(false)}
-      removeOpen={removeOpen}
-      removing={removing}
-      onConfirmRemove={confirmRemove}
-      onCancelRemove={() => {
-        setRemoveOpen(false);
-        setRemoveFailed(false);
+      refusal={refusal}
+      offline={offline}
+      now={now()}
+      onSave={() => void save()}
+      onMerge={() => void merge()}
+      onViewExisting={(id) => {
+        setRefusal(null);
+        openDetail(id);
       }}
+      onBack={() => (dirty ? setDiscardOpen(true) : leaveForm())}
+      discardOpen={discardOpen}
+      onDiscard={leaveForm}
+      onKeepEditing={() => setDiscardOpen(false)}
     />
   );
 }
 
+/** The route's screen: reads `id` when View Reaction opens one entry directly. */
+export default function AllergiesRouteScreen({ onBack }: { onBack: () => void }) {
+  const nav = useAllergiesNav();
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  return <AllergiesScreen onBack={onBack} nav={nav} initialOpenId={typeof id === 'string' && id !== '' ? id : undefined} />;
+}
+
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   cardStack: { gap: space.sm },
   buttons: { gap: space.sm },
   group: { gap: space.sm },
-  footer: { gap: space.sm },
-  formGroup: { gap: space.xs },
-  suggestions: { borderWidth: 1, borderRadius: radius.input, overflow: 'hidden' },
-  suggestion: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    minHeight: size.touchMin,
-    paddingHorizontal: space.lg,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingRight: space.lg, paddingVertical: space.md },
+  marker: { width: 4, alignSelf: 'stretch', borderTopRightRadius: 2, borderBottomRightRadius: 2 },
+  rowText: { flex: 1, gap: space.xxs },
+  removedHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 },
+  removedRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.lg },
 });

@@ -52,7 +52,8 @@ export interface ReconcileNav {
   viewCourse: (courseId: string) => void;
   viewRecord: (recordId: string) => void;
   /** PR-02: the person's allergy on record. */
-  viewReaction: () => void;
+  /** Opens the entry the server matched (the only one), or the list when there are several. */
+  viewReaction: (allergyId?: string) => void;
 }
 
 export interface ReconcileFlowProps {
@@ -696,7 +697,7 @@ export default function ReconcileFlow({ recordId, nav, api = reconcileApi, medic
         }}
         onView={() => {
           setReactionFor(null);
-          nav.viewReaction();
+          nav.viewReaction(reactionLine?.reaction?.entries.length === 1 ? reactionLine.reaction.entries[0]!.allergyId : undefined);
         }}
         onClose={() => setReactionFor(null)}
       />

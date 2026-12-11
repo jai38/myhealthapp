@@ -116,6 +116,8 @@ export const CourseSchema = z.object({
   completedOn: z.string().nullable().default(null),
   endedAsPlanned: z.boolean().default(false),
   reactionOnRecord: z.boolean().default(false),
+  /** Which recorded entries matched, kind and how sure kept apart. Decided by the server. api.md also lists `mostSevere`; the server does not send it yet. */
+  reactionDetails: z.array(z.object({ allergyId: z.string(), kind: z.string().optional(), certainty: z.string().optional() })).default([]),
   previousCourseId: z.string().nullable().default(null),
   takenCount: z.number().int().default(0),
   lastTakenAt: z.string().nullable().default(null),

@@ -11,7 +11,9 @@ import { medicinesApi, type MedicinesApi } from '../../services/medicines/medici
 import type { Course, CourseTab } from '../../services/medicines/medicine-types';
 import { useConnectivity } from '../../services/network/useConnectivity';
 import { firstName as firstNameOf } from '../healthProfile/healthProfileModel';
+import { healthProfileApi, type HealthProfileApi } from '../../services/profile/health-profile-service';
 import { NoteCard, partStyles } from './MedicineParts';
+import { ReactionNotice, useAllergyMatches } from './reactionNotice';
 import { deviceTimeZone } from './medicineFormat';
 import { todayFor } from './medicineModel';
 import { medicineNotice, type MedicineNoticeStore } from './medicineNotice';
@@ -29,6 +31,8 @@ export interface ScheduleNav {
   /** After Start a New Course: open the new course. */
   openCourse: (id: string) => void;
   viewCourse: (id: string) => void;
+  /** View Reaction: opens that entry in PR-02 and returns here on Back. */
+  viewReaction?: (allergyId: string) => void;
 }
 
 export function useScheduleNav(): ScheduleNav {
@@ -38,6 +42,7 @@ export function useScheduleNav(): ScheduleNav {
     leave,
     openCourse: (id) => router.replace({ pathname: '/medicine/[id]', params: { id } }),
     viewCourse: (id) => router.push({ pathname: '/medicine/[id]', params: { id } }),
+    viewReaction: (id) => router.push({ pathname: '/allergies', params: { id } }),
   };
 }
 
@@ -60,6 +65,9 @@ export function ScheduleContainer({
   now = () => Date.now(),
   firstName,
   initialPage,
+  allergyApi = healthProfileApi,
+  allergyDelayMs,
+  initialDraft,
 }: {
   mode: ScheduleMode;
   courseId?: string;
@@ -69,14 +77,21 @@ export function ScheduleContainer({
   now?: () => number;
   firstName?: string;
   initialPage?: SchedulePage;
+  /** The server's name check, for the information note. A failed check shows no note (and never "safe"). */
+  allergyApi?: Pick<HealthProfileApi, 'matchAllergies'>;
+  allergyDelayMs?: number;
+  /** The dev preview opens the review page with a draft already filled. */
+  initialDraft?: ScheduleDraft;
 }) {
   const offline = useConnectivity().status === 'offline';
   const timeZone = deviceTimeZone();
   const today = todayFor(now(), timeZone);
   const name = firstName ?? firstNameOf(authService.getSession()?.fullName) ?? '';
-  const [draft, setDraft] = useState<ScheduleDraft | null>(mode === 'add' ? emptyDraft(today) : null);
+  const [draft, setDraft] = useState<ScheduleDraft | null>(initialDraft ?? (mode === 'add' ? emptyDraft(today) : null));
   const [loadFailed, setLoadFailed] = useState(false);
   const [page, setPage] = useState<SchedulePage>(initialPage ?? (mode === 'add' ? 1 : 2));
+  // Asked only for the review page, after the person pauses typing. Information only: it never gates Confirm & Add.
+  const reactionMatches = useAllergyMatches(page === 3 ? (draft?.name ?? '') : '', allergyApi, allergyDelayMs);
   const [howOpen, setHowOpen] = useState(false);
   const [endOpen, setEndOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
@@ -194,6 +209,7 @@ export function ScheduleContainer({
       offline={offline}
       duplicate={duplicate}
       onViewDuplicate={nav.viewCourse}
+      reactionSlot={<ReactionNotice matches={reactionMatches} onView={(id) => nav.viewReaction?.(id)} />}
       howOpen={howOpen}
       onOpenHow={() => setHowOpen(true)}
       onCloseHow={() => setHowOpen(false)}
