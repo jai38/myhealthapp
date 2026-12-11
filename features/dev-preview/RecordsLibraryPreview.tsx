@@ -15,7 +15,7 @@ import { EMPTY_SELECTION } from '../capture/captureModel';
 import { t } from '../../design/strings';
 import type { HealthRecordDetail } from '../../services/records/health-records-service';
 import ReadingFlow from '../reading/ReadingFlow';
-import { DuplicateSheet, LeaveSheet, MismatchSheet, PendingSheet } from '../reading/ReadingSheets';
+import { DuplicateSheet, KeptRestrictedSheet, LeaveSheet, MismatchSheet, PendingSheet } from '../reading/ReadingSheets';
 import { TypeSheet } from '../reading/ReadingViews';
 import { ConnectivityContext } from '../../services/network/useConnectivity';
 import { RECORDS_BY_STATUS, fakeReadingApi, type FakeOptions, type ReadingScenario } from './readingFixtures';
@@ -187,6 +187,21 @@ export const LIBRARY_PREVIEW_STATES: Record<string, () => React.ReactElement> = 
   'rd3c-verify': () => flow('prescription', { saved: true }),
   'rd3c-bill': () => flow('bill', SAVED),
   'rd3c-genetic': () => flow('genetic', SAVED),
+  // Phase 5 T3: every type's review and its states.
+  'rd3c-lab-no-results': () => flow('labNoResults', SAVED),
+  'rd3c-lab-verify': () => flow('lab', { saved: true }),
+  'rd3c-imaging': () => flow('imaging', SAVED),
+  'rd3c-imaging-no-impression': () => flow('imagingNoImpression', SAVED),
+  'rd3c-consultation': () => flow('consultation', SAVED),
+  'rd3c-hospital': () => flow('hospital', SAVED),
+  'rd3c-vaccination': () => flow('vaccination', SAVED),
+  'rd3c-vaccination-no-doses': () => flow('vaccinationNoDoses', SAVED),
+  'rd3c-bill-unclear-total': () => flow('billUnclearTotal', SAVED),
+  'rd3c-genetic-typed': () => flow('geneticTyped', SAVED),
+  'rd3c-other': () => flow('other', SAVED),
+  'rd3c-other-unreadable': () => flow('otherUnreadable', SAVED),
+  'rd3b-vaccination': () => flow('vaccination'),
+  'rd-sheet-kept-restricted': () => <KeptRestrictedSheet visible onDone={noop} />,
   'rd-sheet-type': () => <TypeSheet visible suggested="prescription" onPick={noop} onClose={noop} />,
   'rd-sheet-type-cant-tell': () => <TypeSheet visible suggested={null} onPick={noop} onClose={noop} />,
   'rd-sheet-pending': () => <PendingSheet visible summary={SUMMARY} groupTitles={{ medicines: 'Medicines' }} busy={false} onSaveLater={noop} onKeep={noop} />,

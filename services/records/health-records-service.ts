@@ -160,7 +160,7 @@ export interface HealthRecordsApi {
   /** POST .../items/:itemId/restore: Undo of remove. */
   restoreItem(id: string, itemId: string): Promise<ItemChange>;
   /** POST .../items: "Add an item we missed". */
-  addItem(id: string, input: { group: string; kind: string; fields: Record<string, string>; sourcePage?: number }): Promise<ItemChange>;
+  addItem(id: string, input: { group: string; kind: string; fields: Record<string, string>; sourcePage?: number; section?: string }): Promise<ItemChange>;
   /** POST .../groups/:group/confirm: Confirm Details (and the other confirm-all groups). */
   confirmGroup(id: string, group: string): Promise<GroupConfirmResult>;
   /** POST .../groups/:group/confirm with a decision for an empty section. */

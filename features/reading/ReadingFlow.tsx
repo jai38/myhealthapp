@@ -17,16 +17,15 @@ import { t } from '../../design/strings';
 import { ApiError } from '../../services/api/client';
 import { useConnectivity } from '../../services/network/useConnectivity';
 import { healthRecordsApi, type HealthRecordDetail, type HealthRecordsApi, type SaveResult } from '../../services/records/health-records-service';
-import type { DocumentType, FieldEdits, ItemChange, LookAlike, Reading, SaveBody } from '../../services/records/reading-types';
+import type { DocumentType, FieldEdits, ItemChange, LookAlike, Reading, ReadingItem, SaveBody } from '../../services/records/reading-types';
 import { NoteCard, ScreenHeader, recordsStyles } from '../recordsLibrary/RecordsParts';
 import { PageUrlCache } from '../recordsLibrary/pageUrls';
 import { RecordViewer } from '../recordsLibrary/RecordViewer';
-import { checkTitle } from '../recordsLibrary/recordsModel';
 import { Skeleton } from '../../design/components/Feedback/Skeleton';
 import { AddItemSheet } from './AddItemSheet';
-import { CheckScreen, TitleSheet, type SaveState } from './CheckScreen';
+import { CheckScreen, type SaveState } from './CheckScreen';
 import { ItemSheet, type CropSource } from './ItemSheet';
-import { ChangeTypeDialog, DuplicateSheet, KeepRestrictedSheet, LeaveSheet, MismatchSheet, PendingSheet, ReadAgainDialog } from './ReadingSheets';
+import { ChangeTypeDialog, DuplicateSheet, KeptRestrictedSheet, KeepRestrictedSheet, LeaveSheet, MismatchSheet, PendingSheet, ReadAgainDialog } from './ReadingSheets';
 import { ConfirmTypeView, ReadingView, TypeSheet } from './ReadingViews';
 import { SummaryView } from './SummaryView';
 import {
@@ -36,12 +35,13 @@ import {
   flowStage,
   isUnresolved,
   needsSaveSheet,
+  valueOf,
   saveSummary,
-  typeHint,
   type Drafts,
 } from './readingModel';
+import { readHint } from './typedModel';
 import { summaryModel, type SummaryModel } from './summaryModel';
-import { PRESCRIPTION_GROUPS, groupsFor, type GroupDef } from './typeRegistry';
+import { groupsFor, type GroupDef } from './typeRegistry';
 import { usePageImages } from './usePageImages';
 
 export interface ReadingFlowNav {
@@ -100,6 +100,10 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, openUrl, 
   const [sheetBusy, setSheetBusy] = useState(false);
   const [sheetError, setSheetError] = useState<string | null>(null);
   const [addGroup, setAddGroup] = useState<GroupDef | null>(null);
+  const [addSection, setAddSection] = useState<string | undefined>(undefined);
+  const [addInitial, setAddInitial] = useState<{ kind: string; values: Record<string, string>; requireDate?: string } | undefined>(undefined);
+  const [itemBusy, setItemBusy] = useState<string | null>(null);
+  const [keptSheet, setKeptSheet] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
   const [groupBusy, setGroupBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -119,10 +123,6 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, openUrl, 
 
   const [summary, setSummary] = useState<{ model: SummaryModel; detailsFailed: boolean } | null>(null);
   const [viewer, setViewer] = useState<number | null>(null);
-  const [titleOpen, setTitleOpen] = useState(false);
-  const [titleValue, setTitleValue] = useState('');
-  const [titleError, setTitleError] = useState<string | null>(null);
-  const [titleBusy, setTitleBusy] = useState(false);
 
   // ---- Loading ------------------------------------------------------------------------------------
 
@@ -171,7 +171,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, openUrl, 
   const thumb = firstPage ? images.thumbs[firstPage.id] : undefined;
   const sheetItem = reading?.items.find((i) => i.id === itemId) ?? null;
   const requiredGroups = useMemo(() => groupsFor(type).filter((g) => g.required).map((g) => g.group), [type]);
-  const groupTitles = useMemo(() => Object.fromEntries(PRESCRIPTION_GROUPS.map((g) => [g.group, t(g.titleKey)])), []);
+  const groupTitles = useMemo(() => Object.fromEntries(groupsFor(type).map((g) => [g.group, t(g.titleKey)])), [type]);
   const summaryForSheet = reading && stage === 'check' ? saveSummary(reading, type, requiredGroups) : null;
 
   // The crop for the open item: the page it came from (image records), or a note for a PDF.
@@ -352,18 +352,56 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, openUrl, 
       setGroupBusy(false);
     }
   };
-  const addItem = async (kind: string, fields: Record<string, string>) => {
+  const openAdd = (group: GroupDef, opts?: { section?: string; initial?: { kind: string; values: Record<string, string>; requireDate?: string } }) => {
+    setAddError(null);
+    setAddSection(opts?.section);
+    setAddInitial(opts?.initial);
+    setAddGroup(group);
+  };
+  const addItem = async (kind: string, fields: Record<string, string>, section?: string) => {
     if (!addGroup) return;
     setSheetBusy(true);
     setAddError(null);
     try {
-      applyChange(await api.addItem(id, { group: addGroup.group, kind, fields }), true);
+      applyChange(await api.addItem(id, { group: addGroup.group, kind, fields, ...(section ? { section } : {}) }), true);
       setAddGroup(null);
     } catch (e) {
       setAddError(errorText(e, t('reading.sheet.failed')));
     } finally {
       setSheetBusy(false);
     }
+  };
+
+  /** Confirm Text, Confirm Total, Unable to Verify on a block, without opening its sheet. Only a tap does it. */
+  const quick = async (iid: string, call: () => Promise<ItemChange>) => {
+    setItemBusy(iid);
+    setNotice(null);
+    try {
+      applyChange(await call());
+    } catch (e) {
+      // Something in it still needs the person: open the sheet instead of failing quietly.
+      if (e instanceof ApiError && e.code === 'UNRESOLVED_FIELDS') {
+        setSheetError(null);
+        setItemId(iid);
+      } else setNotice(errorText(e, t('reading.sheet.failed')));
+    } finally {
+      setItemBusy(null);
+    }
+  };
+
+  /** "Add as Separate Result" (v1.1 §3): a new result from the printed previous value, with its own date. */
+  const addPrevious = (source: ReadingItem) => {
+    const group = groupsFor(type).find((g) => g.group === source.group);
+    if (!group) return;
+    const previous = valueOf(source, 'previousValue');
+    const values: Record<string, string> = {};
+    const name = valueOf(source, 'testName');
+    const unit = valueOf(source, 'unit');
+    if (name) values.testName = name;
+    if (previous) values.result = previous;
+    if (unit) values.unit = unit;
+    closeSheet();
+    openAdd(group, { section: source.section, initial: { kind: 'result', values, requireDate: 'testDate' } });
   };
 
   // ---- Saving ---------------------------------------------------------------------------------------------------
@@ -379,6 +417,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, openUrl, 
     }
     if (after) setReading(after);
     setSummary({ model: summaryModel(result.record, after), detailsFailed });
+    if (result.record.documentType === 'genetic_report' || result.record.isRestricted) setKeptSheet(true);
     setSave('idle');
     setPendingSheet(false);
     setLeaveSheet(false);
@@ -515,24 +554,6 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, openUrl, 
     void doSave({ nameDecision: 'mine' }).finally(() => setDecisionBusy(false));
   };
 
-  const saveTitle = async () => {
-    const check = checkTitle(titleValue);
-    if (!check.ok) {
-      setTitleError(check.message);
-      return;
-    }
-    setTitleBusy(true);
-    setTitleError(null);
-    try {
-      setRecord(await api.renameRecord(id, check.title));
-      setTitleOpen(false);
-    } catch {
-      setTitleError(t('record.renameFailed'));
-    } finally {
-      setTitleBusy(false);
-    }
-  };
-
   const openOriginal = (page = 0) => {
     if (!record) return;
     if (record.fileType === 'PDF') {
@@ -569,16 +590,19 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, openUrl, 
 
   if (summary) {
     return (
-      <SummaryView
-        model={summary.model}
-        detailsFailed={summary.detailsFailed}
-        onDone={nav.goHome}
-        onViewRecord={() => nav.openRecord(id)}
-        onFinish={() => {
-          setSummary(null);
-          setShowAll(false);
-        }}
-      />
+      <>
+        <SummaryView
+          model={summary.model}
+          detailsFailed={summary.detailsFailed}
+          onDone={nav.goHome}
+          onViewRecord={() => nav.openRecord(id)}
+          onFinish={() => {
+            setSummary(null);
+            setShowAll(false);
+          }}
+        />
+        <KeptRestrictedSheet visible={keptSheet} onDone={() => setKeptSheet(false)} />
+      </>
     );
   }
 
@@ -605,7 +629,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, openUrl, 
           thumb={thumb}
           isPdf={isPdf}
           suggested={reading && !reading.typeUncertain ? reading.suggestedType : null}
-          hint={reading ? typeHint(reading, reading.suggestedType) : null}
+          hint={reading ? readHint(reading, reading.suggestedType) : null}
           mixed={keepOne ? null : (reading?.mixedFile?.segments ?? null)}
           busy={busy}
           error={error}
@@ -640,16 +664,11 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, openUrl, 
             setItemId(iid);
           }}
           onConfirmGroup={(g) => void confirmGroup(g)}
-          onAdd={(g) => {
-            setAddError(null);
-            setAddGroup(g);
-          }}
+          onAdd={(g, opts) => openAdd(g, opts)}
           onDecide={(g, d) => void decide(g, d)}
-          onEditTitle={() => {
-            setTitleValue(record.title);
-            setTitleError(null);
-            setTitleOpen(true);
-          }}
+          onQuickConfirm={(iid) => void quick(iid, () => api.confirmItem(id, iid))}
+          onQuickUnable={(iid) => void quick(iid, () => api.unableItem(id, iid))}
+          itemBusy={itemBusy}
         />
       ) : null}
 
@@ -693,9 +712,10 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, openUrl, 
           onUnable={unableItem}
           onRemove={removeItem}
           onViewPage={(page) => openOriginal(page - 1)}
+          onAddPrevious={addPrevious}
         />
       ) : null}
-      <AddItemSheet group={addGroup} busy={sheetBusy} error={addError} onClose={() => setAddGroup(null)} onAdd={(kind, fields) => void addItem(kind, fields)} />
+      <AddItemSheet group={addGroup} section={addSection} initial={addInitial} busy={sheetBusy} error={addError} onClose={() => setAddGroup(null)} onAdd={(kind, fields, section) => void addItem(kind, fields, section)} />
       <PendingSheet visible={pendingSheet} summary={summaryForSheet} groupTitles={groupTitles} busy={save === 'saving'} onSaveLater={() => void doSave({})} onKeep={() => setPendingSheet(false)} />
       <LeaveSheet visible={leaveSheet} busy={busy || save === 'saving'} error={leaveError} onSaveLater={saveLater} onDiscard={() => void discard()} onKeep={() => setLeaveSheet(false)} />
       <MismatchSheet visible={mismatch !== null} name={mismatch?.name ?? null} busy={decisionBusy} error={decisionError} onMine={mine} onNotMine={() => void notMine()} onClose={() => setMismatch(null)} />
@@ -714,7 +734,6 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, openUrl, 
         onDifferent={() => decideDuplicate('different')}
         onClose={() => setDup(null)}
       />
-      <TitleSheet visible={titleOpen} value={titleValue} error={titleError} busy={titleBusy} onChange={setTitleValue} onSave={() => void saveTitle()} onClose={() => setTitleOpen(false)} />
       {viewerPages.length > 0 ? <RecordViewer visible={viewer !== null} pages={viewerPages} startIndex={viewer ?? 0} cache={images.cache} onClose={() => setViewer(null)} /> : null}
       <UndoToast testID="reading-removed-toast" visible={removed !== null} message={t('reading.removedUndo')} onUndo={() => void undoRemove()} onDismiss={() => setRemoved(null)} />
     </View>

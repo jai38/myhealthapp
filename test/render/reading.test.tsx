@@ -38,7 +38,7 @@ describe.each(THEMES)('Reading flow states (%s)', (theme) => {
     ['rd3c-prescription', 'check-prescription'],
     ['rd3c-no-medicines', 'meds-none'],
     ['rd3c-unreadable-medicines', 'check-prescription'],
-    ['rd3c-lab', 'check-basic'],
+    ['rd3c-lab', 'check-laboratory_report'],
     ['rd3c-verify', 'check-toggle-all'],
     ['rd3c-bill', 'check-bill-note'],
     ['rd3c-genetic', 'check-genetic-note'],
@@ -157,7 +157,7 @@ describe('3B Confirm type', () => {
     await press('reading-change-type');
     await press('sheet-type-laboratory_report');
     await waitFor(() => expect(called(api, 'confirmType:laboratory_report')).toBe(true));
-    expect(await find('check-basic')).toBeTruthy();
+    expect(await find('check-laboratory_report')).toBeTruthy();
   });
 
   it("can't tell: nine options, none preselected, nothing confirmed until one is picked", async () => {
@@ -305,15 +305,6 @@ describe.each(THEMES)('3C Check what we read (%s)', (theme) => {
     expect(await find('meds-unable')).toBeTruthy();
   });
 
-  it.each(['lab', 'bill', 'genetic'] as const)('%s: basic details only, kept behind the registry', async (scenario) => {
-    const { api } = await open(scenario);
-    expect(await find('check-basic')).toBeTruthy();
-    expect(id('check-basic-note')).toBeTruthy();
-    absent('group-medicines');
-    await press('check-details-confirm');
-    await waitFor(() => expect(called(api, 'confirmGroup:details')).toBe(true));
-  });
-
   it('genetic reports say they are kept private, and a bill says what it is', async () => {
     await open('genetic');
     expect(await find('check-genetic-note')).toBeTruthy();
@@ -354,7 +345,8 @@ describe('Save (D1, D6, D8, D10)', () => {
 
   it('with everything confirmed, Save Record saves without a sheet and lists the medicines as "Saved with this record"', async () => {
     const { api } = await reviewing();
-    for (const group of ['details', 'medicines', 'tests_followups']) await api.confirmGroup('rec-new', group);
+    // Medicines have no confirm-all (api.md): each is confirmed one by one below.
+    await api.confirmGroup('rec-new', 'details');
     // The unclear strength must be settled by the person.
     await api.confirmItem('rec-new', 'it-med-2', { strength: '500 mg' });
     await api.confirmItem('rec-new', 'it-test-1');

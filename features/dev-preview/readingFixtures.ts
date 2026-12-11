@@ -28,6 +28,17 @@ export type ReadingScenario =
   | 'failed'
   | 'genetic'
   | 'bill'
+  | 'billUnclearTotal'
+  | 'labNoResults'
+  | 'imaging'
+  | 'imagingNoImpression'
+  | 'consultation'
+  | 'hospital'
+  | 'vaccination'
+  | 'vaccinationNoDoses'
+  | 'geneticTyped'
+  | 'other'
+  | 'otherUnreadable'
   | 'unreadableFile';
 
 export interface FakeOptions {
@@ -69,11 +80,31 @@ const item = (id: string, group: string, kind: string, fields: ReadingField[], o
   ...over,
 });
 
-const details = (type: DocumentType): ReadingItem => {
-  const date = type === 'laboratory_report' ? 'collectedDate' : type === 'medical_bill' ? 'billDate' : type === 'genetic_report' ? 'reportDate' : 'documentDate';
-  const extra: Record<string, string | null> =
-    type === 'prescription' ? { doctorName: 'Dr. Test Rao', clinicName: 'Testville Clinic' } : type === 'laboratory_report' ? { reportedDate: '2026-11-19', labName: 'Testlab' } : type === 'medical_bill' ? { providerName: 'Testville Pharmacy' } : type === 'genetic_report' ? { laboratory: 'Testgen Lab' } : {};
-  return item('it-details', 'details', 'details', [fld('nameOnDocument', 'Asha Test'), fld(date, '2026-11-18'), ...Object.entries(extra).map(([k, v]) => fld(k, v))], { sourcePage: 1, crop: [20, 40, 160, 960] });
+/** A value the reading found. */
+const read = (key: string, value: string | null, over: Partial<ReadingField> = {}) => fld(key, value, { source: 'read', ...over });
+/** A line of the document that could not be read clearly: the printed wording, no value. */
+const unclear = (key: string, printed: string): ReadingField => fld(key, null, { asWritten: printed, source: 'read', unclear: true });
+/** A field the reading found nothing for. Not the same as "not on the document". */
+const nothing = (key: string): ReadingField => fld(key, null, { source: 'read' });
+
+const DETAIL_FIELDS: Record<DocumentType, Array<[string, string | null]>> = {
+  prescription: [['nameOnDocument', 'Asha Test'], ['documentDate', '2026-11-18'], ['doctorName', 'Dr. Test Rao'], ['clinicName', 'Testville Clinic']],
+  laboratory_report: [['labName', 'Testlab'], ['nameOnDocument', 'Asha Test'], ['collectedDate', '2026-11-18'], ['reportedDate', '2026-11-19'], ['referredBy', 'Dr. Test Rao']],
+  imaging_report: [['testType', 'MRI'], ['bodyPart', 'Lumbar spine'], ['studyDate', '2026-11-18'], ['reportDate', '2026-11-19'], ['centreName', 'Testscan Centre'], ['nameOnDocument', 'Asha Test'], ['reportedBy', 'Dr. Test Iyer']],
+  consultation: [['doctorName', 'Dr. Test Rao'], ['specialty', 'Testology'], ['visitDate', '2026-11-18'], ['clinicName', 'Testville Clinic'], ['nameOnDocument', 'Asha Test']],
+  hospitalization: [['hospitalName', 'Testville Hospital'], ['department', 'Surgery'], ['admissionDate', '2026-11-03'], ['dischargeDate', '2026-11-07'], ['treatingDoctor', 'Dr. Test Rao'], ['nameOnDocument', 'Asha Test']],
+  vaccination: [['nameOnDocument', 'Asha Test'], ['issuer', 'Testville Health Centre'], ['referenceId', '1234567890']],
+  medical_bill: [['providerName', 'Testville Hospital'], ['billDate', '2026-11-07'], ['nameOnDocument', 'Asha Test'], ['billNumber', 'B-1001'], ['billType', 'Final bill']],
+  genetic_report: [],
+  other_document: [['title', 'Medical certificate'], ['nameOnDocument', 'Asha Test'], ['documentDate', '2026-11-20'], ['issuer', 'Dr. Test Rao'], ['subtype', 'Medical certificate'], ['referenceNumber', '2207']],
+};
+const GENETIC_KEYS = ['nameOnDocument', 'reportDate', 'laboratory', 'testName'];
+
+const details = (type: DocumentType, over: Record<string, string | null> = {}): ReadingItem => {
+  const base = DETAIL_FIELDS[type].map(([k, v]) => [k, k in over ? (over[k] ?? null) : v] as [string, string | null]);
+  // A genetic report is read for nothing: the person types its details (CLR-08).
+  const fields = type === 'genetic_report' ? GENETIC_KEYS.map((k) => (k in over ? read(k, over[k] ?? null) : nothing(k))) : base.map(([k, v]) => (v === null ? nothing(k) : fld(k, v)));
+  return item('it-details', 'details', 'details', fields, { sourcePage: 1, crop: [20, 40, 160, 960] });
 };
 
 const medicine = (n: number, name: string, over: Partial<ReadingItem> = {}, unclearStrength = false): ReadingItem =>
@@ -105,10 +136,111 @@ const PRESCRIPTION_ITEMS = (): ReadingItem[] => [
   item('it-test-1', 'tests_followups', 'test', [fld('text', 'Fasting blood sugar'), fld('timing', 'Next visit')], { crop: [700, 60, 780, 940] }),
 ];
 
+const result = (n: number, section: string, name: string, value: string | null, unit: string | null, range: string | null, extra: Array<[string, string]> = [], over: Partial<ReadingItem> = {}): ReadingItem =>
+  item(
+    `it-res-${n}`,
+    'results',
+    'result',
+    [
+      fld('testName', name),
+      value === null ? unclear('result', '1,5?,000') : fld('result', value),
+      unit ? fld('unit', unit) : nothing('unit'),
+      range ? fld('referenceRange', range) : nothing('referenceRange'),
+      ...extra.map(([k, v]) => fld(k, v)),
+    ],
+    { position: n, section, crop: [100 + n * 60, 40, 150 + n * 60, 960], ...over },
+  );
+
+const block = (id: string, group: string, kind: string, text: string | null, over: Partial<ReadingItem> = {}, extra: ReadingField[] = []): ReadingItem =>
+  item(id, group, kind, [text === null ? unclear('text', 'ill?gible words') : fld('text', text), ...extra], { crop: [300, 60, 420, 940], ...over });
+
 const LAB_ITEMS = (): ReadingItem[] => [
   details('laboratory_report'),
-  item('it-res-1', 'results', 'result', [fld('testName', 'Haemoglobin'), fld('value', '13.1'), fld('unit', 'g/dL')]),
-  item('it-res-2', 'results', 'result', [fld('testName', 'Testmarker B'), fld('value', '4.2'), fld('unit', 'mmol/L')]),
+  result(1, 'Lipid Profile', 'Total Cholesterol', '250', 'mg/dL', '< 200'),
+  result(2, 'Lipid Profile', 'Testmarker B', '7.1', 'mmol/L', '3.5-5.0', [['flag', 'H']]),
+  result(3, 'Lipid Profile', 'Testcount C', null, '/µL', null),
+  result(4, 'Blood Count', 'Haemoglobin', '13.1', 'g/dL', '12.0-15.5'),
+  result(5, 'Blood Count', 'Testmarker D', '9.9', 'mg/L', '< 5.0', [['flag', 'HH'], ['criticalNote', 'Call the lab at once']]),
+  result(6, 'Blood Count', 'Test HbA1c', '6.1', '%', null, [['previousValue', '7.8 %']]),
+  item('it-nar-1', 'results', 'narrative', [fld('title', 'Comments'), fld('text', 'Synthetic comment as printed by the lab.')], { position: 7, section: 'Comments' }),
+  item('it-tab-1', 'results', 'table', [fld('title', 'Culture and sensitivity'), fld('text', 'Organism: Testbug. Testcillin: S. Testmycin: R.')], { position: 8, section: 'Comments' }),
+];
+
+const IMAGING_ITEMS = (withImpression = true): ReadingItem[] => [
+  details('imaging_report'),
+  ...(withImpression ? [block('it-imp', 'content', 'impression', 'Synthetic impression text as written by the reporting doctor.')] : []),
+  block('it-rec', 'content', 'recommendation', 'Follow-up MRI in 6 months'),
+  block('it-fin-1', 'content', 'findings', 'Synthetic findings paragraph one.'),
+  block('it-fin-2', 'content', 'technique', 'Synthetic technique line.'),
+];
+
+const CONSULT_ITEMS = (): ReadingItem[] => [
+  details('consultation'),
+  item('it-dx-1', 'diagnosis', 'diagnosis', [fld('text', 'k/c/o HTN')]),
+  item('it-dx-2', 'diagnosis', 'diagnosis', [unclear('text', 'T2D?')]),
+  medicine(1, 'Testmed A'),
+  medicine(2, 'Testmed B', {}, true),
+  item('it-fu-1', 'tests_followups', 'followup', [fld('text', 'Review in 4 weeks'), fld('timing', null)]),
+  item('it-ref-1', 'tests_followups', 'referral', [fld('text', 'Refer to testology for evaluation'), fld('timing', null)]),
+  item('it-vit-1', 'vitals', 'vital', [fld('name', 'BP'), fld('value', '150/90'), fld('unit', null)]),
+  block('it-note-1', 'notes', 'complaints', 'Synthetic complaint as written.'),
+  block('it-note-2', 'notes', 'advice', 'Synthetic advice as written.'),
+];
+
+const HOSPITAL_ITEMS = (): ReadingItem[] => [
+  details('hospitalization'),
+  item('it-hdx-1', 'diagnoses', 'diagnosis', [fld('text', 'Testitis'), fld('label', 'Final')]),
+  item('it-proc-1', 'procedures', 'procedure', [fld('name', 'Testectomy'), fld('date', '2026-11-05'), fld('surgeon', 'Dr. Test Rao')]),
+  medicine(1, 'Testmed A'),
+  item('it-chg-1', 'medicine_changes', 'medicine_change', [fld('text', 'Stop Testmed C')]),
+  item('it-alg-1', 'allergies', 'allergy', [fld('text', 'Allergic to Testcillin — rash')]),
+  item('it-hfu-1', 'followups', 'followup', [fld('text', 'Review in surgery OPD after 1 week'), fld('timing', null)]),
+  block('it-warn-1', 'notes', 'warning_signs', 'Come back immediately if fever or bleeding.'),
+  block('it-course-1', 'notes', 'course', 'Synthetic course in hospital as written.'),
+  block('it-impl-1', 'notes', 'implant', 'Synthetic implant: type A, size 3.'),
+];
+
+const dose = (n: number, name: string, date: string | null, label: string | null, over: Partial<ReadingItem> = {}, unclearName = false): ReadingItem =>
+  item(
+    `it-dose-${n}`,
+    'doses',
+    'dose',
+    [unclearName ? unclear('vaccineName', 'Test?vax') : fld('vaccineName', name), date ? fld('dateGiven', date) : nothing('dateGiven'), label ? fld('doseLabel', label) : nothing('doseLabel'), fld('brand', n === 1 ? 'Testbrand' : null), fld('batch', n === 1 ? 'TB-77' : null)],
+    { position: n, crop: [100 + n * 80, 40, 160 + n * 80, 960], ...over },
+  );
+
+const VACCINATION_ITEMS = (): ReadingItem[] => [
+  details('vaccination'),
+  dose(1, 'Testvax', '2021-06-14', 'Dose 2'),
+  dose(2, 'Testvax B', '2019-03', 'Booster'),
+  dose(3, 'Testvax C', null, 'Dose 1'),
+  dose(4, 'x', '2020-01-10', null, {}, true),
+  block('it-nd-1', 'next_due', 'next_due', 'Next dose due 12 Jan 2027'),
+  block('it-rx-1', 'reactions', 'reaction', 'Fever after dose 2'),
+];
+
+const line = (n: number, description: string, amount: string): ReadingItem =>
+  item(`it-line-${n}`, 'lines', 'line', [fld('description', description), fld('quantity', '1'), fld('amount', amount), n === 6 ? fld('batch', 'TB-9') : nothing('batch'), n === 6 ? fld('expiry', '2027-05') : nothing('expiry')], { position: n });
+
+const BILL_ITEMS = (unclearTotal = false): ReadingItem[] => [
+  details('medical_bill'),
+  item('it-total', 'amounts', 'total', [fld('label', 'Total'), unclearTotal ? unclear('amount', '₹1,2?,450') : fld('amount', '₹1,23,450.00')]),
+  item('it-paid', 'amounts', 'amount', [fld('label', 'Paid'), fld('amount', '₹1,00,000.00')]),
+  item('it-bal', 'amounts', 'amount', [fld('label', 'Balance due'), fld('amount', '₹23,450.00')]),
+  item('it-pay', 'amounts', 'payment_mode', [fld('text', 'UPI')]),
+  ...[1, 2, 3, 4, 5, 6, 7].map((n) => line(n, `Test charge ${n}`, `₹${n * 1000}.00`)),
+  block('it-bnote-1', 'notes', 'note', 'Synthetic remark on the bill.'),
+];
+
+const OTHER_ITEMS = (): ReadingItem[] => [
+  details('other_document'),
+  item('it-ex-1', 'extras', 'extra', [fld('label', 'Rest advised'), fld('value', 'from 24 to 28 Nov 2026')]),
+  item('it-ex-2', 'extras', 'extra', [fld('label', 'Blood group'), fld('value', 'B+')]),
+  block('it-content-1', 'content', 'content', 'Synthetic text of the certificate.'),
+];
+
+const OTHER_UNREADABLE = (): ReadingItem[] => [
+  item('it-details', 'details', 'details', ['title', 'nameOnDocument', 'documentDate', 'issuer', 'subtype', 'referenceNumber'].map(nothing), { sourcePage: 1 }),
 ];
 
 function itemsFor(s: ReadingScenario): ReadingItem[] {
@@ -117,15 +249,74 @@ function itemsFor(s: ReadingScenario): ReadingItem[] {
       return PRESCRIPTION_ITEMS();
     case 'lab':
       return LAB_ITEMS();
+    case 'labNoResults':
+      return [details('laboratory_report')];
     case 'noMedicines':
     case 'unreadableMedicines':
       return [details('prescription'), item('it-test-1', 'tests_followups', 'test', [fld('text', 'Review in two weeks')])];
     case 'genetic':
       return [details('genetic_report')];
+    case 'geneticTyped':
+      return [details('genetic_report', { nameOnDocument: 'Asha Test', reportDate: '2026-11-18', laboratory: 'Testgen Lab', testName: 'Test panel' })];
     case 'bill':
-      return [details('medical_bill')];
+      return BILL_ITEMS();
+    case 'billUnclearTotal':
+      return BILL_ITEMS(true);
+    case 'imaging':
+      return IMAGING_ITEMS();
+    case 'imagingNoImpression':
+      return IMAGING_ITEMS(false);
+    case 'consultation':
+      return CONSULT_ITEMS();
+    case 'hospital':
+      return HOSPITAL_ITEMS();
+    case 'vaccination':
+      return VACCINATION_ITEMS();
+    case 'vaccinationNoDoses':
+      return [details('vaccination')];
+    case 'other':
+      return OTHER_ITEMS();
+    case 'otherUnreadable':
+      return OTHER_UNREADABLE();
     default:
       return [];
+  }
+}
+
+/** The scenario whose items a confirmed type gets (Change Type, a split, Save as Other). */
+const SCENARIO_FOR_TYPE: Record<DocumentType, ReadingScenario> = {
+  prescription: 'prescription',
+  laboratory_report: 'lab',
+  imaging_report: 'imaging',
+  consultation: 'consultation',
+  hospitalization: 'hospital',
+  vaccination: 'vaccination',
+  medical_bill: 'bill',
+  genetic_report: 'genetic',
+  other_document: 'other',
+};
+
+/** What the server says about each required or empty section of a scenario. */
+function sectionsFor(s: ReadingScenario): Reading['sections'] {
+  switch (s) {
+    case 'noMedicines':
+      return { medicines: { found: 'none', decision: null } };
+    case 'unreadableMedicines':
+      return { medicines: { found: 'unreadable', decision: null } };
+    case 'prescription':
+      return { medicines: { found: 'found', decision: null } };
+    case 'lab':
+      return { results: { found: 'found', decision: null } };
+    case 'labNoResults':
+      return { results: { found: 'unreadable', decision: null } };
+    case 'vaccination':
+      return { doses: { found: 'found', decision: null } };
+    case 'vaccinationNoDoses':
+      return { doses: { found: 'unreadable', decision: null } };
+    case 'imagingNoImpression':
+      return { content: { found: 'found', decision: null } };
+    default:
+      return {};
   }
 }
 
@@ -133,15 +324,29 @@ const TYPE_FOR: Record<ReadingScenario, DocumentType | null> = {
   reading: null,
   prescription: 'prescription',
   lab: 'laboratory_report',
+  labNoResults: 'laboratory_report',
   noMedicines: 'prescription',
   unreadableMedicines: 'prescription',
   mixedFile: 'prescription',
   cantTell: null,
   failed: null,
   genetic: 'genetic_report',
+  geneticTyped: 'genetic_report',
   bill: 'medical_bill',
+  billUnclearTotal: 'medical_bill',
+  imaging: 'imaging_report',
+  imagingNoImpression: 'imaging_report',
+  consultation: 'consultation',
+  hospital: 'hospitalization',
+  vaccination: 'vaccination',
+  vaccinationNoDoses: 'vaccination',
+  other: 'other_document',
+  otherUnreadable: 'other_document',
   unreadableFile: null,
 };
+
+/** Scenarios that come with a reading ready to check. */
+const HAS_ITEMS = (s: ReadingScenario) => !['reading', 'mixedFile', 'cantTell', 'failed', 'unreadableFile'].includes(s);
 
 const CHECKED = new Set(['confirmed', 'edited', 'added_by_you', 'not_on_document']);
 
@@ -192,27 +397,24 @@ export function fakeReadingApi(scenario: ReadingScenario, opts: FakeOptions = {}
     documentType: confirmed ? TYPE_FOR[scenario] : null,
     typeConfirmed: confirmed,
     extractedType: confirmed ? TYPE_FOR[scenario] : null,
-    contentRead: ['prescription', 'lab', 'noMedicines', 'unreadableMedicines', 'genetic', 'bill'].includes(scenario),
+    contentRead: HAS_ITEMS(scenario) && !['genetic', 'geneticTyped', 'otherUnreadable'].includes(scenario),
     mixedFile: mixed ? { segments: [{ fromPage: 1, toPage: 2, type: 'prescription' }, { fromPage: 3, toPage: 3, type: 'laboratory_report' }] } : null,
-    counts: scenario === 'prescription' ? { medicines: 3, tests: 1 } : scenario === 'lab' ? { results: 2 } : scenario === 'noMedicines' || scenario === 'unreadableMedicines' ? { medicines: 0, tests: 1 } : {},
-    sections:
-      scenario === 'noMedicines'
-        ? { medicines: { found: 'none', decision: null } }
-        : scenario === 'unreadableMedicines'
-          ? { medicines: { found: 'unreadable', decision: null } }
-          : scenario === 'prescription'
-            ? { medicines: { found: 'found', decision: null } }
-            : {},
+    counts: {},
+    sections: sectionsFor(scenario),
     nameOnDocument: 'Asha Test',
     nameMatchesProfile: opts.save === 'name' || opts.save === 'nameThenLookAlike' ? false : true,
     progress: { total: 0, checked: 0, needAttention: 0 },
     verificationStatus: 'unverified',
-    items: confirmed || ['prescription', 'lab', 'noMedicines', 'unreadableMedicines', 'genetic', 'bill'].includes(scenario) ? itemsFor(scenario) : [],
+    items: itemsFor(scenario),
     outOfDate: [],
   };
-  if (scenario === 'noMedicines' || scenario === 'unreadableMedicines') reading.items = reading.items.filter((i) => i.group !== 'medicines');
+  const countsOf = (items: ReadingItem[], sections: Reading['sections']) => {
+    const out: Record<string, number> = Object.fromEntries(Object.keys(sections).map((g) => [g, 0]));
+    for (const i of items) if (i.state !== 'removed') out[i.group] = (out[i.group] ?? 0) + 1;
+    return out;
+  };
   const refresh = () => {
-    if (reading) Object.assign(reading, summarise(reading.items, reading));
+    if (reading) Object.assign(reading, summarise(reading.items, reading), { counts: countsOf(reading.items, reading.sections) });
   };
   refresh();
 
@@ -305,10 +507,10 @@ export function fakeReadingApi(scenario: ReadingScenario, opts: FakeOptions = {}
         r.documentType = type;
         r.typeConfirmed = true;
         r.extractedType = type;
-        r.contentRead = true;
-        r.items = itemsFor(type === 'prescription' ? 'prescription' : type === 'laboratory_report' ? 'lab' : type === 'genetic_report' ? 'genetic' : 'bill').map((i) => (i.group === 'details' ? details(type) : i));
-        if (type !== 'prescription' && type !== 'laboratory_report') r.items = [details(type)];
-        r.sections = type === 'prescription' ? { medicines: { found: 'found', decision: null } } : {};
+        const scenarioFor: ReadingScenario = scenario === 'unreadableFile' && type === 'other_document' ? 'otherUnreadable' : SCENARIO_FOR_TYPE[type];
+        r.items = itemsFor(scenarioFor);
+        r.sections = sectionsFor(scenarioFor);
+        r.contentRead = type !== 'genetic_report' && scenarioFor !== 'otherUnreadable';
         record = { ...record, documentType: type, typeConfirmed: true, isRestricted: type === 'genetic_report' ? true : o?.removeRestriction ? false : record.isRestricted };
         refresh();
         return { ...r };
@@ -370,13 +572,16 @@ export function fakeReadingApi(scenario: ReadingScenario, opts: FakeOptions = {}
       later(() => {
         log(`confirmGroup:${group}`);
         const r = need();
+        // Only the details, the lab results and the bill lines have a confirm-all (api.md).
+        const kind = group === 'results' ? 'result' : group === 'lines' ? 'line' : group === 'details' ? 'details' : null;
+        if (!kind) throw new ApiError(400, 'GROUP_CONFIRM_NOT_ALLOWED', 'No confirm-all for this group');
         const ids: string[] = [];
-        for (const it of r.items) if (it.group === group && it.state === 'needs_check' && !it.fields.some((f) => f.unclear)) {
+        for (const it of r.items) if (it.group === group && it.kind === kind && it.state === 'needs_check' && !it.fields.some((f) => f.unclear)) {
           it.state = 'confirmed';
           ids.push(it.id);
         }
         refresh();
-        const skipped = r.items.filter((i) => i.group === group && i.state === 'needs_check').map((i) => i.id);
+        const skipped = r.items.filter((i) => i.group === group && i.kind === kind && i.state === 'needs_check').map((i) => i.id);
         return { confirmedItemIds: ids, skippedItemIds: skipped, reading: { verificationStatus: r.verificationStatus, progress: { ...r.progress } } };
       }),
     decideSection: (_id, group, decision) =>

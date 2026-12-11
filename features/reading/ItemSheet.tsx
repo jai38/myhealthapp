@@ -33,6 +33,7 @@ import {
   itemChip,
   itemTitle,
   unresolvedFields,
+  valueOf,
   type Drafts,
   type FieldSourceView,
 } from './readingModel';
@@ -59,6 +60,8 @@ export interface ItemSheetProps {
   onUnable: (edits: FieldEdits, unresolved: string[]) => void;
   onRemove: () => void;
   onViewPage: (page: number) => void;
+  /** "Add as Separate Result": a lab line printed with a previous value. */
+  onAddPrevious?: (item: ReadingItem) => void;
 }
 
 export function ItemSheet(p: ItemSheetProps) {
@@ -145,9 +148,16 @@ function SheetBody(p: ItemSheetProps & { item: ReadingItem }) {
         </View>
       ) : null}
 
+      {item.kind === 'result' && valueOf(item, 'criticalNote') ? (
+        <InlineNote testID="item-sheet-critical" icon="alert-circle-outline" text={t('reading.lab.criticalSheet')} />
+      ) : null}
+
       <View style={styles.fields}>{essentials.map(row)}</View>
+      {item.kind === 'result' && valueOf(item, 'previousValue') && p.onAddPrevious ? (
+        <Button testID="item-sheet-add-previous" label={t('reading.lab.addPrevious')} variant="secondary" disabled={p.busy} fullWidth onPress={() => p.onAddPrevious?.(item)} />
+      ) : null}
       {more.length > 0 ? (
-        <Accordion title={t('reading.sheet.moreDetails')} initiallyOpen={moreUnclear} testID="item-sheet-more">
+        <Accordion title={t('reading.sheet.moreDetails')} initiallyOpen={moreUnclear || !!valueOf(item, 'criticalNote')} testID="item-sheet-more">
           <View style={styles.fields}>{more.map(row)}</View>
         </Accordion>
       ) : null}

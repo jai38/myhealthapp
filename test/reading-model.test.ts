@@ -57,13 +57,13 @@ describe('reading API calls', () => {
 });
 
 describe('reading rules', () => {
-  it('has the nine types and basic details for every one; only Prescription has the full review', () => {
+  it('has the nine types, details fields for every one, and a full review for each', () => {
     expect(DOCUMENT_TYPES).toHaveLength(9);
     for (const type of DOCUMENT_TYPES) {
       expect(TYPE_META[type]).toBeTruthy();
       expect(DETAILS_FIELDS[type].length).toBeGreaterThan(1);
     }
-    expect([...FULL_REVIEW_TYPES]).toEqual(['prescription']);
+    expect([...FULL_REVIEW_TYPES].sort()).toEqual([...DOCUMENT_TYPES].sort());
   });
 
   it('the hint counts what was read; a genetic report gets its private hint; nothing is guessed otherwise', async () => {
