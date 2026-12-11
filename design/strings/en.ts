@@ -8,6 +8,10 @@ import { reconcileStrings } from './reconcile';
 import { allergyStrings } from './allergies';
 import { notificationStrings } from './notifications';
 import { notificationCentreStrings } from './notificationCentre';
+import { conditionStrings } from './conditions';
+import { measurementStrings } from './measurements';
+import { timelineStrings } from './timeline';
+import { emergencyCardStrings } from './emergencyCard';
 
 export const en = {
   ...medicineStrings,
@@ -15,6 +19,10 @@ export const en = {
   ...allergyStrings,
   ...notificationStrings,
   ...notificationCentreStrings,
+  ...conditionStrings,
+  ...measurementStrings,
+  ...timelineStrings,
+  ...emergencyCardStrings,
   'brand.name': 'Ayoreni',
   'appStatus.requiredTitle': 'Update required',
   'appStatus.requiredBody': 'This version of Ayoreni is no longer supported. Please update to keep using the app.',
