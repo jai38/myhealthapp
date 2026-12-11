@@ -38,6 +38,8 @@ export interface RecordsNav {
   openReview: (id: string) => void;
   /** S-RX-04 Review medicines. */
   openReconcile?: (id: string) => void;
+  /** R-00: the Medical Conditions row (Plan v2 Phase 9 T7). */
+  openConditions?: () => void;
   addRecord: () => void;
   back: () => void;
 }

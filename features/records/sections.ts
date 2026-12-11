@@ -8,6 +8,7 @@
 import type { IconName } from '../../design/components/Foundations/iconNames';
 import { t, type StringKey } from '../../design/strings';
 import type { RecordsSummary } from '../../services/records/records-summary';
+import { summaryLine } from '../conditions/conditionsModel';
 
 export type SectionKey = 'timeline' | 'documents' | 'conditions' | 'measurements';
 
@@ -19,6 +20,8 @@ export interface RecordsHomeNav {
   openDocuments: (opts?: { sort?: 'added'; search?: boolean }) => void;
   openRecord: (id: string) => void;
   openReview?: (id: string) => void;
+  /** The Medical Conditions row. */
+  openConditions?: () => void;
   addRecord: () => void;
 }
 
@@ -45,8 +48,21 @@ export const documentsSection: RecordsSection = {
   open: (nav) => nav.openDocuments(),
 };
 
-/** Sections that work today. Later tasks add Timeline, Conditions and Measurements here, one entry each. */
-export const RECORDS_SECTIONS: RecordsSection[] = [documentsSection];
+/**
+ * Medical Conditions (R-CON-01, Plan v2 Phase 9 T7). The line is counts only: "3 current · 2 to review"
+ * (v1.1 wins over R00-OD-3). A condition's name never goes into it (D1). "To review" appears here only.
+ * Nothing goes on Today and nothing in notifications.
+ */
+export const conditionsSection: RecordsSection = {
+  key: 'conditions',
+  titleKey: 'recordsHome.sectionConditions',
+  icon: 'clipboard-outline',
+  summary: (s) => summaryLine(s.conditions),
+  open: (nav) => nav.openConditions?.(),
+};
+
+/** Sections that work today. Later tasks add Timeline and Measurements here, one entry each. */
+export const RECORDS_SECTIONS: RecordsSection[] = [documentsSection, conditionsSection];
 
 /** In the approved order, whatever order they were listed in. */
 export function orderedSections(list: readonly RecordsSection[] = RECORDS_SECTIONS): RecordsSection[] {

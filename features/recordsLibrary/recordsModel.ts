@@ -99,13 +99,16 @@ export function pagesText(record: Pick<HealthRecord, 'fileType' | 'pageCount'>):
 
 /** "Prescription · 3 pages": the confirmed type, when there is one, then the pages. A restricted record names nothing. */
 export function rowDetail(record: HealthRecord): string {
-  const pages = pagesText(record);
+  // A summary row (R-00) does not carry the page count: 0 pages is "not known", so no pages are named.
+  const pages = record.pageCount < 1 ? '' : pagesText(record);
   if (!record.typeConfirmed || !record.documentType || record.isRestricted) return pages;
-  return `${t(TYPE_META[record.documentType].titleKey)} · ${pages}`;
+  const type = t(TYPE_META[record.documentType].titleKey);
+  return pages === '' ? type : `${type} · ${pages}`;
 }
 
 export function rowA11y(record: HealthRecord): string {
-  return t('documents.rowA11y', { title: record.title, detail: rowDetail(record), status: recordStatusWords(recordStatus(record)) });
+  // A row with nothing to say between the title and the status (a summary row with no type) skips the gap.
+  return t('documents.rowA11y', { title: record.title, detail: rowDetail(record), status: recordStatusWords(recordStatus(record)) }).replace('. . ', '. ');
 }
 
 export type DocumentsFilter = 'all' | 'pending' | 'verified';

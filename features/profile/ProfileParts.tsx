@@ -20,6 +20,7 @@ export function DetailLayout({
   children,
   footer,
   testID,
+  action,
 }: {
   title: string;
   lead?: string;
@@ -27,6 +28,8 @@ export function DetailLayout({
   children: React.ReactNode;
   footer?: React.ReactNode;
   testID: string;
+  /** Top right, level with the back button (R-CON-01 "+ Add"). */
+  action?: React.ReactNode;
 }) {
   const { color: c } = useTheme();
   return (
@@ -45,6 +48,7 @@ export function DetailLayout({
         ) : (
           <View style={styles.backButton} />
         )}
+        {action ? <View style={styles.topAction}>{action}</View> : null}
       </View>
       <View style={styles.heading}>
         <Text variant="title1" accessibilityRole="header" style={{ color: c.text.primary }}>
@@ -205,6 +209,7 @@ export function AddBar({ label, onPress, testID }: { label: string; onPress: () 
 
 const styles = StyleSheet.create({
   topBar: { flexDirection: 'row', alignItems: 'center', minHeight: 48 },
+  topAction: { marginLeft: 'auto' },
   backButton: { width: 44, height: 44, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
   heading: { gap: space.xs },
   group: { overflow: 'hidden' },

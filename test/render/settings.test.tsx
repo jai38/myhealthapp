@@ -10,6 +10,7 @@ import { ThemeProvider } from '../../design/theme';
 import type { ThemeName } from '../../design/tokens';
 import { en, t } from '../../design/strings';
 import { accountSecurity } from '../../services/auth/account-security-client';
+import { HELP_ARTICLES } from '../../features/help/helpArticles';
 import { HELP_EMAIL } from '../../services/config/support';
 import {
   DEFAULT_PREFERENCES,
@@ -182,7 +183,33 @@ describe('Help & support', () => {
     expect(screen.getByTestId('help-email')).toHaveTextContent('support@ayoreni.com');
     fireEvent.press(screen.getByTestId('help-email-link'));
     expect(onEmail).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId('help-soon')).toHaveTextContent(en['help.articlesSoon']);
+    expect(screen.queryByTestId('help-soon')).toBeNull();
+  });
+
+  it('lists the three help articles, opens one, and Back closes it before it leaves Help (Phase 9 T11/T7)', async () => {
+    const onBack = vi.fn();
+    await render(withTheme('light', <HelpView onEmail={noop} onBack={onBack} />));
+    expect(HELP_ARTICLES.map((a) => a.id)).toEqual(['emergency-card', 'medical-conditions', 'medical-timeline']);
+    for (const a of HELP_ARTICLES) expect(screen.getByTestId(`help-article-${a.id}`)).toHaveProp('accessibilityLabel', a.title);
+
+    await fireEvent.press(screen.getByTestId('help-article-medical-conditions'));
+    const article = HELP_ARTICLES.find((a) => a.id === 'medical-conditions')!;
+    expect(screen.getByTestId('help-article')).toBeTruthy();
+    // Every heading, paragraph and list item of the article is on the screen, as written.
+    for (const block of article.blocks) {
+      if (block.kind === 'list') for (const item of block.items) expect(screen.getByText(item)).toBeTruthy();
+      else expect(screen.getByText(block.text)).toBeTruthy();
+    }
+    await fireEvent.press(screen.getByTestId('help-article-back'));
+    expect(onBack).not.toHaveBeenCalled();
+    expect(screen.getByTestId('help-articles')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('help-back'));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws the articles in dark too', async () => {
+    await render(withTheme('dark', <HelpView onEmail={noop} onBack={noop} initialArticleId="emergency-card" />));
+    expect(screen.getByTestId('help-article')).toBeTruthy();
   });
 
   it('draws in dark too', async () => {

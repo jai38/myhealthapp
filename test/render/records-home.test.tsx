@@ -17,6 +17,7 @@ import { authService, type UserSession } from '../../services/auth/auth-service'
 import { ConnectivityContext } from '../../services/network/useConnectivity';
 import type { HealthRecord } from '../../services/records/health-records-service';
 import { createSummaryApi, newestAdded, type RecordsSummary } from '../../services/records/records-summary';
+import { rowDetail } from '../../features/recordsLibrary/recordsModel';
 import { renderPreview } from './support/renderPreview';
 
 const THEMES = ['light', 'dark'] as const;
@@ -24,7 +25,7 @@ const id = (s: string) => screen.getByTestId(s);
 const absent = (s: string) => expect(screen.queryByTestId(s)).toBeNull();
 const rowKeys = () => screen.getAllByTestId(/^r00-row-/).map((n) => String(n.props.testID).replace('r00-row-', ''));
 
-const summaryOf = (records: HealthRecord[]): RecordsSummary => ({ documents: { count: records.length, recent: newestAdded(records) } });
+const summaryOf = (records: HealthRecord[], conditions: RecordsSummary['conditions'] = { current: 2, notSure: 1, past: 2, toReview: 2 }): RecordsSummary => ({ documents: { count: records.length, recent: newestAdded(records) }, conditions });
 const navMock = (): RecordsHomeNav & { [K in keyof RecordsHomeNav]: ReturnType<typeof vi.fn> } => ({
   openDocuments: vi.fn(),
   openRecord: vi.fn(),
@@ -41,10 +42,11 @@ const home = (over: Partial<React.ComponentProps<typeof RecordsHome>> = {}, them
 afterEach(() => vi.clearAllMocks());
 
 describe('section registry (D20)', () => {
-  it('shows only sections that work: today that is Documents alone, so the tab opens Documents directly', async () => {
-    expect(RECORDS_SECTIONS.map((s) => s.key)).toEqual(['documents']);
-    expect(showsRecordsHome(RECORDS_SECTIONS)).toBe(false);
-    expect(showsRecordsHome(PREVIEW_SECTIONS)).toBe(true);
+  it('shows only sections that work: Documents and Medical Conditions (T7), so the tab opens Records home with two rows', async () => {
+    expect(RECORDS_SECTIONS.map((s) => s.key)).toEqual(['documents', 'conditions']);
+    expect(showsRecordsHome(RECORDS_SECTIONS)).toBe(true);
+    // Documents alone still opens Documents directly (R-00 v1.1).
+    expect(showsRecordsHome([documentsSection])).toBe(false);
   });
 
   it('a row is added by one entry, and the order is the approved one whatever order they are listed in', async () => {
@@ -55,13 +57,39 @@ describe('section registry (D20)', () => {
   });
 });
 
-describe('summary adapter over the list route', () => {
-  it('gives the count and the 3 newest added, whatever order the list is in', async () => {
-    const listRecords = vi.fn(async () => RECORDS);
-    const s = await createSummaryApi({ listRecords }).getSummary();
-    expect(s.documents.count).toBe(5);
-    expect(s.documents.recent.map((r) => r.id)).toEqual(['rec-new', 'rec-new2', 'rec-lab']);
+describe('summary adapter over GET /records/summary', () => {
+  const reply = {
+    data: {
+      documents: { count: 7 },
+      conditions: { current: 2, notSure: 1, past: 2, toReview: 2 },
+      recent: [
+        { id: 'r1', title: 'Asha Test visit note', documentType: 'consultation', documentDate: '2026-12-01', verificationStatus: 'partially_verified', isRestricted: false, savedAt: '2026-12-10T09:00:00Z' },
+        { id: 'r2', title: 'Restricted record', documentType: null, documentDate: null, verificationStatus: 'unverified', isRestricted: true, savedAt: '2026-12-09T09:00:00Z' },
+      ],
+    },
+  };
+  it('reads the one route: the count, the conditions counts and the newest saved, in the server order', async () => {
+    const get = vi.fn(async () => reply);
+    const s = await createSummaryApi({ get } as never).getSummary();
+    expect(get).toHaveBeenCalledWith('/records/summary');
+    expect(s.documents.count).toBe(7);
+    expect(s.documents.recent.map((r) => r.id)).toEqual(['r1', 'r2']);
+    expect(s.conditions).toEqual({ current: 2, notSure: 1, past: 2, toReview: 2 });
     expect(Object.keys(s.documents)).toEqual(['count', 'recent']);
+  });
+
+  it('a summary row is a saved record: its type and status come from the server, and no pages are made up', async () => {
+    const s = await createSummaryApi({ get: async () => reply } as never).getSummary();
+    const first = s.documents.recent[0]!;
+    expect(first).toMatchObject({ saved: true, typeConfirmed: true, documentType: 'consultation', verificationStatus: 'partially_verified', pageCount: 0 });
+    expect(rowDetail(first)).toBe('Doctor Consultation & Clinical Notes');
+    expect(rowDetail(s.documents.recent[1]!)).toBe('');
+  });
+
+  it('never sends a patient id: the call has no body and no id in the path', async () => {
+    const get = vi.fn(async () => reply);
+    await createSummaryApi({ get } as never).getSummary();
+    expect(String((get.mock.calls as unknown as string[][])[0]![0])).toBe('/records/summary');
   });
 });
 
@@ -114,7 +142,7 @@ describe.each(THEMES)('R-00 Records home (%s)', (theme) => {
   it('AT-R00-09: summaries are counts, or type and date, and never a value, result or judgement', async () => {
     await home({}, theme);
     const lines = ['timeline', 'documents', 'conditions', 'measurements'].map((k) => String(id(`r00-summary-${k}`).props.children));
-    expect(lines).toEqual(['Latest: Hospital stay · 3–7 Nov', '5 documents', '3 conditions', 'Latest: Blood pressure · 20 Nov']);
+    expect(lines).toEqual(['Latest: Hospital stay · 3–7 Nov', '5 documents', '3 current · 2 to review', 'Latest: Blood pressure · 20 Nov']);
     for (const line of lines) expect(line).not.toMatch(/\b(high|low|normal|abnormal|to check|\d+\/\d+|mg|mmHg)\b/i);
   });
 
@@ -176,6 +204,49 @@ describe.each(THEMES)('R-00 in the tab at the largest text size (%s)', (theme) =
     expect(await screen.findByTestId(`preview-records-${state}`)).toBeTruthy();
     if (state === 'home' || state === 'offline') expect(await screen.findByTestId('r00-row-measurements')).toBeTruthy();
     if (state === 'documentsOnly') expect(await screen.findByTestId('rdoc')).toBeTruthy();
+  });
+});
+
+describe('R-00 with the sections that work today (Phase 9 T7)', () => {
+  it('shows two rows, Documents then Medical Conditions, from the live registry; the other two do not exist yet', async () => {
+    await home({ sections: RECORDS_SECTIONS });
+    expect(rowKeys()).toEqual(['documents', 'conditions']);
+    absent('r00-row-timeline');
+    absent('r00-row-measurements');
+    expect(id('r00-summary-documents')).toHaveTextContent('5 documents');
+    expect(id('r00-summary-conditions')).toHaveTextContent('3 current · 2 to review');
+  });
+
+  it('"to review" is on the Conditions row only, never on Documents (Lead review 3)', async () => {
+    await home({ sections: RECORDS_SECTIONS });
+    expect(id('r00-summary-documents')).not.toHaveTextContent(/review/i);
+    expect(id('r00-row-conditions')).toHaveProp('accessibilityLabel', 'Medical Conditions. 3 current · 2 to review.');
+  });
+
+  it('no waiting suggestions: the line is the count alone; none at all: "Nothing yet"', async () => {
+    await home({ sections: RECORDS_SECTIONS, summary: summaryOf(RECORDS, { current: 3, notSure: 0, past: 2, toReview: 0 }) });
+    expect(id('r00-summary-conditions')).toHaveTextContent('3 current');
+    expect(id('r00-summary-conditions')).not.toHaveTextContent(/review/);
+    await home({ sections: RECORDS_SECTIONS, summary: summaryOf(RECORDS, { current: 0, notSure: 0, past: 0, toReview: 0 }) });
+    expect(screen.getAllByTestId('r00-summary-conditions').at(-1)).toHaveTextContent('Nothing yet');
+  });
+
+  it('the line never holds a condition name (D1)', async () => {
+    await home({ sections: RECORDS_SECTIONS });
+    expect(id('r00-summary-conditions').props.children).toMatch(/^[\d\sa-z·]+$/);
+  });
+
+  it('tapping the Conditions row opens Medical Conditions', async () => {
+    const nav = { ...navMock(), openConditions: vi.fn() };
+    await home({ sections: RECORDS_SECTIONS, nav });
+    await fireEvent.press(id('r00-row-conditions'));
+    expect(nav.openConditions).toHaveBeenCalledTimes(1);
+  });
+
+  it('the live tab draws these two rows from the summary route', async () => {
+    await renderPreview('records', 'home');
+    expect(await screen.findByTestId('r00-row-conditions')).toBeTruthy();
+    expect(await screen.findByTestId('r00-summary-conditions')).toHaveTextContent('3 current · 2 to review');
   });
 });
 

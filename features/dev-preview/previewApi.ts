@@ -62,6 +62,25 @@ export function answer(
   if (method === 'GET' && path === '/records') {
     return json(200, { data: query.get('pending') === 'true' ? scenario.reviewRecords : scenario.records });
   }
+  if (method === 'GET' && path === '/records/summary') {
+    // The saved records only; the fixtures stand in for them. Counts, and type and date for the 3 newest.
+    const newest = [...scenario.records].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)).slice(0, 3);
+    return json(200, {
+      data: {
+        documents: { count: scenario.records.length },
+        conditions: scenario.conditionsSummary,
+        recent: newest.map((r) => ({
+          id: r.id,
+          title: r.title,
+          documentType: r.documentType,
+          documentDate: r.documentDate,
+          verificationStatus: r.verificationStatus,
+          isRestricted: r.isRestricted,
+          savedAt: r.createdAt,
+        })),
+      },
+    });
+  }
   if (method === 'GET' && path === '/medications') {
     const status = query.get('status');
     const data = status ? scenario.medications.filter((m) => m.status === status) : scenario.medications;
