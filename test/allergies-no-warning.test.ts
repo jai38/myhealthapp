@@ -1,5 +1,6 @@
-// Phase 6 hard rule 4: allergies are stored only. Until Phase 16 nothing warns, blocks or
-// highlights because of them. This test fails if any app code outside the places that store
+// Phase 6 hard rule 4: allergies are stored and shown only by the screens that own them. Warnings are
+// information, never a block outside S-RX-04 (Plan v2 Phase 7 D8), and each place that touches allergy
+// data is listed below with its reason. This test fails if any app code outside the places that store
 // and show them (S04, the Profile tab's list, their model and API client, and the dev preview)
 // starts reading allergy data, for example in medicines, Today or prescription review.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -41,6 +42,23 @@ const ALLOWED = new Set([
   'features/dev-preview/ReconcilePreview.tsx',
   'features/dev-preview/reconcileFake.ts',
   'services/reconcile/reconcile-types.ts',
+  // Plan v2 P7 T3: the full PR-02 detail. The entry page, the add and edit form and their pure rules
+  // store and show what the person said (kind, how sure, reactions, notes, source, Removed and Restore).
+  // They read nothing for a warning.
+  'features/profile/AllergyDetail.tsx',
+  'features/profile/AllergyForm.tsx',
+  'features/profile/allergyModel.ts',
+  // Plan v2 P7 T3: the types of the course the server sends. `reactionDetails` carries the ids of the
+  // entries the server matched, so View Reaction can open the right one. The app decides no match here.
+  'services/medicines/medicine-types.ts',
+  // Plan v2 P7 T3 (D8): M03 shows a note for a recorded reaction on the name being scheduled. It is
+  // information only and never blocks (no tick, Confirm & Add stays on). M03 has no server call to ask
+  // before the course exists, so reactionNotice.tsx compares the typed name with the person's own entries
+  // by the server's plain-text rule; ScheduleScreen.tsx loads the entries and passes the note in.
+  'features/medicines/reactionNotice.tsx',
+  'features/medicines/ScheduleScreen.tsx',
+  // The dev preview of that note, with synthetic entries ("Penicillin", "Testmetformin").
+  'features/dev-preview/MedicinesPreview.tsx',
   'features/reading/typeRegistry.ts',
   'features/reading/summaryModel.ts',
   'features/dev-preview/readingFixtures.ts',

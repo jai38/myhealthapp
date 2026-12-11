@@ -60,6 +60,15 @@ export function activityDate(c: Course, timeZone: string): string {
   return dateInZone(new Date(c.updatedAt).getTime(), timeZone);
 }
 
+/**
+ * The line under a "Prescribed, not started" row (M01 v1.1 §5B). The course carries no doctor name or
+ * prescription date yet (a ui-needs row), so only the day it was saved is shown: nothing is made up.
+ */
+export function notStartedLine(c: Course, today: string, timeZone: string): string {
+  const day = dateInZone(new Date(c.createdAt).getTime(), timeZone);
+  return t(c.source === 'PRESCRIBED' ? 'med.history.notStartedFromRx' : 'med.history.notStartedSaved', { date: shortDate(day, today) });
+}
+
 /** The second line of a History row (M01 v1.1 §5A). Only what the course really holds. */
 export function historyLine(c: Course, today: string, timeZone: string): string {
   if (c.whenNeeded) {

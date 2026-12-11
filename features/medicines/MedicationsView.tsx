@@ -19,7 +19,7 @@ import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { Course, CourseTab, KindFilter } from '../../services/medicines/medicine-types';
 import { clock } from './medicineFormat';
-import { endsLine, historyLine, matchesSearch, nextLine, pausedLine, SEE_ALL_LIMIT, splitHistory } from './medicineModel';
+import { endsLine, historyLine, matchesSearch, notStartedLine, nextLine, pausedLine, SEE_ALL_LIMIT, splitHistory } from './medicineModel';
 import { CourseRow, NoteCard, RowsCard, SectionTitle } from './MedicineParts';
 
 export type AddChoice = 'scan' | 'schedule' | 'record';
@@ -291,7 +291,7 @@ function HistoryBody(p: MedicationsViewProps & { courses: Course[] }) {
           <RowsCard>
             {notStartedShown.map((course) => (
               <View key={course.id}>
-                <CourseRow course={course} detailLine={null} onPress={() => p.onOpenCourse(course)} />
+                <CourseRow course={course} detailLine={notStartedLine(course, p.today, p.timeZone)} onPress={() => p.onOpenCourse(course)} />
                 <View style={styles.tookRow}>
                   <Button testID={`med-tookthis-${course.id}`} label={t('med.history.iTookThis')} variant="secondary" onPress={() => p.onTookThis(course)} />
                 </View>

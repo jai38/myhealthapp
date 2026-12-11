@@ -21,7 +21,7 @@ export default function ReconcileRoute() {
           viewMedicines: () => router.replace('/medicines'),
           viewCourse: (courseId) => router.push({ pathname: '/medicine/[id]', params: { id: courseId } }),
           viewRecord: (rid) => router.replace({ pathname: '/records/[id]', params: { id: rid } }),
-          viewReaction: () => router.push('/allergies'),
+          viewReaction: (id) => (id ? router.push({ pathname: '/allergies', params: { id } }) : router.push('/allergies')),
         }}
       />
     </RecordsFrame>

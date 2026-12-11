@@ -63,6 +63,7 @@ export function fakeCourse(over: Partial<CourseDetail> & { id: string; nameAsWri
     completedOn: null,
     endedAsPlanned: false,
     reactionOnRecord: false,
+    reactionDetails: [],
     previousCourseId: null,
     takenCount: 0,
     lastTakenAt: null,

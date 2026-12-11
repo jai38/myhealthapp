@@ -118,7 +118,7 @@ describe('Profile detail screens: every state', () => {
 
   it('draws the same parts on 360 and 430 wide phones and at the largest font', async () => {
     const { ProfileScreensPreview, PROFILE_SCREEN_STATES } = await import('../../features/dev-preview/ProfileScreensPreview');
-    const states = ['hd-full', 'hd-height', 'al-list', 'al-form-picked', 'im-list', 'im-form-filled', 'em-saved'];
+    const states = ['hd-full', 'hd-height', 'al-list', 'al-form-filled', 'im-list', 'im-form-filled', 'em-saved'];
     for (const win of [{ width: 360, fontScale: 1 }, { width: 430, fontScale: 1 }, { width: 360, fontScale: 2 }]) {
       (globalThis as { __rnWindow?: unknown }).__rnWindow = win;
       for (const state of states) {
@@ -425,85 +425,7 @@ describe('Allergies & Reactions (PR-02)', () => {
     expect(screen.getByTestId('allergies-choose-none')).toBeTruthy();
   });
 
-  it('adds an allergy from the list, keeping what was typed apart from the matched name', async () => {
-    const { api } = await openAllergies();
-    await fireEvent.press(await screen.findByTestId('allergies-add-one'));
-    await fireEvent.changeText(await screen.findByTestId('allergy-allergen'), 'Penic');
-    await fireEvent.press(await screen.findByTestId('allergy-suggestion-Penicillin'));
-    await fireEvent.changeText(screen.getByTestId('allergy-reaction'), 'Rash');
-    await fireEvent.press(screen.getByTestId('allergy-severity-MODERATE'));
-    await fireEvent.press(screen.getByTestId('allergy-save'));
-    await waitFor(() =>
-      expect(api.addAllergy).toHaveBeenCalledWith({ allergenAsTyped: 'Penic', matchedName: 'Penicillin', category: 'MEDICINE', reaction: 'Rash', severity: 'MODERATE' }),
-    );
-    expect(await screen.findByTestId('allergies-group-MEDICINE')).toBeTruthy();
-    expect(screen.getByTestId('allergy-a1-subtitle')).toHaveTextContent('Rash · Moderate');
-    // The card is gone once there are entries.
-    expect(screen.queryByTestId('allergies-card-unanswered')).toBeNull();
-  });
-
-  it('"Add as typed" saves the typing alone, in Environment & other', async () => {
-    const { api } = await openAllergies();
-    await fireEvent.press(await screen.findByTestId('allergies-add-one'));
-    await fireEvent.changeText(await screen.findByTestId('allergy-allergen'), 'Testnut');
-    await fireEvent.press(await screen.findByTestId('allergy-add-as-typed'));
-    await fireEvent.press(screen.getByTestId('allergy-save'));
-    await waitFor(() => expect(api.addAllergy).toHaveBeenCalledWith({ allergenAsTyped: 'Testnut' }));
-    expect(await screen.findByTestId('allergies-group-OTHER')).toBeTruthy();
-  });
-
-  it('Save stays off until an allergen is typed', async () => {
-    await openAllergies();
-    await fireEvent.press(await screen.findByTestId('allergies-add-one'));
-    expect((await screen.findByTestId('allergy-save')).props.accessibilityState?.disabled).toBe(true);
-  });
-
-  it('editing clears an emptied reaction and severity with null', async () => {
-    const withOne: HealthProfile = {
-      ...PROFILE,
-      allergyStatus: 'HAS_ALLERGIES',
-      allergies: [{ id: 'alg-1', allergenAsTyped: 'Penic', matchedName: 'Penicillin', category: 'MEDICINE', reaction: 'Rash', severity: 'MODERATE' }],
-    };
-    const { api } = await openAllergies(withOne);
-    await fireEvent.press(await screen.findByTestId('allergy-alg-1'));
-    await fireEvent.changeText(await screen.findByTestId('allergy-reaction'), '');
-    await fireEvent.press(screen.getByTestId('allergy-severity-MODERATE'));
-    await fireEvent.press(screen.getByTestId('allergy-save'));
-    await waitFor(() =>
-      expect(api.updateAllergy).toHaveBeenCalledWith('alg-1', { allergenAsTyped: 'Penic', matchedName: 'Penicillin', category: 'MEDICINE', reaction: null, severity: null }),
-    );
-  });
-
-  it('removing asks first; Cancel changes nothing; Remove deletes and returns to the list', async () => {
-    const withOne: HealthProfile = { ...PROFILE, allergyStatus: 'HAS_ALLERGIES', allergies: [{ id: 'alg-2', allergenAsTyped: 'Testnut' }] };
-    const { api } = await openAllergies(withOne);
-    await fireEvent.press(await screen.findByTestId('allergy-alg-2'));
-    await fireEvent.press(await screen.findByTestId('allergy-remove'));
-    expect(await screen.findByTestId('allergy-remove-dialog-title')).toHaveTextContent('Remove Testnut from your allergies?');
-    await fireEvent.press(screen.getByTestId('allergy-remove-dialog-secondary'));
-    expect(api.deleteAllergy).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByTestId('allergy-remove'));
-    await fireEvent.press(screen.getByTestId('allergy-remove-dialog-primary'));
-    await waitFor(() => expect(api.deleteAllergy).toHaveBeenCalledWith('alg-2'));
-    await screen.findByTestId('allergies');
-    expect(screen.queryByTestId('allergy-alg-2')).toBeNull();
-  });
-
-  it('a Severe allergy looks like any other: no colour, no order, no warning (D3)', async () => {
-    const two: HealthProfile = {
-      ...PROFILE,
-      allergyStatus: 'HAS_ALLERGIES',
-      allergies: [
-        { id: 'a-mild', allergenAsTyped: 'Testnut', severity: 'MILD' },
-        { id: 'a-severe', allergenAsTyped: 'Testpollen', severity: 'SEVERE' },
-      ],
-    };
-    await openAllergies(two);
-    const rows = await screen.findAllByTestId(/^allergy-a-(mild|severe)$/);
-    expect(rows.map((r) => r.props.testID)).toEqual(['allergy-a-mild', 'allergy-a-severe']);
-    expect(JSON.stringify(rows[1]!.props.style)).toEqual(JSON.stringify(rows[0]!.props.style));
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
+  // The add, edit, remove, reaction and warning flows are in allergies-detail.test.tsx (Phase 7 T3).
 });
 
 // ---- Emergency contact ----------------------------------------------------------------------------------------------------------

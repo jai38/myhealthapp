@@ -12,10 +12,27 @@ import type { DetailSheet } from '../medicines/DetailSheets';
 import { emptyRecord } from '../medicines/recordModel';
 import { createFakeMedicines, fakeCourse, fakeSeed, type FakeMedicines } from './medicinesFake';
 
+import { createHealthProfileStore, type HealthProfileApi } from '../../services/profile/health-profile-service';
+import type { Allergy, HealthProfile } from '../../services/profile/health-profile-types';
+import { emptyDraft } from '../medicines/scheduleModel';
+
+// Synthetic recorded reactions for the M03 note states (PR-02 / D8): the note informs and never blocks.
+const REACTIONS: Allergy[] = [
+  { id: 'alg-1', allergenAsTyped: 'Penicillin', matchedName: 'Penicillin', category: 'MEDICINE', kind: 'ALLERGY', certainty: 'CONFIRMED', howSureAnswered: true, reactions: [] },
+  { id: 'alg-2', allergenAsTyped: 'Testmetformin', matchedName: null, category: 'MEDICINE', kind: 'SIDE_EFFECT', certainty: 'SUSPECTED', howSureAnswered: true, reactions: [{ id: 'rx-1', whatHappened: 'nausea', severity: 'MILD', when: { year: 2024 }, whatWasDone: null }] },
+];
+function allergyStoreFor(allergies: Allergy[]) {
+  const profile: HealthProfile = {
+    heightCm: null, heightUnit: null, weightKg: null, weightUnit: null, bloodGroup: null,
+    allergyStatus: allergies.length ? 'HAS_ALLERGIES' : null, allergies, completeness: { done: 0, total: 8, missing: [] },
+  };
+  return createHealthProfileStore({ get: async () => profile } as unknown as HealthProfileApi);
+}
+
 const noop = () => undefined;
 const listNav: MedicinesNav = { openCourse: noop, schedule: noop, record: noop, scan: noop };
 const detailNav: DetailNav = { back: noop, openSchedule: noop, openRecord: noop, viewReaction: noop };
-const scheduleNav: ScheduleNav = { leave: noop, openCourse: noop, viewCourse: noop };
+const scheduleNav: ScheduleNav = { leave: noop, openCourse: noop, viewCourse: noop, viewReaction: noop };
 const recordNav: RecordNav = { leave: noop };
 
 export const MEDICINE_TAB_STATES = ['list', 'empty', 'paused', 'history', 'loading', 'loadFailed', 'offline', 'reaction'] as const;
@@ -44,6 +61,9 @@ export const MEDICINE_FLOW_STATES = [
   'schedule-edit',
   'schedule-new',
   'schedule-offline',
+  'schedule-reaction',
+  'schedule-reaction-side',
+  'schedule-no-reaction',
   'schedule-loading',
   'record-empty',
   'record-offline',
@@ -103,6 +123,7 @@ export function MedicineFlowPreview({ state }: { state: string }) {
   }
   if (state.startsWith('schedule-')) {
     const page = state === 'schedule-2' ? 2 : state === 'schedule-3' ? 3 : 1;
+    const reactionName = state === 'schedule-reaction' ? 'Penicillin 250 mg' : state === 'schedule-reaction-side' ? 'Testmetformin 500 mg' : state === 'schedule-no-reaction' ? 'Testmed Z 10 mg' : null;
     const mode = state === 'schedule-edit' ? 'edit' : state === 'schedule-new' ? 'new' : 'add';
     return (
       <ScheduleContainer
@@ -113,7 +134,9 @@ export function MedicineFlowPreview({ state }: { state: string }) {
         notices={notices}
         now={now}
         firstName="Asha"
-        initialPage={mode === 'add' ? page : undefined}
+        initialPage={reactionName ? 3 : mode === 'add' ? page : undefined}
+        allergyStore={allergyStoreFor(reactionName ? REACTIONS : [])}
+        initialDraft={reactionName ? { ...emptyDraft('2026-11-06'), kind: 'medicine', name: reactionName } : undefined}
       />
     );
   }

@@ -4,12 +4,18 @@
 import { z } from 'zod';
 import { api, ApiError, type ApiClient } from '../api/client';
 import {
+  AllergyDetailSchema,
   AllergySchema,
   HealthProfileSchema,
+  RemovedAllergySchema,
   type Allergy,
+  type AllergyDetail,
   type AllergyInput,
   type HealthProfile,
   type HealthProfilePatch,
+  type ReactionInput,
+  type RemovalReason,
+  type RemovedAllergy,
 } from './health-profile-types';
 
 /** The `data` of a `{ data }` reply, checked against its schema. */
@@ -24,9 +30,21 @@ export interface HealthProfileApi {
   save(patch: HealthProfilePatch): Promise<HealthProfile>;
   addAllergy(input: AllergyInput): Promise<Allergy>;
   updateAllergy(id: string, input: AllergyInput): Promise<Allergy>;
-  /** Soft delete on the server: history is kept, the person sees it gone. */
-  deleteAllergy(id: string): Promise<void>;
+  /** Soft delete on the server: history is kept, the person sees it gone. The reason is optional. */
+  deleteAllergy(id: string, reason?: RemovalReason | null): Promise<void>;
+  /** GET /patient/allergies/:id (PR-02 Screen B): the entry, its history and the medicines with that name. */
+  getAllergy(id: string): Promise<AllergyDetail>;
+  /** GET /patient/allergies/removed. */
+  listRemoved(): Promise<RemovedAllergy[]>;
+  /** POST /patient/allergies/:id/restore. 409 ALLERGY_ALREADY_LISTED when the name was added again. */
+  restoreAllergy(id: string): Promise<Allergy>;
+  /** The reaction routes each return the whole entry. */
+  addReaction(id: string, reaction: ReactionInput): Promise<Allergy>;
+  updateReaction(id: string, reactionId: string, reaction: ReactionInput): Promise<Allergy>;
+  deleteReaction(id: string, reactionId: string): Promise<Allergy>;
 }
+
+const enc = encodeURIComponent;
 
 export function createHealthProfileApi(client: ApiClient = api): HealthProfileApi {
   return {
@@ -34,9 +52,15 @@ export function createHealthProfileApi(client: ApiClient = api): HealthProfileAp
     save: (patch) => data(client.put('/patient/health-profile', patch), HealthProfileSchema),
     addAllergy: (input) => data(client.post('/patient/allergies', input), AllergySchema),
     updateAllergy: (id, input) => data(client.patch(`/patient/allergies/${encodeURIComponent(id)}`, input), AllergySchema),
-    async deleteAllergy(id) {
-      await client.delete(`/patient/allergies/${encodeURIComponent(id)}`);
+    async deleteAllergy(id, reason) {
+      await client.delete(`/patient/allergies/${enc(id)}`, undefined, reason ? { reason } : undefined);
     },
+    getAllergy: (id) => data(client.get(`/patient/allergies/${enc(id)}`), AllergyDetailSchema),
+    listRemoved: () => data(client.get('/patient/allergies/removed'), z.array(RemovedAllergySchema)),
+    restoreAllergy: (id) => data(client.post(`/patient/allergies/${enc(id)}/restore`), AllergySchema),
+    addReaction: (id, reaction) => data(client.post(`/patient/allergies/${enc(id)}/reactions`, reaction), AllergySchema),
+    updateReaction: (id, reactionId, reaction) => data(client.patch(`/patient/allergies/${enc(id)}/reactions/${enc(reactionId)}`, reaction), AllergySchema),
+    deleteReaction: (id, reactionId) => data(client.delete(`/patient/allergies/${enc(id)}/reactions/${enc(reactionId)}`), AllergySchema),
   };
 }
 

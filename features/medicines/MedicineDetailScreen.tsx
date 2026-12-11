@@ -20,7 +20,8 @@ export interface DetailNav {
   back: () => void;
   openSchedule: (mode: 'edit' | 'new', id: string) => void;
   openRecord: (fromId: string) => void;
-  viewReaction: () => void;
+  /** View Reaction: the one entry the server matched, or the list when there are several. */
+  viewReaction: (allergyId?: string) => void;
 }
 
 export function useDetailNav(): DetailNav {
@@ -29,7 +30,7 @@ export function useDetailNav(): DetailNav {
     back: () => (router.canGoBack() ? router.back() : router.replace('/medications')),
     openSchedule: (mode, id) => router.push({ pathname: '/medicine/schedule', params: { mode, id } }),
     openRecord: (fromId) => router.push({ pathname: '/medicine/record', params: { from: fromId } }),
-    viewReaction: () => router.push('/allergies'),
+    viewReaction: (id) => (id ? router.push({ pathname: '/allergies', params: { id } }) : router.push('/allergies')),
   };
 }
 
@@ -265,7 +266,7 @@ export function MedicineDetailContainer({
           void fetchCourse();
         }}
         onAction={onAction}
-        onViewReaction={nav.viewReaction}
+        onViewReaction={() => nav.viewReaction(course?.reactionDetails.length === 1 ? course.reactionDetails[0]!.allergyId : undefined)}
       />
       {sheetsProps ? <DetailSheets {...sheetsProps} /> : null}
       {toast?.undoEntryId ? (

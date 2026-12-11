@@ -1,10 +1,10 @@
 import React from 'react';
 import { useRouter } from 'expo-router';
-import { AllergiesScreen } from '../features/profile/Allergies';
+import AllergiesRouteScreen from '../features/profile/Allergies';
 
-// PR-02 Allergies & Reactions, from the Profile tab.
+// PR-02 Allergies & Reactions, from the Profile tab, and View Reaction from a medicine (param: id).
 export default function AllergiesRoute() {
   const router = useRouter();
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
-  return <AllergiesScreen onBack={leave} />;
+  return <AllergiesRouteScreen onBack={leave} />;
 }

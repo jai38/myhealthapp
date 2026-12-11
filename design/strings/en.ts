@@ -5,10 +5,12 @@
 
 import { medicineStrings } from './medicines';
 import { reconcileStrings } from './reconcile';
+import { allergyStrings } from './allergies';
 
 export const en = {
   ...medicineStrings,
   ...reconcileStrings,
+  ...allergyStrings,
   'brand.name': 'Ayoreni',
   'appStatus.requiredTitle': 'Update required',
   'appStatus.requiredBody': 'This version of Ayoreni is no longer supported. Please update to keep using the app.',
@@ -1383,7 +1385,7 @@ export const en = {
   'help.articlesSoon': 'Help articles are coming soon.',
 
   'pr2.title': 'Allergies & Reactions',
-  'pr2.lead': 'What you’re allergic to, and what happened. Saved only for you to see.',
+  'pr2.lead': 'What you react to, and what happened. Only you can see this.',
   'pr2.group.medicine': 'Medicines',
   'pr2.group.food': 'Food',
   'pr2.group.other': 'Environment & other',

@@ -1,8 +1,8 @@
 // Health profile and allergies (Plan v2 Phase 3). Shapes follow ayoreni-docs docs/contracts/api.md,
 // "Health profile and allergies".
 //
-// Allergies are stored only. Nothing in the app reads them for a warning, block or highlight
-// until Phase 16 (06 brief, hard rule 4).
+// Plan v2 Phase 7 (T3): the full PR-02 detail (kind, how sure, several reactions, notes, source,
+// the Removed list). Warnings are information only (D8): nothing here says a medicine is safe.
 import { z } from 'zod';
 
 export const BLOOD_GROUPS = ['A_POS', 'A_NEG', 'B_POS', 'B_NEG', 'AB_POS', 'AB_NEG', 'O_POS', 'O_NEG'] as const;
@@ -27,6 +27,31 @@ export type WeightUnit = z.infer<typeof WeightUnitSchema>;
 export const PROFILE_ITEMS = ['height', 'weight', 'bloodGroup', 'allergies'] as const;
 export type ProfileItem = (typeof PROFILE_ITEMS)[number];
 
+export const AllergyKindSchema = z.enum(['ALLERGY', 'SIDE_EFFECT', 'NOT_SURE']);
+export type AllergyKind = z.infer<typeof AllergyKindSchema>;
+
+/** Suspected or Confirmed, as the person said. Never merged with the kind, and never assumed Confirmed. */
+export const AllergyCertaintySchema = z.enum(['SUSPECTED', 'CONFIRMED']);
+export type AllergyCertainty = z.infer<typeof AllergyCertaintySchema>;
+
+export const WhatWasDoneSchema = z.enum(['STOPPED_IT', 'TREATED_BY_DOCTOR', 'HOSPITAL_VISIT', 'NOTHING', 'OTHER']);
+export type WhatWasDone = z.infer<typeof WhatWasDoneSchema>;
+
+export const RemovalReasonSchema = z.enum(['ADDED_BY_MISTAKE', 'RULED_OUT', 'OTHER']);
+export type RemovalReason = z.infer<typeof RemovalReasonSchema>;
+
+/** One reaction under an entry. `when` is a year (and maybe a month) the person gave: never guessed. */
+export const ReactionSchema = z.object({
+  id: z.string(),
+  whatHappened: z.string().nullish(),
+  severity: SeveritySchema.nullish(),
+  when: z.object({ year: z.number().int(), month: z.number().int().nullish() }).nullish(),
+  whatWasDone: z.string().nullish().transform((v) => (v && WhatWasDoneSchema.safeParse(v).success ? (v as WhatWasDone) : null)),
+  whatWasDoneNote: z.string().nullish(),
+  createdAt: z.string().optional(),
+});
+export type Reaction = z.infer<typeof ReactionSchema>;
+
 export const AllergySchema = z.object({
   id: z.string(),
   /** Exactly what the person typed. Never replaced by the matched name. */
@@ -34,12 +59,44 @@ export const AllergySchema = z.object({
   /** Set only when the person picked a suggestion. */
   matchedName: z.string().nullish(),
   category: AllergenCategorySchema.nullish(),
+  /** The older single reaction and severity (S04). New entries use `reactions`. */
   reaction: z.string().nullish(),
   severity: SeveritySchema.nullish(),
+  kind: AllergyKindSchema.default('NOT_SURE'),
+  certainty: AllergyCertaintySchema.default('SUSPECTED'),
+  /** False until the person says how sure: the list then offers "Add how sure". */
+  howSureAnswered: z.boolean().default(false),
+  notes: z.string().nullish(),
+  source: z.enum(['ADDED_BY_YOU', 'DOCUMENT']).default('ADDED_BY_YOU'),
+  sourceRecordId: z.string().nullish(),
+  editedFromDocument: z.boolean().default(false),
+  mostSevere: SeveritySchema.nullish(),
+  reactions: z.array(ReactionSchema).default([]),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),
 });
-export type Allergy = z.infer<typeof AllergySchema>;
+type AllergyParsed = z.output<typeof AllergySchema>;
+type Defaulted = 'kind' | 'certainty' | 'howSureAnswered' | 'source' | 'editedFromDocument' | 'reactions';
+/**
+ * An entry as the server sends it. The PR-02 detail fields are filled in by parsing; they are optional
+ * in the type so an entry built by hand (a fixture, or an older S04 save) still fits. Read them with
+ * the accessors in features/profile/allergyModel.ts, which apply the same defaults.
+ */
+export type Allergy = Omit<AllergyParsed, Defaulted> & Partial<Pick<AllergyParsed, Defaulted>>;
+
+/** GET /patient/allergies/:id: the entry, its history (action codes and times only) and the medicines with that name. */
+export const AllergyDetailSchema = AllergySchema.extend({
+  history: z.array(z.object({ action: z.string(), at: z.string() })).default([]),
+  medicines: z.array(z.object({ courseId: z.string(), nameAsWritten: z.string(), status: z.string() })).default([]),
+});
+export type AllergyDetail = Allergy & Pick<z.output<typeof AllergyDetailSchema>, 'history' | 'medicines'>;
+
+/** GET /patient/allergies/removed. */
+export const RemovedAllergySchema = AllergySchema.extend({
+  removedAt: z.string(),
+  removalReason: RemovalReasonSchema.nullish().catch(null),
+});
+export type RemovedAllergy = Allergy & Pick<z.output<typeof RemovedAllergySchema>, 'removedAt' | 'removalReason'>;
 
 export const CompletenessSchema = z.object({
   done: z.number().int().nonnegative(),
@@ -62,7 +119,7 @@ export const HealthProfileSchema = z.object({
   allergies: z.array(AllergySchema),
   completeness: CompletenessSchema,
 });
-export type HealthProfile = z.infer<typeof HealthProfileSchema>;
+export type HealthProfile = Omit<z.output<typeof HealthProfileSchema>, 'allergies'> & { allergies: Allergy[] };
 
 /**
  * PUT body: a field left out stays as it is; null clears it. Height and weight go as the person
@@ -75,6 +132,15 @@ export interface HealthProfilePatch {
   allergyStatus?: AllergyStatus | null;
 }
 
+/** A reaction as sent: `when` only when the person gave a year (a month needs a year). */
+export interface ReactionInput {
+  whatHappened?: string | null;
+  severity?: Severity | null;
+  when?: { year: number; month?: number | null } | null;
+  whatWasDone?: WhatWasDone | null;
+  whatWasDoneNote?: string | null;
+}
+
 export interface AllergyInput {
   allergenAsTyped: string;
   /** On PATCH, null clears the field. */
@@ -82,6 +148,13 @@ export interface AllergyInput {
   category?: AllergenCategory | null;
   reaction?: string | null;
   severity?: Severity | null;
+  kind?: AllergyKind;
+  certainty?: AllergyCertainty;
+  notes?: string | null;
+  /** POST only. */
+  reactions?: ReactionInput[];
+  /** POST only: add the reactions to the entry with the same name instead of failing with ALLERGY_ALREADY_LISTED. */
+  mergeIntoExisting?: boolean;
 }
 
 export interface AllergenSuggestion {
