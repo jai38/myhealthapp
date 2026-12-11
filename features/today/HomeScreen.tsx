@@ -4,9 +4,9 @@
 // - An unrecorded past dose shows Not confirmed. Nothing here marks a dose Missed or Taken.
 // - Statuses come from the server (D2). Paused, stopped, completed and when-needed medicines never
 //   reach this screen.
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Screen } from '../../design/components/Foundations/Screen';
 import { Text } from '../../design/components/Foundations/Text';
 import { Button } from '../../design/components/Actions/Button';
@@ -50,6 +50,7 @@ import {
 } from './TodayParts';
 import { hhmmInZone } from '../medicines/medicineFormat';
 import { TodayReminderCardView, useTodayReminderCard } from '../notifications/TodayReminderCard';
+import { refreshBell } from '../notificationCentre/useBell';
 
 const SAVED_NOTICE_MS = 4000;
 
@@ -68,6 +69,12 @@ export default function HomeScreen({ api, now }: { api?: TodayApi; now?: () => n
   const session = authService.getSession();
   // D12: "Reminders can't reach you". Worked out on this phone; hiding it for 7 days changes no dose.
   const remindersCard = useTodayReminderCard(api, now);
+  // NB-01: the bell count is read again each time Today comes into focus.
+  useFocusEffect(
+    useCallback(() => {
+      void refreshBell();
+    }, []),
+  );
 
   const { screenState, today, failed, isOffline, lastUpdatedAt, nowMs, retry, markTaken, undoTaken, saveUpdate } = useToday(api, now);
   const uploading = initialProcessingStatus();

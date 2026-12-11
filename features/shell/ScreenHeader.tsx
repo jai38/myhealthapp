@@ -6,6 +6,7 @@ import { AppHeader } from '../../design/components/Glass/AppHeader';
 import { useTheme } from '../../design/theme';
 import { shouldShowOfflineBanner } from '../../services/network/connectivity';
 import { useConnectivity } from '../../services/network/useConnectivity';
+import { TodayBell } from '../notificationCentre/TodayBell';
 
 export interface ScreenHeaderProps {
   title: string;
@@ -23,7 +24,7 @@ export function ScreenHeader({ title, variant = 'title', testID }: ScreenHeaderP
   const topInset = shouldShowOfflineBanner(status) ? 0 : insets.top;
   return (
     <View style={{ paddingTop: topInset, backgroundColor: c.bg.screen }}>
-      {variant === 'brand' ? <AppHeader testID={testID} /> : <TopBar title={title} testID={testID} />}
+      {variant === 'brand' ? <AppHeader testID={testID} right={<TodayBell />} /> : <TopBar title={title} testID={testID} />}
     </View>
   );
 }

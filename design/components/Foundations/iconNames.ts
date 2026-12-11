@@ -113,7 +113,9 @@ type UiIcon =
   // Phase v2-2 T7: Privacy & Security rows and the signed-in phones.
   | 'phone-portrait-outline'
   | 'globe-outline'
-  | 'call-outline';
+  | 'call-outline'
+  // Phase 8 T4: the settings icon on the Notifications screen.
+  | 'settings-outline';
 
 export type IconName = StatusIcon | UiIcon;
 

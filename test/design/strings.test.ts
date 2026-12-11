@@ -11,7 +11,7 @@ describe('design strings catalog', () => {
   });
 
   it('fills a numeric {count} placeholder', () => {
-    expect(t('nav.notificationsCount', { count: 3 })).toBe('3 new notifications');
+    expect(t('nav.notificationsCount', { count: 3 })).toBe('Notifications, 3 things to sort out');
   });
 
   it('leaves a placeholder in place when its param is missing', () => {

@@ -64,11 +64,16 @@ export interface PrivacySecurityFlowProps {
   onExit: () => void;
   onChangeNumber: () => void;
   onYourData?: () => void;
-  /** For the dev preview and tests: open on a screen. */
+  /** For the dev preview, tests and the Notifications centre: open on a screen. */
   initialScreen?: Exclude<Screen, 'newcode'>;
+  /**
+   * The Notifications centre's "Not Me" (NB-01 v1.2): open Signed-in phones with this phone's sign-out sheet up.
+   * Opens the sheet once the list has loaded; a phone that is gone (already signed out) opens only the list.
+   */
+  initialDeviceId?: string;
 }
 
-export function PrivacySecurityFlow({ deps: overrides, onExit, onChangeNumber, onYourData, initialScreen = 'home' }: PrivacySecurityFlowProps) {
+export function PrivacySecurityFlow({ deps: overrides, onExit, onChangeNumber, onYourData, initialScreen = 'home', initialDeviceId }: PrivacySecurityFlowProps) {
   const deps: PrivacyDeps = { ...defaultDeps, ...overrides };
   const d = useRef(deps);
   d.current = deps;
@@ -128,6 +133,15 @@ export function PrivacySecurityFlow({ deps: overrides, onExit, onChangeNumber, o
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  // "Not Me" from the bell: select that phone once, as if it had been tapped in the list.
+  const deviceOpened = useRef(false);
+  useEffect(() => {
+    if (!initialDeviceId || deviceOpened.current || !devices) return;
+    deviceOpened.current = true;
+    const target = devices.find((dev) => dev.id === initialDeviceId);
+    if (target && !target.current) setSelected(target);
+  }, [initialDeviceId, devices]);
 
   const refreshDevices = useCallback(async () => {
     try {
