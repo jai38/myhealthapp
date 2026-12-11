@@ -5,6 +5,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { ApiError } from '../../services/api/client';
+import { authService } from '../../services/auth/auth-service';
+import { createSessionCache } from '../../services/auth/session-cache';
 import { medicinesApi, type MedicinesApi } from '../../services/medicines/medicines-service';
 import type { Dose, IntakeBody, Today } from '../../services/medicines/medicine-types';
 import { useConnectivity } from '../../services/network/useConnectivity';
@@ -16,9 +18,10 @@ const TICK_MS = 60_000;
 export type TodayApi = Pick<MedicinesApi, 'getToday' | 'listCourses' | 'recordIntake' | 'deleteIntake'>;
 
 // The last successful load, for the offline view. In memory for this app run only.
-let lastToday: { today: Today; at: number } | null = null;
+// It belongs to the signed-in person and is emptied when they sign out or another person signs in.
+const todayCache = createSessionCache<{ today: Today; at: number }>();
 export function clearTodayCache(): void {
-  lastToday = null;
+  todayCache.clear();
 }
 
 export interface UseTodayResult {
@@ -42,8 +45,8 @@ export interface UseTodayResult {
 export function useToday(api: TodayApi = medicinesApi, now: () => number = () => Date.now()): UseTodayResult {
   const timeZone = useMemo(deviceTimeZone, []);
   const offline = useConnectivity().status === 'offline';
-  const [today, setToday] = useState<Today | null>(lastToday?.today ?? null);
-  const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(lastToday?.at ?? null);
+  const [today, setToday] = useState<Today | null>(() => todayCache.get('today')?.today ?? null);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(() => todayCache.get('today')?.at ?? null);
   const [failed, setFailed] = useState(false);
   const [hasCourses, setHasCourses] = useState<boolean | null>(null);
   const [nowMs, setNowMs] = useState(now);
@@ -56,9 +59,10 @@ export function useToday(api: TodayApi = medicinesApi, now: () => number = () =>
     try {
       const res = await api.getToday(timeZone);
       if (mine !== seq.current) return;
-      lastToday = { today: res, at: now() };
+      const at = now();
+      todayCache.set('today', { today: res, at });
       setToday(res);
-      setLastUpdatedAt(lastToday.at);
+      setLastUpdatedAt(at);
       setFailed(false);
       if (res.hero.total > 0) setHasCourses(true);
       else {
@@ -78,6 +82,24 @@ export function useToday(api: TodayApi = medicinesApi, now: () => number = () =>
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Another person signed in, or the session ended: drop what the last person's screen held and ask again.
+  const userRef = useRef<string | null>(authService.getSession()?.userId ?? null);
+  useEffect(
+    () =>
+      authService.subscribe((session) => {
+        const id = session?.userId ?? null;
+        if (id === userRef.current) return;
+        userRef.current = id;
+        seq.current++;
+        setToday(null);
+        setLastUpdatedAt(null);
+        setHasCourses(null);
+        setFailed(false);
+        if (id !== null) void load();
+      }),
+    [load],
+  );
 
   // The server moves a dose from Upcoming to Due now to Not confirmed with time; ask again each minute.
   useEffect(() => {

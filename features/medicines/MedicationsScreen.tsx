@@ -7,6 +7,8 @@ import { Toast } from '../../design/components/Feedback/Toast';
 import { t } from '../../design/strings';
 import { medicinesApi, type MedicinesApi } from '../../services/medicines/medicines-service';
 import type { Course, CourseList, CourseTab, KindFilter } from '../../services/medicines/medicine-types';
+import { authService } from '../../services/auth/auth-service';
+import { createSessionCache } from '../../services/auth/session-cache';
 import { useConnectivity } from '../../services/network/useConnectivity';
 import { deviceTimeZone } from './medicineFormat';
 import { todayFor } from './medicineModel';
@@ -31,8 +33,8 @@ export function useMedicinesNav(): MedicinesNav {
 }
 
 // What the last successful load showed, per tab and filter: the "saved on this phone" list while
-// offline. Kept in memory for this app run only.
-const lastLists = new Map<string, CourseList>();
+// offline. Kept in memory for this app run only, and only for the signed-in person (session-cache.ts).
+const lastLists = createSessionCache<CourseList>();
 
 export function clearMedicineListCache(): void {
   lastLists.clear();
@@ -97,6 +99,23 @@ export function MedicationsContainer({
     setList(null);
     void load();
   }, [load]);
+
+  // Another person signed in, or the session ended: the last person's list must not stay on screen.
+  const userRef = useRef<string | null>(authService.getSession()?.userId ?? null);
+  useEffect(
+    () =>
+      authService.subscribe((session) => {
+        const id = session?.userId ?? null;
+        if (id === userRef.current) return;
+        userRef.current = id;
+        seq.current++;
+        setList(null);
+        setCounts(null);
+        setFailed(false);
+        if (id !== null) void load();
+      }),
+    [load],
+  );
 
   const focused = useRef(false);
   useFocusEffect(
