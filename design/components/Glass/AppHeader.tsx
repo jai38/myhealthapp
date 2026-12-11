@@ -8,24 +8,29 @@ import { Text } from '../Foundations/Text';
 
 export interface AppHeaderProps {
   testID?: string;
+  /** Today's bell (NB-01). Search stays hidden until its phase (decision D3). */
+  right?: React.ReactNode;
 }
 
-// v4 header: the logo lockup on the left. Search and the bell are hidden until their phases
-// (decision D3), so the right side is empty and there is no profile icon.
-export function AppHeader({ testID }: AppHeaderProps) {
+// v4 header: the logo lockup on the left and, on Today, the notification bell on the right. There is no profile icon.
+// The lockup is its own header element so the bell stays reachable by a screen reader.
+export function AppHeader({ testID, right }: AppHeaderProps) {
   const { color: c } = useTheme();
   return (
-    <View
-      testID={testID}
-      style={styles.bar}
-      accessible
-      accessibilityRole="header"
-      accessibilityLabel={t('brand.name')}
-    >
-      <LogoMark size={30} />
-      <Text variant="wordmark" style={{ color: c.text.primary }}>
-        {t('brand.name').toUpperCase()}
-      </Text>
+    <View style={styles.bar} testID={testID && `${testID}-bar`}>
+      <View
+        testID={testID}
+        style={styles.lockup}
+        accessible
+        accessibilityRole="header"
+        accessibilityLabel={t('brand.name')}
+      >
+        <LogoMark size={30} />
+        <Text variant="wordmark" style={{ color: c.text.primary }}>
+          {t('brand.name').toUpperCase()}
+        </Text>
+      </View>
+      {right}
     </View>
   );
 }
@@ -34,8 +39,14 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.sm,
+    justifyContent: 'space-between',
     paddingHorizontal: layout.screenMargin,
+    minHeight: 48,
+  },
+  lockup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
     minHeight: 44,
   },
 });

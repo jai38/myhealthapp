@@ -313,7 +313,7 @@ export function MedicineDetailContainer({
   );
 }
 
-export default function MedicineDetailScreen({ id }: { id: string }) {
+export default function MedicineDetailScreen({ id, openExtend = false }: { id: string; openExtend?: boolean }) {
   const nav = useDetailNav();
-  return <MedicineDetailContainer id={id} nav={nav} />;
+  return <MedicineDetailContainer id={id} nav={nav} initialSheet={openExtend ? 'extend' : null} />;
 }

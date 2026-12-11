@@ -37,9 +37,14 @@ export function badgeText(count: number): string | null {
   return String(count);
 }
 
-export function bellLabel(count: number): string {
-  if (count === 0) return t('nav.notificationsNone');
-  return t('nav.notificationsCount', { count });
+/**
+ * The bell's screen reader label (NB-01 section 2): "Notifications, 3 things to sort out". `count` is the real
+ * number of things to sort out, not the capped "9+" on the badge. With no count, new Updates say so.
+ */
+export function bellLabel(count: number, updatesDot = false): string {
+  if (count === 1) return t('nav.notificationsOne');
+  if (count > 1) return t('nav.notificationsCount', { count });
+  return updatesDot ? t('nav.notificationsUpdates') : t('nav.notificationsNone');
 }
 
 export const tabBarLayout = {

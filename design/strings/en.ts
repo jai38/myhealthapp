@@ -7,12 +7,14 @@ import { medicineStrings } from './medicines';
 import { reconcileStrings } from './reconcile';
 import { allergyStrings } from './allergies';
 import { notificationStrings } from './notifications';
+import { notificationCentreStrings } from './notificationCentre';
 
 export const en = {
   ...medicineStrings,
   ...reconcileStrings,
   ...allergyStrings,
   ...notificationStrings,
+  ...notificationCentreStrings,
   'brand.name': 'Ayoreni',
   'appStatus.requiredTitle': 'Update required',
   'appStatus.requiredBody': 'This version of Ayoreni is no longer supported. Please update to keep using the app.',
@@ -454,7 +456,7 @@ export const en = {
   'nav.healthPlan': 'Health Plan',
   'nav.profile': 'Profile',
   'nav.notifications': 'Notifications',
-  'nav.notificationsCount': '{count} new notifications',
+  'nav.notificationsCount': 'Notifications, {count} things to sort out',
 
   'patient.viewing': 'Viewing {name}',
 

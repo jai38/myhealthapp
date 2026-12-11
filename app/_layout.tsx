@@ -159,6 +159,7 @@ function RootLayoutContent() {
                   <Stack.Screen name="medicine/record" options={{ headerShown: false, gestureEnabled: false }} />
                   <Stack.Screen name="review/[id]" options={{ headerShown: false, gestureEnabled: false }} />
                   <Stack.Screen name="privacy-security" options={{ headerShown: false }} />
+                  <Stack.Screen name="notification-centre" options={{ headerShown: false }} />
                   <Stack.Screen name="notifications" options={{ headerShown: false }} />
                   <Stack.Screen name="medicine-reminders" options={{ headerShown: false }} />
                   <Stack.Screen name="reminders-help" options={{ headerShown: false }} />

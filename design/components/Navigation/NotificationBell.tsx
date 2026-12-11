@@ -2,22 +2,29 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { IconButton } from '../Actions/IconButton';
 import { Text } from '../Foundations/Text';
-import { color, font, radius, size, space } from '../../tokens';
+import { font, radius, size, space } from '../../tokens';
+import { useTheme } from '../../theme';
 import { badgeText, bellLabel } from './navStyle';
 
 export interface NotificationBellProps {
+  /** Things to sort out (unfinished Attention items, plus the phone-side one). 0 shows no number. */
   count: number;
+  /** NB-01 section 2: a small dot for unread Updates, shown only when there is no count. */
+  updatesDot?: boolean;
   onPress: () => void;
   testID?: string;
 }
 
-export function NotificationBell({ count, onPress, testID }: NotificationBellProps) {
+// The count and the dot show only inside the app: there is no app-icon badge (NB-OD-3).
+export function NotificationBell({ count, updatesDot = false, onPress, testID }: NotificationBellProps) {
+  const { color: c } = useTheme();
   const badge = badgeText(count);
+  const dot = badge === null && updatesDot;
   return (
     <View style={styles.wrap}>
       <IconButton
         icon="notifications-outline"
-        accessibilityLabel={bellLabel(count)}
+        accessibilityLabel={bellLabel(count, dot)}
         onPress={onPress}
         testID={testID}
       />
@@ -29,12 +36,22 @@ export function NotificationBell({ count, onPress, testID }: NotificationBellPro
           accessible={false}
           importantForAccessibility="no-hide-descendants"
           accessibilityElementsHidden
-          style={styles.badge}
+          style={[styles.badge, { backgroundColor: c.brand.alertDot }]}
         >
-          <Text variant="caption" style={styles.badgeText}>
+          <Text variant="caption" style={[styles.badgeText, { color: c.text.inverse }]}>
             {badge}
           </Text>
         </View>
+      ) : null}
+      {dot ? (
+        <View
+          testID={testID && `${testID}-dot`}
+          pointerEvents="none"
+          accessible={false}
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+          style={[styles.dot, { backgroundColor: c.brand.alertDot }]}
+        />
       ) : null}
     </View>
   );
@@ -53,12 +70,18 @@ const styles = StyleSheet.create({
     height: 18,
     paddingHorizontal: space.xxs,
     borderRadius: radius.full,
-    backgroundColor: color.action.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   badgeText: {
-    color: color.text.inverse,
     fontFamily: font.bold,
+  },
+  dot: {
+    position: 'absolute',
+    top: space.sm,
+    right: space.sm,
+    width: 10,
+    height: 10,
+    borderRadius: radius.full,
   },
 });

@@ -80,9 +80,12 @@ describe('tab bar (04b task 9)', () => {
     expect(screen.getByTestId('tab-bar-medicines')).toHaveAccessibleName('Medications');
   });
 
-  it('shows no search and no notification bell (decision D3)', async () => {
+  // D3 hid search until its phase. The bell came back with NB-01 (Phase 8 T4): Today's header only.
+  it('shows no search; the bell is in the Today header only (NB-01)', async () => {
     await renderPreview('today', 'nothingDue');
     expect(screen.queryByLabelText(/search/i)).toBeNull();
-    expect(screen.queryByLabelText(/notification/i)).toBeNull();
+    expect(screen.getByLabelText(/^Notifications/)).toBeTruthy();
+    await renderPreview('records', 'timeline');
+    expect(screen.queryByLabelText(/^Notifications/)).toBeNull();
   });
 });

@@ -1,0 +1,186 @@
+// One row of the Notifications screen (NB-01 section 3): type icon, title, detail, time, unread dot, a ⋯ menu and a
+// chevron, with quick answers under the words when the item has them. Swipe left, the ⋯ menu and a long press all
+// dismiss. Sizes: quick buttons 40 pt, ⋯ 44 pt, each with a 48 pt tap area. A view only: the screen owns the calls.
+import React, { useMemo, useRef, useState } from 'react';
+import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { Icon } from '../../design/components/Foundations/Icon';
+import { Text } from '../../design/components/Foundations/Text';
+import { radius, size, space } from '../../design/tokens';
+import { useTheme } from '../../design/theme';
+import { t } from '../../design/strings';
+import { endsSwipeDismiss, startsSwipe, type QuickAction, type RowModel } from './centreModel';
+
+export const QUICK_BUTTON_HEIGHT = 40;
+export const MENU_BUTTON_SIZE = 44;
+export const TAP_AREA = size.touchMin; // 48
+
+const ACTION_LABEL: Record<QuickAction, 'nb.action.extend' | 'nb.action.finished' | 'nb.action.thisWasMe' | 'nb.action.notMe'> = {
+  extend: 'nb.action.extend',
+  finished: 'nb.action.finished',
+  this_was_me: 'nb.action.thisWasMe',
+  not_me: 'nb.action.notMe',
+};
+
+export interface NotificationRowProps {
+  row: RowModel;
+  busy?: boolean;
+  onOpen: (row: RowModel) => void;
+  onMenu: (row: RowModel) => void;
+  onAction: (row: RowModel, action: QuickAction) => void;
+  /** Swipe left, or long press: the same as Dismiss in the ⋯ menu (it asks first for an unfinished item). */
+  onDismiss: (row: RowModel) => void;
+}
+
+function QuickButton({ label, primary, disabled, onPress, testID }: { label: string; primary: boolean; disabled: boolean; onPress: () => void; testID: string }) {
+  const { color: c } = useTheme();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      // 40 pt tall, with 4 pt each side so the tap area is 48.
+      hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+      style={[styles.quick, { backgroundColor: primary ? c.action.blue : c.bg.tintBlue, opacity: disabled ? 0.6 : 1 }]}
+    >
+      <Text variant="bodyStrong" align="center" style={{ color: primary ? c.text.inverse : c.text.link }}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+export function NotificationRow({ row, busy = false, onOpen, onMenu, onAction, onDismiss }: NotificationRowProps) {
+  const { color: c } = useTheme();
+  const x = useRef(new Animated.Value(0)).current;
+  const [dragging, setDragging] = useState(false);
+  const handlers = useRef({ row, onDismiss });
+  handlers.current = { row, onDismiss };
+
+  // Swipe left to dismiss. A mostly vertical drag stays a scroll. The row springs back whatever happens; a long
+  // enough drag asks to dismiss, and the screen decides whether to ask first.
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_e, g) => row.hasMenu && startsSwipe(g.dx, g.dy),
+        onPanResponderGrant: () => setDragging(true),
+        onPanResponderMove: (_e, g) => x.setValue(Math.min(0, g.dx)),
+        onPanResponderRelease: (_e, g) => {
+          setDragging(false);
+          x.setValue(0);
+          if (endsSwipeDismiss(g.dx)) handlers.current.onDismiss(handlers.current.row);
+        },
+        onPanResponderTerminate: () => {
+          setDragging(false);
+          x.setValue(0);
+        },
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [row.hasMenu, x],
+  );
+
+  const small = row.done;
+  const dim = small ? 0.7 : 1;
+  const label = [row.unread ? t('nb.unread') : null, row.title, row.detail, row.time].filter(Boolean).join(', ');
+
+  return (
+    <View testID={`nb-row-${row.key}`} style={styles.wrap}>
+      {dragging ? (
+        <View style={[styles.backdrop, { backgroundColor: c.text.error }]} pointerEvents="none">
+          <Text variant="bodyStrong" style={{ color: c.text.inverse }}>
+            {t('nb.menu.dismiss')}
+          </Text>
+        </View>
+      ) : null}
+      <Animated.View {...pan.panHandlers} style={[styles.row, { backgroundColor: c.bg.surface, borderColor: c.bg.divider, opacity: dim, transform: [{ translateX: x }] }]}>
+        <View style={styles.top}>
+          <Pressable
+            testID={`nb-row-${row.key}-open`}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            accessibilityHint={t('nb.row.hint')}
+            onPress={() => onOpen(row)}
+            onLongPress={row.hasMenu ? () => onDismiss(row) : undefined}
+            style={styles.main}
+          >
+            <View style={[styles.tile, small && styles.tileSmall, { backgroundColor: c.bg.tintBlue }]}>
+              <Icon name={row.icon} size={small ? 'sm' : 'md'} color={c.text.link} />
+            </View>
+            <View style={styles.words}>
+              <Text variant={small ? 'caption' : 'bodyStrong'} style={{ color: small ? c.text.secondary : c.text.primary }} testID={`nb-row-${row.key}-title`}>
+                {row.title}
+              </Text>
+              {row.detail ? (
+                <Text variant="caption" style={{ color: c.text.secondary }} testID={`nb-row-${row.key}-detail`}>
+                  {row.detail}
+                </Text>
+              ) : null}
+              {row.time ? (
+                <Text variant="caption2" style={{ color: c.text.tertiary }} testID={`nb-row-${row.key}-time`}>
+                  {row.time}
+                </Text>
+              ) : null}
+            </View>
+          </Pressable>
+          <View style={styles.side}>
+            {row.unread ? <View testID={`nb-row-${row.key}-unread`} accessible={false} style={[styles.dot, { backgroundColor: c.action.blue }]} /> : null}
+            {row.hasMenu ? (
+              <Pressable
+                testID={`nb-row-${row.key}-menu`}
+                accessibilityRole="button"
+                accessibilityLabel={t('nb.row.more', { title: row.title })}
+                onPress={() => onMenu(row)}
+                hitSlop={{ top: 2, bottom: 2, left: 2, right: 2 }}
+                style={styles.menu}
+              >
+                <Icon name="ellipsis-horizontal" size="md" color={c.text.secondary} />
+              </Pressable>
+            ) : null}
+            <Pressable
+              accessible={false}
+              importantForAccessibility="no"
+              onPress={() => onOpen(row)}
+              style={styles.chevron}
+              testID={`nb-row-${row.key}-chevron`}
+            >
+              <Icon name="chevron-forward" size="sm" color={c.text.tertiary} />
+            </Pressable>
+          </View>
+        </View>
+        {row.actions.length > 0 ? (
+          <View style={styles.actions}>
+            {row.actions.map((action, i) => (
+              <QuickButton
+                key={action}
+                testID={`nb-row-${row.key}-${action}`}
+                label={t(ACTION_LABEL[action])}
+                primary={i === 0}
+                disabled={busy}
+                onPress={() => onAction(row, action)}
+              />
+            ))}
+          </View>
+        ) : null}
+      </Animated.View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { borderRadius: radius.lg, overflow: 'hidden' },
+  backdrop: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'flex-end', justifyContent: 'center', paddingRight: space.xl },
+  row: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, paddingLeft: space.md, paddingVertical: space.sm, gap: space.sm },
+  top: { flexDirection: 'row', alignItems: 'flex-start' },
+  main: { flex: 1, flexDirection: 'row', gap: space.md, minHeight: TAP_AREA, paddingVertical: space.xs, alignItems: 'flex-start' },
+  tile: { width: 36, height: 36, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  tileSmall: { width: 28, height: 28, borderRadius: radius.sm },
+  words: { flex: 1, gap: 2 },
+  side: { flexDirection: 'row', alignItems: 'center' },
+  dot: { width: 10, height: 10, borderRadius: radius.full, marginRight: space.xs },
+  menu: { width: MENU_BUTTON_SIZE, height: MENU_BUTTON_SIZE, alignItems: 'center', justifyContent: 'center' },
+  chevron: { width: space.xl, height: MENU_BUTTON_SIZE, alignItems: 'center', justifyContent: 'center', marginRight: space.xs },
+  actions: { flexDirection: 'row', gap: space.sm, paddingLeft: 36 + space.md, paddingRight: space.md, paddingBottom: space.xs },
+  quick: { flex: 1, minHeight: QUICK_BUTTON_HEIGHT, borderRadius: radius.full, paddingHorizontal: space.md, alignItems: 'center', justifyContent: 'center' },
+});
