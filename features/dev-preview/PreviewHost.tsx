@@ -27,7 +27,7 @@ import { ScreenHeader } from '../shell/ScreenHeader';
 import { shellTabs } from '../shell/tabs';
 import HomeScreen from '../today/HomeScreen';
 import RecordsScreen from '../records/RecordsScreen';
-import MedicationsScreen from '../medications/MedicationsScreen';
+import { MedicinesTabPreview } from './MedicinesPreview';
 import ProfileScreen from '../account/ProfileScreen';
 import { frozenNowMs, PREVIEW_SESSION, previewScenario } from './fixtures';
 import { blocked, installPreviewApi } from './previewApi';
@@ -80,14 +80,14 @@ function waitForStore(): Promise<void> {
   });
 }
 
-function ScreenFor({ screen }: { screen: PreviewScreen }) {
+function ScreenFor({ screen, state }: { screen: PreviewScreen; state: string }) {
   switch (screen) {
     case 'today':
       return <HomeScreen />;
     case 'records':
       return <RecordsScreen />;
     case 'medicines':
-      return <MedicationsScreen />;
+      return <MedicinesTabPreview state={state} />;
     case 'profile':
       return <ProfileScreen />;
   }
@@ -175,7 +175,7 @@ export function PreviewHost({ screen, state, fontScale, theme = 'light' }: Previ
           <ConnectivityBanner />
           <ScreenHeader title={t(titleKey)} variant={screen === 'today' ? 'brand' : 'title'} />
           <View style={styles.body}>
-            <ScreenFor screen={screen} />
+            <ScreenFor screen={screen} state={state} />
           </View>
           <TabBar active={tab} onSelect={() => {}} testID="tab-bar" />
         </View>

@@ -1,0 +1,123 @@
+// DEV ONLY. The real Medications tab and the M02 to M04 screens over the in-memory fake API, with
+// synthetic data. `MedicinesTabPreview` is the tab inside PreviewHost; `MedicineFlowPreview` is the
+// non-tab route /dev/preview/medicine?state=... for the detail, schedule and record screens.
+import React, { useMemo } from 'react';
+import { ApiError } from '../../services/api/client';
+import { MedicationsContainer, type MedicinesNav } from '../medicines/MedicationsScreen';
+import { MedicineDetailContainer, type DetailNav } from '../medicines/MedicineDetailScreen';
+import { ScheduleContainer, type ScheduleNav } from '../medicines/ScheduleScreen';
+import { RecordContainer, type RecordNav } from '../medicines/RecordScreen';
+import { MedicineNoticeStore } from '../medicines/medicineNotice';
+import type { DetailSheet } from '../medicines/DetailSheets';
+import { emptyRecord } from '../medicines/recordModel';
+import { createFakeMedicines, fakeCourse, fakeSeed, type FakeMedicines } from './medicinesFake';
+
+const noop = () => undefined;
+const listNav: MedicinesNav = { openCourse: noop, schedule: noop, record: noop, scan: noop };
+const detailNav: DetailNav = { back: noop, openSchedule: noop, openRecord: noop, viewReaction: noop };
+const scheduleNav: ScheduleNav = { leave: noop, openCourse: noop, viewCourse: noop };
+const recordNav: RecordNav = { leave: noop };
+
+export const MEDICINE_TAB_STATES = ['list', 'empty', 'paused', 'history', 'loading', 'loadFailed', 'offline', 'reaction'] as const;
+
+export const MEDICINE_FLOW_STATES = [
+  'detail-active',
+  'detail-whenNeeded',
+  'detail-paused',
+  'detail-stopped',
+  'detail-ended',
+  'detail-recorded',
+  'detail-reaction',
+  'detail-loading',
+  'detail-failed',
+  'detail-notFound',
+  'detail-pause',
+  'detail-stop',
+  'detail-extend',
+  'detail-complete',
+  'detail-edit',
+  'detail-log',
+  'detail-delete',
+  'schedule-1',
+  'schedule-2',
+  'schedule-3',
+  'schedule-edit',
+  'schedule-new',
+  'schedule-offline',
+  'schedule-loading',
+  'record-empty',
+  'record-offline',
+] as const;
+
+function seedFor(state: string): FakeMedicines {
+  const seed = fakeSeed();
+  if (state === 'empty') return createFakeMedicines([]);
+  if (state === 'reaction') seed[0] = { ...seed[0]!, reactionOnRecord: true };
+  if (state === 'detail-reaction') seed[0] = { ...seed[0]!, reactionOnRecord: true };
+  const f = createFakeMedicines(seed);
+  if (state === 'loading' || state === 'detail-loading' || state === 'schedule-loading') f.hold = true;
+  if (state === 'loadFailed' || state === 'offline' || state === 'detail-failed') f.failWith = new ApiError(0, 'NETWORK_ERROR', 'offline');
+  return f;
+}
+
+export function MedicinesTabPreview({ state }: { state: string }) {
+  const f = useMemo(() => seedFor(state), [state]);
+  const notices = useMemo(() => new MedicineNoticeStore(), []);
+  return (
+    <MedicationsContainer
+      nav={listNav}
+      api={f.api}
+      notices={notices}
+      now={() => Date.parse('2026-11-06T10:30:00+05:30')}
+      initialTab={state === 'paused' ? 'paused' : state === 'history' ? 'history' : 'scheduled'}
+    />
+  );
+}
+
+const DETAIL_COURSE: Record<string, string> = {
+  'detail-active': 'c1',
+  'detail-whenNeeded': 'c3',
+  'detail-paused': 'c4',
+  'detail-stopped': 'c5',
+  'detail-ended': 'c6',
+  'detail-recorded': 'c7',
+};
+
+const SHEET: Record<string, DetailSheet> = {
+  'detail-pause': 'pause',
+  'detail-stop': 'stop',
+  'detail-extend': 'extend',
+  'detail-complete': 'complete',
+  'detail-edit': 'edit',
+  'detail-log': 'log',
+  'detail-delete': 'delete',
+};
+
+export function MedicineFlowPreview({ state }: { state: string }) {
+  const f = useMemo(() => seedFor(state), [state]);
+  const notices = useMemo(() => new MedicineNoticeStore(), []);
+  const now = () => Date.parse('2026-11-06T10:30:00+05:30');
+  if (state.startsWith('detail-')) {
+    const id = state === 'detail-notFound' ? 'missing' : (DETAIL_COURSE[state] ?? (SHEET[state] === 'log' ? 'c3' : 'c1'));
+    return <MedicineDetailContainer id={id} nav={detailNav} api={f.api} notices={notices} now={now} initialSheet={SHEET[state] ?? null} />;
+  }
+  if (state.startsWith('schedule-')) {
+    const page = state === 'schedule-2' ? 2 : state === 'schedule-3' ? 3 : 1;
+    const mode = state === 'schedule-edit' ? 'edit' : state === 'schedule-new' ? 'new' : 'add';
+    return (
+      <ScheduleContainer
+        mode={mode}
+        courseId={mode === 'add' ? undefined : mode === 'new' ? 'c5' : 'c1'}
+        nav={scheduleNav}
+        api={f.api}
+        notices={notices}
+        now={now}
+        firstName="Asha"
+        initialPage={mode === 'add' ? page : undefined}
+      />
+    );
+  }
+  return <RecordContainer nav={recordNav} api={f.api} notices={notices} now={now} initial={emptyRecord()} />;
+}
+
+export { fakeCourse };

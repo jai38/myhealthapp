@@ -39,7 +39,7 @@ export const PREVIEW_STATES = {
     'update-offline',
   ],
   records: ['timeline', 'filteredEmpty'],
-  medicines: ['list', 'empty'],
+  medicines: ['list', 'empty', 'paused', 'history', 'loading', 'loadFailed', 'offline', 'reaction'],
   // PR-01: the Profile tab. missing = S04 skipped; unanswered = no answer to the S04 question.
   profile: ['signedIn', 'missing', 'unanswered', 'noneKnown', 'loading', 'loadFailed', 'offline'],
 } as const satisfies Record<PreviewScreen, readonly string[]>;
