@@ -6,11 +6,13 @@
 import { medicineStrings } from './medicines';
 import { reconcileStrings } from './reconcile';
 import { allergyStrings } from './allergies';
+import { notificationStrings } from './notifications';
 
 export const en = {
   ...medicineStrings,
   ...reconcileStrings,
   ...allergyStrings,
+  ...notificationStrings,
   'brand.name': 'Ayoreni',
   'appStatus.requiredTitle': 'Update required',
   'appStatus.requiredBody': 'This version of Ayoreni is no longer supported. Please update to keep using the app.',

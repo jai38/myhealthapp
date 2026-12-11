@@ -14,12 +14,62 @@ import { getNotifications } from './native';
 export interface DeviceRemindersSource {
   /** True when reminders should ring on this phone. */
   isOn(): Promise<boolean>;
+  /**
+   * Phase 8 T3 (PR-05 Screen A and C): turn reminders on or off for this phone. Absent until T1's `PUT` is
+   * connected; the screens then show the switch as not changeable rather than pretend.
+   */
+  setOn?(on: boolean): Promise<void>;
+  /** D7: `{ useDefault: true }` when a reminder is first turned on here (on only if no other phone is on). */
+  claim?(): Promise<void>;
+  /** How many phones are signed in (Screen A shows its row only when more than 1), or null when unknown. */
+  phonesSignedIn?(): Promise<number | null>;
+  /** The name of the phone that rings, for "Reminders ring on iPhone 15" when this one is off. */
+  ringingPhoneName?(): Promise<string | null>;
 }
 
 let remindersSource: DeviceRemindersSource = { isOn: async () => true };
 
 export function setDeviceRemindersSource(source: DeviceRemindersSource | null): void {
   remindersSource = source ?? { isOn: async () => true };
+}
+
+/** True once the server's set call is connected (T1). Until then the Screen A switch cannot change anything. */
+export function canSetRemindersOnThisPhone(): boolean {
+  return typeof remindersSource.setOn === 'function';
+}
+
+/** Turns reminders on or off for this phone, then tells the caller to top up. Throws when not connected or failed. */
+export async function setRemindersOnThisPhone(on: boolean): Promise<void> {
+  const set = remindersSource.setOn;
+  if (typeof set !== 'function') throw new Error('reminders-on-this-phone is not connected');
+  await set.call(remindersSource, on);
+}
+
+/** D7: asked when a reminder is first turned on (M03, M02, Screen B). Best effort and never throws. */
+export async function claimRemindersOnThisPhone(): Promise<void> {
+  try {
+    await remindersSource.claim?.();
+  } catch {
+    // The person can still turn it on in Notifications.
+  }
+}
+
+/** Phones signed in, or null when unknown (not connected, not a phone session, offline). */
+export async function phonesSignedIn(): Promise<number | null> {
+  try {
+    return (await remindersSource.phonesSignedIn?.()) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The phone that rings when this one is off, or null when unknown. Never throws. */
+export async function ringingPhoneName(): Promise<string | null> {
+  try {
+    return (await remindersSource.ringingPhoneName?.()) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /** A failed or slow read counts as on: a dose reminder must not go missing because a lookup failed. */

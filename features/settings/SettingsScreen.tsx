@@ -2,9 +2,15 @@
 import React from 'react';
 import { SettingsView } from './SettingsView';
 import { updatePreferences, usePreferences } from '../../services/settings/preferences';
+import { useShowMedicineNames } from '../../services/reminders';
+import { settingsRowSubtitle } from '../notifications/notificationsModel';
+import { useReminderStatus } from '../notifications/useReminderData';
 
-export function SettingsScreen({ onBack, onConsent }: { onBack: () => void; onConsent?: () => void }) {
+export function SettingsScreen({ onBack, onConsent, onNotifications }: { onBack: () => void; onConsent?: () => void; onNotifications?: () => void }) {
   const preferences = usePreferences();
+  const { status } = useReminderStatus();
+  const namesShown = useShowMedicineNames();
+  const row = settingsRowSubtitle(status?.permission ?? null, namesShown);
   return (
     <SettingsView
       preferences={preferences}
@@ -12,6 +18,7 @@ export function SettingsScreen({ onBack, onConsent }: { onBack: () => void; onCo
       onWeightUnit={(weightUnit) => void updatePreferences({ weightUnit })}
       onAppearance={(appearance) => void updatePreferences({ appearance })}
       onConsent={onConsent}
+      notifications={onNotifications ? { subtitle: row.text, tone: row.tone, onOpen: onNotifications } : undefined}
       onBack={onBack}
     />
   );

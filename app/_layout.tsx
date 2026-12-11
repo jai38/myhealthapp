@@ -22,7 +22,7 @@ import { loadPreferences } from '../services/settings/preferences';
 import { useAppStatus } from '../features/app-status/useAppStatus';
 import { isGalleryEnabled, isGalleryPath } from '../design/gallery/galleryGuard';
 import { isPreviewEnabled, isPreviewPath } from '../features/dev-preview/previewGuard';
-import { registerReminderResponses, startReminders } from '../services/reminders';
+import { connectReminderServer, registerReminderResponses, startReminders } from '../services/reminders';
 
 function RootLayoutContent() {
   const [session, setSession] = useState<UserSession | null>(authService.getSession());
@@ -53,11 +53,18 @@ function RootLayoutContent() {
 
     // Phase 8 T2: reminders are scheduled on the phone from the person's courses. Notification permission is
     // never asked here: only when the person first turns a reminder on (D5).
+    connectReminderServer();
     const stopReminders = startReminders();
     // A tap on a reminder opens Today (D3). Nothing is recorded by it.
-    const unsubNotification = registerReminderResponses(() => {
-      setTimeout(() => router.navigate('/'), 100);
-    });
+    const unsubNotification = registerReminderResponses(
+      () => {
+        setTimeout(() => router.navigate('/'), 100);
+      },
+      // D13: a record-checking reminder opens that record.
+      (recordId) => {
+        setTimeout(() => router.navigate({ pathname: '/records/[id]', params: { id: recordId } }), 100);
+      },
+    );
 
     return () => {
       unsubscribe();
@@ -152,6 +159,9 @@ function RootLayoutContent() {
                   <Stack.Screen name="medicine/record" options={{ headerShown: false, gestureEnabled: false }} />
                   <Stack.Screen name="review/[id]" options={{ headerShown: false, gestureEnabled: false }} />
                   <Stack.Screen name="privacy-security" options={{ headerShown: false }} />
+                  <Stack.Screen name="notifications" options={{ headerShown: false }} />
+                  <Stack.Screen name="medicine-reminders" options={{ headerShown: false }} />
+                  <Stack.Screen name="reminders-help" options={{ headerShown: false }} />
                   <Stack.Screen name="change-number" options={{ headerShown: false }} />
                 </Stack>
                 {/* "Record deleted · Undo": the 5 seconds before a delete is sent (Phase 4, D3). */}

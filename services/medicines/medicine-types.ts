@@ -223,6 +223,8 @@ export interface ScheduleInput {
   endDate?: string | null;
   timeZone?: string;
   remindersOn?: boolean;
+  /** Phase 8 T1 (coming): sent back unchanged only when the server returned one. */
+  everyHoursReminder?: 'every_dose' | 'first_dose';
 }
 
 export interface CourseDetails {

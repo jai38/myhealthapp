@@ -26,6 +26,8 @@ export interface SummaryViewProps {
   onFinish: () => void;
   /** S-RX-04 Review Medicines / Review Follow-ups. */
   onReview?: () => void;
+  /** D13: the optional "finish checking" reminder, offered only while the record is not fully checked. */
+  reminderSlot?: React.ReactNode;
 }
 
 function Group({ title, icon, lines, testID }: { title: string; icon: IconName; lines: SummaryLine[]; testID: string }) {
@@ -54,7 +56,7 @@ function Group({ title, icon, lines, testID }: { title: string; icon: IconName; 
   );
 }
 
-export function SummaryView({ model, detailsFailed, onDone, onViewRecord, onFinish, onReview }: SummaryViewProps) {
+export function SummaryView({ model, detailsFailed, onDone, onViewRecord, onFinish, onReview, reminderSlot }: SummaryViewProps) {
   const { color: c } = useTheme();
   const attention = model.status !== 'verified';
   const tone = attention ? c.dose.notConfirmed : c.dose.taken;
@@ -125,6 +127,7 @@ export function SummaryView({ model, detailsFailed, onDone, onViewRecord, onFini
             <Button testID="summary-review-button" label={t(model.review === 'medicines' ? 'rx4.summary.review' : 'rx4.summary.reviewFollowups')} variant="secondary" fullWidth onPress={onReview} />
           </GlassCard>
         ) : null}
+        {attention && model.canFinish && reminderSlot ? reminderSlot : null}
         {model.tests.length > 0 ? <Group testID="summary-tests" title={t('summary.tests.title')} icon="clipboard-outline" lines={model.tests} /> : null}
         {model.kept.map((g) => (
           <Group key={g.id} testID={`summary-kept-${g.id}`} title={g.title} icon="document-text-outline" lines={g.lines} />

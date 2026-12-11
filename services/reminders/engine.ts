@@ -17,6 +17,7 @@ import {
   ensureSetup,
   getNotifications,
 } from './native';
+import { resetTodayCardDismissal } from './dismissal';
 import { canNotify, onPermissionGranted } from './permission';
 import { loadShowMedicineNames, resetShowMedicineNames, showMedicineNames, subscribeShowNames } from './settings';
 import { planSlots, remindsAt, SLOT_PREFIX, type ReminderCourse, type ReminderSlot } from './slots';
@@ -202,14 +203,21 @@ const handled = new Set<string>();
  * Reacts to the person's own action on a reminder. Snooze schedules the same notification once, 15 minutes
  * from now. Anything else (a tap) opens Today. Nothing here reads or writes a dose, a course or the server.
  */
-export async function handleReminderResponse(res: ResponseLike, openToday: () => void): Promise<void> {
+export async function handleReminderResponse(res: ResponseLike, openToday: () => void, openRecord?: (recordId: string) => void): Promise<void> {
   const key = `${res.notification?.request?.identifier ?? ''}|${res.notification?.date ?? ''}|${res.actionIdentifier ?? ''}`;
   if (handled.has(key)) return;
   handled.add(key);
   if (handled.size > 50) handled.delete(handled.values().next().value as string);
 
   const content = res.notification?.request?.content;
-  const data = (content?.data ?? null) as { type?: string; courseIds?: unknown } | null;
+  const data = (content?.data ?? null) as { type?: string; courseIds?: unknown; recordId?: unknown } | null;
+  // D13: a record-checking reminder opens that record (the app lock comes first, as for any open). It changes nothing.
+  if (data?.type === 'record_reminder') {
+    if (res.actionIdentifier && res.actionIdentifier.endsWith('.DISMISS')) return;
+    if (typeof data.recordId === 'string' && openRecord) openRecord(data.recordId);
+    else openToday();
+    return;
+  }
   if (!data || (data.type !== TYPE_DOSE && data.type !== TYPE_KEEP_GOING)) return; // not one of ours
 
   if (res.actionIdentifier === ACTION_SNOOZE) {
@@ -242,18 +250,18 @@ export async function handleReminderResponse(res: ResponseLike, openToday: () =>
 }
 
 /** Listens for taps and the Snooze action, including the one that launched the app. Returns the unsubscribe. */
-export function registerReminderResponses(openToday: () => void): () => void {
+export function registerReminderResponses(openToday: () => void, openRecord?: (recordId: string) => void): () => void {
   const N = getNotifications();
   if (!N) return () => {};
   if (typeof N.getLastNotificationResponseAsync === 'function') {
     N.getLastNotificationResponseAsync()
       .then((r: ResponseLike | null) => {
-        if (r) void handleReminderResponse(r, openToday);
+        if (r) void handleReminderResponse(r, openToday, openRecord);
       })
       .catch(() => {});
   }
   if (typeof N.addNotificationResponseReceivedListener !== 'function') return () => {};
-  const sub = N.addNotificationResponseReceivedListener((r: ResponseLike) => void handleReminderResponse(r, openToday));
+  const sub = N.addNotificationResponseReceivedListener((r: ResponseLike) => void handleReminderResponse(r, openToday, openRecord));
   return () => sub?.remove?.();
 }
 
@@ -292,6 +300,7 @@ export function startReminders(engine = reminderEngine): () => void {
       // a missed dose is the worse harm (the person signs in again and it carries on).
       void removePushToken();
       void resetShowMedicineNames();
+      void resetTodayCardDismissal();
       void engine.cancelAll();
     }
     if (next !== null) {

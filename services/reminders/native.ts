@@ -29,7 +29,8 @@ export function getNotifications(): NotificationsModule | null {
 // D4: three Android channels. Ids are new; the old "medication-reminders" channel is removed.
 export const CHANNEL_MEDICINE = 'medicine-reminders';
 export const CHANNEL_RECORD = 'record-reminders';
-export const CHANNEL_ACCOUNT = 'account-security';
+// Matches the channel id the server sends account pushes on (api.md, Phase 8 T1). Do not change one without the other.
+export const CHANNEL_ACCOUNT = 'account_security';
 const OLD_CHANNEL = 'medication-reminders';
 
 export const CATEGORY_MEDICINE = 'medicine-reminder';

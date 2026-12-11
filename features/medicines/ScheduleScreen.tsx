@@ -9,7 +9,7 @@ import { ApiError } from '../../services/api/client';
 import { authService } from '../../services/auth/auth-service';
 import { medicinesApi, type MedicinesApi } from '../../services/medicines/medicines-service';
 import type { Course, CourseTab } from '../../services/medicines/medicine-types';
-import { requestReminderPermission } from '../../services/reminders';
+import { turnOnReminders } from '../../services/reminders';
 import { useConnectivity } from '../../services/network/useConnectivity';
 import { firstName as firstNameOf } from '../healthProfile/healthProfileModel';
 import { healthProfileApi, type HealthProfileApi } from '../../services/profile/health-profile-service';
@@ -197,7 +197,7 @@ export function ScheduleContainer({
       draft={draft}
       onDraft={(next) => {
         // D5: the system prompt shows only when the person first turns reminders on. A decline keeps their choice.
-        if (!draft.remindersOn && next.remindersOn) void requestReminderPermission();
+        if (!draft.remindersOn && next.remindersOn) void turnOnReminders();
         setDraft(next);
         setSaveFailed(null);
       }}

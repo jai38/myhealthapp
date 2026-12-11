@@ -3,12 +3,13 @@
 // There is no Taken or Skip here: a dose is recorded only on Today (T3) or by Log a Dose, and only by
 // an explicit tap. Paused, stopped, finished and not-started courses show no dose chips at all (ST-01).
 import React from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Button } from '../../design/components/Actions/Button';
 import { Skeleton } from '../../design/components/Feedback/Skeleton';
 import { Text } from '../../design/components/Foundations/Text';
 import { Icon } from '../../design/components/Foundations/Icon';
-import { DoseChip, GlassCard, PrimaryButton } from '../../design/components/Glass';
+import { BottomSheet } from '../../design/components/Containers/BottomSheet';
+import { DoseChip, GlassCard, PrimaryButton, RadioOptionRow } from '../../design/components/Glass';
 import { StatusPill } from '../../design/components/Trust/StatusPill';
 import { space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
@@ -44,6 +45,9 @@ export interface MedicineDetailViewProps {
   onRetry: () => void;
   onAction: (action: DetailAction) => void;
   onViewReaction: () => void;
+  /** PR-05 / M02: the reminder switch (writes `remindersOn` on the schedule) and Every dose / First dose only. */
+  onToggleReminders?: (on: boolean) => void;
+  onSetEveryHours?: (mode: 'every_dose' | 'first_dose') => void;
 }
 
 const ACTION_LABEL: Record<DetailAction, StringKey> = {
@@ -64,6 +68,7 @@ const ACTION_LABEL: Record<DetailAction, StringKey> = {
 
 export function MedicineDetailView(p: MedicineDetailViewProps) {
   const { color: c } = useTheme();
+  const [everyOpen, setEveryOpen] = React.useState(false);
   const course = p.course;
   const title = course?.nameAsWritten ?? '';
   const formatTime = (d: Date) => clock(hhmmInZone(d.getTime(), p.timeZone));
@@ -88,6 +93,22 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
           loaded({ ...p, course, formatTime })
         )}
       </ScrollView>
+      <BottomSheet visible={everyOpen} onClose={() => setEveryOpen(false)} title={t('pn.m02.switch')} testID="med-detail-every-sheet">
+        <View style={styles.gap}>
+          {(['every_dose', 'first_dose'] as const).map((mode) => (
+            <RadioOptionRow
+              key={mode}
+              testID={`med-detail-every-${mode}`}
+              label={t(mode === 'first_dose' ? 'pn.b.firstDose' : 'pn.b.everyDose')}
+              selected={(course?.schedule?.everyHoursReminder ?? 'every_dose') === mode}
+              onPress={() => {
+                setEveryOpen(false);
+                p.onSetEveryHours?.(mode);
+              }}
+            />
+          ))}
+        </View>
+      </BottomSheet>
     </View>
   );
 
@@ -196,10 +217,46 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
         {k.source !== 'RECORDED' ? (
           <View style={styles.gap}>
             <SectionTitle>{t('med.detail.remindersTitle')}</SectionTitle>
-            <GlassCard>
-              <Text variant="body" style={{ color: c.text.secondary }} testID="med-detail-reminders">
-                {t('med.detail.remindersNone')}
-              </Text>
+            <GlassCard style={styles.gap}>
+              {k.status === 'ACTIVE' && iso && !iso.asNeeded && !k.whenNeeded ? (
+                <>
+                  <View style={styles.switchRow}>
+                    <View style={partStyles.fill}>
+                      <Text variant="bodyStrong" style={{ color: c.text.primary }}>
+                        {t('pn.m02.switch')}
+                      </Text>
+                      <Text variant="caption" style={{ color: c.text.secondary }} testID="med-detail-reminders">
+                        {iso.remindersOn ? t('pn.m02.switchOn') : t('pn.m02.switchOff')}
+                      </Text>
+                    </View>
+                    <Switch
+                      testID="med-detail-reminders-switch"
+                      accessibilityLabel={t('pn.m02.switch')}
+                      accessibilityState={{ checked: iso.remindersOn, disabled: Boolean(p.busy) || !p.onToggleReminders }}
+                      value={iso.remindersOn}
+                      disabled={Boolean(p.busy) || !p.onToggleReminders}
+                      onValueChange={(on) => p.onToggleReminders?.(on)}
+                      trackColor={{ true: c.action.blue, false: c.bg.divider }}
+                    />
+                  </View>
+                  {iso.everyHours ? (
+                    <View style={styles.everyLine} testID="med-detail-every">
+                      <Text variant="caption" style={{ color: c.text.secondary }}>
+                        {t(iso.everyHoursReminder === 'first_dose' ? 'pn.b.firstDose' : 'pn.b.everyDose')} ·
+                      </Text>
+                      <Pressable testID="med-detail-every-change" accessibilityRole="link" accessibilityLabel={t('pn.b.change')} onPress={() => setEveryOpen(true)} hitSlop={8}>
+                        <Text variant="caption" style={{ color: c.text.link }}>
+                          {t('pn.b.change')}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  ) : null}
+                </>
+              ) : (
+                <Text variant="body" style={{ color: c.text.secondary }} testID="med-detail-reminders">
+                  {k.status === 'PAUSED' || k.status === 'DISCONTINUED' ? t('pn.m02.paused') : t('med.detail.remindersNone')}
+                </Text>
+              )}
             </GlassCard>
           </View>
         ) : null}
@@ -355,6 +412,8 @@ const styles = StyleSheet.create({
   gap: { gap: space.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   entry: { flexDirection: 'row', alignItems: 'center', gap: space.md, justifyContent: 'space-between' },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  everyLine: { flexDirection: 'row', gap: space.xs },
 });
 
 export { Icon };
