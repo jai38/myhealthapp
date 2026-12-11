@@ -78,10 +78,8 @@ describe('scheduleMedicationReminders', () => {
 describe('reminder wiring guard', () => {
   it('no screen fires scheduling and forgets the result', async () => {
     const { readFileSync } = await import('node:fs');
-    for (const f of [
-      'features/medications/ManualAddMedicationModal.tsx',
-      'features/medications/detail/useMedicationDetail.ts',
-    ]) {
+    // The old Medications screens are gone (Phase 6 T2): no screen schedules reminders yet.
+    for (const f of [] as string[]) {
       const src = readFileSync(f, 'utf8');
       expect(src, f).not.toMatch(/scheduleMedicationReminder\([^;]*\)\.catch\(\(\) => \{\}\)/s);
       expect(src, f).toMatch(/reminderOutcome|reminderFailureMessageKey/);

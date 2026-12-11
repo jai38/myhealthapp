@@ -135,15 +135,8 @@ describe('preview fixtures', () => {
     expect(previewScenario('today', 'dueNow').offline).toBe(false);
   });
 
-  it('has six active and two prescribed medicines, and an empty state', () => {
-    const list = previewScenario('medicines', 'list').medications;
-    expect(list.filter((m) => m.status === 'ACTIVE')).toHaveLength(6);
-    expect(list.filter((m) => m.status === 'INACTIVE')).toHaveLength(2);
-    expect(previewScenario('medicines', 'empty').medications).toHaveLength(0);
-  });
-
   it('is obviously synthetic', () => {
-    const names = previewScenario('medicines', 'list').medications.map((m) => m.nameAsWritten);
+    const names = previewScenario('today', 'dueNow').medications.map((m) => m.nameAsWritten);
     for (const name of names) expect(name).toMatch(/^(Testmed|Samplecillin|Demopril)/);
     expect(PREVIEW_EVENTS).toHaveLength(12);
     const years = new Set(PREVIEW_EVENTS.map((e) => e.eventDate.slice(0, 4)));

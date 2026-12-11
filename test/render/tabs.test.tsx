@@ -51,13 +51,13 @@ describe('Records tab', () => {
 describe('Medicines tab', () => {
   it('list: the medicines list with the synthetic medicines', async () => {
     await renderPreview('medicines', 'list');
-    expect(await screen.findByTestId('medicines-list')).toBeTruthy();
+    expect(await screen.findByTestId('med-list')).toBeTruthy();
     expect((await screen.findAllByText('Testmed A 500 mg')).length).toBeGreaterThan(0);
   });
 
   it('empty: the empty list state', async () => {
     await renderPreview('medicines', 'empty');
-    expect(await screen.findByTestId('medicines-list-empty')).toBeTruthy();
+    expect(await screen.findByTestId('med-first')).toBeTruthy();
   });
 });
 

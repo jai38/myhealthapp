@@ -16,7 +16,6 @@ import { BottomSheet } from '../../design/components/Containers/BottomSheet';
 import { NoticeSlot } from '../../design/components/Glass';
 import { space } from '../../design/tokens';
 import { t } from '../../design/strings';
-import { ManualAddMedicationModal } from '../medications/ManualAddMedicationModal';
 import { medicationStore } from '../../services/medications/medication-store';
 import { medicineOpenTarget } from '../shell/tabs';
 import { initialProcessingStatus, previewDoseUpdate } from '../dev-preview/previewSeam';
@@ -54,7 +53,6 @@ const SAVED_NOTICE_MS = 4000;
 
 export default function HomeScreen() {
   const router = useRouter();
-  const [isManualAddVisible, setIsManualAddVisible] = useState(false);
   const [expanded, setExpanded] = useState<ReadonlySet<DayPart>>(new Set());
   const [undo, setUndo] = useState<{ doseId: string; message: string } | null>(null);
   const [menuFor, setMenuFor] = useState<TodayDose | null>(null);
@@ -123,7 +121,7 @@ export default function HomeScreen() {
   // Plan v2 Phase 4: Upload Record and Get Started's Health Record open S-RX-01, the one entry
   // for every upload. Medicines and the other Get Started options aren't live yet (D1).
   const openUpload = () => router.push('/add-record');
-  const openManualAdd = () => setIsManualAddVisible(true);
+  const openManualAdd = () => router.push('/medicine/schedule');
   const openMedicine = (item: TodayDose) =>
     router.push(medicineOpenTarget(item.dose.medicationId, Date.now().toString()));
   // S07 opens only for a Due now or Not confirmed dose; other rows open the medicine.
@@ -307,15 +305,6 @@ export default function HomeScreen() {
         onRecord={() => {
           setGetStartedOpen(false);
           openUpload();
-        }}
-      />
-
-      <ManualAddMedicationModal
-        visible={isManualAddVisible}
-        onClose={() => setIsManualAddVisible(false)}
-        onMedicationCreated={() => {
-          setConfirmationNotice(t('today.medicationAdded'));
-          loadDashboardData();
         }}
       />
     </Screen>

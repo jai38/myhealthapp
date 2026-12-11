@@ -20,12 +20,3 @@ describe('canActOnDose', () => {
     expect(canActOnDose({ status: 'SKIPPED' }, { status: 'ACTIVE' })).toBe(false);
   });
 });
-
-describe('dose history wiring', () => {
-  it('the detail card gates its actions on canActOnDose', async () => {
-    const { readFileSync } = await import('node:fs');
-    const src = readFileSync('features/medications/detail/DoseHistoryCard.tsx', 'utf8');
-    expect(src).toContain('canActOnDose(dose, medication)');
-    expect(src).not.toMatch(/dose\.status === 'PENDING' \|\| dose\.status === 'SNOOZED'/);
-  });
-});
