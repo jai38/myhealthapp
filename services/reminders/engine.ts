@@ -5,6 +5,7 @@
 import { AppState } from 'react-native';
 import { authService } from '../auth/auth-service';
 import { medicinesApi } from '../medicines/medicines-service';
+import { notificationsApi } from '../notifications/notifications-client';
 import type { Course } from '../medicines/medicine-types';
 import { onCoursesChanged } from './changes';
 import { registerPushToken, remindersOnThisPhone, removePushToken } from './device';
@@ -199,23 +200,44 @@ interface ResponseLike {
 
 const handled = new Set<string>();
 
+/** Where a tap on a server push (Phase 8 AT-NB-14) goes. `phones` is Signed-in phones; `centre` is the Notifications centre. */
+export interface ServerPushPlaces {
+  phones?: () => void;
+  centre?: () => void;
+  /** POST /notifications/:id/read. Best effort. Defaults to the app's own client. */
+  markRead?: (notificationId: string) => Promise<unknown>;
+}
+
 /**
  * Reacts to the person's own action on a reminder. Snooze schedules the same notification once, 15 minutes
  * from now. Anything else (a tap) opens Today. Nothing here reads or writes a dose, a course or the server.
  */
-export async function handleReminderResponse(res: ResponseLike, openToday: () => void, openRecord?: (recordId: string) => void): Promise<void> {
+export async function handleReminderResponse(res: ResponseLike, openToday: () => void, openRecord?: (recordId: string) => void, places: ServerPushPlaces = {}): Promise<void> {
   const key = `${res.notification?.request?.identifier ?? ''}|${res.notification?.date ?? ''}|${res.actionIdentifier ?? ''}`;
   if (handled.has(key)) return;
   handled.add(key);
   if (handled.size > 50) handled.delete(handled.values().next().value as string);
 
   const content = res.notification?.request?.content;
-  const data = (content?.data ?? null) as { type?: string; courseIds?: unknown; recordId?: unknown } | null;
+  const data = (content?.data ?? null) as { type?: string; courseIds?: unknown; recordId?: unknown; notificationId?: unknown } | null;
   // D13: a record-checking reminder opens that record (the app lock comes first, as for any open). It changes nothing.
   if (data?.type === 'record_reminder') {
     if (res.actionIdentifier && res.actionIdentifier.endsWith('.DISMISS')) return;
     if (typeof data.recordId === 'string' && openRecord) openRecord(data.recordId);
     else openToday();
+    return;
+  }
+  // AT-NB-14: a server push (the new-phone alert) that carries its bell item's id marks that item read, then opens its
+  // place. Best effort: a failure or a 404 changes nothing. Without `notificationId` nothing extra happens. No intake.
+  if (data && data.type !== TYPE_DOSE && data.type !== TYPE_KEEP_GOING && typeof data.notificationId === 'string' && data.notificationId !== '') {
+    if (res.actionIdentifier && res.actionIdentifier.endsWith('.DISMISS')) return;
+    const markRead = places.markRead ?? ((id: string) => notificationsApi.markRead(id));
+    try {
+      void Promise.resolve(markRead(data.notificationId)).catch(() => {});
+    } catch {
+      // A read that could not be sent is not retried.
+    }
+    (data.type === 'new_phone' ? places.phones : places.centre)?.();
     return;
   }
   if (!data || (data.type !== TYPE_DOSE && data.type !== TYPE_KEEP_GOING)) return; // not one of ours
@@ -250,18 +272,18 @@ export async function handleReminderResponse(res: ResponseLike, openToday: () =>
 }
 
 /** Listens for taps and the Snooze action, including the one that launched the app. Returns the unsubscribe. */
-export function registerReminderResponses(openToday: () => void, openRecord?: (recordId: string) => void): () => void {
+export function registerReminderResponses(openToday: () => void, openRecord?: (recordId: string) => void, places?: ServerPushPlaces): () => void {
   const N = getNotifications();
   if (!N) return () => {};
   if (typeof N.getLastNotificationResponseAsync === 'function') {
     N.getLastNotificationResponseAsync()
       .then((r: ResponseLike | null) => {
-        if (r) void handleReminderResponse(r, openToday, openRecord);
+        if (r) void handleReminderResponse(r, openToday, openRecord, places);
       })
       .catch(() => {});
   }
   if (typeof N.addNotificationResponseReceivedListener !== 'function') return () => {};
-  const sub = N.addNotificationResponseReceivedListener((r: ResponseLike) => void handleReminderResponse(r, openToday, openRecord));
+  const sub = N.addNotificationResponseReceivedListener((r: ResponseLike) => void handleReminderResponse(r, openToday, openRecord, places));
   return () => sub?.remove?.();
 }
 

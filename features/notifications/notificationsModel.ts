@@ -55,25 +55,18 @@ export function everyHoursLabel(s: Schedule): string {
 }
 
 /**
- * The body of PUT /courses/:id/schedule for turning a medicine's reminders on or off. The API takes the whole
- * schedule every time (api.md), so this sends the current one unchanged with only `remindersOn` different. It
- * adds a schedule version from now (api.md: "A new version starts now"); doses before now keep the old one.
- * `startDate` is left out (it defaults to the course's current start), and `endDate` is kept so an ending
- * course does not become "until stopped". Times are never made up: they are the stored ones.
+ * The reminder switches use PATCH /courses/:id/reminders (api.md, Phase 8), never the schedule PUT: it changes the
+ * current version in place, so times, days, dates and per-time amounts are untouched and no version is added.
+ * A when-needed medicine has no reminders, so it never gets `remindersOn: true` (the server answers 400); null here.
  */
-export function reminderToggleInput(s: Schedule, on: boolean): ScheduleInput {
-  const out: ScheduleInput = { timeZone: s.timeZone, remindersOn: on };
-  if (s.endDate) out.endDate = s.endDate;
-  if (s.everyHours) {
-    out.everyHours = { hours: s.everyHours.hours, from: s.everyHours.from, to: s.everyHours.to };
-  } else {
-    out.times = [...s.times];
-    if (s.days.length > 0) out.days = [...s.days];
-    if (s.intervalDays) out.intervalDays = s.intervalDays;
-  }
-  // Keep the person's Every dose / First dose choice if the server has one (backend T1). Absent stays absent.
-  if (s.everyHoursReminder) out.everyHoursReminder = s.everyHoursReminder;
-  return out;
+export function remindersBody(on: boolean, s: Pick<Schedule, 'asNeeded'> | null, whenNeeded = false): { remindersOn: boolean } | null {
+  if (on && (whenNeeded || s === null || s.asNeeded)) return null;
+  return { remindersOn: on };
+}
+
+/** Whether a medicine can have reminders at all: scheduled at set times, not when-needed. */
+export function canHaveReminders(c: { whenNeeded?: boolean; schedule: Pick<Schedule, 'asNeeded'> | null }): boolean {
+  return !c.whenNeeded && c.schedule !== null && !c.schedule.asNeeded;
 }
 
 // ---- Screen C -----------------------------------------------------------------------------------------

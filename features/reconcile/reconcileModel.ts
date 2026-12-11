@@ -11,7 +11,7 @@ import { t, type StringKey } from '../../design/strings';
 import type { ScheduleInput } from '../../services/medicines/medicine-types';
 import type { Change, Comparison, ConfirmDecision, ConfirmResult, CourseRef, Decision, Label, Line, LineResult, Reconcile, TestLine } from '../../services/reconcile/reconcile-types';
 import { clock, isoToPartial, partialToIso, shortDate } from '../medicines/medicineFormat';
-import { durationEnd, emptyDraft, howOftenValue, page2Missing, scheduleInput, timeToHhmm, type DurationUnit, type ScheduleDraft } from '../medicines/scheduleModel';
+import { amountsMap, durationEnd, emptyDraft, howOftenValue, page2Missing, scheduleInput, timeToHhmm, type DurationUnit, type ScheduleDraft } from '../medicines/scheduleModel';
 
 // ---- Choices ---------------------------------------------------------------------------------------------
 
@@ -325,6 +325,8 @@ export function newTrackingDraft(line: Pick<Line, 'asNeeded' | 'fields' | 'label
     return d;
   }
   d.times = Array.from({ length: slotCount(verifiedValue(line.fields, 'frequency')) ?? 1 }, () => null);
+  // D14: per-time amounts start empty: the prescription gives no per-time rule, so nothing is guessed. The person may type them.
+  d.amounts = d.times.map(() => '');
   const dur = parseDuration(verifiedValue(line.fields, 'duration'));
   if (dur) {
     d.endMode = 'duration';
@@ -355,7 +357,9 @@ export function draftTimes(d: ScheduleDraft): string[] {
 export function draftLine(d: ScheduleDraft): string {
   if (d.how === 'whenNeeded') return t('rx4.b.whenNeeded');
   const times = draftTimes(d);
-  const base = timesLine(times);
+  const amounts = amountsMap(d);
+  // An amount typed for a time is shown as typed ("½ tablet at 9:00 PM"); nothing is worked out from it.
+  const base = timesLine(times) + (amounts ? ` · ${times.filter((x) => amounts[x]).map((x) => t('rx4.b.amountAt', { amount: amounts[x] as string, time: clock(x) })).join(', ')}` : '');
   return d.how === 'weekdays' && d.weekdays.length > 0 ? `${base} · ${howOftenValue(d)}` : base;
 }
 

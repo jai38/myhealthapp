@@ -9,7 +9,7 @@ import { t } from '../../design/strings';
 import { ApiError } from '../../services/api/client';
 import { medicinesApi, type MedicinesApi } from '../../services/medicines/medicines-service';
 import { turnOnReminders } from '../../services/reminders';
-import { reminderToggleInput } from '../notifications/notificationsModel';
+import { remindersBody } from '../notifications/notificationsModel';
 import type { CourseDetail, EditDetailsBody, IntakeEntry } from '../../services/medicines/medicine-types';
 import { useConnectivity } from '../../services/network/useConnectivity';
 import { clock, deviceTimeZone, hhmmInZone, shortDate } from './medicineFormat';
@@ -38,7 +38,7 @@ export function useDetailNav(): DetailNav {
 
 type Api = Pick<
   MedicinesApi,
-  'getCourse' | 'editSchedule' | 'editDetails' | 'pause' | 'resume' | 'stop' | 'complete' | 'extend' | 'deleteCourse' | 'recordIntake' | 'deleteIntake' | 'listIntakes'
+  'getCourse' | 'editSchedule' | 'setReminders' | 'editDetails' | 'pause' | 'resume' | 'stop' | 'complete' | 'extend' | 'deleteCourse' | 'recordIntake' | 'deleteIntake' | 'listIntakes'
 >;
 
 type Toasted = { message: string; undoEntryId?: string };
@@ -268,14 +268,16 @@ export function MedicineDetailContainer({
           void fetchCourse();
         }}
         onAction={onAction}
-        // M02 switch: the same permission flow as M03 and Screen B, then the existing schedule edit (a new version
-        // from now, api.md). It changes no dose and marks nothing taken.
+        // M02 switch: the same permission flow as M03 and Screen B, then PATCH /courses/:id/reminders (in place: no new
+        // schedule version, times and per-time amounts untouched). It changes no dose and marks nothing taken. A
+        // when-needed medicine has no switch and is never sent `remindersOn: true`.
         onToggleReminders={(on) =>
           void run(async () => {
             const s = course?.schedule;
-            if (!s) return;
+            const body = remindersBody(on, s ?? null, course?.whenNeeded);
+            if (!s || !body) return;
             if (on) await turnOnReminders();
-            await api.editSchedule(course!.id, reminderToggleInput(s, on));
+            await api.setReminders(course!.id, body);
             await fetchCourse();
           })
         }
@@ -283,7 +285,7 @@ export function MedicineDetailContainer({
           void run(async () => {
             const s = course?.schedule;
             if (!s?.everyHours) return; // first_dose without everyHours is a 400
-            await api.editSchedule(course!.id, { ...reminderToggleInput(s, s.remindersOn), everyHoursReminder: mode });
+            await api.setReminders(course!.id, { everyHoursReminder: mode });
             await fetchCourse();
           })
         }

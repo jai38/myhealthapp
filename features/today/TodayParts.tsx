@@ -25,6 +25,7 @@ import {
   ROWS_BEFORE_SHOW_ALL,
   canOpenDoseUpdate,
   compactLine,
+  doseAmount,
   doseDetail,
   doseKey,
   doseState,
@@ -104,7 +105,7 @@ export function DoseRow({
     <MedicineRow
       testID={testID ?? `today-row-${doseKey(dose)}`}
       name={dose.nameAsWritten || t('today.unknownMedicine')}
-      detail={doseDetail({ strength: dose.strength, amount: dose.amountPerDose, time: clock(dose.displayTime) })}
+      detail={doseDetail({ strength: dose.strength, amount: doseAmount(dose), time: clock(dose.displayTime) })}
       form={medicineFormFor(dose.form)}
       supplement={dose.kind === 'supplement'}
       state={doseState(dose)}

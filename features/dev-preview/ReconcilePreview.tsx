@@ -19,6 +19,7 @@ import {
 export const RECONCILE_STATES = [
   'list',
   'several',
+  'several-doses',
   'empty',
   'loading',
   'loadFailed',
@@ -63,6 +64,25 @@ export function reconcileFor(state: string): FakeReconcile {
           fakeLine({ lineId: 'm3', name: 'Testmed C' }),
         ],
         tests,
+      });
+      break;
+    case 'several-doses':
+      // D14: the prescription's amount differs by time. The words are shown as written; nothing is split or guessed.
+      set({
+        medicines: [
+          fakeLine({
+            lineId: 'm1',
+            fields: {
+              name: { value: 'Testmed A', asWritten: 'Testmed A', state: 'confirmed' },
+              strength: { value: '500 mg', asWritten: '500 mg', state: 'confirmed' },
+              form: { value: 'tablet', asWritten: 'tablet', state: 'confirmed' },
+              amount: { value: '1 tablet morning, ½ tablet night', asWritten: '1 tablet morning, ½ tablet night', state: 'confirmed' },
+              frequency: { value: 'twice a day', asWritten: 'twice a day', state: 'confirmed' },
+              timing: { value: 'morning and night', asWritten: 'morning and night', state: 'confirmed' },
+              duration: { value: '5 days', asWritten: '5 days', state: 'confirmed' },
+            },
+          }),
+        ],
       });
       break;
     case 'empty':

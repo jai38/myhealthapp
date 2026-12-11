@@ -87,6 +87,17 @@ export function todayWorld(state: string): CourseDetail[] {
         }),
         course('tm-s', 'Testsupp D', '1000 IU', ['09:00'], { kind: 'supplement', form: 'Capsule', history: [entry('tm-s', '09:00', 'taken', '09:02')] }),
       ];
+    case 'amounts':
+      return [
+        // 1 tablet at 8:00 (Not confirmed), 1½ at 1:00 PM and ½ at 9:00 PM: as typed, never worked out.
+        course('tm-a', 'Testmed A 500 mg', '500 mg', ['08:00', '13:00', '21:00'], {
+          schedule: sched(['08:00', '13:00', '21:00'], { amounts: { '08:00': '1 tablet', '13:00': '1½ tablets', '21:00': '½ tablet' } }),
+        }),
+        // No amount typed for its time: the course's amount, exactly as before.
+        course('tm-b', 'Testmed B 20 mg', '20 mg', ['10:00', '22:00'], { schedule: sched(['10:00', '22:00'], { amounts: { '22:00': '2 tablets' } }) }),
+        // No amount anywhere: nothing is shown, nothing is invented.
+        course('tm-c', 'Testmed C 10 mg', '10 mg', ['14:00'], { amountPerDose: null }),
+      ];
     case 'nothingDue':
       return [course('tm-p', 'Testmed B paused', '20 mg', ['08:00'], { status: 'PAUSED', pausedSince: '2026-11-04' })];
     default:

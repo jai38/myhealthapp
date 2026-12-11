@@ -114,6 +114,10 @@ export interface FakeMedicines {
   calls: { method: string; id?: string; status?: string }[];
   /** Every intake body sent (dates, times and reasons: synthetic only), so tests can prove what was sent. */
   intakeBodies: IntakeBody[];
+  /** Every PATCH /courses/:id/reminders body sent. */
+  reminderBodies: object[];
+  /** Every schedule body sent to editSchedule, create or new-course (times and amounts only matter to tests). */
+  scheduleBodies: ScheduleInput[];
   /** Make the next calls fail: 'network' (no reply) or an ApiError. */
   failWith: Error | null;
   /** Only recordIntake: never answers (the S07 saving state) or fails (save failed, Retry). */
@@ -132,6 +136,8 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
     courses: seed.map((c) => ({ ...c })),
     calls: [],
     intakeBodies: [],
+    reminderBodies: [],
+    scheduleBodies: [],
     failWith: null,
     holdIntake: false,
     failIntake: null,
@@ -166,6 +172,7 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
   function dosesToday(c: CourseDetail): Dose[] {
     // Active scheduled courses only (D2): no dose for paused, stopped, completed or inactive.
     if (c.status !== 'ACTIVE' || !c.schedule || c.schedule.asNeeded) return [];
+    const amounts = c.schedule.amounts;
     const times = [...c.schedule.times].sort();
     return times.map((time, i): Dose => {
       const entry = c.history.find((h) => h.scheduledDate === today && h.scheduledTime === time) ?? null;
@@ -191,6 +198,8 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
         strength: c.strength,
         form: c.form,
         amountPerDose: c.amountPerDose,
+        // D14: the amount typed for this time on the schedule, else the course's, else null (as the server works it out).
+        amount: amounts?.[time] ?? c.amountPerDose ?? null,
         scheduledDate: today,
         scheduledTime: time,
         scheduledAt: new Date(at).toISOString(),
@@ -282,6 +291,7 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
     },
     async createCourse(body) {
       await enter('createCourse');
+      f.scheduleBodies.push(JSON.parse(JSON.stringify(body.schedule)));
       const id = `n${++counter}`;
       const c = fakeCourse({
         id,
@@ -306,10 +316,24 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
     },
     async editSchedule(id, schedule) {
       await enter('editSchedule', id);
+      f.scheduleBodies.push(JSON.parse(JSON.stringify(schedule)));
       const c = find(id);
       if (c.status === 'PAUSED') throw new ApiError(409, 'COURSE_PAUSED', 'Paused');
       if (c.status !== 'ACTIVE') throw new ApiError(409, 'COURSE_NOT_ACTIVE', 'Not active');
       return touch(c, { schedule: scheduleFrom(schedule, (c.schedule?.version ?? 0) + 1), whenNeeded: Boolean(schedule.asNeeded) });
+    },
+    async setReminders(id, body) {
+      await enter('setReminders', id);
+      const c = find(id);
+      if (!c.schedule) throw new ApiError(409, 'COURSE_NOT_SCHEDULED', 'Not scheduled');
+      if (c.status === 'PAUSED') throw new ApiError(409, 'COURSE_PAUSED', 'Paused');
+      if (c.status !== 'ACTIVE') throw new ApiError(409, 'COURSE_NOT_ACTIVE', 'Not active');
+      f.reminderBodies.push({ ...body });
+      if ('remindersOn' in body && body.remindersOn && c.schedule.asNeeded) throw new ApiError(400, 'VALIDATION_ERROR', 'When-needed has no reminders');
+      if ('everyHoursReminder' in body && body.everyHoursReminder === 'first_dose' && !c.schedule.everyHours) throw new ApiError(400, 'VALIDATION_ERROR', 'Not every few hours');
+      // In place: same version, times, days, dates and amounts; no new version.
+      const schedule = { ...c.schedule, ...body };
+      return touch(c, { schedule });
     },
     async pause(id) {
       await enter('pause', id);
@@ -343,6 +367,7 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
     },
     async newCourse(id, body) {
       await enter('newCourse', id);
+      f.scheduleBodies.push(JSON.parse(JSON.stringify(body.schedule)));
       const prev = find(id);
       const made = fakeCourse({
         ...prev,
@@ -443,6 +468,7 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
       endDate: s.endDate ?? null,
       timeZone: s.timeZone ?? FAKE_TZ,
       remindersOn: Boolean(s.remindersOn) && !s.asNeeded,
+      amounts: s.amounts ?? {},
     };
   }
   return f;

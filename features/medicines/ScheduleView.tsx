@@ -29,10 +29,12 @@ import { t, type StringKey } from '../../design/strings';
 import type { FoodTiming, Kind } from '../../services/medicines/medicine-types';
 import { clock } from './medicineFormat';
 import { PageHeader, NoteCard, partStyles } from './MedicineParts';
+import { TimeAmountField } from './TimeAmountField';
 import {
   FORMS,
   SPECIALS,
   UNITS,
+  amountAt,
   amountIsValid,
   endIso,
   endValue,
@@ -47,6 +49,9 @@ import {
   timesValue,
   unitForForm,
   unitLabel,
+  withAddedSlot,
+  withAmount,
+  withoutSlot,
   type DurationUnit,
   type EndMode,
   type FormKey,
@@ -258,6 +263,7 @@ function Page2(p: ScheduleViewProps) {
                   value={tm}
                   onChange={(v) => set({ times: d.times.map((x, j) => (j === i ? v : x)) })}
                 />
+                <TimeAmountField testID={`med-time-amount-${i}`} n={i + 1} value={amountAt(d, i)} onChange={(text) => set({ amounts: withAmount(d, i, text) })} />
               </View>
               {d.times.length > 1 ? (
                 <Pressable
@@ -266,7 +272,7 @@ function Page2(p: ScheduleViewProps) {
                   accessibilityLabel={t('med.m03.removeTime', { n: i + 1 })}
                   onPress={() => {
                     setRemoved((r) => r + 1);
-                    set({ times: d.times.filter((_, j) => j !== i) });
+                    set(withoutSlot(d, i));
                   }}
                   style={styles.removeTime}
                 >
@@ -275,7 +281,7 @@ function Page2(p: ScheduleViewProps) {
               ) : null}
             </View>
           ))}
-          {d.times.length < 12 ? <Button testID="med-time-add" label={t('med.m03.addTime')} variant="secondary" onPress={() => set({ times: [...d.times, null] })} /> : null}
+          {d.times.length < 12 ? <Button testID="med-time-add" label={t('med.m03.addTime')} variant="secondary" onPress={() => set(withAddedSlot(d))} /> : null}
         </View>
       )}
 
@@ -314,18 +320,20 @@ function Page2(p: ScheduleViewProps) {
         </View>
       )}
 
-      <View style={styles.gap2}>
-        <Switch
-          testID="med-reminders"
-          label={t('med.m03.reminders')}
-          value={d.remindersOn}
-          onValueChange={(remindersOn) => set({ remindersOn })}
-          helper={d.remindersOn ? t('med.m03.remindersOnHelper') : t('med.m03.remindersOff')}
-        />
-        <Text variant="caption" style={{ color: c.text.secondary }} testID="med-reminders-note">
-          {t('med.m03.remindersNote')}
-        </Text>
-      </View>
+      {whenNeeded ? null : (
+        <View style={styles.gap2}>
+          <Switch
+            testID="med-reminders"
+            label={t('med.m03.reminders')}
+            value={d.remindersOn}
+            onValueChange={(remindersOn) => set({ remindersOn })}
+            helper={d.remindersOn ? t('med.m03.remindersOnHelper') : t('med.m03.remindersOff')}
+          />
+          <Text variant="caption" style={{ color: c.text.secondary }} testID="med-reminders-note">
+            {t('med.m03.remindersNote')}
+          </Text>
+        </View>
+      )}
 
       <Footer missing={missing}>
         <View style={styles.buttons}>

@@ -62,6 +62,11 @@ export interface ScheduleDraft {
   hoursTo: Time24 | null;
   /** Empty slots stay null until the person picks (never pre-filled). */
   times: (Time24 | null)[];
+  /**
+   * Phase 8 D14: an optional amount for each time, as typed, kept in step with `times` (same index). Empty means the
+   * medicine's own amount applies. Never parsed or converted, never pre-filled with a guess.
+   */
+  amounts: string[];
   food: FoodTiming | null;
   specials: SpecialKey[];
   specialText: string;
@@ -90,6 +95,7 @@ export function emptyDraft(today: string): ScheduleDraft {
     hoursFrom: null,
     hoursTo: null,
     times: [null],
+    amounts: [''],
     food: null,
     specials: [],
     specialText: '',
@@ -133,16 +139,40 @@ export function draftFromCourse(c: CourseDetail, today: string): ScheduleDraft {
       d.how = 'interval';
       d.intervalDays = s.intervalDays;
       d.times = s.times.map(toTime);
+      d.amounts = amountsFor(s.times, s.amounts);
     } else if (s.days.length > 0) {
       d.how = 'weekdays';
       d.weekdays = [...s.days];
       d.times = s.times.map(toTime);
+      d.amounts = amountsFor(s.times, s.amounts);
     } else {
       d.how = 'daily';
       d.times = s.times.length > 0 ? s.times.map(toTime) : [null];
+      d.amounts = s.times.length > 0 ? amountsFor(s.times, s.amounts) : [''];
     }
   }
   return d;
+}
+
+/** The stored amount for each time, in the order of the times; '' where none was typed. */
+function amountsFor(times: string[], stored: Record<string, string> | undefined): string[] {
+  return times.map((tm) => stored?.[tm] ?? '');
+}
+
+/** One amount per time slot, however the draft's times were changed: padded with '' or cut to the number of times. */
+export function amountAt(d: Pick<ScheduleDraft, 'amounts'>, i: number): string {
+  return d.amounts[i] ?? '';
+}
+
+/** Patches for the time slots, so each time keeps its own amount when slots are added or removed. */
+export function withAddedSlot(d: Pick<ScheduleDraft, 'times' | 'amounts'>): Pick<ScheduleDraft, 'times' | 'amounts'> {
+  return { times: [...d.times, null], amounts: [...d.times.map((_, j) => amountAt(d, j)), ''] };
+}
+export function withoutSlot(d: Pick<ScheduleDraft, 'times' | 'amounts'>, i: number): Pick<ScheduleDraft, 'times' | 'amounts'> {
+  return { times: d.times.filter((_, j) => j !== i), amounts: d.times.map((_, j) => amountAt(d, j)).filter((_, j) => j !== i) };
+}
+export function withAmount(d: Pick<ScheduleDraft, 'times' | 'amounts'>, i: number, value: string): string[] {
+  return d.times.map((_, j) => (j === i ? value : amountAt(d, j)));
 }
 
 function toTime(v: string): Time24 | null {
@@ -325,9 +355,26 @@ export function scheduleInput(d: ScheduleDraft, timeZone: string): ScheduleInput
     };
   }
   const times = (d.times.filter((x): x is Time24 => x !== null).map(timeToHhmm)).sort();
-  if (d.how === 'weekdays') return { ...base, times, days: [...d.weekdays].sort() };
-  if (d.how === 'interval') return { ...base, times, intervalDays: d.intervalDays };
-  return { ...base, times };
+  const amounts = amountsMap(d);
+  const withAmounts = amounts ? { ...base, times, amounts } : { ...base, times };
+  if (d.how === 'weekdays') return { ...withAmounts, days: [...d.weekdays].sort() };
+  if (d.how === 'interval') return { ...withAmounts, intervalDays: d.intervalDays };
+  return withAmounts;
+}
+
+/**
+ * `schedule.amounts`: only for times the person picked and typed an amount for (as typed, trimmed, 100 characters at
+ * most). Undefined when none, and never for every-few-hours or when-needed schedules (the server refuses it). A blank
+ * amount is "not given": the medicine's own amount applies, and nothing is filled in.
+ */
+export function amountsMap(d: Pick<ScheduleDraft, 'how' | 'times' | 'amounts'>): Record<string, string> | undefined {
+  if (d.how === 'hours' || d.how === 'whenNeeded') return undefined;
+  const out: Record<string, string> = {};
+  d.times.forEach((tm, i) => {
+    const v = amountAt(d, i).trim().slice(0, 100);
+    if (tm !== null && v !== '') out[timeToHhmm(tm)] = v;
+  });
+  return Object.keys(out).length > 0 ? out : undefined;
 }
 
 function blankToNull(s: string): string | null {
@@ -361,6 +408,7 @@ export function draftIsDirty(d: ScheduleDraft, today: string): boolean {
     d.form !== null ||
     d.amount !== '' ||
     d.times.some((x) => x !== null) ||
+    d.amounts.some((a) => a !== '') ||
     d.food !== null ||
     d.specials.length > 0 ||
     d.specialText !== '' ||
@@ -403,7 +451,9 @@ export function howOftenValue(d: ScheduleDraft): string {
 export function timesValue(d: ScheduleDraft): string {
   if (d.how === 'whenNeeded') return t('med.m03.sum.timeUnknown');
   const list = d.how === 'hours' ? (hoursTimes(d) ?? []) : d.times.filter((x): x is Time24 => x !== null).map(timeToHhmm).sort();
-  return list.map(clock).join(' · ');
+  const amounts = amountsMap(d);
+  // An amount typed for a time is shown beside it exactly as typed.
+  return list.map((x) => (amounts?.[x] ? `${clock(x)} (${amounts[x]})` : clock(x))).join(' · ');
 }
 
 export function endValue(d: ScheduleDraft, today: string): string {

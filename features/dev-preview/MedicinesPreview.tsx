@@ -47,12 +47,14 @@ export const MEDICINE_FLOW_STATES = [
   'detail-extend',
   'detail-complete',
   'detail-edit',
+  'detail-amounts',
   'detail-log',
   'detail-delete',
   'schedule-1',
   'schedule-2',
   'schedule-3',
   'schedule-edit',
+  'schedule-amounts',
   'schedule-new',
   'schedule-offline',
   'schedule-reaction',
@@ -63,8 +65,34 @@ export const MEDICINE_FLOW_STATES = [
   'record-offline',
 ] as const;
 
+/** D14: Testmed F takes 1 tablet at 8:00 and ½ tablet at 9:00 PM (amounts as typed). */
+export const AMOUNTS_COURSE = 'c8';
+function amountsCourse() {
+  return fakeCourse({
+    id: AMOUNTS_COURSE,
+    nameAsWritten: 'Testmed F 250 mg',
+    strength: '250 mg',
+    form: 'Tablet',
+    amountPerDose: '1 tablet',
+    schedule: {
+      version: 1,
+      asNeeded: false,
+      times: ['08:00', '21:00'],
+      days: [],
+      intervalDays: null,
+      everyHours: null,
+      startDate: '2026-11-01',
+      endDate: null,
+      timeZone: 'Asia/Kolkata',
+      remindersOn: false,
+      amounts: { '21:00': '½ tablet' },
+    },
+  });
+}
+
 function seedFor(state: string): FakeMedicines {
   const seed = fakeSeed();
+  if (state === 'schedule-amounts' || state === 'detail-amounts') seed.push(amountsCourse());
   if (state === 'empty') return createFakeMedicines([]);
   if (state === 'reaction') seed[0] = { ...seed[0]!, reactionOnRecord: true };
   if (state === 'detail-reaction') seed[0] = { ...seed[0]!, reactionOnRecord: true };
@@ -89,6 +117,7 @@ export function MedicinesTabPreview({ state }: { state: string }) {
 }
 
 const DETAIL_COURSE: Record<string, string> = {
+  'detail-amounts': AMOUNTS_COURSE,
   'detail-active': 'c1',
   'detail-whenNeeded': 'c3',
   'detail-paused': 'c4',
@@ -118,11 +147,11 @@ export function MedicineFlowPreview({ state }: { state: string }) {
   if (state.startsWith('schedule-')) {
     const page = state === 'schedule-2' ? 2 : state === 'schedule-3' ? 3 : 1;
     const reactionName = state === 'schedule-reaction' ? 'Penicillin 250 mg' : state === 'schedule-reaction-side' ? 'Testmetformin 500 mg' : state === 'schedule-no-reaction' ? 'Testmed Z 10 mg' : null;
-    const mode = state === 'schedule-edit' ? 'edit' : state === 'schedule-new' ? 'new' : 'add';
+    const mode = state === 'schedule-edit' || state === 'schedule-amounts' ? 'edit' : state === 'schedule-new' ? 'new' : 'add';
     return (
       <ScheduleContainer
         mode={mode}
-        courseId={mode === 'add' ? undefined : mode === 'new' ? 'c5' : 'c1'}
+        courseId={mode === 'add' ? undefined : mode === 'new' ? 'c5' : state === 'schedule-amounts' ? AMOUNTS_COURSE : 'c1'}
         nav={scheduleNav}
         api={f.api}
         notices={notices}

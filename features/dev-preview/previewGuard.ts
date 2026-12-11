@@ -19,6 +19,8 @@ export const PREVIEW_STATES = {
     'manyDue',
     // Every-few-hours compact row, and a supplement.
     'compact',
+    // D14: one medicine with a different amount at each time, one with none typed, one with no amount at all.
+    'amounts',
     'allDone',
     'allDone-uploading',
     'error',
