@@ -28,6 +28,7 @@ import { ItemSheet, type CropSource } from './ItemSheet';
 import { ChangeTypeDialog, DuplicateSheet, KeptRestrictedSheet, KeepRestrictedSheet, LeaveSheet, MismatchSheet, PendingSheet, ReadAgainDialog } from './ReadingSheets';
 import { ConfirmTypeView, ReadingView, TypeSheet } from './ReadingViews';
 import { SummaryView } from './SummaryView';
+import { reconcileEntry } from '../reconcile/entryModel';
 import {
   activeItems,
   fieldLabel,
@@ -51,6 +52,8 @@ export interface ReadingFlowNav {
   goHome: () => void;
   openRecord: (id: string) => void;
   openReview: (id: string, split?: number) => void;
+  /** S-RX-04 Review medicines (start 'tests' opens the follow-ups first). */
+  openReconcile?: (id: string, start?: 'tests') => void;
 }
 
 export interface ReadingFlowProps {
@@ -112,6 +115,8 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, openUrl, 
 
   const [save, setSave] = useState<SaveState>('idle');
   const [pendingSheet, setPendingSheet] = useState(false);
+  // Save & Continue / Save & Review Follow-ups: after the save, go on to S-RX-04 instead of the summary.
+  const continueTo = useRef<'medicines' | 'followups' | null>(null);
   const [leaveSheet, setLeaveSheet] = useState(false);
   const [leaveError, setLeaveError] = useState<string | null>(null);
   const [mismatch, setMismatch] = useState<{ name: string | null } | null>(null);
@@ -408,6 +413,17 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, openUrl, 
 
   const finishSave = async (result: Extract<SaveResult, { saved: true }>) => {
     setRecord(result.record);
+    const goOn = continueTo.current;
+    if (goOn && nav.openReconcile) {
+      continueTo.current = null;
+      setSave('idle');
+      setPendingSheet(false);
+      setLeaveSheet(false);
+      setMismatch(null);
+      setDup(null);
+      nav.openReconcile(id, goOn === 'followups' ? 'tests' : undefined);
+      return;
+    }
     let after: Reading | null = reading;
     let detailsFailed = false;
     try {
@@ -463,6 +479,19 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, openUrl, 
 
   /** Save Record: Sheet P first when anything is open (S-RX-03 §10). */
   const onSave = () => {
+    continueTo.current = null;
+    saveFlow();
+  };
+
+  /** Save & Continue to Medicines / Save & Review Follow-ups. */
+  const entry = reading && stage === 'check' && !saved ? reconcileEntry(type, activeItems(reading)) : null;
+  const onSaveContinue = () => {
+    if (!entry) return;
+    continueTo.current = entry.kind;
+    saveFlow();
+  };
+
+  const saveFlow = () => {
     if (!record) return;
     if (record.saved) {
       nav.back();
@@ -596,6 +625,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, openUrl, 
           detailsFailed={summary.detailsFailed}
           onDone={nav.goHome}
           onViewRecord={() => nav.openRecord(id)}
+          onReview={nav.openReconcile && summary.model.review ? () => nav.openReconcile?.(id, summary.model.review === 'followups' ? 'tests' : undefined) : undefined}
           onFinish={() => {
             setSummary(null);
             setShowAll(false);
@@ -659,6 +689,8 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, openUrl, 
           onChangeType={() => setTypeSheet('change')}
           onToggleShowAll={() => setShowAll((v) => !v)}
           onSave={onSave}
+          reconcile={entry}
+          onSaveContinue={nav.openReconcile ? onSaveContinue : undefined}
           onOpenItem={(iid) => {
             setSheetError(null);
             setItemId(iid);
@@ -716,7 +748,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, openUrl, 
         />
       ) : null}
       <AddItemSheet group={addGroup} section={addSection} initial={addInitial} busy={sheetBusy} error={addError} onClose={() => setAddGroup(null)} onAdd={(kind, fields, section) => void addItem(kind, fields, section)} />
-      <PendingSheet visible={pendingSheet} summary={summaryForSheet} groupTitles={groupTitles} busy={save === 'saving'} onSaveLater={() => void doSave({})} onKeep={() => setPendingSheet(false)} />
+      <PendingSheet visible={pendingSheet} summary={summaryForSheet} groupTitles={groupTitles} busy={save === 'saving'} onSaveLater={() => { continueTo.current = null; void doSave({}); }} onKeep={() => setPendingSheet(false)} continueCount={entry?.kind === 'medicines' ? entry.medicines : 0} onContinue={nav.openReconcile && entry?.kind === 'medicines' ? () => { continueTo.current = 'medicines'; void doSave({}); } : undefined} />
       <LeaveSheet visible={leaveSheet} busy={busy || save === 'saving'} error={leaveError} onSaveLater={saveLater} onDiscard={() => void discard()} onKeep={() => setLeaveSheet(false)} />
       <MismatchSheet visible={mismatch !== null} name={mismatch?.name ?? null} busy={decisionBusy} error={decisionError} onMine={mine} onNotMine={() => void notMine()} onClose={() => setMismatch(null)} />
       <DuplicateSheet

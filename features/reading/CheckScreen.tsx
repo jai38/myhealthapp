@@ -12,6 +12,7 @@ import { t } from '../../design/strings';
 import type { HealthRecordDetail } from '../../services/records/health-records-service';
 import type { DocumentType } from '../../services/records/reading-types';
 import { ScreenHeader, TypeTile } from '../recordsLibrary/RecordsParts';
+import type { ReconcileEntry } from '../reconcile/entryModel';
 import { Footer, FooterButton, InlineNote, readingStyles } from './ReadingParts';
 import { checkViewFor, type CheckViewProps } from './checkViews';
 import { activeItems, valueOf } from './readingModel';
@@ -34,6 +35,9 @@ export interface CheckScreenProps extends Omit<CheckViewProps, 'type'> {
   onChangeType: () => void;
   onToggleShowAll: () => void;
   onSave: () => void;
+  /** S-RX-03 "Save & Continue to Medicines" / "Save & Review Follow-ups": the confirmed items can be reviewed next. */
+  reconcile?: ReconcileEntry;
+  onSaveContinue?: () => void;
 }
 
 export function CheckScreen(p: CheckScreenProps) {
@@ -88,13 +92,26 @@ export function CheckScreen(p: CheckScreenProps) {
         {!p.saved && p.save === 'failed' ? <InlineNote testID="check-save-failed" tone="error" icon="warning-outline" text={t('reading.save.failed')} /> : null}
         {!p.saved && p.offline ? <InlineNote testID="check-offline" icon="cloud-offline-outline" text={t('reading.save.offline')} /> : null}
         {blockedHint ? <InlineNote testID="check-save-blocked" text={t(blockedHint)} /> : null}
-        <FooterButton
-          testID="check-save"
-          label={p.saved ? t('summary.done') : p.offline ? t('reading.save.whenOnline') : p.save === 'failed' ? t('reading.tryAgain') : t(review.saveKey ?? 'reading.save.record')}
-          loading={p.save === 'saving'}
-          disabled={(!p.saved && p.offline) || blockedHint !== null}
-          onPress={p.onSave}
-        />
+        {!p.saved && p.reconcile && p.onSaveContinue ? (
+          <>
+            <FooterButton
+              testID="check-save-continue"
+              label={p.offline ? t('reading.save.whenOnline') : p.save === 'failed' ? t('reading.tryAgain') : t(p.reconcile.kind === 'medicines' ? 'rx4.save.continue' : 'rx4.save.followups')}
+              loading={p.save === 'saving'}
+              disabled={p.offline || blockedHint !== null}
+              onPress={p.onSaveContinue}
+            />
+            <Button testID="check-save" label={t('rx4.save.recordOnly')} variant="secondary" fullWidth disabled={p.offline || blockedHint !== null || p.save === 'saving'} onPress={p.onSave} />
+          </>
+        ) : (
+          <FooterButton
+            testID="check-save"
+            label={p.saved ? t('summary.done') : p.offline ? t('reading.save.whenOnline') : p.save === 'failed' ? t('reading.tryAgain') : t(review.saveKey ?? 'reading.save.record')}
+            loading={p.save === 'saving'}
+            disabled={(!p.saved && p.offline) || blockedHint !== null}
+            onPress={p.onSave}
+          />
+        )}
       </Footer>
     </View>
   );

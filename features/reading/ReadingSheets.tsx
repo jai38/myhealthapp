@@ -18,7 +18,7 @@ import { formatDocumentDate, type SaveSummary } from './readingModel';
 
 // ---- Sheet P ----------------------------------------------------------------------------------------
 
-export function PendingSheet({ visible, summary, groupTitles, busy, onSaveLater, onKeep }: { visible: boolean; summary: SaveSummary | null; groupTitles: Record<string, string>; busy: boolean; onSaveLater: () => void; onKeep: () => void }) {
+export function PendingSheet({ visible, summary, groupTitles, busy, onSaveLater, onKeep, continueCount, onContinue }: { visible: boolean; summary: SaveSummary | null; groupTitles: Record<string, string>; busy: boolean; onSaveLater: () => void; onKeep: () => void; continueCount?: number; onContinue?: () => void }) {
   const { color: c } = useTheme();
   return (
     <BottomSheet visible={visible && summary !== null} onClose={onKeep} title={t('reading.pending.title')} testID="pending-sheet">
@@ -49,6 +49,7 @@ export function PendingSheet({ visible, summary, groupTitles, busy, onSaveLater,
               </View>
             ))}
           </View>
+          {onContinue && continueCount && continueCount > 0 ? <Button testID="pending-continue" label={continueCount === 1 ? t('rx4.pending.continueOne') : t('rx4.pending.continue', { count: continueCount })} loading={busy} fullWidth onPress={onContinue} /> : null}
           <Button testID="pending-save-later" label={t('reading.pending.saveLater')} loading={busy} fullWidth onPress={onSaveLater} />
           <Button testID="pending-keep" label={t('reading.pending.keep')} variant="secondary" disabled={busy} fullWidth onPress={onKeep} />
         </View>

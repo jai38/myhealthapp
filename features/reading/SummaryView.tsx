@@ -24,6 +24,8 @@ export interface SummaryViewProps {
   onDone: () => void;
   onViewRecord: () => void;
   onFinish: () => void;
+  /** S-RX-04 Review Medicines / Review Follow-ups. */
+  onReview?: () => void;
 }
 
 function Group({ title, icon, lines, testID }: { title: string; icon: IconName; lines: SummaryLine[]; testID: string }) {
@@ -52,7 +54,7 @@ function Group({ title, icon, lines, testID }: { title: string; icon: IconName; 
   );
 }
 
-export function SummaryView({ model, detailsFailed, onDone, onViewRecord, onFinish }: SummaryViewProps) {
+export function SummaryView({ model, detailsFailed, onDone, onViewRecord, onFinish, onReview }: SummaryViewProps) {
   const { color: c } = useTheme();
   const attention = model.status !== 'verified';
   const tone = attention ? c.dose.notConfirmed : c.dose.taken;
@@ -114,6 +116,14 @@ export function SummaryView({ model, detailsFailed, onDone, onViewRecord, onFini
             {model.medicines.length > 0 ? <Group testID="summary-medicines" title={t('summary.meds.title')} icon="medkit-outline" lines={model.medicines} /> : null}
             <Group testID="summary-meds-none" title={t('summary.meds.none')} icon="information-circle-outline" lines={[{ id: 'none', title: t('summary.meds.noneBody') }]} />
           </>
+        ) : null}
+        {model.review && onReview ? (
+          <GlassCard testID="summary-review" style={styles.card}>
+            <Text variant="callout" style={{ color: c.text.secondary }}>
+              {t('rx4.summary.line')}
+            </Text>
+            <Button testID="summary-review-button" label={t(model.review === 'medicines' ? 'rx4.summary.review' : 'rx4.summary.reviewFollowups')} variant="secondary" fullWidth onPress={onReview} />
+          </GlassCard>
         ) : null}
         {model.tests.length > 0 ? <Group testID="summary-tests" title={t('summary.tests.title')} icon="clipboard-outline" lines={model.tests} /> : null}
         {model.kept.map((g) => (

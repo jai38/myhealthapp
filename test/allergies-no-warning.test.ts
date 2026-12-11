@@ -31,6 +31,14 @@ const ALLOWED = new Set([
   // Plan v2 P5 T3: a hospital summary's "Allergies recorded in hospital" are items the person
   // checks against the original, shown as written. They are never added to the person's allergies
   // and nothing reads them for a warning (S-RX-03 v1.4: adding is asked later, after saving).
+  // Plan v2 P7 T2: S-RX-04 shows the server's "reaction on record" notice (Sheet W) on a medicine
+  // that matches a recorded allergy, and the only choices it leaves are Record Only and Decide
+  // Later. The server decides the match; the app only shows what it sends and opens the Allergies
+  // screen. Nothing here reads the person's allergy list.
+  'app/reconcile/[id].tsx',
+  'features/reconcile/ReconcileFlow.tsx',
+  'features/reconcile/ReconcileSheets.tsx',
+  'services/reconcile/reconcile-types.ts',
   'features/reading/typeRegistry.ts',
   'features/reading/summaryModel.ts',
   'features/dev-preview/readingFixtures.ts',

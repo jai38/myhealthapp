@@ -4,9 +4,11 @@
 // Placeholders use {name} and are filled by `t()`.
 
 import { medicineStrings } from './medicines';
+import { reconcileStrings } from './reconcile';
 
 export const en = {
   ...medicineStrings,
+  ...reconcileStrings,
   'brand.name': 'Ayoreni',
   'appStatus.requiredTitle': 'Update required',
   'appStatus.requiredBody': 'This version of Ayoreni is no longer supported. Please update to keep using the app.',

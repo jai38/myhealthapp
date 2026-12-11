@@ -18,10 +18,16 @@ export interface BottomSheetProps {
    * choice), in place of the close button.
    */
   confirm?: { label: string; onPress: () => void; disabled?: boolean };
+  /**
+   * False for a sheet that must not close with one tap (a safety notice, S-RX-04 Sheet W): the
+   * backdrop does nothing and there is no close button, so the person picks one of its actions.
+   * The Android back gesture still calls `onClose`.
+   */
+  dismissable?: boolean;
   testID?: string;
 }
 
-export function BottomSheet({ visible, onClose, title, children, confirm, testID }: BottomSheetProps) {
+export function BottomSheet({ visible, onClose, title, children, confirm, dismissable = true, testID }: BottomSheetProps) {
   const reduceMotion = useReduceMotion();
   const { color: c } = useTheme();
   const { height } = useWindowDimensions();
@@ -37,7 +43,7 @@ export function BottomSheet({ visible, onClose, title, children, confirm, testID
         <Pressable
           accessible={false}
           importantForAccessibility="no"
-          onPress={onClose}
+          onPress={dismissable ? onClose : undefined}
           style={[styles.backdrop, { backgroundColor: c.text.primary }]}
           testID={testID && `${testID}-backdrop`}
         />
@@ -88,12 +94,14 @@ export function BottomSheet({ visible, onClose, title, children, confirm, testID
               ) : (
                 <View style={styles.title} />
               )}
-              <IconButton
-                icon="close"
-                accessibilityLabel={t('common.close')}
-                onPress={onClose}
-                testID={testID && `${testID}-close`}
-              />
+              {dismissable ? (
+                <IconButton
+                  icon="close"
+                  accessibilityLabel={t('common.close')}
+                  onPress={onClose}
+                  testID={testID && `${testID}-close`}
+                />
+              ) : null}
             </View>
           )}
           <ScrollView bounces={false} style={styles.body}>
