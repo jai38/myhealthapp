@@ -101,6 +101,47 @@ export type Condition = z.infer<typeof ConditionSchema>;
 export const FirstMentionedSchema = z.object({ firstMentioned: z.string().nullable().default(null), recordCount: z.number().int().nonnegative().default(0) });
 export type FirstMentioned = z.infer<typeof FirstMentionedSchema>;
 
+// ---- Screen C: "Check what your doctors wrote" (GET /conditions/suggestions) ----------------------------------------
+
+export const SuggestionSchema = z.object({
+  /** The record item's id: what Add, Link and Not a Condition act on. */
+  itemId: z.string().min(1),
+  /** Exactly as the checked record item says it (rule 12). Never expanded or translated. */
+  wording: z.string(),
+  /** A prefill only: "Not confirmed" for ?, R/O, provisional and similar wordings. The person can change it. */
+  suggestedCertainty: CertaintySchema.default('CONFIRMED'),
+  /** From the clinically reviewed abbreviation list. Ships empty (D2, O1): nothing shows while it is. */
+  oftenMeans: z.array(z.string()).default([]),
+  /** An active condition with the same name: the first action leads with "Link to ...". */
+  matchingConditionId: z.string().nullable().default(null),
+  /** YYYY-MM-DD, earliest record date that mentions this wording. A hint only, never Since. */
+  firstMentioned: z.string().nullable().default(null),
+  dismissedAt: z.string().optional(),
+});
+export type Suggestion = z.infer<typeof SuggestionSchema>;
+
+export const SuggestionGroupSchema = z.object({
+  record: z.object({
+    id: z.string().min(1),
+    title: z.string().nullable().default(null),
+    documentType: z.string().nullable().default(null),
+    documentDate: z.string().nullable().default(null),
+  }),
+  suggestions: z.array(SuggestionSchema),
+});
+export type SuggestionGroup = z.infer<typeof SuggestionGroupSchema>;
+
+export const SuggestionsSchema = z.object({
+  count: z.number().int().nonnegative().default(0),
+  groups: z.array(SuggestionGroupSchema).default([]),
+  dismissedCount: z.number().int().nonnegative().default(0),
+  dismissed: z.array(SuggestionGroupSchema).default([]),
+});
+export type Suggestions = z.infer<typeof SuggestionsSchema>;
+
+export const DismissedReplySchema = z.object({ itemId: z.string(), dismissed: z.boolean() });
+export const DismissAllReplySchema = z.object({ recordId: z.string(), dismissed: z.number().int().nonnegative() });
+
 /** POST /conditions (strict: no other key is ever sent). */
 export interface ConditionBody {
   nameAsTyped: string;

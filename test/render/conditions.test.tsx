@@ -12,7 +12,6 @@ import { authService, type UserSession } from '../../services/auth/auth-service'
 import { createSessionCache } from '../../services/auth/session-cache';
 import { createConditionsApi } from '../../services/conditions/conditions-service';
 import { ConditionsScreen, type ConditionsNav } from '../../features/conditions/Conditions';
-import { SuggestionsPlaceholder } from '../../features/conditions/SuggestionsPlaceholder';
 import { ConditionsPreview, CONDITIONS_PREVIEW_NAMES } from '../../features/dev-preview/ConditionsPreview';
 import { applyPreviewFontScale } from '../../features/dev-preview/previewFontScale';
 import { CONDITIONS, CONDITIONS_MANY_PAST, HBP, fakeConditionsApi, type FakeConditions } from '../../features/dev-preview/conditionsFixtures';
@@ -33,6 +32,7 @@ const nav = (): ConditionsNav & { [K in keyof ConditionsNav]: ReturnType<typeof 
   openMedicine: vi.fn(),
   openSuggestions: vi.fn(),
   addRecord: vi.fn(),
+  openTimeline: vi.fn(),
 });
 
 const NOW = new Date(2026, 11, 11, 10, 30);
@@ -749,23 +749,6 @@ describe('Screen D: edit', () => {
   });
 });
 
-// ---- The placeholder for T8 ----------------------------------------------------------------------------------------------------
-
-describe('Screen C is T8: the "to review" card opens a placeholder that reads and writes nothing', () => {
-  it('says so and goes back', async () => {
-    const onBack = vi.fn();
-    await render(
-      <ThemeProvider scheme="light">
-        <SuggestionsPlaceholder onBack={onBack} />
-      </ThemeProvider>,
-    );
-    expect(screen.getByText('Check what your doctors wrote')).toBeTruthy();
-    expect(id('con-suggestions-placeholder')).toBeTruthy();
-    await press('con-suggestions-placeholder-back');
-    expect(onBack).toHaveBeenCalledTimes(1);
-  });
-});
-
 // ---- The service -------------------------------------------------------------------------------------------------------------
 
 describe('the conditions client', () => {
@@ -874,6 +857,25 @@ const READY: Record<string, string> = {
   'detail-private-confirm': 'con-private-confirm',
   'detail-over': 'con-over-sheet',
   'detail-remove': 'con-remove-sheet',
+  'detail-link-record': 'con-link-record-list',
+  'detail-link-record-empty': 'con-link-record-empty',
+  'detail-link-record-failed': 'con-link-record-loadfailed',
+  'detail-link-medicine': 'con-link-medicine-list',
+  'detail-merge-pick': 'con-merge-pick-list',
+  'detail-merge-confirm': 'con-merge-confirm-button',
+  'detail-merge-choice': 'con-merge-choice',
+  'detail-merged': 'con-merge-toast',
+  'detail-merge-cannot-undo': 'con-undo-failed',
+  'detail-live-merge': 'con-detail-status',
+  'suggest-default': 'con-sug-item-1',
+  'suggest-discharge': 'con-sug-group-rec-s3',
+  'suggest-empty': 'con-found-empty',
+  'suggest-loading': 'con-found-loading',
+  'suggest-failed': 'con-found-failed',
+  'suggest-offline': 'con-found-offline',
+  'suggest-dismissed': 'con-dismissed-item-d1',
+  'suggest-pick': 'con-found-pick-list',
+  'suggest-often-means': 'con-sug-item-o1-often',
   'form-empty': 'con-form',
   'form-filled': 'con-form',
   'form-search': 'con-suggestions',
@@ -888,7 +890,7 @@ const READY: Record<string, string> = {
   'form-failed': 'con-save-failed',
 };
 
-describe('every state of Screens A, B and D', () => {
+describe('every state of Screens A, B, C and D', () => {
   it('has a render check for every preview state', () => {
     expect([...CONDITIONS_PREVIEW_NAMES].sort()).toEqual(Object.keys(READY).sort());
   });
@@ -900,7 +902,7 @@ describe('every state of Screens A, B and D', () => {
     });
   });
 
-  it.each(['list-default', 'detail-docs', 'form-filled'])('at the largest text size %s still draws', async (state) => {
+  it.each(['list-default', 'detail-docs', 'form-filled', 'suggest-default', 'detail-merge-choice'])('at the largest text size %s still draws', async (state) => {
     const undo = applyPreviewFontScale(2);
     try {
       await render(<ConditionsPreview state={state} theme="dark" />);
