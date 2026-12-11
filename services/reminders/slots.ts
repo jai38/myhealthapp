@@ -185,7 +185,7 @@ export function displayName(c: Pick<ReminderCourse, 'nameAsWritten' | 'strength'
   return `${name} ${strength}`;
 }
 
-function doseText(group: ReminderCourse[], showNames: boolean): { title: string; body: string } {
+export function doseText(group: ReminderCourse[], showNames: boolean): { title: string; body: string } {
   if (!showNames) {
     return {
       title: t(group.length > 1 ? 'reminders.dose.titleMany' : 'reminders.dose.titleOne'),

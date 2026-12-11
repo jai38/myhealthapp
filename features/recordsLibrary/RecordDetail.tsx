@@ -57,6 +57,8 @@ export interface RecordDetailProps {
   onContinue?: () => void;
   /** S-RX-04 Review Medicines, for a saved prescription, consultation or hospital record. */
   onReviewMedicines?: () => void;
+  /** D13: the optional "finish checking" reminder line, for a saved record that is not fully checked. */
+  reminderSlot?: React.ReactNode;
   /** A restricted record stays locked until the device confirms it is the person (Phase 5). */
   locked?: boolean;
   unlockFailed?: boolean;
@@ -164,6 +166,7 @@ export function RecordDetail(p: RecordDetailProps) {
                 <Button testID="rec02-review-medicines" label={t('rx4.record.review')} variant="secondary" onPress={p.onReviewMedicines} />
               ) : null}
             </GlassCard>
+            {r.saved && r.verificationStatus !== 'verified' && p.reminderSlot ? p.reminderSlot : null}
 
             <View style={recordsStyles.section} testID="rec02-about">
               <Text variant="title3" accessibilityRole="header" style={{ color: c.text.primary }}>

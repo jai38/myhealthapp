@@ -95,11 +95,13 @@ export interface NavRowProps {
   icon?: IconName;
   onPress: () => void;
   testID: string;
+  /** 'amber' draws the subtitle as a warning (PR-05: notifications off for Ayoreni on this phone). */
+  subtitleTone?: 'plain' | 'amber';
   /** Overrides the spoken label (default: title, then subtitle or value). */
   accessibilityLabel?: string;
 }
 
-export function NavRow({ title, subtitle, value, valueMissing, icon, onPress, testID, accessibilityLabel }: NavRowProps) {
+export function NavRow({ title, subtitle, value, valueMissing, icon, onPress, testID, accessibilityLabel, subtitleTone = 'plain' }: NavRowProps) {
   const { color: c } = useTheme();
   const spoken = accessibilityLabel ?? [title, subtitle ?? value].filter(Boolean).join(', ');
   return (
@@ -114,7 +116,7 @@ export function NavRow({ title, subtitle, value, valueMissing, icon, onPress, te
           {title}
         </Text>
         {subtitle !== undefined ? (
-          <Text variant="caption" style={{ color: c.text.secondary }} testID={`${testID}-subtitle`}>
+          <Text variant="caption" style={{ color: subtitleTone === 'amber' ? c.dose.notConfirmed.fg : c.text.secondary }} testID={`${testID}-subtitle`}>
             {subtitle}
           </Text>
         ) : null}

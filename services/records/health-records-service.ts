@@ -3,6 +3,7 @@
 // file names, sizes, titles or bytes (rule 8).
 import { z } from 'zod';
 import { api, ApiError, type ApiClient } from '../api/client';
+import { cancelLocalCheckReminder } from '../reminders/checkReminder';
 import {
   DocumentTypeSchema,
   LookAlikeSchema,
@@ -72,6 +73,8 @@ export const HealthRecordSchema = z.object({
   progress: ProgressSchema.optional(),
   fileType: z.enum(['IMAGES', 'PDF']),
   pageCount: z.number().int().nonnegative(),
+  /** Phase 8 D13: the person's optional "finish checking" reminder, an ISO instant. Absent or null: none. */
+  checkReminderAt: z.string().nullish(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -181,10 +184,16 @@ export function createHealthRecordsApi(client: ApiClient = api): HealthRecordsAp
     },
     createRecord: (documentIds) => data(client.post('/records', { documentIds }), HealthRecordDetailSchema),
     listRecords: (opts) => data(client.get(opts?.pending ? '/records?pending=true' : '/records'), z.array(HealthRecordSchema)),
-    getRecord: (id) => data(client.get(`/records/${encodeURIComponent(id)}`), HealthRecordDetailSchema),
+    async getRecord(id) {
+      const record = await data(client.get(`/records/${encodeURIComponent(id)}`), HealthRecordDetailSchema);
+      // D13: a fully checked record needs no reminder (the server clears its copy by itself).
+      if (record.verificationStatus === 'verified') void cancelLocalCheckReminder(id);
+      return record;
+    },
     renameRecord: (id, title) => data(client.patch(`/records/${encodeURIComponent(id)}`, { title }), HealthRecordDetailSchema),
     async deleteRecord(id) {
       await client.delete(`/records/${encodeURIComponent(id)}`);
+      void cancelLocalCheckReminder(id);
     },
     pageSignedUrl: (id, pageId) =>
       data(client.get(`/records/${encodeURIComponent(id)}/pages/${encodeURIComponent(pageId)}/signed-url`), PageSignedUrlSchema),

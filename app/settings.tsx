@@ -10,5 +10,5 @@ export default function SettingsRoute() {
   const router = useRouter();
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const phone = isPhoneSignInEnabled() && authService.getSession()?.kind === 'phone';
-  return <SettingsScreen onBack={leave} onConsent={phone ? () => router.push('/consent') : undefined} />;
+  return <SettingsScreen onBack={leave} onConsent={phone ? () => router.push('/consent') : undefined} onNotifications={() => router.push('/notifications')} />;
 }

@@ -330,14 +330,15 @@ describe('Save (D1, D6, D8, D10)', () => {
     expect(called(api, 'saveRecord')).toBe(false);
   });
 
-  it('Save and Check Later saves as it is, creates no reminder, and shows the summary without a verification reminder', async () => {
+  it('Save and Check Later saves as it is, creates no reminder, and offers the checking reminder off (Phase 8 D13)', async () => {
     const { api, nav: n } = await reviewing();
     await press('check-save');
     await press('pending-save-later');
     await waitFor(() => expect(api.snapshot().record.saved).toBe(true));
     expect(await find('summary')).toBeTruthy();
     expect(id('summary-headline')).toBeTruthy();
-    expect(screen.queryByText(/reminder/i)).toBeNull();
+    // D13: the optional checking reminder is offered, off by default; saving sets none.
+    expect(screen.getByTestId('rec-reminder-switch').props.value).toBe(false);
     expect(api.calls.every((c) => !/remind|schedule|course|dose/i.test(c))).toBe(true);
     await press('summary-done');
     expect(n.goHome).toHaveBeenCalled();

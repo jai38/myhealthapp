@@ -28,6 +28,7 @@ import { ItemSheet, type CropSource } from './ItemSheet';
 import { ChangeTypeDialog, DuplicateSheet, KeptRestrictedSheet, KeepRestrictedSheet, LeaveSheet, MismatchSheet, PendingSheet, ReadAgainDialog } from './ReadingSheets';
 import { ConfirmTypeView, ReadingView, TypeSheet } from './ReadingViews';
 import { SummaryView } from './SummaryView';
+import { RecordReminder } from '../notifications/RecordReminder';
 import { reconcileEntry } from '../reconcile/entryModel';
 import {
   activeItems,
@@ -624,6 +625,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, openUrl, 
           model={summary.model}
           detailsFailed={summary.detailsFailed}
           onDone={nav.goHome}
+          reminderSlot={<RecordReminder recordId={id} />}
           onViewRecord={() => nav.openRecord(id)}
           onReview={nav.openReconcile && summary.model.review ? () => nav.openReconcile?.(id, summary.model.review === 'followups' ? 'tests' : undefined) : undefined}
           onFinish={() => {

@@ -17,6 +17,8 @@ export interface SettingsViewProps {
   onAppearance: (appearance: AppearancePreference) => void;
   /** Shown for phone sessions only: the consent record comes from the phone account. */
   onConsent?: () => void;
+  /** PR-05: the Notifications row, with its second line (names setting, or amber when blocked). */
+  notifications?: { subtitle: string; tone: 'plain' | 'amber'; onOpen: () => void };
   onBack: () => void;
 }
 
@@ -33,10 +35,18 @@ function ChoiceRow({ title, children, testID }: { title: string; children: React
   );
 }
 
-export function SettingsView({ preferences: p, onHeightUnit, onWeightUnit, onAppearance, onConsent, onBack }: SettingsViewProps) {
+export function SettingsView({ preferences: p, onHeightUnit, onWeightUnit, onAppearance, onConsent, notifications, onBack }: SettingsViewProps) {
   const { color: c } = useTheme();
   return (
     <DetailLayout title={t('settings.title')} onBack={onBack} testID="settings">
+      {notifications ? (
+        <View style={styles.group}>
+          <SectionLabel>{t('pn.settings.group')}</SectionLabel>
+          <RowGroup testID="settings-preferences">
+            <NavRow testID="settings-row-notifications" title={t('pn.settings.row')} subtitle={notifications.subtitle} subtitleTone={notifications.tone} onPress={notifications.onOpen} />
+          </RowGroup>
+        </View>
+      ) : null}
       <View style={styles.group}>
         <SectionLabel>{t('settings.groupUnits')}</SectionLabel>
         <RowGroup testID="settings-units">

@@ -13,6 +13,7 @@ import { unlockWithDevice } from '../../services/security/app-lock';
 import { useConnectivity } from '../../services/network/useConnectivity';
 import { healthRecordsApi, type HealthRecord, type HealthRecordDetail, type HealthRecordsApi } from '../../services/records/health-records-service';
 import { DocumentsList } from './DocumentsList';
+import { RecordReminder } from '../notifications/RecordReminder';
 import { RecordDetail, type DetailLoad, type ThumbState } from './RecordDetail';
 import { RecordViewer } from './RecordViewer';
 import { PageUrlCache } from './pageUrls';
@@ -257,6 +258,7 @@ export function RecordDetailScreen({
         locked={locked}
         unlockFailed={unlockFailed}
         onUnlock={unlock}
+        reminderSlot={record ? <RecordReminder recordId={id} serverAt={record.checkReminderAt} /> : undefined}
         onContinue={nav.openReview ? () => nav.openReview?.(id) : undefined}
         onReviewMedicines={nav.openReconcile ? () => nav.openReconcile?.(id) : undefined}
         menuOpen={menuOpen}

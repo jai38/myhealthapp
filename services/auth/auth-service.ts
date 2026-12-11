@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { needsRefresh, type SessionEndReason } from '../../features/auth/authGate';
 import { cancelEverything } from '../reminders/native';
+import { removePushToken } from '../reminders/device';
 import { t } from '../../design/strings';
 import {
   APP_ENV_STORAGE_KEY,
@@ -410,6 +411,12 @@ class AuthService {
   // another person using the device is not shown this patient's medicines.
   async logout(): Promise<void> {
     const refreshToken = this.currentSession?.refreshToken;
+    if (this.currentSession) {
+      // D9: take this phone's push token off the server while the session still has a token. Never blocks sign-out.
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([removePushToken(), new Promise<void>((resolve) => (timer = setTimeout(resolve, 2500)))]);
+      if (timer) clearTimeout(timer);
+    }
     await this.endSession('signedOut');
     await cancelEverything();
     if (refreshToken) {

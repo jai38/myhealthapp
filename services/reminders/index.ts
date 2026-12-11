@@ -5,7 +5,35 @@ export type { ReminderStatus, ReminderPermission, ExactAlarm, PermissionResult }
 export { useShowMedicineNames, setShowMedicineNames, showMedicineNames } from './settings';
 export { reminderEngine, startReminders, registerReminderResponses } from './engine';
 export { notifyCoursesChanged } from './changes';
-export { setDeviceRemindersSource, setPushTokenSink, remindersOnThisPhone } from './device';
+export {
+  setDeviceRemindersSource,
+  setPushTokenSink,
+  remindersOnThisPhone,
+  canSetRemindersOnThisPhone,
+  setRemindersOnThisPhone,
+  ringingPhoneName,
+  phonesSignedIn,
+  claimRemindersOnThisPhone,
+} from './device';
+export { turnOnReminders } from './turnOn';
+export { connectReminderServer } from './server';
+export { deliveryProblem, todayCardReason } from './problem';
+export type { ReminderProblem, TodayCardInput, TodayCardReason } from './problem';
+export { dismissTodayCard, readTodayCardDismissed, resetTodayCardDismissal, isDismissed, TODAY_CARD_HIDE_MS } from './dismissal';
+export { sendTestReminder, testReminderText } from './testReminder';
+export type { TestReminderResult } from './testReminder';
+export {
+  setCheckReminder,
+  cancelCheckReminder,
+  readCheckReminder,
+  syncCheckReminder,
+  cancelLocalCheckReminder,
+  defaultCheckReminderAt,
+  reminderDayWord,
+  setCheckReminderSink,
+} from './checkReminder';
+export type { CheckReminderSink, SetCheckReminderResult } from './checkReminder';
+export { displayName } from './slots';
 export type { DeviceRemindersSource, PushTokenSink } from './device';
 export { cancelEverything } from './native';
 export { planSlots } from './slots';

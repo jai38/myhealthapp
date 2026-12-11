@@ -49,6 +49,7 @@ import {
   TodaySkeleton,
 } from './TodayParts';
 import { hhmmInZone } from '../medicines/medicineFormat';
+import { TodayReminderCardView, useTodayReminderCard } from '../notifications/TodayReminderCard';
 
 const SAVED_NOTICE_MS = 4000;
 
@@ -65,6 +66,8 @@ export default function HomeScreen({ api, now }: { api?: TodayApi; now?: () => n
   const toReview = useRecordsToReview();
   const openReviewList = () => router.push('/documents?filter=pending');
   const session = authService.getSession();
+  // D12: "Reminders can't reach you". Worked out on this phone; hiding it for 7 days changes no dose.
+  const remindersCard = useTodayReminderCard(api, now);
 
   const { screenState, today, failed, isOffline, lastUpdatedAt, nowMs, retry, markTaken, undoTaken, saveUpdate } = useToday(api, now);
   const uploading = initialProcessingStatus();
@@ -197,6 +200,9 @@ export default function HomeScreen({ api, now }: { api?: TodayApi; now?: () => n
         {showDay && today ? (
           <>
             <TodayHero model={hero} />
+            {remindersCard.reason ? (
+              <TodayReminderCardView reason={remindersCard.reason} onFix={() => router.push('/reminders-help')} onNotNow={() => void remindersCard.dismiss()} />
+            ) : null}
             <ReviewRow count={toReview} offline={isOffline} onPress={openReviewList} />
             {dayGroups(today).map((group) => (
               <TodayGroupCard
