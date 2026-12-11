@@ -38,6 +38,8 @@ const ALLOWED = new Set([
   'app/reconcile/[id].tsx',
   'features/reconcile/ReconcileFlow.tsx',
   'features/reconcile/ReconcileSheets.tsx',
+  'features/dev-preview/ReconcilePreview.tsx',
+  'features/dev-preview/reconcileFake.ts',
   'services/reconcile/reconcile-types.ts',
   'features/reading/typeRegistry.ts',
   'features/reading/summaryModel.ts',

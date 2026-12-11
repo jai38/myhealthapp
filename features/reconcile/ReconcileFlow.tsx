@@ -3,7 +3,8 @@
 // a choice is only a choice until Confirm, and each Confirm attempt carries one idempotency key so a
 // retry of the same request never applies it twice. Names, strengths and reasons are never logged.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, View } from 'react-native';
+import * as RN from 'react-native';
+import { View } from 'react-native';
 import { t } from '../../design/strings';
 import { ApiError } from '../../services/api/client';
 import { authService } from '../../services/auth/auth-service';
@@ -278,14 +279,14 @@ export default function ReconcileFlow({ recordId, nav, api = reconcileApi, medic
   }, [data, hasOpen, load, nav]);
 
   useEffect(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+    const sub = RN.BackHandler?.addEventListener('hardwareBackPress', () => {
       if (screen === 'list') askToLeave();
       else if (screen === 'confirm') setScreen('list');
       else if (screen === 'result') nav.done();
       else setScreen(screen === 'tests' ? 'list' : 'list');
       return true;
     });
-    return () => sub.remove();
+    return () => sub?.remove();
   }, [screen, askToLeave, nav]);
 
   // ---- Choosing ----------------------------------------------------------------------------------------
