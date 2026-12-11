@@ -299,7 +299,7 @@ const BASE: PreviewScenario = {
 };
 
 /** The Not confirmed dose in the returning day: Testmed A 500 mg at 08:00. */
-export const PREVIEW_NOT_CONFIRMED_DOSE = `preview-dose-tm-a-${dayString(0)}-0800`;
+export const PREVIEW_NOT_CONFIRMED_DOSE = `tm-a-${dayString(0)}-0800`;
 
 function sheet(draft: Partial<PreviewDoseDraft>): PreviewSeam['doseUpdate'] {
   return { doseId: PREVIEW_NOT_CONFIRMED_DOSE, draft };

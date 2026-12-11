@@ -11,7 +11,8 @@ export type DoseDisplayState =
   | { kind: 'dueNow'; remindAt?: Date }
   /** No longer produced by todayModel since ST-01 (a snooze keeps the time-based word). */
   | { kind: 'snoozed'; remindAt: Date }
-  | { kind: 'taken'; takenAt: Date }
+  /** `takenAt` is the time the person recorded; null when no time was recorded (never guessed). */
+  | { kind: 'taken'; takenAt: Date | null }
   | { kind: 'skipped' }
   | { kind: 'missedByUser' }
   | { kind: 'notConfirmed'; scheduledAt: Date }
@@ -73,6 +74,9 @@ export function doseStatusDisplay(
         icon: 'notifications-outline',
       };
     case 'taken':
+      if (state.takenAt === null) {
+        return { labelKey: 'status.takenTimeUnknown', tone: 'success', variant: 'soft', icon: 'checkmark-circle' };
+      }
       return {
         labelKey: 'status.taken',
         labelParams: { time: formatTime(state.takenAt) },

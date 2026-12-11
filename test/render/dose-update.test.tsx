@@ -8,9 +8,9 @@ import { t } from '../../design/strings';
 import { renderPreview } from './support/renderPreview';
 
 const DAY = '2026-11-06';
-const NOT_CONFIRMED = `preview-dose-tm-a-${DAY}-0800`;
-const DUE = `preview-dose-tm-b-${DAY}-1000`;
-const UPCOMING = `preview-dose-tm-c-${DAY}-1300`;
+const NOT_CONFIRMED = `tm-a-${DAY}-0800`;
+const DUE = `tm-b-${DAY}-1000`;
+const UPCOMING = `tm-c-${DAY}-1300`;
 
 async function openSheetFor(doseId: string) {
   await renderPreview('today', 'returning');

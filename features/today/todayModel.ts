@@ -1,251 +1,260 @@
-// Pure Today model. No React, no clock reads: `nowMs` is always a parameter.
-// One dose-state model and one "next dose" rule, shared by Today and Medicines.
+// S06 Today and S07: the pure model over GET /today. No React, no clock reads (`nowMs` is always a
+// parameter). Dose status is worked out on the server (D2); nothing here derives one from a clock.
 //
 // Clinical rules (CLAUDE.md 10-15):
-// - A dose is Taken only when the user recorded it. An unrecorded past dose is
-//   `notConfirmed`: never Taken, never Missed.
-// - A notification being delivered, dismissed or snoozed changes nothing here.
-import { doseStatusDisplay, type DoseDisplayState, type StatusDisplay } from '../../design/status';
+// - A dose is Taken only through an intake entry the person made with an explicit tap (rule 14).
+//   Nothing in this file builds a "taken" body except the two explicit actions below.
+// - An unrecorded past dose is Not confirmed: never Taken, never presumed Missed (rule 15).
+// - Paused, stopped, completed, inactive and when-needed courses never reach Today (the server
+//   leaves them out); a status this app does not know is never offered Taken or Skip.
+// - "Other time" is never later than now.
+import type { DoseDisplayState } from '../../design/status';
 import type { StringKey } from '../../design/strings';
-import type { DoseLog, MedicationRecord } from '../../services/medications/medication-service';
+import type { Dose, IntakeBody, SkipReason, Today, TodayCompact } from '../../services/medicines/medicine-types';
+import { clock, hhmmInZone } from '../medicines/medicineFormat';
 
-/**
- * Minutes after the scheduled time during which an unrecorded dose is still "Due now"
- * (ST-01 status vocabulary, locked 24 November 2026). The window also ends early at the
- * same medicine's next scheduled dose, if that comes sooner.
- */
-export const DUE_WINDOW_MINUTES = 120;
-const MINUTE_MS = 60_000;
+export type DayPart = 'morning' | 'afternoon' | 'evening';
 
-export interface TodayDose {
-  dose: DoseLog;
-  state: DoseDisplayState;
-  scheduledMs: number;
+export const DAY_PART_TITLE: Record<DayPart, StringKey> = {
+  morning: 'today.morning',
+  afternoon: 'today.afternoon',
+  evening: 'today.evening',
+};
+
+/** Rows a group shows before "Show all" (S06: 4 to 5). */
+export const ROWS_BEFORE_SHOW_ALL = 5;
+
+/** A stable id for one dose: the server names a dose by course, date and time. */
+export function doseKey(d: Pick<Dose, 'courseId' | 'scheduledDate' | 'scheduledTime'>): string {
+  return `${d.courseId}-${d.scheduledDate}-${d.scheduledTime.replace(':', '')}`;
+}
+
+/** The display state of a dose, from the server's status. Never inferred from the clock. */
+export function doseState(d: Dose): DoseDisplayState {
+  switch (d.status) {
+    case 'UPCOMING':
+      return { kind: 'upcoming', scheduledAt: new Date(d.scheduledAt) };
+    case 'DUE_NOW':
+      return { kind: 'dueNow' };
+    case 'TAKEN': {
+      const at = d.entry?.actualAt ? new Date(d.entry.actualAt) : null;
+      return { kind: 'taken', takenAt: at && !Number.isNaN(at.getTime()) ? at : null };
+    }
+    case 'SKIPPED':
+      return { kind: 'skipped' };
+    case 'MISSED':
+      return { kind: 'missedByUser' };
+    case 'NOT_CONFIRMED':
+      return { kind: 'notConfirmed', scheduledAt: new Date(d.scheduledAt) };
+  }
+}
+
+/** Formats an instant as the clock in the zone Today was asked for ("8:05 AM"). */
+export function clockIn(timeZone: string): (d: Date) => string {
+  return (d) => clock(hhmmInZone(d.getTime(), timeZone));
+}
+
+/** Every dose on Today once: the groups, then the compact rows' lists. */
+export function allDoses(today: Today): Dose[] {
+  return [...today.groups.flatMap((g) => g.doses), ...today.compact.flatMap((c) => c.doses)];
+}
+
+/** The one dose that gets Mark as Taken under its row: the earliest Due now dose in the groups. */
+export function markTakenDose(today: Today): Dose | null {
+  let best: Dose | null = null;
+  for (const g of today.groups) {
+    for (const d of g.doses) {
+      if (d.status === 'DUE_NOW' && (best === null || d.scheduledAt < best.scheduledAt)) best = d;
+    }
+  }
+  return best;
+}
+
+/** S07 opens only for a dose waiting for an answer: Due now or Not confirmed, with no entry yet. */
+export function canOpenDoseUpdate(d: Dose): boolean {
+  return (d.status === 'DUE_NOW' || d.status === 'NOT_CONFIRMED') && d.entry === null;
+}
+
+/** The body for Mark as Taken: the dose, and no time, so the server logs now. */
+export function markTakenBody(d: Dose): IntakeBody {
+  return { status: 'taken', scheduledDate: d.scheduledDate, scheduledTime: d.scheduledTime };
+}
+
+/** The hero and ring numbers, worked out again from the doses after one changed (the server's rules). */
+export function recomputeHero(today: Today): Today['hero'] {
+  const all = allDoses(today);
+  const n = (s: Dose['status']) => all.filter((d) => d.status === s).length;
+  const upcoming = all
+    .filter((d) => d.status === 'UPCOMING')
+    .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))[0];
+  return {
+    taken: n('TAKEN'),
+    total: all.length,
+    dueNow: n('DUE_NOW'),
+    needsConfirming: n('NOT_CONFIRMED'),
+    nextDose: upcoming
+      ? { courseId: upcoming.courseId, nameAsWritten: upcoming.nameAsWritten, scheduledAt: upcoming.scheduledAt, displayTime: upcoming.displayTime }
+      : null,
+    allDone: all.length > 0 && n('UPCOMING') + n('DUE_NOW') + n('NOT_CONFIRMED') === 0,
+  };
+}
+
+function compactCounts(c: TodayCompact, doses: Dose[]): TodayCompact {
+  const n = (s: Dose['status']) => doses.filter((d) => d.status === s).length;
+  const next = doses.find((d) => d.status === 'DUE_NOW') ?? doses.find((d) => d.status === 'UPCOMING') ?? null;
+  return {
+    ...c,
+    doses,
+    taken: n('TAKEN'),
+    total: doses.length,
+    dueNow: n('DUE_NOW'),
+    needsConfirming: n('NOT_CONFIRMED'),
+    nextDose: next ? { scheduledAt: next.scheduledAt, displayTime: next.displayTime, status: next.status as 'DUE_NOW' | 'UPCOMING' } : null,
+  };
+}
+
+/** Today with one dose replaced by the server's answer (or an earlier copy, for Undo). */
+export function withDose(today: Today, dose: Dose): Today {
+  const same = (d: Dose) => doseKey(d) === doseKey(dose);
+  const next: Today = {
+    ...today,
+    groups: today.groups.map((g) => ({ ...g, doses: g.doses.map((d) => (same(d) ? dose : d)) })),
+    compact: today.compact.map((c) => (c.doses.some(same) ? compactCounts(c, c.doses.map((d) => (same(d) ? dose : d))) : c)),
+  };
+  return { ...next, hero: recomputeHero(next) };
 }
 
 export type TodayScreenState = 'loading' | 'newUser' | 'nothingDue' | 'due' | 'allDone' | 'error';
 
-type MedLookup = (medicationId: string) => MedicationRecord | undefined | null;
-
-function parseMs(iso: string | null | undefined): number | null {
-  if (!iso) return null;
-  const ms = new Date(iso).getTime();
-  return Number.isNaN(ms) ? null : ms;
-}
-
-function isActiveMedication(med: MedicationRecord | undefined | null): boolean {
-  return !med || med.status === 'ACTIVE';
-}
-
 /**
- * When the same medicine's next scheduled dose after `dose` starts, from `doses`, or null.
- * It caps the Due now window (ST-01): a dose stops being due when the next one starts.
+ * The state of the day. `hasCourses` is false only for a patient who has never scheduled or recorded
+ * a medicine (the first-time Today, S05). allDone needs doses that are all recorded.
  */
-export function nextSameMedicineMs(
-  dose: Pick<DoseLog, 'id' | 'medicationId' | 'scheduledTime'>,
-  doses: readonly Pick<DoseLog, 'id' | 'medicationId' | 'scheduledTime'>[],
-): number | null {
-  const ms = parseMs(dose.scheduledTime);
-  if (ms === null) return null;
-  let next: number | null = null;
-  for (const d of doses) {
-    if (d.id === dose.id || d.medicationId !== dose.medicationId) continue;
-    const t = parseMs(d.scheduledTime);
-    if (t !== null && t > ms && (next === null || t < next)) next = t;
+export function todayScreenState(input: { today: Today | null; failed: boolean; hasCourses: boolean | null }): TodayScreenState {
+  const { today, failed, hasCourses } = input;
+  if (!today) return failed ? 'error' : 'loading';
+  if (today.hero.total === 0) {
+    if (hasCourses === null) return failed ? 'error' : 'loading';
+    return hasCourses ? 'nothingDue' : 'newUser';
   }
-  return next;
+  return today.hero.allDone ? 'allDone' : 'due';
 }
 
-/**
- * Display state for one dose (ST-01 status vocabulary).
- * - TAKEN: `takenAt` is the user's recorded `actionTime`. If the server sent no
- *   `actionTime`, fall back to the record's own `updatedAt` (when the user's action
- *   was saved). It is never derived from the scheduled time while a record time exists.
- * - A user-recorded MISSED is `missedByUser`.
- * - PENDING: upcoming, then dueNow from the scheduled time for DUE_WINDOW_MINUTES, or
- *   until `nextScheduledMs` (the same medicine's next dose) if that is sooner, then
- *   `notConfirmed`.
- * - SNOOZED has no word of its own: it follows the same time-based rule as PENDING, and
- *   while Due now carries `remindAt` (`updatedAt + snoozeMinutes`) for the line
- *   "Reminder again at …". A snooze never makes a dose Taken.
- * - PENDING/SNOOZED doses of a medicine that is not ACTIVE are `pausedOrStopped`
- *   (pass `med`; omit it to treat the medicine as active).
- */
-export function doseDisplayStateFor(
-  dose: DoseLog,
-  nowMs: number,
-  med?: MedicationRecord | null,
-  nextScheduledMs?: number | null,
-): DoseDisplayState {
-  const status: string = dose.status;
-  const scheduledMs = parseMs(dose.scheduledTime) ?? 0;
-  const scheduledAt = new Date(scheduledMs);
+export interface HeroModel {
+  headlineKey: StringKey;
+  headlineParams?: Record<string, string>;
+  lines: { key: StringKey; params?: Record<string, string> }[];
+  /** Recorded Taken doses only. */
+  taken: number;
+  total: number;
+}
 
-  if (status === 'TAKEN') {
-    // No recorded time at all: takenAt is an invalid Date, never the scheduled time.
-    // Use doseStatusDisplayFor so the label says "time unknown" instead of a time.
-    const takenMs = parseMs(dose.actionTime) ?? parseMs(dose.updatedAt);
-    return { kind: 'taken', takenAt: new Date(takenMs ?? Number.NaN) };
+/** The hero: "N of M taken", the next dose and "K needs confirming". All done says so, full ring, no confetti. */
+export function heroModel(state: TodayScreenState, today: Today | null): HeroModel {
+  if (!today || state === 'nothingDue') return { headlineKey: 'today.nothingDueTitle', lines: [], taken: 0, total: 0 };
+  const { hero } = today;
+  if (state === 'allDone') return { headlineKey: 'today.heroAllDone', lines: [], taken: hero.taken, total: hero.total };
+  const lines: HeroModel['lines'] = [];
+  if (hero.nextDose) lines.push({ key: 'today.heroNext', params: { name: hero.nextDose.nameAsWritten, time: clock(hero.nextDose.displayTime) } });
+  if (hero.needsConfirming > 0) {
+    lines.push({
+      key: hero.needsConfirming === 1 ? 'today.heroNeedsConfirming' : 'today.heroNeedConfirming',
+      params: { count: String(hero.needsConfirming) },
+    });
   }
-  if (status === 'SKIPPED') return { kind: 'skipped' };
-  if (status === 'MISSED') return { kind: 'missedByUser' };
-
-  if (!isActiveMedication(med)) return { kind: 'pausedOrStopped' };
-
-  const windowEnd =
-    nextScheduledMs != null && nextScheduledMs > scheduledMs
-      ? Math.min(scheduledMs + DUE_WINDOW_MINUTES * MINUTE_MS, nextScheduledMs)
-      : scheduledMs + DUE_WINDOW_MINUTES * MINUTE_MS;
-
-  // PENDING, SNOOZED (and anything unrecognised): never Taken, never Missed.
-  if (nowMs < scheduledMs) return { kind: 'upcoming', scheduledAt };
-  if (nowMs < windowEnd) {
-    if (status === 'SNOOZED') {
-      const remindMs = (parseMs(dose.updatedAt) ?? scheduledMs) + (dose.snoozeMinutes ?? 0) * MINUTE_MS;
-      if (remindMs > nowMs) return { kind: 'dueNow', remindAt: new Date(remindMs) };
-    }
-    return { kind: 'dueNow' };
-  }
-  return { kind: 'notConfirmed', scheduledAt };
-}
-
-/** True when the dose has a valid scheduled time. */
-export function hasScheduledTime(dose: Pick<DoseLog, 'scheduledTime'>): boolean {
-  return parseMs(dose.scheduledTime) !== null;
-}
-
-/** True when a Taken dose has a recorded time (actionTime, else updatedAt). */
-export function hasTakenTime(dose: Pick<DoseLog, 'actionTime' | 'updatedAt'>): boolean {
-  return parseMs(dose.actionTime) !== null || parseMs(dose.updatedAt) !== null;
-}
-
-/**
- * Status pill content for a dose and its state. Same as doseStatusDisplay, except a
- * dose with no valid scheduled time shows "Time unknown" (not a 1970 time), and a Taken
- * dose with no recorded time shows "Taken, time unknown" (rule 13: never guess a time).
- */
-export function doseStatusDisplayFor(
-  dose: DoseLog,
-  state: DoseDisplayState,
-  formatTime: (d: Date) => string,
-): StatusDisplay | null {
-  if (state.kind === 'taken' && !hasTakenTime(dose)) {
-    return { labelKey: 'status.takenTimeUnknown', tone: 'success', variant: 'soft', icon: 'checkmark-circle' };
-  }
-  if ((state.kind === 'notConfirmed' || state.kind === 'upcoming') && !hasScheduledTime(dose)) {
-    return { labelKey: 'status.timeUnknown', tone: 'neutral', variant: 'soft', icon: 'help-circle-outline' };
-  }
-  return doseStatusDisplay(state, formatTime);
-}
-
-/**
- * Doses with their display state, sorted by time. Paused/stopped medicines are excluded.
- * Each dose's Due now window is capped by the same medicine's next dose in `doses`.
- */
-export function toTodayDoses(doses: DoseLog[], nowMs: number, medFor?: MedLookup): TodayDose[] {
-  return doses
-    .map((dose) => ({
-      dose,
-      state: doseDisplayStateFor(
-        dose,
-        nowMs,
-        medFor ? medFor(dose.medicationId) : undefined,
-        nextSameMedicineMs(dose, doses),
-      ),
-      scheduledMs: parseMs(dose.scheduledTime) ?? 0,
-    }))
-    .filter((d) => d.state.kind !== 'pausedOrStopped')
-    .sort((a, b) => a.scheduledMs - b.scheduledMs);
-}
-
-function remindMsOf(d: TodayDose): number {
-  return d.state.kind === 'snoozed' ? d.state.remindAt.getTime() : d.scheduledMs;
-}
-
-function earliestOfKind(
-  items: TodayDose[],
-  kind: DoseDisplayState['kind'],
-  by: (d: TodayDose) => number,
-): TodayDose | null {
-  return items
-    .filter((d) => d.state.kind === kind)
-    .reduce<TodayDose | null>((best, d) => (best === null || by(d) < by(best) ? d : best), null);
-}
-
-function pickNextTodayDose(items: TodayDose[]): TodayDose | null {
-  return (
-    earliestOfKind(items, 'dueNow', (d) => d.scheduledMs) ??
-    earliestOfKind(items, 'snoozed', remindMsOf) ??
-    earliestOfKind(items, 'upcoming', (d) => d.scheduledMs)
-  );
-}
-
-/**
- * THE next-dose rule, for Today and Medicines: earliest dueNow; else the snoozed dose
- * with the earliest reminder time; else the earliest upcoming; else null.
- * `notConfirmed` doses are never the next dose.
- */
-export function pickNextDose(doses: DoseLog[], nowMs: number, medFor?: MedLookup): DoseLog | null {
-  return pickNextTodayDose(toTodayDoses(doses, nowMs, medFor))?.dose ?? null;
-}
-
-export interface GroupedTodayDoses {
-  next: TodayDose | null;
-  dueNow: TodayDose[];
-  /** Unrecorded doses past their window ("earlier today"), so the patient can record them. */
-  earlierNotConfirmed: TodayDose[];
-  /** Upcoming and snoozed doses other than `next`. */
-  later: TodayDose[];
-  /** Recorded: taken, skipped, missedByUser. */
-  done: TodayDose[];
-}
-
-const RECORDED_KINDS: ReadonlyArray<DoseDisplayState['kind']> = ['taken', 'skipped', 'missedByUser'];
-
-export function groupTodayDoses(doses: DoseLog[], nowMs: number, medFor?: MedLookup): GroupedTodayDoses {
-  const items = toTodayDoses(doses, nowMs, medFor);
-  const next = pickNextTodayDose(items);
   return {
-    next,
-    dueNow: items.filter((d) => d.state.kind === 'dueNow'),
-    earlierNotConfirmed: items.filter((d) => d.state.kind === 'notConfirmed'),
-    later: items.filter(
-      (d) =>
-        (d.state.kind === 'upcoming' || d.state.kind === 'snoozed') &&
-        !(next !== null && d.dose.id === next.dose.id),
-    ),
-    done: items.filter((d) => RECORDED_KINDS.includes(d.state.kind)),
+    headlineKey: 'today.heroCount',
+    headlineParams: { taken: String(hero.taken), total: String(hero.total) },
+    lines,
+    taken: hero.taken,
+    total: hero.total,
   };
 }
 
-/**
- * Screen state per the brief's T1 row. Offline is orthogonal (see useToday).
- * allDone: every scheduled dose today is recorded and none is pending. A not-confirmed
- * dose is unrecorded, so it keeps the screen in `due`.
- */
-export function todayScreenState(input: {
-  initialized: boolean;
-  loadFailed: boolean;
-  medications: MedicationRecord[];
-  doses: DoseLog[];
-  nowMs: number;
-  /**
-   * False while the first server load is still running. With nothing cached, Today then shows
-   * loading, not "Add your first medicine". Omitted means settled.
-   */
-  loadSettled?: boolean;
-}): TodayScreenState {
-  const { initialized, loadFailed, medications, doses, nowMs, loadSettled = true } = input;
-  const nothingCached = medications.length === 0 && doses.length === 0;
-  if (nothingCached) {
-    if (loadFailed) return 'error';
-    if (!initialized || !loadSettled) return 'loading';
-  }
-  if (medications.length === 0) return 'newUser';
-  const items = toTodayDoses(doses, nowMs, (id) => medications.find((m) => m.id === id));
-  if (items.length === 0) return 'nothingDue';
-  return items.every((d) => RECORDED_KINDS.includes(d.state.kind)) ? 'allDone' : 'due';
+/** Morning, Afternoon and Evening as the server grouped them. Empty groups are left out. */
+export function dayGroups(today: Today): { part: DayPart; doses: Dose[]; taken: number }[] {
+  return today.groups
+    .filter((g) => g.doses.length > 0)
+    .map((g) => ({ part: g.group, doses: g.doses, taken: g.doses.filter((d) => d.status === 'TAKEN').length }));
 }
+
+/** "500 mg · 1 tablet · 10:00 AM": what is recorded, nothing invented. */
+export function doseDetail(parts: { strength?: string | null; amount?: string | null; time: string }): string {
+  return [parts.strength, parts.amount, parts.time]
+    .map((p) => (p ?? '').trim())
+    .filter((p) => p !== '')
+    .join(' · ');
+}
+
+/** "every 6 hours · 2 of 4 taken" */
+export function compactLine(c: TodayCompact): { key: StringKey; params: Record<string, string> } {
+  return { key: 'today.compactLine', params: { hours: String(c.intervalHours), taken: String(c.taken), total: String(c.total) } };
+}
+
+// ---- S07 ---------------------------------------------------------------------------------------
+
+export type DoseChoice = 'took' | 'skipped' | 'missed';
+export type TakenWhen = 'scheduled' | 'now' | 'other';
+
+export interface DoseUpdateDraft {
+  choice: DoseChoice | null;
+  when: TakenWhen;
+  /** Chosen with the wheel when `when` is 'other'. */
+  otherTime: Date | null;
+  reason: SkipReason | null;
+}
+
+export const EMPTY_DRAFT: DoseUpdateDraft = { choice: null, when: 'scheduled', otherTime: null, reason: null };
+
+export const SKIP_REASONS: { value: SkipReason; labelKey: StringKey }[] = [
+  { value: 'FELT_UNWELL', labelKey: 'doseUpdate.reason.feltUnwell' },
+  { value: 'DOCTOR_ADVISED', labelKey: 'doseUpdate.reason.doctorAdvised' },
+  { value: 'RAN_OUT', labelKey: 'doseUpdate.reason.ranOut' },
+  { value: 'SIDE_EFFECTS', labelKey: 'doseUpdate.reason.sideEffects' },
+  { value: 'OTHER', labelKey: 'doseUpdate.reason.other' },
+];
+
+/** Save stays off until there is a complete choice. */
+export function canSave(draft: DoseUpdateDraft): boolean {
+  if (draft.choice === null) return false;
+  if (draft.choice === 'took' && draft.when === 'other') return draft.otherTime !== null;
+  return true;
+}
+
+/** The latest time the wheel may offer: now. */
+export function latestTakenTime(nowMs: number): Date {
+  return new Date(nowMs);
+}
+
+/**
+ * The intake S07 sends on Save, or null when Save should be off or the time is not allowed.
+ * A taken time later than now is refused (null), never clamped silently. Missed only comes from
+ * "No, I missed it"; nothing here infers it.
+ */
+export function buildDoseUpdate(draft: DoseUpdateDraft, dose: Dose, nowMs: number): IntakeBody | null {
+  if (!canSave(draft)) return null;
+  const named = { scheduledDate: dose.scheduledDate, scheduledTime: dose.scheduledTime };
+  switch (draft.choice) {
+    case 'took': {
+      const chosenMs =
+        draft.when === 'now'
+          ? nowMs
+          : draft.when === 'scheduled'
+            ? Date.parse(dose.scheduledAt)
+            : (draft.otherTime as Date).getTime();
+      if (Number.isNaN(chosenMs) || chosenMs > nowMs) return null;
+      return { status: 'taken', ...named, actualAt: new Date(chosenMs).toISOString() };
+    }
+    case 'skipped':
+      return draft.reason ? { status: 'skipped', ...named, skipReason: draft.reason } : { status: 'skipped', ...named };
+    case 'missed':
+      return { status: 'missed', ...named };
+    default:
+      return null;
+  }
+}
+
+// ---- Greeting ----------------------------------------------------------------------------------
 
 export type GreetingKey = 'today.greeting.morning' | 'today.greeting.afternoon' | 'today.greeting.evening';
 
@@ -261,7 +270,6 @@ export function firstNameOf(fullName: string | null | undefined): string | null 
   return first ? first : null;
 }
 
-/** Greeting string key and params. Without a name, the `...NoName` variant is returned. */
 export function greetingFor(
   hour: number,
   fullName: string | null | undefined,
@@ -269,4 +277,32 @@ export function greetingFor(
   const base = greetingKey(hour);
   const name = firstNameOf(fullName);
   return name ? { key: base, params: { name } } : { key: `${base}NoName` as StringKey };
+}
+
+/** Icon shape for a dose, from its recorded form. Unknown forms get "other". */
+export function medicineFormFor(form: string | null | undefined): import('../../design/components/Foundations/iconNames').MedicineForm {
+  const f = (form ?? '').toLowerCase();
+  if (f.includes('syrup') || f.includes('liquid') || f.includes('suspension')) return 'liquid';
+  if (f.includes('drop')) return 'drops';
+  if (f.includes('inject')) return 'injection';
+  if (f.includes('inhal')) return 'inhaler';
+  if (f.includes('cream') || f.includes('ointment') || f.includes('gel') || f.includes('lotion')) return 'topical';
+  if (f.includes('capsule')) return 'capsule';
+  if (f.includes('tablet')) return 'tablet';
+  return 'other';
+}
+
+/** What wants the single notice slot. While the Undo toast shows, the slot stays empty. */
+export function todayNotices(input: {
+  toastVisible: boolean;
+  loadError: string | null;
+  uploading: string | null;
+  saved: string | null;
+}): import('../../design/components/Glass/glassStyle').Notice[] {
+  if (input.toastVisible) return [];
+  const out: import('../../design/components/Glass/glassStyle').Notice[] = [];
+  if (input.loadError) out.push({ id: 'load-error', kind: 'error', message: input.loadError });
+  if (input.uploading) out.push({ id: 'uploading', kind: 'uploading', message: input.uploading });
+  if (input.saved) out.push({ id: 'saved', kind: 'saved', message: input.saved });
+  return out;
 }

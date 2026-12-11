@@ -11,26 +11,19 @@ import { Text } from '../../design/components/Foundations/Text';
 import { space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
-import type { DoseLog, MedicationRecord, SkipReason } from '../../services/medications/medication-service';
-import { formatTodayTime } from './todaySections';
-import {
-  EMPTY_DRAFT,
-  SKIP_REASONS,
-  buildDoseUpdate,
-  canSave,
-  latestTakenTime,
-} from './doseUpdate';
-import type { DoseChoice, DoseUpdateDraft, DoseUpdateRequest, TakenWhen } from './doseUpdate';
+import type { Dose, IntakeBody, SkipReason } from '../../services/medicines/medicine-types';
+import { clock } from '../medicines/medicineFormat';
+import { EMPTY_DRAFT, SKIP_REASONS, buildDoseUpdate, canSave, latestTakenTime } from './todayModel';
+import type { DoseChoice, DoseUpdateDraft, TakenWhen } from './todayModel';
 
 export interface DoseUpdateSheetProps {
   /** The dose to update, or null when the sheet is closed. Only canOpenDoseUpdate doses. */
-  dose: DoseLog | null;
-  medication: MedicationRecord | null;
+  dose: Dose | null;
   nowMs: number;
   offline: boolean;
   onClose: () => void;
   /** Saves the update. Throws when it was not saved; the sheet then offers Retry. */
-  onSave: (dose: DoseLog, request: DoseUpdateRequest) => Promise<void>;
+  onSave: (dose: Dose, body: IntakeBody) => Promise<void>;
   /** An answer already chosen when the sheet opens (the dev preview's S07 states). */
   initialDraft?: Partial<DoseUpdateDraft>;
 }
@@ -48,7 +41,6 @@ function Overline({ children }: { children: string }) {
 
 export function DoseUpdateSheet({
   dose,
-  medication,
   nowMs,
   offline,
   onClose,
@@ -67,15 +59,15 @@ export function DoseUpdateSheet({
     setFailed(false);
     // Only a new dose resets the answer.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dose?.id]);
+  }, [dose ? `${dose.courseId}-${dose.scheduledDate}-${dose.scheduledTime}` : null]);
 
   if (!dose) return <BottomSheet visible={false} onClose={onClose}>{null}</BottomSheet>;
 
-  const scheduledMs = new Date(dose.scheduledTime).getTime();
-  const max = latestTakenTime(scheduledMs, nowMs);
-  const name = medication?.nameAsWritten || t('today.unknownMedicine');
-  const time = formatTodayTime(new Date(scheduledMs));
-  const strength = (medication?.strength ?? '').trim();
+  const scheduledMs = Date.parse(dose.scheduledAt);
+  const max = latestTakenTime(nowMs);
+  const name = dose.nameAsWritten || t('today.unknownMedicine');
+  const time = clock(dose.displayTime);
+  const strength = (dose.strength ?? '').trim();
 
   const choose = (choice: DoseChoice) => {
     setFailed(false);
@@ -91,9 +83,9 @@ export function DoseUpdateSheet({
     }));
   };
 
-  const ready = canSave(draft) && !saving && !offline;
+  const ready = canSave(draft) && buildDoseUpdate(draft, dose, nowMs) !== null && !saving && !offline;
   const save = async () => {
-    const request = buildDoseUpdate(draft, dose.scheduledTime, nowMs);
+    const request = buildDoseUpdate(draft, dose, nowMs);
     if (!request || offline) return;
     setSaving(true);
     setFailed(false);

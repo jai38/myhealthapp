@@ -11,16 +11,26 @@ import {
   QuickActionTile,
 } from '../../design/components/Glass';
 import { Skeleton, SkeletonGroup } from '../../design/components/Feedback/Skeleton';
+import { Icon } from '../../design/components/Foundations/Icon';
+import { MedicineIcon } from '../../design/components/Foundations/MedicineIcon';
 import { Text } from '../../design/components/Foundations/Text';
-import { layout, space } from '../../design/tokens';
+import { layout, radius, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
 import { t } from '../../design/strings';
-import type { MedicationRecord } from '../../services/medications/medication-service';
-import type { TodayDose } from './todayModel';
-import { formatTodayTime, medicineFormFor } from './todaySections';
-import { DAY_PART_TITLE, ROWS_BEFORE_SHOW_ALL, doseDetail } from './todayView';
-import type { HeroModel, TodayGroup } from './todayView';
+import type { Dose, TodayCompact } from '../../services/medicines/medicine-types';
+import { clock } from '../medicines/medicineFormat';
+import {
+  DAY_PART_TITLE,
+  ROWS_BEFORE_SHOW_ALL,
+  canOpenDoseUpdate,
+  compactLine,
+  doseDetail,
+  doseKey,
+  doseState,
+  medicineFormFor,
+} from './todayModel';
+import type { DayPart, HeroModel } from './todayModel';
 
 export function TodayGreetingV4({ text }: { text: string }) {
   const { color: c } = useTheme();
@@ -63,101 +73,135 @@ export function TodaySkeleton() {
 }
 
 export interface TodayGroupCardProps {
-  group: TodayGroup;
+  part: DayPart;
+  doses: Dose[];
   expanded: boolean;
   onToggle: () => void;
-  medicationFor: (id: string) => MedicationRecord | null | undefined;
   /** The one dose that gets Mark as Taken under its row, or null. */
-  markTakenId: string | null;
+  markTakenKey: string | null;
   markTakenDisabledReason: string | null;
-  onMarkTaken: (doseId: string) => void;
-  onOpen: (item: TodayDose) => void;
-  onMore: (item: TodayDose) => void;
-  /** Whether S07 opens for the row; a Not confirmed one then says "Tap to update". */
-  canUpdate: (item: TodayDose) => boolean;
+  onMarkTaken: (dose: Dose) => void;
+  onOpen: (dose: Dose) => void;
+  onMore: (dose: Dose) => void;
+  formatTime: (d: Date) => string;
+}
+
+/** One dose row: icon, name, dose · time, Supplement tag, status chip with the taken time, "Tap to update". */
+export function DoseRow({
+  dose,
+  formatTime,
+  onOpen,
+  onMore,
+  testID,
+}: {
+  dose: Dose;
+  formatTime: (d: Date) => string;
+  onOpen: (dose: Dose) => void;
+  onMore?: (dose: Dose) => void;
+  testID?: string;
+}) {
+  return (
+    <MedicineRow
+      testID={testID ?? `today-row-${doseKey(dose)}`}
+      name={dose.nameAsWritten || t('today.unknownMedicine')}
+      detail={doseDetail({ strength: dose.strength, amount: dose.amountPerDose, time: clock(dose.displayTime) })}
+      form={medicineFormFor(dose.form)}
+      supplement={dose.kind === 'supplement'}
+      state={doseState(dose)}
+      formatTime={formatTime}
+      hint={dose.status === 'NOT_CONFIRMED' && canOpenDoseUpdate(dose) ? t('today.tapToUpdate') : undefined}
+      onPress={() => onOpen(dose)}
+      onMore={onMore ? () => onMore(dose) : undefined}
+    />
+  );
 }
 
 /** Morning, Afternoon or Evening: up to ROWS_BEFORE_SHOW_ALL rows, then "Show all". */
 export function TodayGroupCard({
-  group,
+  part,
+  doses,
   expanded,
   onToggle,
-  medicationFor,
-  markTakenId,
+  markTakenKey,
   markTakenDisabledReason,
   onMarkTaken,
   onOpen,
   onMore,
-  canUpdate,
+  formatTime,
 }: TodayGroupCardProps) {
   const { color: c } = useTheme();
-  const shown = expanded ? group.items : group.items.slice(0, ROWS_BEFORE_SHOW_ALL);
-  const hidden = group.items.length - shown.length;
+  const shown = expanded ? doses : doses.slice(0, ROWS_BEFORE_SHOW_ALL);
   return (
-    <View style={styles.group} testID={`today-group-${group.part}`}>
+    <View style={styles.group} testID={`today-group-${part}`}>
       <GroupHeader
-        title={t(DAY_PART_TITLE[group.part])}
-        count={group.total === 1 ? t('today.groupCountOne') : t('today.groupCount', { count: String(group.total) })}
+        title={t(DAY_PART_TITLE[part])}
+        count={doses.length === 1 ? t('today.groupCountOne') : t('today.groupCount', { count: String(doses.length) })}
       />
       <GlassCard padding={space.md}>
-        {shown.map((item) => {
-          const med = medicationFor(item.dose.medicationId);
-          const name = med?.nameAsWritten || t('today.unknownMedicine');
-          const id = `today-row-${item.dose.id}`;
-          return (
-            <View key={item.dose.id}>
-              <MedicineRow
-                testID={id}
-                name={name}
-                detail={doseDetail({
-                  strength: med?.strength,
-                  form: med?.dosageForm,
-                  time: formatTodayTime(new Date(item.scheduledMs)),
-                })}
-                form={medicineFormFor(med?.dosageForm)}
-                state={item.state}
-                formatTime={formatTodayTime}
-                hint={
-                  item.state.kind === 'notConfirmed' && canUpdate(item)
-                    ? t('today.tapToUpdate')
-                    : item.state.kind === 'dueNow' && item.state.remindAt
-                      ? // ST-01: a snoozed dose keeps "Due now" and says when it reminds again.
-                        t('status.reminderAgain', { time: formatTodayTime(item.state.remindAt) })
-                      : undefined
-                }
-                onPress={() => onOpen(item)}
-                onMore={() => onMore(item)}
-              />
-              {item.dose.id === markTakenId ? (
-                <View style={styles.markTaken}>
-                  <MarkTakenButton
-                    testID="today-mark-taken"
-                    onPress={() => onMarkTaken(item.dose.id)}
-                    disabled={markTakenDisabledReason !== null}
-                    disabledReason={markTakenDisabledReason ?? undefined}
-                  />
-                </View>
-              ) : null}
-            </View>
-          );
-        })}
-        {hidden > 0 || expanded ? (
-          group.items.length > ROWS_BEFORE_SHOW_ALL ? (
-            <Pressable
-              testID={`today-group-${group.part}-toggle`}
-              accessibilityRole="button"
-              accessibilityLabel={expanded ? t('today.showFewer') : t('today.showAll')}
-              onPress={onToggle}
-              style={styles.toggle}
-            >
-              <Text variant="bodyStrong" style={{ color: c.text.link }}>
-                {expanded ? t('today.showFewer') : t('today.showAll')}
-              </Text>
-            </Pressable>
-          ) : null
+        {shown.map((dose) => (
+          <View key={doseKey(dose)}>
+            <DoseRow dose={dose} formatTime={formatTime} onOpen={onOpen} onMore={onMore} />
+            {doseKey(dose) === markTakenKey ? (
+              <View style={styles.markTaken}>
+                <MarkTakenButton
+                  testID="today-mark-taken"
+                  onPress={() => onMarkTaken(dose)}
+                  disabled={markTakenDisabledReason !== null}
+                  disabledReason={markTakenDisabledReason ?? undefined}
+                />
+              </View>
+            ) : null}
+          </View>
+        ))}
+        {doses.length > ROWS_BEFORE_SHOW_ALL ? (
+          <Pressable
+            testID={`today-group-${part}-toggle`}
+            accessibilityRole="button"
+            accessibilityLabel={expanded ? t('today.showFewer') : t('today.showAll')}
+            onPress={onToggle}
+            style={styles.toggle}
+          >
+            <Text variant="bodyStrong" style={{ color: c.text.link }}>
+              {expanded ? t('today.showFewer') : t('today.showAll')}
+            </Text>
+          </Pressable>
         ) : null}
       </GlassCard>
     </View>
+  );
+}
+
+/** An every-few-hours medicine as one compact row ("every 6 hours · 2 of 4 taken · Next: 6:00 PM"). It opens the full list. */
+export function CompactRow({ row, onOpen }: { row: TodayCompact; onOpen: (row: TodayCompact) => void }) {
+  const { color: c } = useTheme();
+  const line = compactLine(row);
+  const next = row.nextDose
+    ? row.nextDose.status === 'DUE_NOW'
+      ? t('today.compactDueNow')
+      : t('today.compactNext', { time: clock(row.nextDose.displayTime) })
+    : null;
+  const needs = row.needsConfirming > 0 ? t('today.compactNeeds', { count: String(row.needsConfirming) }) : null;
+  return (
+    <Pressable
+      testID={`today-compact-${row.courseId}`}
+      accessibilityRole="button"
+      accessibilityLabel={`${row.nameAsWritten}. ${t('today.compactOpen')}`}
+      onPress={() => onOpen(row)}
+      style={({ pressed }) => [styles.compact, pressed && { opacity: 0.7 }]}
+    >
+      <View style={[styles.compactIcon, { backgroundColor: row.kind === 'supplement' ? c.bg.tintTeal : c.bg.tintBlue }]}>
+        <MedicineIcon form="tablet" size="md" color={row.kind === 'supplement' ? c.text.teal : c.action.blue} />
+      </View>
+      <View style={styles.compactWords}>
+        <Text variant="title3" style={{ color: c.text.primary }}>
+          {row.nameAsWritten}
+        </Text>
+        <Text variant="callout" tabular style={{ color: c.text.secondary }} testID={`today-compact-${row.courseId}-line`}>
+          {[t(line.key, line.params), next, needs].filter((x): x is string => x !== null).join(' · ')}
+        </Text>
+      </View>
+      <Icon name="chevron-forward" size="md" color={c.text.secondary} />
+    </Pressable>
   );
 }
 
@@ -204,4 +248,7 @@ const styles = StyleSheet.create({
   toggle: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   tiles: { flexDirection: 'row', gap: layout.tileGap },
   tilesStacked: { flexDirection: 'column' },
+  compact: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: layout.rowMinHeight, paddingVertical: space.sm },
+  compactIcon: { width: 44, height: 44, borderRadius: radius.iconChip, alignItems: 'center', justifyContent: 'center' },
+  compactWords: { flex: 1, gap: space.xs },
 });

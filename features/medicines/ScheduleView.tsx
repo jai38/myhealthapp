@@ -1,7 +1,7 @@
 // M03 Schedule a Medicine or Supplement: three pages (Medicine, Schedule, Review), the How often and
 // End date sheets, and the discard dialog. A view: the container owns the draft and the save.
 // Nothing is pre-filled that the person did not choose: dose times start empty (B1, D5), the
-// "every few hours" from and to start empty, and reminders are shown off (D8). The reaction
+// "every few hours" from and to start empty, and the reminders switch starts off and asks for no permission. The reaction
 // warning for a recorded reaction is Phase 7; `reactionSlot` is its hook and is empty here.
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -315,7 +315,13 @@ function Page2(p: ScheduleViewProps) {
       )}
 
       <View style={styles.gap2}>
-        <Switch testID="med-reminders" label={t('med.m03.reminders')} value={false} onValueChange={() => {}} disabled helper={t('med.m03.remindersOff')} />
+        <Switch
+          testID="med-reminders"
+          label={t('med.m03.reminders')}
+          value={d.remindersOn}
+          onValueChange={(remindersOn) => set({ remindersOn })}
+          helper={d.remindersOn ? t('med.m03.remindersOnHelper') : t('med.m03.remindersOff')}
+        />
         <Text variant="caption" style={{ color: c.text.secondary }} testID="med-reminders-note">
           {t('med.m03.remindersNote')}
         </Text>
@@ -389,7 +395,7 @@ function Page3(p: ScheduleViewProps) {
         {d.food ? row(t('med.m03.sum.food'), t(`med.m03.food.${d.food}` as StringKey), 2, 'food') : null}
         {instructions ? row(t('med.m03.sum.instructions'), instructions, 2, 'instructions') : null}
         {row(t('med.m03.sum.startEnd'), startEndValue(d, p.today), 2, 'startend')}
-        {row(t('med.m03.sum.reminders'), t('med.m03.sum.remindersOff'), 2, 'reminders')}
+        {row(t('med.m03.sum.reminders'), d.remindersOn && d.how !== 'whenNeeded' ? t('med.m03.sum.remindersOn') : t('med.m03.sum.remindersOff'), 2, 'reminders')}
       </GlassCard>
 
       {p.mode === 'add' ? (

@@ -11,7 +11,10 @@ import type {
   CourseStatus,
   CourseTab,
   Dose,
+  IntakeBody,
   IntakeEntry,
+  Today,
+  TodayCompact,
   KindFilter,
   RecordMedicineBody,
   ScheduleInput,
@@ -50,6 +53,7 @@ export function fakeCourse(over: Partial<CourseDetail> & { id: string; nameAsWri
       startDate: '2026-11-01',
       endDate: null,
       timeZone: FAKE_TZ,
+      remindersOn: false,
     },
     nextDose: null,
     pausedSince: null,
@@ -80,13 +84,13 @@ export function fakeSeed(): CourseDetail[] {
       id: 'c2',
       nameAsWritten: 'Testsupp D',
       kind: 'supplement',
-      schedule: { version: 1, asNeeded: false, times: ['09:00'], days: [], intervalDays: null, everyHours: null, startDate: '2026-10-01', endDate: null, timeZone: FAKE_TZ },
+      schedule: { version: 1, asNeeded: false, times: ['09:00'], days: [], intervalDays: null, everyHours: null, startDate: '2026-10-01', endDate: null, timeZone: FAKE_TZ, remindersOn: false },
     }),
     fakeCourse({
       id: 'c3',
       nameAsWritten: 'Testmed P as needed',
       whenNeeded: true,
-      schedule: { version: 1, asNeeded: true, times: [], days: [], intervalDays: null, everyHours: null, startDate: '2026-10-01', endDate: null, timeZone: FAKE_TZ },
+      schedule: { version: 1, asNeeded: true, times: [], days: [], intervalDays: null, everyHours: null, startDate: '2026-10-01', endDate: null, timeZone: FAKE_TZ, remindersOn: false },
     }),
     fakeCourse({ id: 'c4', nameAsWritten: 'Testmed B paused', status: 'PAUSED', pausedSince: '2026-11-04' }),
     fakeCourse({ id: 'c5', nameAsWritten: 'Testmed C stopped', status: 'DISCONTINUED', stoppedOn: '2026-10-20', stopReason: 'Side effects' }),
@@ -96,7 +100,7 @@ export function fakeSeed(): CourseDetail[] {
       status: 'COMPLETED',
       completedOn: '2026-11-05',
       endedAsPlanned: true,
-      schedule: { version: 1, asNeeded: false, times: ['08:00'], days: [], intervalDays: null, everyHours: null, startDate: '2026-10-29', endDate: '2026-11-04', timeZone: FAKE_TZ },
+      schedule: { version: 1, asNeeded: false, times: ['08:00'], days: [], intervalDays: null, everyHours: null, startDate: '2026-10-29', endDate: '2026-11-04', timeZone: FAKE_TZ, remindersOn: false },
     }),
     fakeCourse({ id: 'c7', nameAsWritten: 'Testmed E recorded', status: 'INACTIVE', source: 'RECORDED', schedule: null, takenCount: 1, lastTakenAt: '2026-10-30T09:00:00.000Z' }),
   ];
@@ -107,8 +111,13 @@ export interface FakeMedicines {
   courses: CourseDetail[];
   /** Every call, by name and ids. Never a name, a reason or a note. */
   calls: { method: string; id?: string; status?: string }[];
+  /** Every intake body sent (dates, times and reasons: synthetic only), so tests can prove what was sent. */
+  intakeBodies: IntakeBody[];
   /** Make the next calls fail: 'network' (no reply) or an ApiError. */
   failWith: Error | null;
+  /** Only recordIntake: never answers (the S07 saving state) or fails (save failed, Retry). */
+  holdIntake: boolean;
+  failIntake: Error | null;
   /** When set, calls wait until released (for loading and double-tap tests). */
   hold: boolean;
   release: () => void;
@@ -121,7 +130,10 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
   const f: FakeMedicines = {
     courses: seed.map((c) => ({ ...c })),
     calls: [],
+    intakeBodies: [],
     failWith: null,
+    holdIntake: false,
+    failIntake: null,
     hold: false,
     release: () => {
       const waiting = held;
@@ -148,13 +160,29 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
   };
   const today = dateInZone(nowMs, FAKE_TZ);
 
+  const atMs = (date: string, time: string): number =>
+    time === '24:00' ? Date.parse(`${addDays(date, 1)}T00:00:00+05:30`) : Date.parse(`${date}T${time}:00+05:30`);
   function dosesToday(c: CourseDetail): Dose[] {
     // Active scheduled courses only (D2): no dose for paused, stopped, completed or inactive.
     if (c.status !== 'ACTIVE' || !c.schedule || c.schedule.asNeeded) return [];
-    const nowHm = hhmmInZone(nowMs, FAKE_TZ);
-    return c.schedule.times.map((time): Dose => {
+    const times = [...c.schedule.times].sort();
+    return times.map((time, i): Dose => {
       const entry = c.history.find((h) => h.scheduledDate === today && h.scheduledTime === time) ?? null;
-      const status: Dose['status'] = entry ? (entry.status === 'taken' ? 'TAKEN' : entry.status === 'skipped' ? 'SKIPPED' : 'MISSED') : time > nowHm ? 'UPCOMING' : 'NOT_CONFIRMED';
+      const at = atMs(today, time);
+      const next = times[i + 1] ? atMs(today, times[i + 1] as string) : Infinity;
+      const dueUntil = Math.min(at + 2 * 3_600_000, next);
+      const status: Dose['status'] = entry
+        ? entry.status === 'taken'
+          ? 'TAKEN'
+          : entry.status === 'skipped'
+            ? 'SKIPPED'
+            : 'MISSED'
+        : nowMs < at
+          ? 'UPCOMING'
+          : nowMs < dueUntil
+            ? 'DUE_NOW'
+            : 'NOT_CONFIRMED';
+      const shown = time === '24:00' ? '00:00' : time;
       return {
         courseId: c.id,
         nameAsWritten: c.nameAsWritten,
@@ -164,13 +192,61 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
         amountPerDose: c.amountPerDose,
         scheduledDate: today,
         scheduledTime: time,
-        scheduledAt: `${today}T${time}:00+05:30`,
-        displayTime: time,
-        group: time < '12:00' ? 'morning' : time < '17:00' ? 'afternoon' : 'evening',
+        scheduledAt: new Date(at).toISOString(),
+        displayTime: shown,
+        group: shown < '12:00' ? 'morning' : shown < '17:00' ? 'afternoon' : 'evening',
         status,
+        dueFrom: new Date(at).toISOString(),
+        dueUntil: new Date(dueUntil).toISOString(),
         entry: entry ? { id: entry.id, status: entry.status, actualAt: entry.actualAt, skipReason: entry.skipReason } : null,
       };
     });
+  }
+  const doseOf = (courseId: string, date: string | null, time: string | null): Dose | null =>
+    date === today && time ? (dosesToday(find(courseId)).find((d) => d.scheduledTime === time) ?? null) : null;
+  function buildToday(): Today {
+    const grouped: Dose[] = [];
+    const compact: TodayCompact[] = [];
+    for (const c of f.courses) {
+      const doses = dosesToday(c);
+      if (doses.length === 0) continue;
+      if (c.schedule?.everyHours) {
+        const nextOne = doses.find((d) => d.status === 'DUE_NOW') ?? doses.find((d) => d.status === 'UPCOMING') ?? null;
+        compact.push({
+          courseId: c.id,
+          nameAsWritten: c.nameAsWritten,
+          kind: c.kind,
+          strength: c.strength,
+          intervalHours: c.schedule.everyHours.hours,
+          taken: doses.filter((d) => d.status === 'TAKEN').length,
+          total: doses.length,
+          dueNow: doses.filter((d) => d.status === 'DUE_NOW').length,
+          needsConfirming: doses.filter((d) => d.status === 'NOT_CONFIRMED').length,
+          nextDose: nextOne ? { scheduledAt: nextOne.scheduledAt, displayTime: nextOne.displayTime, status: nextOne.status as 'DUE_NOW' | 'UPCOMING' } : null,
+          doses,
+        });
+      } else grouped.push(...doses);
+    }
+    grouped.sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
+    const all = [...grouped, ...compact.flatMap((x) => x.doses)];
+    const count = (st: Dose['status']) => all.filter((d) => d.status === st).length;
+    const upcoming = all.filter((d) => d.status === 'UPCOMING').sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))[0];
+    return {
+      date: today,
+      timeZone: FAKE_TZ,
+      hero: {
+        taken: count('TAKEN'),
+        total: all.length,
+        dueNow: count('DUE_NOW'),
+        needsConfirming: count('NOT_CONFIRMED'),
+        nextDose: upcoming ? { courseId: upcoming.courseId, nameAsWritten: upcoming.nameAsWritten, scheduledAt: upcoming.scheduledAt, displayTime: upcoming.displayTime } : null,
+        allDone: all.length > 0 && count('UPCOMING') + count('DUE_NOW') + count('NOT_CONFIRMED') === 0,
+      },
+      groups: (['morning', 'afternoon', 'evening'] as const)
+        .map((group) => ({ group, doses: grouped.filter((d) => d.group === group) }))
+        .filter((g) => g.doses.length > 0),
+      compact,
+    };
   }
   const view = (c: CourseDetail): CourseDetail => ({
     ...c,
@@ -185,6 +261,10 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
   };
 
   f.api = {
+    async getToday() {
+      await enter('getToday');
+      return buildToday();
+    },
     async listCourses(tab, kind: KindFilter) {
       await enter('listCourses', undefined, tab);
       const ofKind = f.courses.filter((c) => kind === 'all' || c.kind === kind);
@@ -291,17 +371,28 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
     },
     async recordIntake(id, body) {
       await enter('recordIntake', id, body.status);
+      f.intakeBodies.push({ ...body });
+      if (f.holdIntake) await new Promise<void>(() => {});
+      if (f.failIntake) throw f.failIntake;
       const c = find(id);
       if (c.status !== 'ACTIVE') throw new ApiError(409, c.status === 'PAUSED' ? 'COURSE_PAUSED' : 'COURSE_NOT_ACTIVE', 'Not active');
+      // Never in the future (up to 2 minutes of phone clock drift is read as now).
+      if (body.actualAt && Date.parse(body.actualAt) > nowMs + 120_000) {
+        throw new ApiError(400, 'VALIDATION_ERROR', 'actualAt is in the future');
+      }
+      if (body.scheduledDate && c.history.some((h) => h.scheduledDate === body.scheduledDate && h.scheduledTime === (body.scheduledTime ?? null))) {
+        throw new ApiError(409, 'INTAKE_EXISTS', 'Already recorded');
+      }
+      const when = body.status === 'taken' ? (body.actualAt ?? new Date(nowMs).toISOString()) : null;
       const entry: IntakeEntry = {
         id: `e${++counter}`,
         courseId: id,
         status: body.status,
         scheduledDate: body.scheduledDate ?? null,
         scheduledTime: body.scheduledTime ?? null,
-        actualAt: body.actualAt ?? new Date(nowMs).toISOString(),
-        occurredAt: body.actualAt ?? new Date(nowMs).toISOString(),
-        skipReason: body.skipReason ?? null,
+        actualAt: when,
+        occurredAt: when ?? new Date(nowMs).toISOString(),
+        skipReason: body.status === 'skipped' ? (body.skipReason ?? null) : null,
         precision: 'exact',
         approximate: false,
         approxLabel: null,
@@ -309,7 +400,7 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
         rangeTo: null,
       };
       c.history.push(entry);
-      return { entry, dose: null };
+      return { entry, dose: doseOf(id, entry.scheduledDate, entry.scheduledTime) };
     },
     async deleteIntake(entryId) {
       await enter('deleteIntake', entryId);
@@ -350,6 +441,7 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
       startDate: s.startDate ?? today,
       endDate: s.endDate ?? null,
       timeZone: s.timeZone ?? FAKE_TZ,
+      remindersOn: Boolean(s.remindersOn) && !s.asNeeded,
     };
   }
   return f;

@@ -17,6 +17,8 @@ export const PREVIEW_STATES = {
     'nothingDue',
     'dueNow',
     'manyDue',
+    // Every-few-hours compact row, and a supplement.
+    'compact',
     'allDone',
     'allDone-uploading',
     'error',

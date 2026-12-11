@@ -6,7 +6,7 @@ import {
   cancelSnoozeRemindersForMedication,
   dismissDeliveredNotificationsForMedication,
 } from '../notifications/notification-service';
-import { doseDisplayStateFor, nextSameMedicineMs } from '../../features/today/todayModel';
+import { doseDisplayStateFor, nextSameMedicineMs } from './dose-model';
 
 export interface AdherenceCounts {
   taken: number;

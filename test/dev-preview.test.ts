@@ -16,7 +16,8 @@ import { FROZEN_NOW, PREVIEW_EVENTS, frozenNowMs, previewScenario } from '../fea
 import { answer } from '../features/dev-preview/previewApi';
 import { effectiveFontScale, applyPreviewFontScale } from '../features/dev-preview/previewFontScale';
 import { freezeClock } from '../features/dev-preview/previewClock';
-import { groupTodayDoses, toTodayDoses, todayScreenState } from '../features/today/todayModel';
+import { todayScreenState } from '../features/today/todayModel';
+import { todayFake, todayWorld } from '../features/dev-preview/todayFixtures';
 import { textStyles } from '../design/typography';
 
 describe('screen preview guard', () => {
@@ -81,23 +82,11 @@ describe('preview upload seam', () => {
 describe('preview fixtures', () => {
   const now = frozenNowMs();
 
-  function todayState(state: string) {
+  async function todayState(state: string) {
     const s = previewScenario('today', state);
-    return {
-      s,
-      screenState: todayScreenState({
-        initialized: true,
-        loadFailed: false,
-        medications: s.medications,
-        doses: s.doses.filter((d) => d.scheduledTime.startsWith('2026-11-06')),
-        nowMs: now,
-      }),
-      groups: groupTodayDoses(
-        s.doses.filter((d) => d.scheduledTime.startsWith('2026-11-06')),
-        now,
-        (id) => s.medications.find((m) => m.id === id),
-      ),
-    };
+    const today = await todayFake(state).api.getToday('Asia/Kolkata');
+    const hasCourses = todayWorld(state).length > 0;
+    return { s, today, screenState: todayScreenState({ today, failed: false, hasCourses }) };
   }
 
   it('freezes the clock at 10:30 on 6 November 2026', () => {
@@ -111,22 +100,22 @@ describe('preview fixtures', () => {
     ]);
   });
 
-  it('builds each Today state the screen model reads as intended', () => {
-    expect(todayState('newUser').screenState).toBe('newUser');
-    expect(todayState('nothingDue').screenState).toBe('nothingDue');
-    expect(todayState('allDone').screenState).toBe('allDone');
-    expect(todayState('allDone-uploading').screenState).toBe('allDone');
-    expect(todayState('allDone-uploading').s.uploading).toBe(true);
+  it('builds each Today state the screen model reads as intended', async () => {
+    expect((await todayState('newUser')).screenState).toBe('newUser');
+    expect((await todayState('nothingDue')).screenState).toBe('nothingDue');
+    expect((await todayState('allDone')).screenState).toBe('allDone');
+    expect((await todayState('allDone-uploading')).screenState).toBe('allDone');
+    expect((await todayState('allDone-uploading')).s.uploading).toBe(true);
 
-    const due = todayState('dueNow');
+    const due = await todayState('dueNow');
     expect(due.screenState).toBe('due');
-    expect(due.groups.dueNow).toHaveLength(1);
-    expect(due.groups.earlierNotConfirmed).toHaveLength(0);
+    expect(due.today.hero.dueNow).toBe(1);
+    expect(due.today.hero.needsConfirming).toBe(0);
 
-    const many = todayState('manyDue');
+    const many = await todayState('manyDue');
     expect(many.screenState).toBe('due');
-    expect(many.groups.dueNow.length).toBeGreaterThanOrEqual(3);
-    expect(many.groups.earlierNotConfirmed).toHaveLength(2);
+    expect(many.today.hero.dueNow).toBeGreaterThanOrEqual(3);
+    expect(many.today.hero.needsConfirming).toBe(2);
   });
 
   it('marks the error and offline states', () => {
@@ -198,16 +187,13 @@ describe('preview fake backend', () => {
 });
 
 describe('preview S06 states', () => {
-  it('returning has one Due now, one Not confirmed and one Taken, nothing invented', () => {
-    const s = previewScenario('today', 'returning');
-    const kinds = toTodayDoses(
-      s.doses.filter((d) => d.scheduledTime.startsWith('2026-11-06')),
-      frozenNowMs(),
-    ).map((d) => d.state.kind);
-    expect(kinds.filter((k) => k === 'dueNow')).toHaveLength(1);
-    expect(kinds.filter((k) => k === 'notConfirmed')).toHaveLength(1);
-    expect(kinds.filter((k) => k === 'taken')).toHaveLength(1);
-    expect(kinds).not.toContain('missedByUser');
+  it('returning has one Due now, one Not confirmed and one Taken, nothing invented', async () => {
+    const today = await todayFake('returning').api.getToday('Asia/Kolkata');
+    const statuses = today.groups.flatMap((g) => g.doses.map((d) => d.status));
+    expect(statuses.filter((k) => k === 'DUE_NOW')).toHaveLength(1);
+    expect(statuses.filter((k) => k === 'NOT_CONFIRMED')).toHaveLength(1);
+    expect(statuses.filter((k) => k === 'TAKEN')).toHaveLength(1);
+    expect(statuses).not.toContain('MISSED');
   });
 
   it('loading and uploading are their own scenarios', () => {
