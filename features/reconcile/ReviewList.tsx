@@ -309,7 +309,9 @@ export function ReviewListView(p: ReviewListProps) {
         {t('rx4.intro')}
       </Text>
       <Text variant="callout" tabular style={{ color: c.text.primary }} testID="rx4-progress" accessibilityLiveRegion="polite">
-        {progress.total > 0 && progress.decided === progress.total ? `${t('rx4.progress', progress)} · ${t('rx4.allDecided')}` : t('rx4.progress', progress)}
+        {progress.total > 0 && progress.decided === progress.total
+          ? `${t('rx4.progress', { done: progress.decided, total: progress.total })} · ${t('rx4.allDecided')}`
+          : t('rx4.progress', { done: progress.decided, total: progress.total })}
       </Text>
 
       {unavailable ? (

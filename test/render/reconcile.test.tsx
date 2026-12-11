@@ -48,6 +48,14 @@ describe.each(THEMES)('S-RX-04 states (%s)', (theme) => {
     expect(has('rx4-card-m1') || has('rx4-notready-n1')).toBe(true);
   });
 
+  it('progress line fills in the count (no raw {placeholders})', async () => {
+    await show('several');
+    const line = await screen.findByTestId('rx4-progress');
+    const text = [line.props.children].flat().join('');
+    expect(text).not.toMatch(/[{}]/);
+    expect(text).toContain(t('rx4.progress', { done: 0, total: 3 }));
+  });
+
   it('reaction: Sheet W opens first and the card offers only Record Only and Decide Later', async () => {
     await show('reaction');
     expect(await screen.findByTestId('rx4-w-sheet')).toBeTruthy();
