@@ -52,12 +52,13 @@ const ALLOWED = new Set([
   // entries the server matched, so View Reaction can open the right one. The app decides no match here.
   'services/medicines/medicine-types.ts',
   // Plan v2 P7 T3 (D8): M03 shows a note for a recorded reaction on the name being scheduled. It is
-  // information only and never blocks (no tick, Confirm & Add stays on). M03 has no server call to ask
-  // before the course exists, so reactionNotice.tsx compares the typed name with the person's own entries
-  // by the server's plain-text rule; ScheduleScreen.tsx loads the entries and passes the note in.
+  // information only and never blocks (no tick, Confirm & Add stays on). The SERVER decides the match
+  // (`GET /patient/allergies/match`); the app keeps no copy of the rule and reads none of the person's
+  // entries. reactionNotice.tsx asks and draws the note; a failed check shows nothing, never "no allergy".
   'features/medicines/reactionNotice.tsx',
+  // Names only (still matches the pattern): the /allergies route it opens, and the prop that passes the server's check in.
   'features/medicines/ScheduleScreen.tsx',
-  // The dev preview of that note, with synthetic entries ("Penicillin", "Testmetformin").
+  // The dev preview of that note, with fixed synthetic answers in place of the server ("Penicillin", "Testmetformin"). No entries are read.
   'features/dev-preview/MedicinesPreview.tsx',
   'features/reading/typeRegistry.ts',
   'features/reading/summaryModel.ts',

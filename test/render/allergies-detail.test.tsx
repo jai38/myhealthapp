@@ -15,7 +15,9 @@ import { MedicineFlowPreview } from '../../features/dev-preview/MedicinesPreview
 import { MedicationsView } from '../../features/medicines/MedicationsView';
 import { RecordContainer } from '../../features/medicines/RecordScreen';
 import { MedicineNoticeStore } from '../../features/medicines/medicineNotice';
-import { foldWords, matchEntries, nameMatchesAllergen, noticeTone } from '../../features/medicines/reactionNotice';
+import { noticeTone } from '../../features/medicines/reactionNotice';
+import { ScheduleContainer } from '../../features/medicines/ScheduleScreen';
+import type { AllergyMatch } from '../../services/profile/health-profile-types';
 import { recordFromCourse, recordIssue } from '../../features/medicines/recordModel';
 import { mergeBody, createBody, EMPTY_ENTRY, missingFields, rowLine, draftFromAllergy, patchBody } from '../../features/profile/allergyModel';
 
@@ -324,23 +326,43 @@ describe('PR-02 entry, reactions and Remove', () => {
   });
 });
 
-describe('server matcher parity (M03)', () => {
-  it('folds words and matches whole words either way, three letters or more', () => {
-    expect(foldWords('Pénicillin-V 250 mg')).toBe('penicillin v 250 mg');
-    expect(nameMatchesAllergen('Penicillin V 250 mg', 'penicillin')).toBe(true);
-    expect(nameMatchesAllergen('Penicillin', 'Penicillin V potassium')).toBe(true);
-    expect(nameMatchesAllergen('Testmed A 500 mg', 'pen')).toBe(false);
-    expect(nameMatchesAllergen('Testmed A 500 mg', 'ab')).toBe(false);
+describe('M03 note tone', () => {
+  const m = (kind: AllergyMatch['kind']): AllergyMatch => ({ allergyId: 'x', allergenAsTyped: 'Testnut', kind, certainty: 'SUSPECTED', howSureAnswered: true, mostSevere: null });
+  it('an allergy or a not-sure entry warns in amber; a side effect only informs; no matches is silent', () => {
+    expect(noticeTone([m('ALLERGY')])).toBe('caution');
+    expect(noticeTone([m('NOT_SURE')])).toBe('caution');
+    expect(noticeTone([m('SIDE_EFFECT')])).toBe('information');
+    expect(noticeTone([])).toBeNull();
+  });
+});
+
+describe('M03 asks the server for matches', () => {
+  const nav = { leave: vi.fn(), openCourse: vi.fn(), viewCourse: vi.fn(), viewReaction: vi.fn() };
+  const draft = async (name: string) => ({ ...(await import('../../features/medicines/scheduleModel')).emptyDraft('2026-11-06'), kind: 'medicine' as const, name });
+  const mount = async (matchAllergies: (n: string) => Promise<AllergyMatch[]>) => {
+    const f = createFakeMedicines();
+    await render(wrap(<ScheduleContainer mode="add" nav={nav} api={f.api} notices={new MedicineNoticeStore()} now={() => NOW.getTime()} firstName="Asha" initialPage={3} initialDraft={await draft('Penicillin 250 mg')} allergyApi={{ matchAllergies }} allergyDelayMs={0} />));
+  };
+
+  it('shows the server\'s match, sends only the name, and never blocks Confirm & Add', async () => {
+    const ask = vi.fn(async () => [{ allergyId: 'alg-1', allergenAsTyped: 'Penicillin', kind: 'ALLERGY' as const, certainty: 'CONFIRMED' as const, howSureAnswered: true, mostSevere: 'SEVERE' as const }]);
+    await mount(ask);
+    expect(await screen.findByTestId('med-reaction-notice')).toBeTruthy();
+    expect(ask).toHaveBeenCalledWith('Penicillin 250 mg');
+    expect(screen.getByTestId('med-m03-confirm').props.accessibilityState?.disabled).toBeFalsy();
+    await press('med-reaction-view');
+    expect(nav.viewReaction).toHaveBeenCalledWith('alg-1');
   });
 
-  it('an allergy or a not-sure entry warns in amber; a side effect only informs; nothing matched is silent', () => {
-    const e = (kind: Allergy['kind'], certainty: Allergy['certainty']): Allergy => ({ id: 'x', allergenAsTyped: 'Testnut', kind, certainty, reactions: [] });
-    expect(noticeTone([e('ALLERGY', 'CONFIRMED')])).toBe('caution');
-    expect(noticeTone([e('NOT_SURE', 'SUSPECTED')])).toBe('caution');
-    expect(noticeTone([e('SIDE_EFFECT', 'SUSPECTED')])).toBe('information');
-    expect(noticeTone([])).toBeNull();
-    expect(matchEntries('Testnut cream', [e('ALLERGY', 'CONFIRMED')])).toHaveLength(1);
-    expect(matchEntries('Testmed A', [e('ALLERGY', 'CONFIRMED')])).toHaveLength(0);
+  it('a failed check shows nothing extra: no note, and no "no allergy" claim; Confirm & Add stays on', async () => {
+    const ask = vi.fn(async () => {
+      throw new ApiError(500, 'SERVER_ERROR', 'x');
+    });
+    await mount(ask);
+    await waitFor(() => expect(ask).toHaveBeenCalled());
+    expect(screen.queryByTestId('med-reaction-notice')).toBeNull();
+    expect(screen.queryByText(/no allerg|no known|safe to take/i)).toBeNull();
+    expect(screen.getByTestId('med-m03-confirm').props.accessibilityState?.disabled).toBeFalsy();
   });
 });
 
@@ -399,5 +421,15 @@ describe('I Took This never invents a time', () => {
     await render(wrap(<RecordContainer fromId="c-rx" nav={{ leave: vi.fn() } as never} api={f.api} notices={new MedicineNoticeStore()} now={() => NOW.getTime()} />));
     await waitFor(() => expect(screen.getByDisplayValue('Testmed A 500 mg')).toBeTruthy());
     expect(record).not.toHaveBeenCalled();
+  });
+});
+
+describe('the match route', () => {
+  it('sends only the trimmed name as a query and reads { data: { matches } }', async () => {
+    const get = vi.fn(async () => ({ data: { matches: [{ allergyId: 'a1', allergenAsTyped: 'Testnut', kind: 'ALLERGY', certainty: 'SUSPECTED', howSureAnswered: false, mostSevere: null }] } }));
+    const api = createHealthProfileApi({ get } as never);
+    const out = await api.matchAllergies('  Testnut cream ');
+    expect(get).toHaveBeenCalledWith('/patient/allergies/match?name=Testnut%20cream');
+    expect(out[0]!.allergyId).toBe('a1');
   });
 });

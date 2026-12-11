@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import { api, ApiError, type ApiClient } from '../api/client';
 import {
+  AllergyMatchesSchema,
   AllergyDetailSchema,
   AllergySchema,
   HealthProfileSchema,
@@ -11,6 +12,7 @@ import {
   type Allergy,
   type AllergyDetail,
   type AllergyInput,
+  type AllergyMatch,
   type HealthProfile,
   type HealthProfilePatch,
   type ReactionInput,
@@ -34,6 +36,8 @@ export interface HealthProfileApi {
   deleteAllergy(id: string, reason?: RemovalReason | null): Promise<void>;
   /** GET /patient/allergies/:id (PR-02 Screen B): the entry, its history and the medicines with that name. */
   getAllergy(id: string): Promise<AllergyDetail>;
+  /** The server's check of a medicine name against the person's allergy entries. Information only. */
+  matchAllergies(name: string): Promise<AllergyMatch[]>;
   /** GET /patient/allergies/removed. */
   listRemoved(): Promise<RemovedAllergy[]>;
   /** POST /patient/allergies/:id/restore. 409 ALLERGY_ALREADY_LISTED when the name was added again. */
@@ -54,6 +58,10 @@ export function createHealthProfileApi(client: ApiClient = api): HealthProfileAp
     updateAllergy: (id, input) => data(client.patch(`/patient/allergies/${encodeURIComponent(id)}`, input), AllergySchema),
     async deleteAllergy(id, reason) {
       await client.delete(`/patient/allergies/${enc(id)}`, undefined, reason ? { reason } : undefined);
+    },
+    async matchAllergies(name) {
+      const r = await data(client.get(`/patient/allergies/match?name=${encodeURIComponent(name.trim().slice(0, 200))}`), AllergyMatchesSchema);
+      return r.matches;
     },
     getAllergy: (id) => data(client.get(`/patient/allergies/${enc(id)}`), AllergyDetailSchema),
     listRemoved: () => data(client.get('/patient/allergies/removed'), z.array(RemovedAllergySchema)),
@@ -94,4 +102,5 @@ export function createHealthProfileStore(service: HealthProfileApi) {
 
 export type HealthProfileStore = ReturnType<typeof createHealthProfileStore>;
 
-export const healthProfileStore = createHealthProfileStore(createHealthProfileApi());
+export const healthProfileApi = createHealthProfileApi();
+export const healthProfileStore = createHealthProfileStore(healthProfileApi);

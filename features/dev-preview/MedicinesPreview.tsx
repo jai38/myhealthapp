@@ -12,22 +12,16 @@ import type { DetailSheet } from '../medicines/DetailSheets';
 import { emptyRecord } from '../medicines/recordModel';
 import { createFakeMedicines, fakeCourse, fakeSeed, type FakeMedicines } from './medicinesFake';
 
-import { createHealthProfileStore, type HealthProfileApi } from '../../services/profile/health-profile-service';
-import type { Allergy, HealthProfile } from '../../services/profile/health-profile-types';
+import type { AllergyMatch } from '../../services/profile/health-profile-types';
 import { emptyDraft } from '../medicines/scheduleModel';
 
 // Synthetic recorded reactions for the M03 note states (PR-02 / D8): the note informs and never blocks.
-const REACTIONS: Allergy[] = [
-  { id: 'alg-1', allergenAsTyped: 'Penicillin', matchedName: 'Penicillin', category: 'MEDICINE', kind: 'ALLERGY', certainty: 'CONFIRMED', howSureAnswered: true, reactions: [] },
-  { id: 'alg-2', allergenAsTyped: 'Testmetformin', matchedName: null, category: 'MEDICINE', kind: 'SIDE_EFFECT', certainty: 'SUSPECTED', howSureAnswered: true, reactions: [{ id: 'rx-1', whatHappened: 'nausea', severity: 'MILD', when: { year: 2024 }, whatWasDone: null }] },
-];
-function allergyStoreFor(allergies: Allergy[]) {
-  const profile: HealthProfile = {
-    heightCm: null, heightUnit: null, weightKg: null, weightUnit: null, bloodGroup: null,
-    allergyStatus: allergies.length ? 'HAS_ALLERGIES' : null, allergies, completeness: { done: 0, total: 8, missing: [] },
-  };
-  return createHealthProfileStore({ get: async () => profile } as unknown as HealthProfileApi);
-}
+/** The preview's stand-in for the server's name check: fixed answers for the three synthetic names. */
+const PREVIEW_MATCHES: Record<string, AllergyMatch[]> = {
+  'Penicillin 250 mg': [{ allergyId: 'alg-1', allergenAsTyped: 'Penicillin', kind: 'ALLERGY', certainty: 'CONFIRMED', howSureAnswered: true, mostSevere: 'SEVERE' }],
+  'Testmetformin 500 mg': [{ allergyId: 'alg-2', allergenAsTyped: 'Testmetformin', kind: 'SIDE_EFFECT', certainty: 'SUSPECTED', howSureAnswered: true, mostSevere: 'MILD' }],
+};
+const previewAllergyApi = { matchAllergies: async (name: string) => PREVIEW_MATCHES[name] ?? [] };
 
 const noop = () => undefined;
 const listNav: MedicinesNav = { openCourse: noop, schedule: noop, record: noop, scan: noop };
@@ -135,7 +129,8 @@ export function MedicineFlowPreview({ state }: { state: string }) {
         now={now}
         firstName="Asha"
         initialPage={reactionName ? 3 : mode === 'add' ? page : undefined}
-        allergyStore={allergyStoreFor(reactionName ? REACTIONS : [])}
+        allergyApi={previewAllergyApi}
+        allergyDelayMs={0}
         initialDraft={reactionName ? { ...emptyDraft('2026-11-06'), kind: 'medicine', name: reactionName } : undefined}
       />
     );

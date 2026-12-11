@@ -1,48 +1,52 @@
 // M03's note for a recorded reaction (PR-02 §5, D8). Information only: it shows what the person
 // recorded for the same name and a way to open it. It NEVER blocks (no tick, no disabled button) and
-// never says a medicine is safe. The matcher mirrors the server's plain-text rule (the allergen's
-// words inside the medicine name, or the name's words inside the allergen) only because M03 has no
-// server call to ask before the course exists; once saved, the server's own flag on the course is
-// the one that counts (M02 and the list). No class or ingredient guessing.
-import React from 'react';
+// never says a medicine is safe. The SERVER decides what matches (`GET /patient/allergies/match`);
+// the app keeps no copy of that rule. A failed or offline check shows nothing, never "no allergy".
+import React, { useEffect, useState } from 'react';
 import { t } from '../../design/strings';
-import type { Allergy } from '../../services/profile/health-profile-types';
-import { chipWords, entryName, kindOf, reactionsOf } from '../profile/allergyModel';
+import type { HealthProfileApi } from '../../services/profile/health-profile-service';
+import type { AllergyMatch } from '../../services/profile/health-profile-types';
 import { NoteCard } from './MedicineParts';
 
-/** Lower-case, accent-free words. Same folding as the server's matcher. */
-export function foldWords(text: string): string {
-  return text.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-}
+const CERTAINTY = { SUSPECTED: 'pr2.chip.suspected', CONFIRMED: 'pr2.chip.confirmed' } as const;
+const KIND = { ALLERGY: 'pr2.chip.allergy', SIDE_EFFECT: 'pr2.chip.sideEffect', NOT_SURE: 'pr2.chip.notSure' } as const;
 
-export function nameMatchesAllergen(medicineName: string, allergen: string): boolean {
-  const name = ` ${foldWords(medicineName)} `;
-  if (name.trim() === '') return false;
-  const w = foldWords(allergen);
-  if (w.length < 3) return false;
-  return name.includes(` ${w} `) || ` ${w} `.includes(name);
-}
-
-/** Every entry, whatever its group, whose typed or picked name matches the medicine name as written. */
-export function matchEntries(medicineName: string, entries: readonly Allergy[]): Allergy[] {
-  return entries.filter((e) => nameMatchesAllergen(medicineName, e.allergenAsTyped) || (!!e.matchedName && nameMatchesAllergen(medicineName, e.matchedName)));
+/**
+ * The server's matches for the name as typed, asked after the person pauses typing. A stale reply
+ * is dropped; an error or no connection leaves no matches (so no note), never a claim of "no match".
+ */
+export function useAllergyMatches(name: string, api: Pick<HealthProfileApi, 'matchAllergies'>, delayMs = 400): AllergyMatch[] {
+  const [matches, setMatches] = useState<AllergyMatch[]>([]);
+  useEffect(() => {
+    const typed = name.trim();
+    if (typed === '') {
+      setMatches([]);
+      return;
+    }
+    let live = true;
+    const timer = setTimeout(() => {
+      api
+        .matchAllergies(typed)
+        .then((m) => live && setMatches(m))
+        .catch(() => live && setMatches([]));
+    }, delayMs);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [name, api, delayMs]);
+  return matches;
 }
 
 /** A side effect gets an information card; an allergy or "not sure" gets the amber card (PR-02 v1.2 §5). */
-export function noticeTone(matches: readonly Allergy[]): 'caution' | 'information' | null {
+export function noticeTone(matches: readonly AllergyMatch[]): 'caution' | 'information' | null {
   if (matches.length === 0) return null;
-  return matches.some((m) => kindOf(m) !== 'SIDE_EFFECT') ? 'caution' : 'information';
+  return matches.some((m) => m.kind !== 'SIDE_EFFECT') ? 'caution' : 'information';
 }
 
-function sideEffectLine(a: Allergy): string {
-  const r = reactionsOf(a)[0];
-  const what = r?.whatHappened?.trim() || a.reaction?.trim();
-  if (!what) return t('pr2.warn.sideLineBare', { name: entryName(a) });
-  const year = r?.when?.year ? ` ${t('pr2.warn.sideYear', { year: r.when.year })}` : '';
-  return t('pr2.warn.sideLine', { what, name: entryName(a), year });
-}
+const sideEffectLine = (a: AllergyMatch): string => t('pr2.warn.sideLineBare', { name: a.allergenAsTyped });
 
-export function ReactionNotice({ matches, onView }: { matches: readonly Allergy[]; onView: (allergyId: string) => void }) {
+export function ReactionNotice({ matches, onView }: { matches: readonly AllergyMatch[]; onView: (allergyId: string) => void }) {
   const tone = noticeTone(matches);
   if (tone === null) return null;
   const first = matches[0]!;
@@ -53,14 +57,16 @@ export function ReactionNotice({ matches, onView }: { matches: readonly Allergy[
         icon="information-circle-outline"
         title={t('pr2.warn.sideTitle')}
         body={`${matches.map(sideEffectLine).join('\n')}\n${t('pr2.warn.noSafe')}`}
-        action={{ label: t('pr2.warn.view'), onPress: () => onView(first.id), testID: 'med-reaction-view' }}
+        action={{ label: t('pr2.warn.view'), onPress: () => onView(first.allergyId), testID: 'med-reaction-view' }}
       />
     );
   }
   const lines = matches.map((m) => {
-    const w = chipWords(m);
     // Suspected and Confirmed stay apart from the kind: two words, never one merged label.
-    return t('pr2.warn.entry', { name: entryName(m), certainty: w.certainty, kind: w.kind });
+    // An entry never asked "how sure" shows no certainty word: the server's default is not an answer.
+    return m.howSureAnswered
+      ? t('pr2.warn.entry', { name: m.allergenAsTyped, certainty: t(CERTAINTY[m.certainty]), kind: t(KIND[m.kind]) })
+      : `${m.allergenAsTyped} · ${t(KIND[m.kind])}`;
   });
   return (
     <NoteCard
@@ -69,7 +75,7 @@ export function ReactionNotice({ matches, onView }: { matches: readonly Allergy[
       icon="warning-outline"
       title={t('pr2.warn.title')}
       body={`${lines.join('\n')}\n${t('pr2.warn.body')}\n${t('pr2.warn.noSafe')}`}
-      action={{ label: t('pr2.warn.view'), onPress: () => onView(first.id), testID: 'med-reaction-view' }}
+      action={{ label: t('pr2.warn.view'), onPress: () => onView(first.allergyId), testID: 'med-reaction-view' }}
     />
   );
 }

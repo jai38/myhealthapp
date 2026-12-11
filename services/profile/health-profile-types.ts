@@ -161,3 +161,15 @@ export interface AllergenSuggestion {
   name: string;
   category: AllergenCategory;
 }
+
+/** What the server's name check returns for a medicine name. Information only; the server decides what matches. */
+export const AllergyMatchSchema = z.object({
+  allergyId: z.string(),
+  allergenAsTyped: z.string(),
+  kind: AllergyKindSchema,
+  certainty: AllergyCertaintySchema,
+  howSureAnswered: z.boolean().default(true),
+  mostSevere: z.enum(['MILD', 'MODERATE', 'SEVERE', 'NOT_SURE']).nullable().default(null),
+});
+export const AllergyMatchesSchema = z.object({ matches: z.array(AllergyMatchSchema) });
+export type AllergyMatch = z.output<typeof AllergyMatchSchema>;

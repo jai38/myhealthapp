@@ -11,10 +11,9 @@ import { medicinesApi, type MedicinesApi } from '../../services/medicines/medici
 import type { Course, CourseTab } from '../../services/medicines/medicine-types';
 import { useConnectivity } from '../../services/network/useConnectivity';
 import { firstName as firstNameOf } from '../healthProfile/healthProfileModel';
-import { healthProfileStore, type HealthProfileStore } from '../../services/profile/health-profile-service';
-import { useResource } from '../profile/useResource';
+import { healthProfileApi, type HealthProfileApi } from '../../services/profile/health-profile-service';
 import { NoteCard, partStyles } from './MedicineParts';
-import { matchEntries, ReactionNotice } from './reactionNotice';
+import { ReactionNotice, useAllergyMatches } from './reactionNotice';
 import { deviceTimeZone } from './medicineFormat';
 import { todayFor } from './medicineModel';
 import { medicineNotice, type MedicineNoticeStore } from './medicineNotice';
@@ -66,7 +65,8 @@ export function ScheduleContainer({
   now = () => Date.now(),
   firstName,
   initialPage,
-  allergyStore = healthProfileStore,
+  allergyApi = healthProfileApi,
+  allergyDelayMs,
   initialDraft,
 }: {
   mode: ScheduleMode;
@@ -77,19 +77,21 @@ export function ScheduleContainer({
   now?: () => number;
   firstName?: string;
   initialPage?: SchedulePage;
-  /** The person's recorded reactions, for the information note. A failed load shows no note (and never "safe"). */
-  allergyStore?: HealthProfileStore;
+  /** The server's name check, for the information note. A failed check shows no note (and never "safe"). */
+  allergyApi?: Pick<HealthProfileApi, 'matchAllergies'>;
+  allergyDelayMs?: number;
   /** The dev preview opens the review page with a draft already filled. */
   initialDraft?: ScheduleDraft;
 }) {
   const offline = useConnectivity().status === 'offline';
-  const recorded = useResource(allergyStore);
   const timeZone = deviceTimeZone();
   const today = todayFor(now(), timeZone);
   const name = firstName ?? firstNameOf(authService.getSession()?.fullName) ?? '';
   const [draft, setDraft] = useState<ScheduleDraft | null>(initialDraft ?? (mode === 'add' ? emptyDraft(today) : null));
   const [loadFailed, setLoadFailed] = useState(false);
   const [page, setPage] = useState<SchedulePage>(initialPage ?? (mode === 'add' ? 1 : 2));
+  // Asked only for the review page, after the person pauses typing. Information only: it never gates Confirm & Add.
+  const reactionMatches = useAllergyMatches(page === 3 ? (draft?.name ?? '') : '', allergyApi, allergyDelayMs);
   const [howOpen, setHowOpen] = useState(false);
   const [endOpen, setEndOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
@@ -207,7 +209,7 @@ export function ScheduleContainer({
       offline={offline}
       duplicate={duplicate}
       onViewDuplicate={nav.viewCourse}
-      reactionSlot={<ReactionNotice matches={matchEntries(draft.name, recorded.data?.allergies ?? [])} onView={(id) => nav.viewReaction?.(id)} />}
+      reactionSlot={<ReactionNotice matches={reactionMatches} onView={(id) => nav.viewReaction?.(id)} />}
       howOpen={howOpen}
       onOpenHow={() => setHowOpen(true)}
       onCloseHow={() => setHowOpen(false)}
