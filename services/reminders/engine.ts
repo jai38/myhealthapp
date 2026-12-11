@@ -1,0 +1,318 @@
+// Phase 8 T2 (D1, D3, D8): the reminder engine. It reads the person's courses (GET /courses), works out the
+// slots (slots.ts) and makes the phone's scheduled notifications match, idempotently. It writes nothing to
+// the server: no intake, no course, nothing. A reminder is a prompt; only the person's own action on a dose
+// ever records one (rules 14 and 15). Medicine names never leave the phone.
+import { AppState } from 'react-native';
+import { authService } from '../auth/auth-service';
+import { medicinesApi } from '../medicines/medicines-service';
+import type { Course } from '../medicines/medicine-types';
+import { onCoursesChanged } from './changes';
+import { registerPushToken, remindersOnThisPhone, removePushToken } from './device';
+import {
+  ACTION_SNOOZE,
+  CATEGORY_MEDICINE,
+  CHANNEL_MEDICINE,
+  cancelEverything,
+  configureForegroundHandler,
+  ensureSetup,
+  getNotifications,
+} from './native';
+import { canNotify, onPermissionGranted } from './permission';
+import { loadShowMedicineNames, resetShowMedicineNames, showMedicineNames, subscribeShowNames } from './settings';
+import { planSlots, remindsAt, SLOT_PREFIX, type ReminderCourse, type ReminderSlot } from './slots';
+
+export const SNOOZE_PREFIX = 'ayo-snz-';
+export const SNOOZE_SECONDS = 15 * 60;
+export const TYPE_DOSE = 'medicine_reminder';
+export const TYPE_KEEP_GOING = 'keep_going';
+
+export interface EngineDeps {
+  loadCourses: () => Promise<ReminderCourse[]>;
+  now: () => number;
+  displayZone: () => string;
+  showNames: () => boolean;
+  remindersOnThisPhone: () => Promise<boolean>;
+  canNotify: () => Promise<boolean>;
+}
+
+export interface RefreshResult {
+  /** 'skipped' when nothing could be done (no notifications, signed out, offline). Existing ones are left alone. */
+  outcome: 'scheduled' | 'cancelled' | 'skipped';
+  scheduled: number;
+}
+
+function deviceZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata';
+  } catch {
+    return 'Asia/Kolkata';
+  }
+}
+
+async function loadActiveCourses(): Promise<ReminderCourse[]> {
+  const list = await medicinesApi.listCourses('scheduled', 'all');
+  return list.courses as Course[];
+}
+
+const defaultDeps: EngineDeps = {
+  loadCourses: loadActiveCourses,
+  now: () => Date.now(),
+  displayZone: deviceZone,
+  showNames: showMedicineNames,
+  remindersOnThisPhone,
+  canNotify,
+};
+
+type ScheduledRequest = { identifier: string; content?: { data?: { courseIds?: unknown } | null } };
+
+export function createReminderEngine(overrides: Partial<EngineDeps> = {}) {
+  const deps: EngineDeps = { ...defaultDeps, ...overrides };
+  let running: Promise<RefreshResult> | null = null;
+  let again = false;
+
+  async function scheduled(): Promise<ScheduledRequest[]> {
+    const N = getNotifications();
+    if (!N || typeof N.getAllScheduledNotificationsAsync !== 'function') return [];
+    return (await N.getAllScheduledNotificationsAsync()) as ScheduledRequest[];
+  }
+
+  async function cancel(ids: string[]): Promise<void> {
+    const N = getNotifications();
+    if (!N) return;
+    for (const id of ids) await N.cancelScheduledNotificationAsync(id).catch(() => {});
+  }
+
+  async function schedule(slot: ReminderSlot): Promise<boolean> {
+    const N = getNotifications();
+    if (!N) return false;
+    const dose = slot.type === 'dose';
+    const types = N.SchedulableTriggerInputTypes ?? { DATE: 'date' };
+    try {
+      await N.scheduleNotificationAsync({
+        identifier: slot.id,
+        content: {
+          title: slot.title,
+          ...(slot.body ? { body: slot.body } : {}),
+          sound: 'default',
+          // Ids only in the payload (rule 8).
+          data: { type: dose ? TYPE_DOSE : TYPE_KEEP_GOING, courseIds: slot.courseIds },
+          ...(dose ? { categoryIdentifier: CATEGORY_MEDICINE } : {}),
+          // D4: medicine reminders are Time Sensitive on iPhone. Never critical.
+          interruptionLevel: dose ? 'timeSensitive' : 'active',
+        },
+        trigger: { type: types.DATE ?? 'date', date: new Date(slot.at), channelId: CHANNEL_MEDICINE },
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function run(): Promise<RefreshResult> {
+    const N = getNotifications();
+    if (!N || !authService.isAuthenticated()) return { outcome: 'skipped', scheduled: 0 };
+    configureForegroundHandler();
+    await ensureSetup();
+
+    // Not allowed to notify: nothing can ring, and we never ask here. Leave what exists as it is.
+    if (!(await deps.canNotify())) return { outcome: 'skipped', scheduled: 0 };
+
+    const existing = await scheduled();
+    const ours = existing.filter((n) => n.identifier.startsWith(SLOT_PREFIX));
+    const snoozes = existing.filter((n) => n.identifier.startsWith(SNOOZE_PREFIX));
+
+    // D7: this phone does not ring. Take our reminders and snoozes off it.
+    if (!(await deps.remindersOnThisPhone())) {
+      await cancel([...ours, ...snoozes].map((n) => n.identifier));
+      return { outcome: 'cancelled', scheduled: 0 };
+    }
+
+    let courses: ReminderCourse[];
+    try {
+      courses = await deps.loadCourses();
+    } catch {
+      return { outcome: 'skipped', scheduled: 0 }; // offline: what is scheduled keeps ringing
+    }
+
+    const plan = planSlots(courses, { now: deps.now(), showNames: deps.showNames(), displayZone: deps.displayZone() });
+    const want = new Map(plan.slots.map((s) => [s.id, s]));
+    const have = new Set(ours.map((n) => n.identifier));
+
+    await cancel(ours.filter((n) => !want.has(n.identifier)).map((n) => n.identifier));
+    // A snooze for a medicine whose reminders are now off, paused or stopped must not ring.
+    const live = new Set(courses.filter(remindsAt).map((c) => c.id));
+    await cancel(
+      snoozes
+        .filter((n) => {
+          const ids = n.content?.data?.courseIds;
+          return Array.isArray(ids) && !ids.some((id) => live.has(String(id)));
+        })
+        .map((n) => n.identifier),
+    );
+    let failed = 0;
+    for (const slot of plan.slots) {
+      if (have.has(slot.id)) continue;
+      if (!(await schedule(slot))) failed++;
+    }
+    return { outcome: 'scheduled', scheduled: plan.slots.length - failed };
+  }
+
+  /**
+   * Makes the scheduled notifications match the person's courses. Calls made while one is running are
+   * folded into one more run, so a burst of saves does one extra pass, not many.
+   */
+  function refresh(): Promise<RefreshResult> {
+    if (running) {
+      again = true;
+      return running;
+    }
+    running = (async () => {
+      try {
+        let result = await run().catch((): RefreshResult => ({ outcome: 'skipped', scheduled: 0 }));
+        while (again) {
+          again = false;
+          result = await run().catch((): RefreshResult => ({ outcome: 'skipped', scheduled: 0 }));
+        }
+        return result;
+      } finally {
+        running = null;
+        again = false;
+      }
+    })();
+    return running;
+  }
+
+  const cancelAll = cancelEverything;
+
+  return { refresh, cancelAll };
+}
+
+export const reminderEngine = createReminderEngine();
+
+// ---- Snooze and tap (D3) ---------------------------------------------------------------------------
+
+interface ResponseLike {
+  actionIdentifier?: string;
+  notification?: { date?: number; request?: { identifier?: string; content?: { title?: string; body?: string; data?: unknown } } };
+}
+
+const handled = new Set<string>();
+
+/**
+ * Reacts to the person's own action on a reminder. Snooze schedules the same notification once, 15 minutes
+ * from now. Anything else (a tap) opens Today. Nothing here reads or writes a dose, a course or the server.
+ */
+export async function handleReminderResponse(res: ResponseLike, openToday: () => void): Promise<void> {
+  const key = `${res.notification?.request?.identifier ?? ''}|${res.notification?.date ?? ''}|${res.actionIdentifier ?? ''}`;
+  if (handled.has(key)) return;
+  handled.add(key);
+  if (handled.size > 50) handled.delete(handled.values().next().value as string);
+
+  const content = res.notification?.request?.content;
+  const data = (content?.data ?? null) as { type?: string; courseIds?: unknown } | null;
+  if (!data || (data.type !== TYPE_DOSE && data.type !== TYPE_KEEP_GOING)) return; // not one of ours
+
+  if (res.actionIdentifier === ACTION_SNOOZE) {
+    if (data.type !== TYPE_DOSE) return;
+    const N = getNotifications();
+    if (!N) return;
+    const types = N.SchedulableTriggerInputTypes ?? { TIME_INTERVAL: 'timeInterval' };
+    try {
+      await N.scheduleNotificationAsync({
+        identifier: `${SNOOZE_PREFIX}${Date.now().toString(36)}`,
+        content: {
+          title: content?.title ?? '',
+          ...(content?.body ? { body: content.body } : {}),
+          sound: 'default',
+          data: { type: TYPE_DOSE, courseIds: Array.isArray(data.courseIds) ? data.courseIds : [] },
+          categoryIdentifier: CATEGORY_MEDICINE,
+          interruptionLevel: 'timeSensitive',
+        },
+        trigger: { type: types.TIME_INTERVAL ?? 'timeInterval', seconds: SNOOZE_SECONDS, repeats: false, channelId: CHANNEL_MEDICINE },
+      });
+    } catch {
+      // A snooze that could not be set is not retried by itself.
+    }
+    return;
+  }
+
+  // A dismiss is not an action of ours; a tap opens Today.
+  if (res.actionIdentifier && res.actionIdentifier.endsWith('.DISMISS')) return;
+  openToday();
+}
+
+/** Listens for taps and the Snooze action, including the one that launched the app. Returns the unsubscribe. */
+export function registerReminderResponses(openToday: () => void): () => void {
+  const N = getNotifications();
+  if (!N) return () => {};
+  if (typeof N.getLastNotificationResponseAsync === 'function') {
+    N.getLastNotificationResponseAsync()
+      .then((r: ResponseLike | null) => {
+        if (r) void handleReminderResponse(r, openToday);
+      })
+      .catch(() => {});
+  }
+  if (typeof N.addNotificationResponseReceivedListener !== 'function') return () => {};
+  const sub = N.addNotificationResponseReceivedListener((r: ResponseLike) => void handleReminderResponse(r, openToday));
+  return () => sub?.remove?.();
+}
+
+// ---- Wiring (D1, D8) -------------------------------------------------------------------------------
+
+/**
+ * Starts the engine for the life of the app: tops up now, when the app returns to the foreground, after a
+ * course or schedule change and when the names setting changes; cancels everything when the person leaves.
+ * Call once from the root layout. Returns a function that stops it.
+ */
+export function startReminders(engine = reminderEngine): () => void {
+  const topUp = () => void engine.refresh();
+  let userId: string | null = authService.getSession()?.userId ?? null;
+
+  onPermissionGranted(() => {
+    topUp();
+    void registerPushToken();
+  });
+  void loadShowMedicineNames().then(topUp);
+
+  const offChanges = onCoursesChanged(topUp);
+  const offNames = subscribeShowNames(topUp);
+  const appState = AppState.addEventListener('change', (s) => {
+    if (s === 'active') topUp();
+  });
+
+  // As session-cache.ts does: follow the signed-in person, whether or not any screen is open.
+  const offAuth = authService.subscribe((session) => {
+    const next = session?.userId ?? null;
+    const reason = authService.getEndReason();
+    const left = userId !== null && next === null && reason !== 'expired';
+    const switched = userId !== null && next !== null && next !== userId;
+    userId = next;
+    if (left || switched) {
+      // D8: signed out, deactivated, deleted or another person. An expired session keeps its reminders:
+      // a missed dose is the worse harm (the person signs in again and it carries on).
+      void removePushToken();
+      void resetShowMedicineNames();
+      void engine.cancelAll();
+    }
+    if (next !== null) {
+      topUp();
+      void registerPushToken();
+    }
+  });
+
+  if (userId !== null) void registerPushToken();
+
+  return () => {
+    offChanges();
+    offNames();
+    offAuth();
+    appState?.remove?.();
+    onPermissionGranted(null);
+  };
+}
+
+/** Used by tests only: forget handled responses. */
+export function resetHandledResponsesForTesting(): void {
+  handled.clear();
+}
+

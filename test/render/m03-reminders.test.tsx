@@ -8,6 +8,8 @@ import { t } from '../../design/strings';
 import { createFakeMedicines } from '../../features/dev-preview/medicinesFake';
 import { ScheduleContainer } from '../../features/medicines/ScheduleScreen';
 import { MedicineNoticeStore } from '../../features/medicines/medicineNotice';
+import { setNotificationsModuleForTesting } from '../../services/reminders/native';
+import { fakeNotifications } from '../reminders/support';
 import { draftFromCourse, emptyDraft, scheduleInput } from '../../features/medicines/scheduleModel';
 
 const NOW = Date.parse('2026-11-06T10:30:00+05:30');
@@ -33,7 +35,7 @@ describe('scheduleInput and remindersOn', () => {
 });
 
 describe('M03 reminders switch', () => {
-  it('starts off with the coming-update note, switches on, is stored on Confirm, and shows no permission prompt', async () => {
+  it('starts off, switches on, is stored on Confirm, and shows no in-app permission text', async () => {
     const f = createFakeMedicines();
     const n = nav();
     await render(
@@ -47,7 +49,7 @@ describe('M03 reminders switch', () => {
     expect(screen.getByTestId('med-reminders-note')).toHaveTextContent(t('med.m03.remindersNote'));
     await press('med-reminders');
     expect(sw().props.accessibilityState.checked).toBe(true);
-    // No permission prompt, no notification setup.
+    // No in-app permission text (the system prompt is the phone's own).
     expect(screen.queryByText(/permission|allow notifications/i)).toBeNull();
     expect(screen.getByTestId('med-reminders-note')).toHaveTextContent(t('med.m03.remindersNote'));
     await press('med-m03-next');
@@ -70,5 +72,38 @@ describe('M03 reminders switch', () => {
     await press('med-m03-confirm');
     await waitFor(() => expect(f.calls.filter((c) => c.method === 'editSchedule')).toHaveLength(1));
     expect(f.courses.find((c) => c.id === 'c1')!.schedule?.remindersOn).toBe(false);
+  });
+});
+
+describe('M03 reminders switch and the permission prompt (D5)', () => {
+  it('asks the system once, the first time the switch goes on, and keeps the choice when declined', async () => {
+    const n = fakeNotifications({ status: 'undetermined' });
+    let asked = 0;
+    n.mod.getPermissionsAsync.mockImplementation(async () => ({ status: asked ? 'denied' : 'undetermined', canAskAgain: true }));
+    n.mod.requestPermissionsAsync.mockImplementation(async () => {
+      asked++;
+      return { status: 'denied', canAskAgain: true };
+    });
+    setNotificationsModuleForTesting(n.mod);
+    try {
+      const f = createFakeMedicines();
+      await render(
+        <ThemeProvider scheme="light">
+          <ScheduleContainer mode="edit" courseId="c1" nav={nav()} api={f.api} notices={new MedicineNoticeStore()} now={() => NOW} firstName="Asha" />
+        </ThemeProvider>,
+      );
+      await screen.findByTestId('med-m03-page2');
+      // Opening the screen and leaving the switch alone asks nothing.
+      expect(n.mod.requestPermissionsAsync).not.toHaveBeenCalled();
+      await press('med-reminders');
+      await waitFor(() => expect(n.mod.requestPermissionsAsync).toHaveBeenCalledTimes(1));
+      // Declined: the switch stays as the person chose.
+      expect(screen.getByTestId('med-reminders').props.accessibilityState.checked).toBe(true);
+      await press('med-reminders');
+      await press('med-reminders');
+      expect(n.mod.requestPermissionsAsync).toHaveBeenCalledTimes(1);
+    } finally {
+      setNotificationsModuleForTesting(null);
+    }
   });
 });

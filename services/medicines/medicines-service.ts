@@ -3,6 +3,7 @@
 // names, strengths, reasons or notes (rule 8). An intake is written only by an explicit call.
 import { z } from 'zod';
 import { api, ApiError, type ApiClient } from '../api/client';
+import { notifyCoursesChanged } from '../reminders/changes';
 import {
   CourseDetailSchema,
   CourseListSchema,
@@ -64,7 +65,7 @@ export interface MedicinesApi {
 const enc = encodeURIComponent;
 
 export function createMedicinesApi(client: ApiClient = api): MedicinesApi {
-  return {
+  const raw: MedicinesApi = {
     getToday: (timeZone) => data(client.get(`/today?timeZone=${enc(timeZone)}`), TodaySchema),
     listCourses: (tab, kind) => data(client.get(`/courses?tab=${tab}&kind=${kind}`), CourseListSchema),
     getCourse: (id, timeZone) => data(client.get(`/courses/${enc(id)}?timeZone=${enc(timeZone)}`), CourseDetailSchema),
@@ -93,6 +94,19 @@ export function createMedicinesApi(client: ApiClient = api): MedicinesApi {
     },
     recordMedicine: (body) => data(client.post('/medicine-records', body), CourseDetailSchema),
   };
+  // Phase 8 T2 (D1): after a course or schedule write succeeds, the reminder engine tops up. Intake writes
+  // do not: a dose being recorded changes no reminder.
+  const changing = ['createCourse', 'editDetails', 'editSchedule', 'pause', 'resume', 'stop', 'complete', 'extend', 'newCourse', 'deleteCourse', 'recordMedicine'] as const;
+  const wrapped: MedicinesApi = { ...raw };
+  for (const name of changing) {
+    const fn = raw[name] as (...a: unknown[]) => Promise<unknown>;
+    (wrapped as unknown as Record<string, unknown>)[name] = async (...a: unknown[]) => {
+      const out = await fn(...a);
+      notifyCoursesChanged();
+      return out;
+    };
+  }
+  return wrapped;
 }
 
 export const medicinesApi = createMedicinesApi();

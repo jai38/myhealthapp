@@ -1,11 +1,5 @@
 import { z } from 'zod';
 import { ApiClient, api } from '../api/client';
-import {
-  DiscreteOccurrenceScheduler,
-  MedicationScheduleOccurrence,
-  NotificationPayload,
-  SupportedPlatform,
-} from '../notifications/actual-count-scheduler';
 
 export const MedicationStatusSchema = z.enum([
   'INACTIVE',
@@ -295,34 +289,6 @@ export class MedicationService {
       z.object({ data: DoseLogSchema, message: z.string() })
     );
     return res.data;
-  }
-
-  /**
-   * Projects and formats discrete local notifications respecting platform caps (ADR-006).
-   * Maps active DoseLogs to generic privacy-preserving payloads.
-   */
-  projectLocalNotifications(
-    pendingDoses: DoseLog[],
-    medicationsMap: Map<string, MedicationRecord>,
-    platform: SupportedPlatform = 'ios',
-    now: Date = new Date()
-  ): NotificationPayload[] {
-    const scheduler = new DiscreteOccurrenceScheduler(platform);
-
-    const occurrences: MedicationScheduleOccurrence[] = pendingDoses
-      .filter((dl) => dl.status === 'PENDING')
-      .map((dl) => {
-        const med = medicationsMap.get(dl.medicationId);
-        return {
-          scheduleId: dl.id,
-          medicationName: med?.nameAsWritten || 'Medication',
-          dosage: med?.strength || '',
-          scheduledTime: new Date(dl.scheduledTime),
-        };
-      });
-
-    const schedulable = scheduler.projectSchedulableOccurrences(occurrences, now);
-    return scheduler.formatNotificationPayloads(schedulable);
   }
 }
 

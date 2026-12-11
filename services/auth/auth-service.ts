@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { needsRefresh, type SessionEndReason } from '../../features/auth/authGate';
-import { cancelAllMedicationReminders } from '../notifications/notification-service';
+import { cancelEverything } from '../reminders/native';
 import { t } from '../../design/strings';
 import {
   APP_ENV_STORAGE_KEY,
@@ -133,7 +133,7 @@ class AuthService {
       for (const key of ENV_SCOPED_STORAGE_KEYS) await safeStorage.removeItem(key);
       await secureStorage.removeItem(STORAGE_KEYS.SECRETS);
       try {
-        await cancelAllMedicationReminders();
+        await cancelEverything();
       } catch {
         // Notifications unavailable (tests, web): nothing scheduled to cancel.
       }
@@ -411,7 +411,7 @@ class AuthService {
   async logout(): Promise<void> {
     const refreshToken = this.currentSession?.refreshToken;
     await this.endSession('signedOut');
-    await cancelAllMedicationReminders();
+    await cancelEverything();
     if (refreshToken) {
       // Best effort: sign-out never waits on, or fails because of, the server.
       void fetch(`${this.getBaseUrl()}/auth/logout`, {

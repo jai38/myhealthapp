@@ -10,7 +10,7 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
 
 import { authService, UserSession } from '../services/auth/auth-service';
 import { ApiClient } from '../services/api/client';
-import { setNotificationsModuleForTesting } from '../services/notifications/notification-service';
+import { setNotificationsModuleForTesting } from '../services/reminders/native';
 
 const ok = (body: unknown) =>
   ({ ok: true, status: 200, json: async () => body, text: async () => '' }) as unknown as Response;
@@ -185,9 +185,9 @@ describe('reminders on sign-out and expiry', () => {
     const cancelled: string[] = [];
     setNotificationsModuleForTesting({
       getAllScheduledNotificationsAsync: async () => [
-        { identifier: 'med-1-08:00' },
-        { identifier: 'snooze-1-x' },
-        { identifier: 'other' },
+        { identifier: 'ayo-rem-dose-1' },
+        { identifier: 'ayo-snz-x' },
+        { identifier: 'ayo-rem-keep-2' },
       ],
       cancelScheduledNotificationAsync: async (id: string) => {
         cancelled.push(id);
@@ -202,7 +202,7 @@ describe('reminders on sign-out and expiry', () => {
     await authService.logout();
   });
 
-  it('a deliberate sign-out cancels med and snooze reminders and calls server logout with the refresh token', async () => {
+  it('a deliberate sign-out cancels every scheduled reminder and calls server logout with the refresh token', async () => {
     await signIn();
     const cancelled = mockNotifications();
     const fetchMock = vi.fn().mockResolvedValue(ok({ data: {} }));
@@ -210,7 +210,7 @@ describe('reminders on sign-out and expiry', () => {
 
     await authService.logout();
 
-    expect(cancelled.sort()).toEqual(['med-1-08:00', 'snooze-1-x']);
+    expect(cancelled.sort()).toEqual(['ayo-rem-dose-1', 'ayo-rem-keep-2', 'ayo-snz-x']);
     const call = fetchMock.mock.calls.find((c) => String(c[0]).endsWith('/auth/logout'))!;
     expect(JSON.parse((call[1] as any).body)).toEqual({ refreshToken: 'refresh-0' });
     expect(authService.getEndReason()).toBe('signedOut');
