@@ -60,7 +60,7 @@ export function answer(
     return json(200, { data: scenario.implants });
   }
   if (method === 'GET' && path === '/records') {
-    return json(200, { data: query.get('pending') === 'true' ? scenario.reviewRecords : [] });
+    return json(200, { data: query.get('pending') === 'true' ? scenario.reviewRecords : scenario.records });
   }
   if (method === 'GET' && path === '/medications') {
     const status = query.get('status');
@@ -69,24 +69,6 @@ export function answer(
   }
   if (method === 'GET' && path === '/medications/doses') {
     return json(200, { data: scenario.doses });
-  }
-  if (method === 'GET' && path === '/timeline') {
-    const search = (query.get('search') ?? '').toLowerCase();
-    const year = query.get('year');
-    const category = query.get('category');
-    const limit = Number(query.get('limit') ?? 20);
-    const offset = Number(query.get('offset') ?? 0);
-    const matching = scenario.events.filter(
-      (e) =>
-        (!search || `${e.title} ${e.summary}`.toLowerCase().includes(search)) &&
-        (!year || e.eventDate.startsWith(year)) &&
-        (!category || e.eventType === category),
-    );
-    const data = matching.slice(offset, offset + limit);
-    return json(200, {
-      data,
-      pagination: { totalCount: matching.length, limit, offset, hasMore: offset + data.length < matching.length },
-    });
   }
   return json(404, { error: { code: 'NOT_FOUND', message: 'Not part of the preview.' } });
 }

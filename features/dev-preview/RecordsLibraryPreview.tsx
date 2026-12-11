@@ -13,6 +13,7 @@ import { PageUrlCache } from '../recordsLibrary/pageUrls';
 import { AddHealthRecord, type AddHealthRecordProps } from '../capture/AddHealthRecord';
 import { EMPTY_SELECTION } from '../capture/captureModel';
 import { t } from '../../design/strings';
+import { ApiError } from '../../services/api/client';
 import type { HealthRecordDetail } from '../../services/records/health-records-service';
 import ReadingFlow from '../reading/ReadingFlow';
 import { DuplicateSheet, KeptRestrictedSheet, LeaveSheet, MismatchSheet, PendingSheet } from '../reading/ReadingSheets';
@@ -80,6 +81,20 @@ const detail = (record: HealthRecordDetail | null, over: Partial<RecordDetailPro
   />
 );
 
+/** A PDF record in the viewer: 4 pages drawn by the render route. `failed` makes the route answer 503. */
+function PdfViewerPreview({ failed = false }: { failed?: boolean }) {
+  const cache = useMemo(() => {
+    const api = fixtureHealthRecordsApi();
+    return new PageUrlCache(failed ? { ...api, pageRenderUrl: () => Promise.reject(new ApiError(503, 'RENDER_UNAVAILABLE', 'down')) } : api, DETAIL_PDF.id);
+  }, [failed]);
+  return (
+    <>
+      {detail(DETAIL_PDF)}
+      <RecordViewer visible pages={DETAIL_PDF.pages} pdf={{ pageId: DETAIL_PDF.pages[0]!.id, from: 1, to: 4 }} startIndex={1} cache={cache} onClose={noop} />
+    </>
+  );
+}
+
 function ViewerPreview() {
   const cache = useMemo(() => new PageUrlCache(fixtureHealthRecordsApi(), DETAIL_IMAGES.id), []);
   return (
@@ -128,7 +143,7 @@ function Flow({ scenario, opts, offline = false, pollMs = 3600000 }: { scenario:
   const api = useMemo(() => fakeReadingApi(scenario, opts), [scenario, opts]);
   return (
     <ConnectivityContext.Provider value={{ status: offline ? 'offline' : 'online', refresh: async () => {}, refreshing: false }}>
-      <ReadingFlow id="rec-new" nav={flowNav} api={api} openUrl={async () => undefined} pollMs={pollMs} />
+      <ReadingFlow id="rec-new" nav={flowNav} api={api} pollMs={pollMs} />
     </ConnectivityContext.Provider>
   );
 }
@@ -221,6 +236,8 @@ export const LIBRARY_PREVIEW_STATES: Record<string, () => React.ReactElement> = 
   'rec02-rename-error': () => detail(DETAIL_IMAGES, { renameOpen: true, renameValue: '   ', renameError: t('record.renameEmpty') }),
   'rec02-delete': () => detail(DETAIL_IMAGES, { deleteOpen: true }),
   'rec02-viewer': () => <ViewerPreview />,
+  'rec02-viewer-pdf': () => <PdfViewerPreview />,
+  'rec02-viewer-pdf-failed': () => <PdfViewerPreview failed />,
   'srx01-empty': () => add(),
   'srx01-pages': () => add({ selection: THREE_PAGES }),
   'srx01-ten': () => add({ selection: TEN_PAGES }),

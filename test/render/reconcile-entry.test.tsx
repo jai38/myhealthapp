@@ -66,7 +66,7 @@ async function mount(withReconcile: boolean) {
   await render(
     <ThemeProvider scheme="light">
       <ConnectivityContext.Provider value={{ status: 'online', refresh: async () => {}, refreshing: false }}>
-        <ReadingFlow id="rec-new" nav={n} api={api} openUrl={async () => undefined} pollMs={3600000} />
+        <ReadingFlow id="rec-new" nav={n} api={api} pollMs={3600000} />
       </ConnectivityContext.Provider>
     </ThemeProvider>,
   );
@@ -133,7 +133,7 @@ describe('Record detail', () => {
           api={fixtureHealthRecordsApi({ detail: { ...DETAIL_ONE_PAGE, saved, documentType: documentType as never, typeConfirmed: true } })}
           store={new PendingDeleteStore({ deleteRecord: vi.fn(async () => {}) }, 5000)}
           nav={{ back: () => {}, openReconcile }}
-          openUrl={async () => undefined}
+         
           onDeleted={() => {}}
         />
         </ConnectivityContext.Provider>

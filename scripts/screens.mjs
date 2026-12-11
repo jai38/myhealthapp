@@ -64,14 +64,6 @@ const EXTRA = {
       await page.waitForTimeout(400);
     },
   },
-  // "Filtered with no results" is reached the way a person reaches it: by typing a search.
-  'records:filteredEmpty': {
-    steps: async (page) => {
-      await page.fill('[data-testid="timeline-search-input"]', 'zzzz');
-      await page.waitForSelector('[data-testid="timeline-no-match"]', { timeout: 15000 });
-      await page.waitForTimeout(400);
-    },
-  },
 };
 
 async function loadStates() {

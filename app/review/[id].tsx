@@ -1,5 +1,4 @@
 import React from 'react';
-import { Linking } from 'react-native';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import ReadingFlow from '../../features/reading/ReadingFlow';
 import { RecordsFrame } from '../../features/recordsLibrary/RecordsContainers';
@@ -15,7 +14,7 @@ export default function ReviewRoute() {
   const parts = typeof split === 'string' ? Number(split) : undefined;
   return (
     <RecordsFrame edges={['top', 'bottom']}>
-      <ReadingFlow id={id} nav={nav} openUrl={(url) => Linking.openURL(url)} split={parts && Number.isFinite(parts) ? parts : undefined} />
+      <ReadingFlow id={id} nav={nav} split={parts && Number.isFinite(parts) ? parts : undefined} />
     </RecordsFrame>
   );
 }

@@ -477,6 +477,7 @@ export function fakeReadingApi(scenario: ReadingScenario, opts: FakeOptions = {}
         log('deleteRecord');
       }),
     pageSignedUrl: (_id, pageId) => later(() => ({ signedUrl: PAGE_SVG(pageId), expiresInSeconds: 900, mimeType: 'image/jpeg' })),
+    pageRenderUrl: (_id, pageId, page) => later(() => ({ signedUrl: PAGE_SVG(`${pageId} p${page}`), expiresInSeconds: 900, mimeType: 'image/png' })),
 
     getReading: () =>
       later(() => {

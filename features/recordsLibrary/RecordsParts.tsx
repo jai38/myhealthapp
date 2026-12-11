@@ -178,7 +178,7 @@ export function ScreenHeader({
   );
 }
 
-export function HeaderIcon({ icon, label, onPress, testID, badge }: { icon: IconName; label: string; onPress: () => void; testID?: string; badge?: number }) {
+export function HeaderIcon({ icon, label, onPress, testID, badge, onViewer = false }: { icon: IconName; label: string; onPress: () => void; testID?: string; badge?: number; /** Drawn on the viewer's dark backdrop (bg.viewer). */ onViewer?: boolean }) {
   const { color: c } = useTheme();
   return (
     <Pressable
@@ -187,9 +187,9 @@ export function HeaderIcon({ icon, label, onPress, testID, badge }: { icon: Icon
       accessibilityLabel={label}
       onPress={onPress}
       hitSlop={6}
-      style={({ pressed }) => [styles.iconButton, { backgroundColor: c.bg.glass, borderColor: c.bg.glassEdge }, pressed && styles.dim]}
+      style={({ pressed }) => [styles.iconButton, onViewer ? { backgroundColor: 'rgba(255,255,255,0.12)', borderColor: 'rgba(255,255,255,0.2)' } : { backgroundColor: c.bg.glass, borderColor: c.bg.glassEdge }, pressed && styles.dim]}
     >
-      <Icon name={icon} size="md" color={c.text.primary} />
+      <Icon name={icon} size="md" color={onViewer ? c.text.onViewer : c.text.primary} />
       {badge ? (
         <View style={[styles.badge, { backgroundColor: c.action.blue }]}>
           <Text variant="chip" tabular style={{ color: c.text.inverse }}>

@@ -3,6 +3,8 @@
 // and a page link that has run out. Synthetic data only ("Asha Test"); no network, no files.
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Linking, StyleSheet } from 'react-native';
+import { themes } from '../../design/tokens';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { LibraryPreview } from '../../features/dev-preview/RecordsLibraryPreview';
 import { DETAIL_IMAGES, DETAIL_PDF, RECORDS, RECORDS_UNREAD, fixtureHealthRecordsApi } from '../../features/dev-preview/recordsFixtures';
@@ -97,14 +99,6 @@ describe.each(THEMES)('R-DOC-01 Documents states (%s)', (theme) => {
   it('a delete that failed: the record is back and the list says so', async () => {
     await show('rdoc-delete-failed');
     expect(id('rdoc-delete-failed')).toHaveTextContent(/The record wasn’t deleted\. It’s back in your list\./);
-  });
-});
-
-describe('Records tab → Documents', () => {
-  it('has the Documents entry above the timeline', async () => {
-    await renderPreview('records', 'timeline');
-    expect(await screen.findByTestId('records-documents')).toHaveProp('accessibilityLabel', 'Documents. Prescriptions, reports and other records you’ve added');
-    expect(await screen.findByTestId('timeline-search')).toBeTruthy();
   });
 });
 
@@ -234,12 +228,25 @@ describe.each(THEMES)('R-DOC-02 Record detail states (%s)', (theme) => {
     expect(id('viewer-rotate')).toBeTruthy();
     expect(id('viewer-close')).toBeTruthy();
   });
+
+  it('PDF viewer: the same viewer, drawn on bg.viewer, page 2 of 4 from the render route', async () => {
+    await show('rec02-viewer-pdf');
+    expect(await screen.findByTestId('viewer-page')).toBeTruthy();
+    expect(id('viewer-count')).toHaveTextContent('Page 2 of 4');
+    expect(StyleSheet.flatten(id('viewer-backdrop').props.style).backgroundColor).toBe(themes[theme].color.bg.viewer);
+  });
+
+  it('PDF viewer: a page that cannot be drawn says so, with Retry', async () => {
+    await show('rec02-viewer-pdf-failed');
+    expect(await screen.findByTestId('viewer-failed')).toBeTruthy();
+    expect(id('viewer-retry')).toBeTruthy();
+  });
 });
 
 describe('Record detail screen over the API', () => {
   const baseApi = (over: Partial<HealthRecordsApi> = {}): HealthRecordsApi => ({ ...fixtureHealthRecordsApi(), ...over });
   const open = (api: HealthRecordsApi, store = new PendingDeleteStore({ deleteRecord: vi.fn(async () => {}) }, 5000), extra: Partial<React.ComponentProps<typeof RecordDetailScreen>> = {}) =>
-    render(<RecordDetailScreen id="rec-new" nav={nav} api={api} store={store} openUrl={vi.fn(async () => true)} onDeleted={vi.fn()} {...extra} />);
+    render(<RecordDetailScreen id="rec-new" nav={nav} api={api} store={store} onDeleted={vi.fn()} {...extra} />);
 
   it('loads the record and one signed link per page, never a stored one', async () => {
     const pageSignedUrl = vi.fn(fixtureHealthRecordsApi().pageSignedUrl);
@@ -298,12 +305,60 @@ describe('Record detail screen over the API', () => {
     await waitFor(() => expect(screen.getByTestId('viewer-page-image')).toBeTruthy());
   });
 
-  it('a PDF opens through a fresh signed link outside the app', async () => {
-    const openUrl = vi.fn(async (_url: string) => true);
-    await render(<RecordDetailScreen id="rec-pdf" nav={nav} api={baseApi({ getRecord: vi.fn(async () => DETAIL_PDF) })} openUrl={openUrl} onDeleted={vi.fn()} />);
+  it('a PDF opens in the in-app viewer, page by page through the render route, with no openURL', async () => {
+    const openURL = vi.spyOn(Linking, 'openURL');
+    const pageRenderUrl = vi.fn(fixtureHealthRecordsApi().pageRenderUrl);
+    const pageSignedUrl = vi.fn(fixtureHealthRecordsApi().pageSignedUrl);
+    await render(<RecordDetailScreen id="rec-pdf" nav={nav} api={baseApi({ getRecord: vi.fn(async () => DETAIL_PDF), pageRenderUrl, pageSignedUrl })} onDeleted={vi.fn()} />);
     await fireEvent.press(await screen.findByTestId('rec02-pdf-open'));
-    await waitFor(() => expect(openUrl).toHaveBeenCalledTimes(1));
-    expect(String(openUrl.mock.calls[0]![0])).toContain('data:image/svg+xml');
+    expect(await screen.findByTestId('viewer-page-image')).toBeTruthy();
+    expect(id('viewer-count')).toHaveTextContent('Page 1 of 4');
+    expect(pageRenderUrl).toHaveBeenCalledWith('rec-pdf', 'page-1', 1);
+    // The image is drawn from a signed link and kept nowhere (D17).
+    expect(id('viewer-page-image').props.cachePolicy).toBe('none');
+    expect(String(id('viewer-page-image').props.source.uri)).toContain('data:image/svg+xml');
+    expect(pageSignedUrl).not.toHaveBeenCalled();
+    expect(openURL).not.toHaveBeenCalled();
+    await fireEvent.press(id('viewer-next'));
+    await waitFor(() => expect(pageRenderUrl).toHaveBeenCalledWith('rec-pdf', 'page-1', 2));
+    expect(id('viewer-count')).toHaveTextContent('Page 2 of 4');
+    expect(openURL).not.toHaveBeenCalled();
+  });
+
+  it('a PDF page whose link has run out is fetched again, once, then offers Retry', async () => {
+    const pageRenderUrl = vi.fn(fixtureHealthRecordsApi().pageRenderUrl);
+    await render(<RecordDetailScreen id="rec-pdf" nav={nav} api={baseApi({ getRecord: vi.fn(async () => DETAIL_PDF), pageRenderUrl })} onDeleted={vi.fn()} />);
+    await fireEvent.press(await screen.findByTestId('rec02-pdf-open'));
+    const image = await screen.findByTestId('viewer-page-image');
+    const firstUri = image.props.source.uri;
+    expect(pageRenderUrl).toHaveBeenCalledTimes(1);
+    await fireEvent(image, 'error');
+    await waitFor(() => expect(pageRenderUrl).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getByTestId('viewer-page-image').props.source.uri).not.toBe(firstUri));
+    await fireEvent(screen.getByTestId('viewer-page-image'), 'error');
+    expect(await screen.findByTestId('viewer-failed')).toBeTruthy();
+    await fireEvent.press(id('viewer-retry'));
+    await waitFor(() => expect(pageRenderUrl).toHaveBeenCalledTimes(3));
+  });
+
+  it('a PDF page that cannot be drawn (503) shows the viewer failed state with Retry', async () => {
+    const pageRenderUrl = vi.fn(async () => {
+      throw new ApiError(503, 'RENDER_UNAVAILABLE', 'down');
+    });
+    await render(<RecordDetailScreen id="rec-pdf" nav={nav} api={baseApi({ getRecord: vi.fn(async () => DETAIL_PDF), pageRenderUrl })} onDeleted={vi.fn()} />);
+    await fireEvent.press(await screen.findByTestId('rec02-pdf-open'));
+    expect(await screen.findByTestId('viewer-failed')).toBeTruthy();
+    expect(id('viewer-retry')).toBeTruthy();
+  });
+
+  it('a split record opens only its own pages of the PDF', async () => {
+    const pageRenderUrl = vi.fn(fixtureHealthRecordsApi().pageRenderUrl);
+    const split = { ...DETAIL_PDF, pageCount: 2, pages: [{ ...DETAIL_PDF.pages[0]!, pdfPageFrom: 3, pdfPageTo: 4 }] };
+    await render(<RecordDetailScreen id="rec-pdf" nav={nav} api={baseApi({ getRecord: vi.fn(async () => split), pageRenderUrl })} onDeleted={vi.fn()} />);
+    await fireEvent.press(await screen.findByTestId('rec02-pdf-open'));
+    await screen.findByTestId('viewer-page-image');
+    expect(id('viewer-count')).toHaveTextContent('Page 1 of 2');
+    expect(pageRenderUrl).toHaveBeenCalledWith('rec-pdf', 'page-1', 3);
   });
 
   it('rename: sends the trimmed title and shows the new one; an empty title sends nothing', async () => {

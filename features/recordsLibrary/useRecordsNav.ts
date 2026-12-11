@@ -5,7 +5,12 @@ import type { RecordsNav } from './RecordsContainers';
 export function useRecordsNav(): RecordsNav {
   const router = useRouter();
   return {
-    openDocuments: () => router.push('/documents'),
+    openDocuments: (opts) => {
+      const params: Record<string, string> = {};
+      if (opts?.sort) params.sort = opts.sort;
+      if (opts?.search) params.search = '1';
+      router.push({ pathname: '/documents', params });
+    },
     openRecord: (id) => router.push({ pathname: '/records/[id]', params: { id } }),
     openReview: (id) => router.push({ pathname: '/review/[id]', params: { id } }),
     openReconcile: (id) => router.push({ pathname: '/reconcile/[id]', params: { id } }),

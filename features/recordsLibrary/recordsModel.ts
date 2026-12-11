@@ -76,6 +76,13 @@ export function groupRecords(records: HealthRecord[]): RecordGroup[] {
   return dated;
 }
 
+/** One group, newest added first: "See All Documents" from Records home (R-00 §3.3). */
+export function addedGroup(records: HealthRecord[]): RecordGroup[] {
+  if (records.length === 0) return [];
+  const sorted = [...records].sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
+  return [{ key: 'added', title: t('documents.sortedByAdded'), records: sorted }];
+}
+
 /** Search by title: case-insensitive, whole query as one piece, blank means no search. */
 export function filterByTitle(records: HealthRecord[], query: string): HealthRecord[] {
   const q = query.trim().toLowerCase();

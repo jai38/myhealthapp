@@ -142,6 +142,8 @@ export interface HealthRecordsApi {
   deleteRecord(id: string): Promise<void>;
   /** GET /records/:id/pages/:pageId/signed-url: lasts 15 minutes at most; ask again when it ends. */
   pageSignedUrl(id: string, pageId: string): Promise<PageSignedUrl>;
+  /** GET /records/:id/pages/:pageId/render?page=N: one page of a PDF as a PNG (at most 1400 px), link of 900 s or less. 503 RENDER_UNAVAILABLE when it can't be drawn. */
+  pageRenderUrl(id: string, pageId: string, page: number): Promise<PageSignedUrl>;
 
   // ---- Phase 5: reading (api.md, "Health records") ----------------------------------------------
   /** GET /records/:id/reading: null for a record made before Phase 5. Poll while it is reading. */
@@ -197,6 +199,8 @@ export function createHealthRecordsApi(client: ApiClient = api): HealthRecordsAp
     },
     pageSignedUrl: (id, pageId) =>
       data(client.get(`/records/${encodeURIComponent(id)}/pages/${encodeURIComponent(pageId)}/signed-url`), PageSignedUrlSchema),
+    pageRenderUrl: (id, pageId, page) =>
+      data(client.get(`/records/${encodeURIComponent(id)}/pages/${encodeURIComponent(pageId)}/render?page=${Math.max(1, Math.floor(page))}`), PageSignedUrlSchema),
 
     getReading: (id) => data(client.get(`/records/${recordPath(id)}/reading`), ReadingSchema.nullable()),
     readAgain: (id, opts) => data(client.post(`/records/${recordPath(id)}/read`, opts?.discardChecked ? { discardChecked: true } : undefined), ReadingSchema),

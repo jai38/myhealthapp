@@ -2,7 +2,7 @@
 // "Date unknown" last, search by title and the "Not read yet" status on every row. A view: the
 // container owns the data. Waits for reading (Phase 5): the All / Pending / Verified filter,
 // type filters, Verify actions and restricted records.
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Skeleton } from '../../design/components/Feedback/Skeleton';
 import { EmptyState } from '../../design/components/Feedback/EmptyState';
@@ -13,7 +13,7 @@ import { size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { HealthRecord } from '../../services/records/health-records-service';
-import { filterByStatus, filterByTitle, groupRecords, type DocumentsFilter } from './recordsModel';
+import { addedGroup, filterByStatus, filterByTitle, groupRecords, type DocumentsFilter } from './recordsModel';
 import { AddRecordPill, HeaderIcon, NoteCard, OfflineLine, RecordRow, RowsCard, ScreenHeader, recordsStyles } from './RecordsParts';
 
 export interface DocumentsListProps {
@@ -25,7 +25,8 @@ export interface DocumentsListProps {
   deleteFailed?: boolean;
   onDismissDeleteFailed?: () => void;
   onRetry: () => void;
-  onBack: () => void;
+  /** Absent when Documents is the Records landing: there is nowhere to go back to. */
+  onBack?: () => void;
   onOpenRecord: (record: HealthRecord) => void;
   /** Continue Verification / Verify Record on a row: opens the reading flow. */
   onContinue?: (record: HealthRecord) => void;
@@ -38,6 +39,10 @@ export interface DocumentsListProps {
   onOpenSearch: () => void;
   onSearchChange: (q: string) => void;
   onCloseSearch: () => void;
+  /** 'added': one list, newest added first ("See All Documents" on Records home). Default: by document month. */
+  sort?: 'added';
+  /** Changes when the Records tab is tapped again: back to the top. */
+  scrollToTopKey?: number;
 }
 
 export function DocumentsList(p: DocumentsListProps) {
@@ -47,7 +52,11 @@ export function DocumentsList(p: DocumentsListProps) {
   const filter = p.filter ?? 'all';
   const byStatus = p.records ? filterByStatus(p.records, filter) : null;
   const shown = byStatus ? (searching ? filterByTitle(byStatus, q) : byStatus) : null;
-  const groups = shown ? groupRecords(shown) : [];
+  const groups = shown ? (p.sort === 'added' ? addedGroup(shown) : groupRecords(shown)) : [];
+  const scroll = useRef<ScrollView>(null);
+  useEffect(() => {
+    if (p.scrollToTopKey) scroll.current?.scrollTo?.({ y: 0, animated: true });
+  }, [p.scrollToTopKey]);
   const offlineEmpty = p.offline && !p.records;
 
   return (
@@ -78,7 +87,7 @@ export function DocumentsList(p: DocumentsListProps) {
         />
       )}
 
-      <ScrollView contentContainerStyle={recordsStyles.page} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scroll} contentContainerStyle={recordsStyles.page} keyboardShouldPersistTaps="handled">
         {!searching && p.records && p.records.length > 0 && p.onFilter ? (
           <SegmentedControl
             testID="rdoc-filter"

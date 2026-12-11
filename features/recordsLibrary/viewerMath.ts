@@ -38,3 +38,14 @@ export const nextRotation = (degrees: number): number => (degrees + 90) % 360;
 /** The next page index, kept inside the record. */
 export const pageAfter = (index: number, step: -1 | 0 | 1, total: number): number =>
   Math.min(total - 1, Math.max(0, index + step));
+
+/** The pages of a PDF record the viewer shows, as pages of the PDF file (a split record shows only its own range). */
+export function pdfViewRange(
+  record: { pageCount: number; pages: { pdfPageCount: number | null; pdfPageFrom?: number; pdfPageTo?: number }[] },
+): { from: number; to: number } | null {
+  const file = record.pages[0];
+  if (!file) return null;
+  if (file.pdfPageFrom && file.pdfPageTo && file.pdfPageTo >= file.pdfPageFrom) return { from: file.pdfPageFrom, to: file.pdfPageTo };
+  const total = file.pdfPageCount ?? record.pageCount;
+  return total > 0 ? { from: 1, to: total } : null;
+}

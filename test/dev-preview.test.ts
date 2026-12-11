@@ -12,7 +12,7 @@ import {
   parsePreviewTheme,
 } from '../features/dev-preview/previewGuard';
 import { initialProcessingStatus, setPreviewSeam } from '../features/dev-preview/previewSeam';
-import { FROZEN_NOW, PREVIEW_EVENTS, frozenNowMs, previewScenario } from '../features/dev-preview/fixtures';
+import { FROZEN_NOW, frozenNowMs, previewScenario } from '../features/dev-preview/fixtures';
 import { answer } from '../features/dev-preview/previewApi';
 import { effectiveFontScale, applyPreviewFontScale } from '../features/dev-preview/previewFontScale';
 import { freezeClock } from '../features/dev-preview/previewClock';
@@ -51,7 +51,7 @@ describe('screen preview guard', () => {
     expect(parsePreviewState('today', 'allDone')).toBe('allDone');
     expect(parsePreviewState('today', undefined)).toBe(PREVIEW_STATES.today[0]);
     expect(parsePreviewState('today', 'nope')).toBe(PREVIEW_STATES.today[0]);
-    expect(parsePreviewState('records', ['filteredEmpty', 'timeline'])).toBe('filteredEmpty');
+    expect(parsePreviewState('records', ['firstTime', 'home'])).toBe('firstTime');
   });
 
   it('keeps the font scale between 1 and 2', () => {
@@ -127,29 +127,22 @@ describe('preview fixtures', () => {
   it('is obviously synthetic', () => {
     const names = previewScenario('today', 'dueNow').medications.map((m) => m.nameAsWritten);
     for (const name of names) expect(name).toMatch(/^(Testmed|Samplecillin|Demopril)/);
-    expect(PREVIEW_EVENTS).toHaveLength(12);
-    const years = new Set(PREVIEW_EVENTS.map((e) => e.eventDate.slice(0, 4)));
-    expect(years.size).toBeGreaterThanOrEqual(3);
   });
 });
 
 describe('preview fake backend', () => {
-  const scenario = previewScenario('records', 'timeline');
+  const scenario = previewScenario('records', 'home');
 
   async function get(path: string, query = '') {
     const res = answer(scenario, 'GET', path, new URLSearchParams(query));
     return { status: res.status, body: (await res.json()) as any };
   }
 
-  it('filters and pages the timeline like the real endpoint', async () => {
-    const all = await get('/timeline', 'limit=20&offset=0');
-    expect(all.body.pagination.totalCount).toBe(12);
-    const none = await get('/timeline', 'search=zzzz&limit=20&offset=0');
-    expect(none.body.data).toHaveLength(0);
-    const year = await get('/timeline', 'year=2025');
-    expect(year.body.data.every((e: any) => e.eventDate.startsWith('2025'))).toBe(true);
-    const page = await get('/timeline', 'limit=5&offset=10');
-    expect(page.body.data).toHaveLength(2);
+  it('serves the records list for Records home, and Records to Review from the same route', async () => {
+    const all = await get('/records');
+    expect(all.body.data.length).toBeGreaterThan(3);
+    const pending = await get('/records', 'pending=true');
+    expect(pending.body.data).toEqual(scenario.reviewRecords);
   });
 
   it('answers a server error for every call when the scenario fails', async () => {

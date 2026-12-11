@@ -27,6 +27,8 @@ import { ScreenHeader } from '../shell/ScreenHeader';
 import { shellTabs } from '../shell/tabs';
 import { TodayStatePreview } from './TodayPreview';
 import RecordsScreen from '../records/RecordsScreen';
+import { documentsSection } from '../records/sections';
+import { PREVIEW_SECTIONS } from './recordsHomePreview';
 import { MedicinesTabPreview } from './MedicinesPreview';
 import ProfileScreen from '../account/ProfileScreen';
 import { frozenNowMs, PREVIEW_SESSION, previewScenario } from './fixtures';
@@ -85,7 +87,7 @@ function ScreenFor({ screen, state }: { screen: PreviewScreen; state: string }) 
     case 'today':
       return <TodayStatePreview state={state} />;
     case 'records':
-      return <RecordsScreen />;
+      return <RecordsScreen sections={state === 'documentsOnly' ? [documentsSection] : PREVIEW_SECTIONS} />;
     case 'medicines':
       return <MedicinesTabPreview state={state} />;
     case 'profile':

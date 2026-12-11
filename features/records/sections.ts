@@ -1,0 +1,62 @@
+// The rows on Records home (R-00 v1.1, D20). A row exists only for a section that works. Adding a
+// section is one entry in RECORDS_SECTIONS below: its title, icon, summary line and where it opens.
+// The order is fixed here, whatever order entries are listed in, so the layout stays steady when
+// Medical Timeline, Medical Conditions and Health Measurements arrive.
+//
+// D1: a summary line is a count, or the latest entry's type and date. Never a value, a result, a
+// diagnosis or a judgement ("high", "normal", "3 to check").
+import type { IconName } from '../../design/components/Foundations/iconNames';
+import { t, type StringKey } from '../../design/strings';
+import type { RecordsSummary } from '../../services/records/records-summary';
+
+export type SectionKey = 'timeline' | 'documents' | 'conditions' | 'measurements';
+
+/** The approved order (R-00 §3, VER §5.3). */
+export const SECTION_ORDER: readonly SectionKey[] = ['timeline', 'documents', 'conditions', 'measurements'];
+
+export interface RecordsHomeNav {
+  /** Documents, All. `sort: 'added'` is "See All Documents" under Recently added; `search` opens the search. */
+  openDocuments: (opts?: { sort?: 'added'; search?: boolean }) => void;
+  openRecord: (id: string) => void;
+  openReview?: (id: string) => void;
+  addRecord: () => void;
+}
+
+export interface RecordsSection {
+  key: SectionKey;
+  titleKey: StringKey;
+  icon: IconName;
+  /** One line from counts, type and date only. "Nothing yet" when the section is empty. */
+  summary: (summary: RecordsSummary) => string;
+  open: (nav: RecordsHomeNav) => void;
+}
+
+export const documentsSection: RecordsSection = {
+  key: 'documents',
+  titleKey: 'documents.title',
+  icon: 'document-text-outline',
+  summary: (s) =>
+    s.documents.count === 0
+      ? t('recordsHome.nothingYet')
+      : s.documents.count === 1
+        ? t('recordsHome.documentsCountOne')
+        : t('recordsHome.documentsCount', { count: s.documents.count }),
+  // R00 AT-03: Documents opens R-DOC-01 with All selected.
+  open: (nav) => nav.openDocuments(),
+};
+
+/** Sections that work today. Later tasks add Timeline, Conditions and Measurements here, one entry each. */
+export const RECORDS_SECTIONS: RecordsSection[] = [documentsSection];
+
+/** In the approved order, whatever order they were listed in. */
+export function orderedSections(list: readonly RecordsSection[] = RECORDS_SECTIONS): RecordsSection[] {
+  return [...list].sort((a, b) => SECTION_ORDER.indexOf(a.key) - SECTION_ORDER.indexOf(b.key));
+}
+
+/**
+ * While Documents is the only section the Records tab opens Documents directly (R-00 v1.1, D20);
+ * Records home appears once a second section exists.
+ */
+export function showsRecordsHome(list: readonly RecordsSection[] = RECORDS_SECTIONS): boolean {
+  return list.length > 1;
+}
