@@ -3,7 +3,10 @@
 // Keys are typed through `StringKey` (see ./index.ts), so a missing key fails typecheck.
 // Placeholders use {name} and are filled by `t()`.
 
+import { medicineStrings } from './medicines';
+
 export const en = {
+  ...medicineStrings,
   'brand.name': 'Ayoreni',
   'appStatus.requiredTitle': 'Update required',
   'appStatus.requiredBody': 'This version of Ayoreni is no longer supported. Please update to keep using the app.',

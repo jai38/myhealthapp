@@ -30,7 +30,11 @@ export type StatusIcon =
   | 'person-outline'
   | 'medkit-outline'
   | 'sparkles-outline'
-  | 'shield-checkmark-outline';
+  | 'shield-checkmark-outline'
+  // ST-01 §2: course statuses.
+  | 'ellipse'
+  | 'pause-circle-outline'
+  | 'close-circle-outline';
 
 export interface StatusDisplay {
   labelKey: StringKey;
@@ -156,4 +160,35 @@ const TRUST_DISPLAY: Record<TrustKind, StatusDisplay> = {
 
 export function trustLabelDisplay(kind: TrustKind): StatusDisplay {
   return { ...TRUST_DISPLAY[kind] };
+}
+
+/**
+ * A medicine (course) status, ST-01 §2: icon and word, never colour alone. The status comes from the
+ * server (the end date is already applied there); this only picks the words. "Prescribed, not
+ * started" (INACTIVE) and "When needed" are shown the same way.
+ */
+export type CourseStatusKind = 'ACTIVE' | 'PAUSED' | 'DISCONTINUED' | 'COMPLETED' | 'INACTIVE';
+
+export function courseStatusDisplay(status: CourseStatusKind): StatusDisplay {
+  switch (status) {
+    case 'ACTIVE':
+      return { labelKey: 'courseStatus.active', tone: 'success', variant: 'soft', icon: 'ellipse' };
+    case 'PAUSED':
+      return { labelKey: 'courseStatus.paused', tone: 'caution', variant: 'soft', icon: 'pause-circle-outline' };
+    case 'DISCONTINUED':
+      return { labelKey: 'courseStatus.stopped', tone: 'danger', variant: 'soft', icon: 'close-circle-outline' };
+    case 'COMPLETED':
+      return { labelKey: 'courseStatus.completed', tone: 'neutral', variant: 'soft', icon: 'checkmark-circle' };
+    case 'INACTIVE':
+      return { labelKey: 'courseStatus.inactive', tone: 'neutral', variant: 'soft', icon: 'ellipse-outline' };
+    default: {
+      const unhandled: never = status;
+      return unhandled;
+    }
+  }
+}
+
+/** The "When needed" label (ST-01 §2). A label beside the status, not a status. */
+export function whenNeededDisplay(): StatusDisplay {
+  return { labelKey: 'courseStatus.whenNeeded', tone: 'neutral', variant: 'soft', icon: 'time-outline' };
 }
