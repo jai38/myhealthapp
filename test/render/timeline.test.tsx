@@ -46,7 +46,7 @@ function shell(node: React.ReactNode, theme: 'light' | 'dark' = 'light', status:
     </ThemeProvider>
   );
 }
-const navMock = () => ({ openRecord: vi.fn(), openReview: vi.fn(), openMedicine: vi.fn(), openCondition: vi.fn(), openReaction: vi.fn(), addRecord: vi.fn() }) satisfies TimelineNav;
+const navMock = () => ({ openRecord: vi.fn(), openReview: vi.fn(), openMedicine: vi.fn(), openCondition: vi.fn(), openReaction: vi.fn(), openSuggestions: vi.fn(), addRecord: vi.fn() }) satisfies TimelineNav;
 
 async function mount(opts: FakeTimelineOptions & { initialConditionId?: string; theme?: 'light' | 'dark'; status?: 'online' | 'offline' } = {}) {
   const { initialConditionId, theme, status, ...api } = opts;
@@ -591,7 +591,7 @@ describe('the service and the words', () => {
   it('no string on the timeline says Taken, Missed or dose, and the showing line is plain', () => {
     for (const k of Object.keys(en).filter((k) => k.startsWith('tl.'))) expect(String((en as Record<string, string>)[k]), k).not.toMatch(/\b(taken|missed)\b/i);
     expect(showingLine(NO_FILTERS(), null)).toBeNull();
-    expect(showingLine({ types: ['VISITS', 'TESTS'], needsChecking: false, conditionId: null }, null)).toBe('Showing Visits · Tests');
+    expect(showingLine({ ...NO_FILTERS(), types: ['VISITS', 'TESTS'] }, null)).toBe('Showing Visits · Tests');
   });
 });
 

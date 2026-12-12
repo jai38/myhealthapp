@@ -148,35 +148,109 @@ export interface Filters {
   types: readonly FilterType[];
   needsChecking: boolean;
   conditionId: string | null;
+  /** The search words the server was asked for (already debounced and trimmed). Empty: no search. */
+  q: string;
 }
-export const NO_FILTERS = (conditionId: string | null = null): Filters => ({ types: [], needsChecking: false, conditionId });
-export const anyFilter = (f: Filters): boolean => f.types.length > 0 || f.needsChecking || f.conditionId !== null;
+export const NO_FILTERS = (conditionId: string | null = null, q = ''): Filters => ({ types: [], needsChecking: false, conditionId, q });
+export const anyFilter = (f: Filters): boolean => f.types.length > 0 || f.needsChecking || f.conditionId !== null || f.q !== '';
+/** True when the chips (All, types, Needs checking) have nothing chosen: All is the lit chip. */
+export const noChipChosen = (f: Filters): boolean => f.types.length === 0 && !f.needsChecking;
 export const toggleType = (f: Filters, type: FilterType): Filters => ({
   ...f,
   types: f.types.includes(type) ? f.types.filter((x) => x !== type) : FILTER_ORDER.filter((x) => x === type || f.types.includes(x)),
 });
-export const filterKey = (f: Filters): string => `${[...f.types].sort().join(',')}|${f.needsChecking ? 1 : 0}|${f.conditionId ?? ''}`;
+export const filterKey = (f: Filters): string => `${[...f.types].sort().join(',')}|${f.needsChecking ? 1 : 0}|${f.conditionId ?? ''}|${f.q}`;
 
-/** The line under the chips saying what is shown (§2, §2a). Null when nothing is filtered. */
+/** The line under the chips saying what is shown (§2, §2a): "Showing Asthma · Tests". Null when nothing is filtered. */
 export function showingLine(f: Filters, card: ConditionCard | null): string | null {
   const parts: string[] = [];
   if (f.conditionId && card) parts.push(card.name);
   for (const type of f.types) parts.push(filterLabel(type));
-  if (f.types.length === 1 && !f.conditionId && !f.needsChecking) {
+  if (f.types.length === 1 && !f.conditionId && !f.needsChecking && f.q === '') {
     return t('tl.showing.one', { type: filterLabel(f.types[0]!), desc: t(FILTER_KEY[f.types[0]!].desc) });
   }
-  if (f.needsChecking && parts.length === 0) return t('tl.needsChecking.line');
-  if (parts.length === 0) return null;
+  if (f.needsChecking && parts.length === 0 && f.q === '') return t('tl.needsChecking.line');
   if (f.needsChecking) parts.push(t('tl.status.notChecked'));
+  if (f.q !== '') parts.push(t('tl.showing.query', { q: f.q }));
+  if (parts.length === 0) return null;
   return t('tl.showing.many', { list: parts.join(' · ') });
 }
 
-/** What "Nothing in …" names for an empty filtered result. */
+/** What the empty state names for a filtered result with nothing in it. */
 export function nothingIn(f: Filters): string {
+  if (f.q !== '') return t('tl.search.empty', { q: f.q });
   const parts = f.types.map(filterLabel);
   if (f.needsChecking) parts.push(t('tl.status.notChecked'));
   return t('tl.nothingIn', { type: parts.length > 0 ? parts.join(' · ') : t('tl.filter.all') });
 }
+
+// ---- Search matches (§2a) ----------------------------------------------------------------------------------
+
+export interface Piece {
+  text: string;
+  bold: boolean;
+}
+const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * The server's matched text split so the words searched for are bold (every word is looked for, in any case).
+ * Only the server decides what matched: this never finds a match the server did not send.
+ */
+export function highlightPieces(text: string, q: string): Piece[] {
+  const words = [...new Set(q.trim().split(/\s+/).filter((w) => w !== ''))].sort((a, b) => b.length - a.length);
+  if (words.length === 0 || text === '') return [{ text, bold: false }];
+  const re = new RegExp(`(${words.map(escapeRe).join('|')})`, 'gi');
+  const out: Piece[] = [];
+  let last = 0;
+  for (const m of text.matchAll(re)) {
+    const at = m.index ?? 0;
+    if (at > last) out.push({ text: text.slice(last, at), bold: false });
+    out.push({ text: m[0], bold: true });
+    last = at + m[0].length;
+  }
+  if (last < text.length) out.push({ text: text.slice(last), bold: false });
+  return out.length > 0 ? out : [{ text, bold: false }];
+}
+
+// ---- The condition card (§2a) ------------------------------------------------------------------------------
+
+export interface CountPart {
+  key: keyof ConditionCard['counts'];
+  /** The type filter a tap adds. Prescriptions are Medicines entries; other doctor documents sit under Visits. */
+  filter: FilterType;
+  text: string;
+}
+const COUNT_PARTS: Array<{ key: CountPart['key']; filter: FilterType; one: StringKey; other: StringKey }> = [
+  { key: 'visits', filter: 'VISITS', one: 'tl.condition.countVisits.one', other: 'tl.condition.countVisits.other' },
+  { key: 'hospitalStays', filter: 'HOSPITAL', one: 'tl.condition.countStays.one', other: 'tl.condition.countStays.other' },
+  { key: 'medicines', filter: 'MEDICINES', one: 'tl.condition.countMedicines.one', other: 'tl.condition.countMedicines.other' },
+  { key: 'tests', filter: 'TESTS', one: 'tl.condition.countTests.one', other: 'tl.condition.countTests.other' },
+  { key: 'vaccinations', filter: 'VACCINATIONS', one: 'tl.condition.countVaccinations.one', other: 'tl.condition.countVaccinations.other' },
+  { key: 'prescriptions', filter: 'MEDICINES', one: 'tl.condition.countPrescriptions.one', other: 'tl.condition.countPrescriptions.other' },
+  { key: 'otherDocuments', filter: 'VISITS', one: 'tl.condition.countOther.one', other: 'tl.condition.countOther.other' },
+];
+/** The plain counts from the records, in the spec's order. A count of none is left out (nothing is guessed). */
+export function countParts(card: Pick<ConditionCard, 'counts'>): CountPart[] {
+  return COUNT_PARTS.filter((p) => card.counts[p.key] > 0).map((p) => ({
+    key: p.key,
+    filter: p.filter,
+    text: t(card.counts[p.key] === 1 ? p.one : p.other, { count: card.counts[p.key] }),
+  }));
+}
+
+/** "Asthma · Since 2010 · Doctor confirmed". The year or month and year as the person gave them; none is left out. */
+export function conditionHeadline(card: ConditionCard): { name: string; rest: string } {
+  const parts: string[] = [];
+  if (card.since) parts.push(t('tl.condition.since', { date: partText({ y: card.since.year, m: card.since.month, d: null }, true) }));
+  parts.push(t(card.certainty === 'CONFIRMED' ? 'tl.value.confirmed' : 'tl.value.suspected'));
+  return { name: card.name, rest: parts.join(' · ') };
+}
+
+export const includesNotCheckedLine = (card: Pick<ConditionCard, 'includesNotChecked'>): string | null =>
+  card.includesNotChecked > 0 ? t(card.includesNotChecked === 1 ? 'tl.condition.includesUnchecked.one' : 'tl.condition.includesUnchecked.other', { count: card.includesNotChecked }) : null;
+
+export const moreMentionLine = (card: Pick<ConditionCard, 'name' | 'moreRecordsMention'>): string | null =>
+  card.moreRecordsMention > 0 ? t(card.moreRecordsMention === 1 ? 'tl.condition.moreMention.one' : 'tl.condition.moreMention.other', { count: card.moreRecordsMention, name: card.name }) : null;
 
 // ---- Marks (v1.3) ------------------------------------------------------------------------------------------
 

@@ -11,13 +11,15 @@ import { BottomSheet } from '../../design/components/Containers/BottomSheet';
 import { Button } from '../../design/components/Actions/Button';
 import { ChipGroup } from '../../design/components/Inputs/ChipGroup';
 import { GlassCard, PrimaryButton } from '../../design/components/Glass';
+import { SearchField } from '../../design/components/Inputs/SearchField';
 import { Icon } from '../../design/components/Foundations/Icon';
 import { Text } from '../../design/components/Foundations/Text';
-import { radius, size, space } from '../../design/tokens';
+import { font, radius, size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { Entry, FilterType, Preview, PreviewField, TimelinePage } from '../../services/timeline/timeline-types';
 import { InfoNote, LinkButton } from '../signin/SigninParts';
+import { ConditionCardView, ConditionChip } from './ConditionFilter';
 import { DetailLayout, EmptyBlock, LoadFailed, LoadingBlock, StaleNote } from '../profile/ProfileParts';
 import {
   FILTER_ORDER,
@@ -29,7 +31,9 @@ import {
   dayTitle,
   entryLabel,
   filterLabel,
+  highlightPieces,
   markOf,
+  noChipChosen,
   noticeParts,
   nothingIn,
   rowDateText,
@@ -44,7 +48,7 @@ export type Load = 'loading' | 'ready' | 'failed';
 
 // ---- A row -------------------------------------------------------------------------------------------------
 
-export function EntryRow({ entry, showDate = true, onOpen, onOpenDay }: { entry: Entry; showDate?: boolean; onOpen: () => void; onOpenDay?: (day: string) => void }) {
+export function EntryRow({ entry, showDate = true, query = '', onOpen, onOpenDay }: { entry: Entry; showDate?: boolean; query?: string; onOpen: () => void; onOpenDay?: (day: string) => void }) {
   const { color: c } = useTheme();
   const mark = markOf(entry);
   const dim = mark.kind === 'notChecked';
@@ -116,8 +120,16 @@ export function EntryRow({ entry, showDate = true, onOpen, onOpenDay }: { entry:
             </Text>
           ) : null}
           {entry.matched?.map((m) => (
-            <Text key={`${m.field}:${m.text}`} variant="caption" style={{ color: c.text.secondary }}>
-              {m.text}
+            <Text key={`${m.field}:${m.text}`} variant="caption" style={{ color: c.text.secondary }} testID={`tl-entry-${entry.id}-matched`}>
+              {highlightPieces(m.text, query).map((piece, i) =>
+                piece.bold ? (
+                  <Text key={i} variant="caption" testID={`tl-entry-${entry.id}-bold`} style={{ fontFamily: font.bold, color: c.text.primary }}>
+                    {piece.text}
+                  </Text>
+                ) : (
+                  piece.text
+                ),
+              )}
             </Text>
           ))}
         </View>
@@ -289,6 +301,12 @@ export interface TimelineViewProps {
   onRetry: () => void;
   onChips: (next: string[]) => void;
   onClear: () => void;
+  /** What is typed in the search box (the server is asked after a short pause). */
+  searchText: string;
+  onSearchText: (text: string) => void;
+  onOpenPicker: () => void;
+  onAddType: (type: FilterType) => void;
+  onReviewMentions: () => void;
   onNotice: (id: 'needsChecking' | 'noDate') => void;
   onOpenEntry: (entry: Entry) => void;
   onOpenDay: (day: string) => void;
@@ -335,8 +353,11 @@ export function TimelineView(p: TimelineViewProps) {
     ...FILTER_ORDER.filter((f) => present.includes(f)).map((f) => ({ value: f as string, label: filterLabel(f) })),
     ...(page && page.notices.needsChecking > 0 ? [{ value: 'NEEDS', label: t('tl.filter.needsChecking', { count: page.notices.needsChecking }) }] : []),
   ];
-  const selected = !filtered ? ['ALL'] : [...p.filters.types, ...(p.filters.needsChecking ? ['NEEDS'] : [])];
-  const showing = showingLine(p.filters, page?.conditionCard ?? null);
+  const selected = noChipChosen(p.filters) ? ['ALL'] : [...p.filters.types, ...(p.filters.needsChecking ? ['NEEDS'] : [])];
+  // The card is the chosen condition's own: a page left over from another condition never shows.
+  const card = page?.conditionCard && page.conditionCard.id === p.filters.conditionId ? page.conditionCard : null;
+  const showSearch = !!page || p.searchText !== '' || p.filters.q !== '';
+  const showing = showingLine(p.filters, card);
   const notices = page ? noticeParts(page.notices) : [];
 
   // The children are collected flat so the year headings can be the ScrollView's sticky headers.
@@ -369,7 +390,21 @@ export function TimelineView(p: TimelineViewProps) {
         </Text>
       ) : null}
       {stale ? <StaleNote onRetry={p.onRetry} testID="tl-stale" /> : null}
+      {showSearch ? (
+        <SearchField
+          testID="tl-search"
+          label={t('tl.search')}
+          placeholder={t('tl.searchPlaceholder')}
+          value={p.searchText}
+          onChangeText={p.onSearchText}
+          maxLength={100}
+          autoCorrect={false}
+          autoCapitalize="none"
+        />
+      ) : null}
       {page && chips.length > 1 ? <ChipGroup testID="tl-chips" multi options={chips} selected={selected} onChange={p.onChips} /> : null}
+      {page ? <ConditionChip name={card ? card.name : null} active={p.filters.conditionId !== null} onPress={p.onOpenPicker} /> : null}
+      {card ? <ConditionCardView card={card} types={p.filters.types} onAddType={p.onAddType} onReview={p.onReviewMentions} /> : null}
       {showing ? (
         <View style={styles.showing} testID="tl-showing-row">
           <Text variant="callout" style={[styles.flex, { color: c.text.secondary }]} testID="tl-showing">
@@ -411,7 +446,7 @@ export function TimelineView(p: TimelineViewProps) {
   else if (nothing)
     children.push(
       <View key="nothing" style={styles.empty} testID="tl-nothing">
-        <EmptyBlock testID="tl-nothing-text" title={nothingIn(p.filters)} />
+        <EmptyBlock testID="tl-nothing-text" title={nothingIn(p.filters)} body={p.filters.q !== '' ? t('tl.search.emptyHelp') : undefined} />
         <LinkButton testID="tl-nothing-clear" label={t('tl.filter.clear')} onPress={p.onClear} />
       </View>,
     );
@@ -438,7 +473,7 @@ export function TimelineView(p: TimelineViewProps) {
           </View>,
         );
       } else {
-        children.push(<EntryRow key={row.key} entry={row.entry} onOpen={() => p.onOpenEntry(row.entry)} onOpenDay={p.onOpenDay} />);
+        children.push(<EntryRow key={row.key} entry={row.entry} query={p.filters.q} onOpen={() => p.onOpenEntry(row.entry)} onOpenDay={p.onOpenDay} />);
       }
     }
   if (page?.nextCursor || p.loadingMore) {

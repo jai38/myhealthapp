@@ -1,18 +1,25 @@
 // R-TL-01 Screen A with its data (Plan v2 Phase 9 T10). Reads `GET /medical-timeline` (a view the server builds
 // from checked fields, D4) and its quick-preview route. Nothing is created, changed or deleted here (§5): a tap
 // opens the item it came from. The list is kept in memory for one signed-in person (D18), so offline shows what
-// was loaded. No title, date or word is logged (rule 8) and the person's id is never sent (rule 3). Search and
-// the condition card are T12: `conditionId` is passed to the server so T12 can build its card on this screen.
+// was loaded. No title, date or word is logged (rule 8) and the person's id is never sent (rule 3).
+// T12 (§2a): search (debounced; the server alone decides what matches, and only checked words, D6), the Condition
+// filter with its counts card, and the combined "Showing … · Clear" line. Search results are never kept in the
+// session cache: what a person looked for is not stored.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { createSessionCache, type SessionCache } from '../../services/auth/session-cache';
 import { useConnectivity } from '../../services/network/useConnectivity';
+import { conditionsApi, type ConditionsApi } from '../../services/conditions/conditions-service';
+import type { ConditionList } from '../../services/conditions/conditions-types';
 import { isNotFound, timelineApi, type TimelineApi } from '../../services/timeline/timeline-service';
 import type { Entry, FilterType, Preview, TimelinePage, TimelineQuery } from '../../services/timeline/timeline-types';
 import { DayView, PreviewSheet, TimelineView, type Load } from './TimelineViews';
-import { NO_FILTERS, filterKey, toggleType, yearOf, type Filters } from './timelineModel';
+import { ConditionPicker, type PickerLoad } from './ConditionFilter';
+import { NO_FILTERS, anyFilter, filterKey, toggleType, yearOf, type Filters } from './timelineModel';
 
 export const PAGE = 50;
+export const SEARCH_PAUSE = 350;
+const canKeep = (f: Filters): boolean => f.q === '';
 
 export interface TimelineNav {
   openRecord: (id: string) => void;
@@ -21,6 +28,8 @@ export interface TimelineNav {
   openMedicine: (courseId: string) => void;
   openCondition: (id: string) => void;
   openReaction: (id: string) => void;
+  /** "N more records mention it · Review": the condition suggestions (R-CON-01 Screen C). */
+  openSuggestions: () => void;
   addRecord: () => void;
 }
 
@@ -32,6 +41,7 @@ export function useTimelineNav(): TimelineNav {
     openMedicine: (id) => router.push({ pathname: '/medicine/[id]', params: { id } }),
     openCondition: (id) => router.push({ pathname: '/conditions', params: { id } }),
     openReaction: (id) => router.push({ pathname: '/allergies', params: { id } }),
+    openSuggestions: () => router.push('/conditions/suggestions'),
     addRecord: () => router.push('/add-record'),
   };
 }
@@ -51,6 +61,7 @@ const queryOf = (f: Filters, cursor?: string | null): TimelineQuery => ({
   types: f.types,
   conditionId: f.conditionId,
   needsChecking: f.needsChecking,
+  q: f.q === '' ? undefined : f.q,
   limit: PAGE,
   cursor: cursor ?? null,
 });
@@ -59,17 +70,23 @@ export interface TimelineScreenProps {
   onBack: () => void;
   nav: TimelineNav;
   api?: TimelineApi;
+  /** The person's conditions, for the Condition picker. */
+  conditions?: ConditionsApi;
+  /** Pause after the last key before the server is asked (ms). */
+  debounceMs?: number;
   now?: () => Date;
   cache?: SessionCache<Loaded>;
   /** "See on Timeline" from a condition: the id goes to the server as `conditionId`. */
   initialConditionId?: string | null;
   /** Test seam: called with the y the screen scrolled to. */
   onScrolledTo?: (y: number) => void;
+  /** DEV preview and tests: a search or type filter already on. */
+  initialFilters?: Partial<Pick<Filters, 'types' | 'q'>>;
   /** DEV preview only: what to open once the first page has loaded. */
-  initialOpen?: { preview?: string; day?: string; jump?: boolean };
+  initialOpen?: { preview?: string; day?: string; jump?: boolean; picker?: boolean };
 }
 
-export function TimelineScreen({ onBack, nav, api = timelineApi, now = () => new Date(), cache = timelineCache, initialConditionId = null, onScrolledTo, initialOpen }: TimelineScreenProps) {
+export function TimelineScreen({ onBack, nav, api = timelineApi, conditions = conditionsApi, debounceMs = SEARCH_PAUSE, now = () => new Date(), cache = timelineCache, initialConditionId = null, initialFilters, onScrolledTo, initialOpen }: TimelineScreenProps) {
   const offline = useConnectivity().status === 'offline';
   const live = useRef(true);
   useEffect(() => {
@@ -79,8 +96,9 @@ export function TimelineScreen({ onBack, nav, api = timelineApi, now = () => new
     };
   }, []);
 
-  const [filters, setFilters] = useState<Filters>(() => NO_FILTERS(initialConditionId));
+  const [filters, setFilters] = useState<Filters>(() => ({ ...NO_FILTERS(initialConditionId), ...initialFilters }));
   const key = filterKey(filters);
+  const [searchText, setSearchText] = useState(initialFilters?.q ?? '');
   const [page, setPage] = useState<TimelinePage | null>(() => cache.get(key)?.page ?? null);
   const [entries, setEntries] = useState<Entry[]>(() => cache.get(key)?.entries ?? []);
   const [load, setLoad] = useState<Load>(() => (cache.get(key) ? 'ready' : 'loading'));
@@ -119,7 +137,7 @@ export function TimelineScreen({ onBack, nav, api = timelineApi, now = () => new
         if (!live.current || mine !== seq.current) return;
         anchors.current = {};
         const list = dedupe(next.entries);
-        cache.set(filterKey(f), { page: next, entries: list });
+        if (canKeep(f)) cache.set(filterKey(f), { page: next, entries: list });
         setPage(next);
         setEntries(list);
         setLoad('ready');
@@ -127,7 +145,7 @@ export function TimelineScreen({ onBack, nav, api = timelineApi, now = () => new
         if (!live.current || mine !== seq.current) return;
         // A condition that is gone (removed, merged, not the person's) is one 404: show everything instead.
         if (f.conditionId && isNotFound(e)) {
-          setFilters(NO_FILTERS());
+          setFilters({ ...NO_FILTERS(), q: f.q });
           return;
         }
         setLoad('failed');
@@ -182,7 +200,7 @@ export function TimelineScreen({ onBack, nav, api = timelineApi, now = () => new
       }
       setEntries(acc);
       setPage((p) => (p ? { ...p, nextCursor: cursor } : p));
-      if (page) cache.set(key, { page: { ...page, nextCursor: cursor }, entries: acc });
+      if (page && canKeep(filters)) cache.set(key, { page: { ...page, nextCursor: cursor }, entries: acc });
       return done(acc);
     } catch {
       if (live.current && mine === seq.current) setLoad('failed');
@@ -238,10 +256,56 @@ export function TimelineScreen({ onBack, nav, api = timelineApi, now = () => new
       return;
     }
     // "3 have no date": the group is last in the whole timeline, so it is looked for with the filters cleared.
-    if (filters.types.length > 0 || filters.needsChecking || filters.conditionId) {
+    if (anyFilter(filters)) {
       wantUnknown.current = true;
-      setFilters(NO_FILTERS());
+      clearAll();
     } else void goUnknown();
+  };
+
+  // ---- Search: the server is asked after a short pause, and at once when the box is emptied
+  useEffect(() => {
+    const next = searchText.trim().replace(/\s+/g, ' ');
+    if (next === filters.q) return;
+    if (next === '') {
+      setFilters((f) => ({ ...f, q: '' }));
+      return;
+    }
+    const timer = setTimeout(() => setFilters((f) => ({ ...f, q: next })), debounceMs);
+    return () => clearTimeout(timer);
+    // Only typing starts the pause; a change of filters does not restart it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchText, debounceMs]);
+  const clearAll = () => {
+    setSearchText('');
+    setFilters(NO_FILTERS());
+  };
+
+  // ---- The Condition filter
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [conditionList, setConditionList] = useState<ConditionList | null>(null);
+  const [pickerLoad, setPickerLoad] = useState<PickerLoad>('loading');
+  const loadConditions = useCallback(async () => {
+    setPickerLoad('loading');
+    try {
+      const list = await conditions.list();
+      if (!live.current) return;
+      setConditionList(list);
+      setPickerLoad('ready');
+    } catch {
+      if (live.current) setPickerLoad('failed');
+    }
+  }, [conditions]);
+  const openPicker = () => {
+    setPickerOpen(true);
+    void loadConditions();
+  };
+  const pickCondition = (id: string | null) => {
+    setPickerOpen(false);
+    setFilters({ ...filters, conditionId: id });
+  };
+  /** Tapping a count on the card adds that type to the filter (Asthma + Visits). It never removes one. */
+  const addType = (type: FilterType) => {
+    if (!filters.types.includes(type)) setFilters(toggleType(filters, type));
   };
 
   // ---- Jump to year
@@ -318,6 +382,7 @@ export function TimelineScreen({ onBack, nav, api = timelineApi, now = () => new
     if (!initialOpen || opened.current || load !== 'ready') return;
     opened.current = true;
     if (initialOpen.jump) setJumpOpen(true);
+    if (initialOpen.picker) openPicker();
     if (initialOpen.day) openDay(initialOpen.day);
     const target = initialOpen.preview ? entries.find((e) => e.id === initialOpen.preview) : undefined;
     if (target) void openPreview(target);
@@ -336,7 +401,12 @@ export function TimelineScreen({ onBack, nav, api = timelineApi, now = () => new
       onBack={onBack}
       onRetry={retry}
       onChips={onChips}
-      onClear={() => setFilters(NO_FILTERS())}
+      onClear={clearAll}
+      searchText={searchText}
+      onSearchText={setSearchText}
+      onOpenPicker={openPicker}
+      onAddType={addType}
+      onReviewMentions={nav.openSuggestions}
       onNotice={onNotice}
       onOpenEntry={(e) => void openPreview(e)}
       onOpenDay={openDay}
@@ -351,6 +421,15 @@ export function TimelineScreen({ onBack, nav, api = timelineApi, now = () => new
       scrollRef={scrollRef}
       overlays={
         <>
+          <ConditionPicker
+            visible={pickerOpen}
+            load={pickerLoad}
+            list={conditionList}
+            selectedId={filters.conditionId}
+            onPick={pickCondition}
+            onClose={() => setPickerOpen(false)}
+            onRetry={() => void loadConditions()}
+          />
           {day !== null ? (
             <DayView
               day={day}

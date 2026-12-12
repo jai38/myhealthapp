@@ -8,17 +8,19 @@ import type { ThemeName } from '../../design/tokens';
 import { createSessionCache } from '../../services/auth/session-cache';
 import { ConnectivityContext } from '../../services/network/useConnectivity';
 import { TimelineScreen, type TimelineScreenProps } from '../timeline/Timeline';
+import { fakeConditionsApi } from './conditionsFixtures';
 import { ENTRIES, FIFTEEN_YEARS, TIMELINE_NOW, fakeTimelineApi, type FakeTimelineOptions } from './timelineFixtures';
 
 const noop = () => {};
-const nav = { openRecord: noop, openReview: noop, openMedicine: noop, openCondition: noop, openReaction: noop, addRecord: noop };
+const nav = { openRecord: noop, openReview: noop, openMedicine: noop, openCondition: noop, openReaction: noop, openSuggestions: noop, addRecord: noop };
 
 function Live({ offline, initial, props, ...opts }: FakeTimelineOptions & { offline?: boolean; initial?: Partial<TimelineScreenProps>; props?: Partial<TimelineScreenProps> }) {
   const [api] = useState(() => fakeTimelineApi(opts));
+  const [conditions] = useState(() => fakeConditionsApi());
   const [cache] = useState(() => createSessionCache<never>());
   return (
     <ConnectivityContext.Provider value={{ status: offline ? 'offline' : 'online', refresh: async () => {}, refreshing: false }}>
-      <TimelineScreen onBack={noop} nav={nav} api={api} cache={cache as never} now={() => TIMELINE_NOW} {...initial} {...props} />
+      <TimelineScreen onBack={noop} nav={nav} api={api} conditions={conditions} debounceMs={0} cache={cache as never} now={() => TIMELINE_NOW} {...initial} {...props} />
     </ConnectivityContext.Provider>
   );
 }
@@ -33,6 +35,13 @@ export const TIMELINE_STATES: Record<string, () => React.ReactElement> = {
   'tla-fifteen-years': () => <Live entries={FIFTEEN_YEARS} pageSize={50} />,
   'tla-jump': () => <Live entries={FIFTEEN_YEARS} initial={{ initialOpen: { jump: true } }} />,
   'tla-condition': () => <Live initial={{ initialConditionId: 'asthma' }} />,
+  // T12: search, the Condition filter and the combined line.
+  'tlc-search-results': () => <Live initial={{ initialFilters: { q: 'apollo' } }} />,
+  'tlc-search-empty': () => <Live initial={{ initialFilters: { q: 'zzz' } }} />,
+  'tlc-condition-card': () => <Live cards={{ 'con-3': { name: 'Asthma', certainty: 'CONFIRMED', includesNotChecked: 2, moreRecordsMention: 2, counts: { visits: 6, hospitalStays: 2, medicines: 4, tests: 3, vaccinations: 1, prescriptions: 2, otherDocuments: 1 } } }} initial={{ initialConditionId: 'con-3' }} />,
+  'tlc-condition-private': () => <Live cards={{ 'con-4': { name: 'Migraine', isPrivate: true, certainty: 'SUSPECTED', since: null, counts: { visits: 1, hospitalStays: 0, medicines: 0, tests: 0, vaccinations: 0, prescriptions: 0, otherDocuments: 0 } } }} initial={{ initialConditionId: 'con-4' }} />,
+  'tlc-condition-combined': () => <Live cards={{ 'con-3': { name: 'Asthma' } }} initial={{ initialConditionId: 'con-3', initialFilters: { types: ['VISITS'], q: 'dr' } }} />,
+  'tlc-picker': () => <Live initial={{ initialOpen: { picker: true } }} />,
   'tlb-preview-checked': () => <Live initial={{ initialOpen: { preview: 'r_visit-dec' } }} />,
   'tlb-preview-unchecked': () => <Live initial={{ initialOpen: { preview: 'r_unchecked' } }} />,
   'tlb-preview-partial': () => <Live initial={{ initialOpen: { preview: 'r_visit-oct' } }} />,
