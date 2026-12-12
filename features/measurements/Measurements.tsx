@@ -17,6 +17,7 @@ import { DeleteDialog, FixUnitSheet } from './MeasurementsParts';
 import { ReadingToastHost, useReadingEvents } from './ReadingToastHost';
 import { readingEvents, type ReadingEventsStore } from './readingEvents';
 import { checkLines, draftFromReading, isReadingType } from './measurementsModel';
+import { LabSection, useLabNav } from './Lab';
 import { t } from '../../design/strings';
 
 const listCache = createSessionCache<MeasurementsList>();
@@ -49,7 +50,7 @@ export interface MeasurementsScreenProps {
   now?: () => Date;
   cache?: SessionCache<MeasurementsList>;
   events?: ReadingEventsStore;
-  /** T10's Lab results group. */
+  /** The Lab results group (Lab.tsx), shown under the readings on H1. */
   labSection?: React.ReactNode;
 }
 
@@ -306,7 +307,8 @@ export function MeasurementsScreen({
 /** The route's screen: `type` opens that type's history. */
 export default function MeasurementsRouteScreen({ onBack }: { onBack: () => void }) {
   const nav = useMeasurementsNav();
+  const labNav = useLabNav();
   const params = useLocalSearchParams<{ type?: string }>();
   const initial = isReadingType(params.type) ? params.type : undefined;
-  return <MeasurementsScreen onBack={onBack} nav={nav} initialType={initial} />;
+  return <MeasurementsScreen onBack={onBack} nav={nav} initialType={initial} labSection={<LabSection nav={labNav} />} />;
 }

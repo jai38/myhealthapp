@@ -20,6 +20,8 @@ import { PageUrlCache } from './pageUrls';
 import { pendingDelete, type PendingDeleteStore } from './pendingDelete';
 import { checkTitle, type DocumentsFilter } from './recordsModel';
 import { pdfViewRange } from './viewerMath';
+import { RecordVitals, checkedVitals, type VitalItem } from './RecordVitals';
+import type { FromRecordApi } from '../../services/measurements/lab-service';
 
 export function RecordsFrame({ children, edges = ['top'] }: { children: React.ReactNode; edges?: ('top' | 'bottom')[] }) {
   const { color: c } = useTheme();
@@ -38,6 +40,8 @@ export interface RecordsNav {
   openReview: (id: string) => void;
   /** S-RX-04 Review medicines. */
   openReconcile?: (id: string) => void;
+  /** R-00: the Medical Timeline row (Plan v2 Phase 9 T10). */
+  openTimeline?: () => void;
   /** R-00: the Medical Conditions row (Plan v2 Phase 9 T7). */
   openConditions?: () => void;
   openMeasurements?: () => void;
@@ -156,6 +160,7 @@ export function RecordDetailScreen({
   api = healthRecordsApi,
   store = pendingDelete,
   onDeleted,
+  vitalsApi,
 }: {
   id: string;
   nav: Pick<RecordsNav, 'back'> & Partial<Pick<RecordsNav, 'openReview' | 'openReconcile'>>;
@@ -163,6 +168,8 @@ export function RecordDetailScreen({
   store?: PendingDeleteStore;
   /** After a delete is confirmed: the route leaves this screen; the Undo toast shows elsewhere. */
   onDeleted: () => void;
+  /** The Add to Health Measurements call (T10). Tests pass a fake. */
+  vitalsApi?: FromRecordApi;
 }) {
   const [load, setLoad] = useState<DetailLoad>('loading');
   const [record, setRecord] = useState<HealthRecordDetail | null>(null);
@@ -177,6 +184,7 @@ export function RecordDetailScreen({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
   const [unlockFailed, setUnlockFailed] = useState(false);
+  const [vitals, setVitals] = useState<VitalItem[]>([]);
   const cache = useMemo(() => new PageUrlCache(api, id), [api, id]);
   const retried = useRef<Set<string>>(new Set());
 
@@ -207,6 +215,27 @@ export function RecordDetailScreen({
     [cache],
   );
   const locked = !!record?.isRestricted && !unlocked;
+  // R-DOC-02: the checked vitals of a saved consultation, for "Add to Health Measurements" (T10). Only read
+  // once the record is open (a restricted record stays locked); nothing here is created without the person's Add.
+  const isConsultation = record?.documentType === 'consultation' && record.saved && !record.isRestricted;
+  useEffect(() => {
+    if (!record || !isConsultation) {
+      setVitals([]);
+      return;
+    }
+    let live = true;
+    api
+      .getReading(record.id)
+      .then((reading) => {
+        if (live) setVitals(checkedVitals(reading, record));
+      })
+      .catch(() => {
+        if (live) setVitals([]);
+      });
+    return () => {
+      live = false;
+    };
+  }, [api, record, isConsultation]);
   const unlock = useCallback(() => {
     setUnlockFailed(false);
     void unlockWithDevice(t('record.unlockPrompt')).then((ok) => {
@@ -283,6 +312,7 @@ export function RecordDetailScreen({
         unlockFailed={unlockFailed}
         onUnlock={unlock}
         reminderSlot={record ? <RecordReminder recordId={id} serverAt={record.checkReminderAt} /> : undefined}
+        vitalsSlot={vitals.length > 0 && !locked ? <RecordVitals vitals={vitals} api={vitalsApi} /> : undefined}
         onContinue={nav.openReview ? () => nav.openReview?.(id) : undefined}
         onReviewMedicines={nav.openReconcile ? () => nav.openReconcile?.(id) : undefined}
         menuOpen={menuOpen}

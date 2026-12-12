@@ -10,6 +10,7 @@ import { t, type StringKey } from '../../design/strings';
 import type { RecordsSummary } from '../../services/records/records-summary';
 import { summaryLine } from '../conditions/conditionsModel';
 import { measurementsLine } from '../measurements/summaryLine';
+import { timelineLine } from '../timeline/timelineModel';
 
 export type SectionKey = 'timeline' | 'documents' | 'conditions' | 'measurements';
 
@@ -21,6 +22,8 @@ export interface RecordsHomeNav {
   openDocuments: (opts?: { sort?: 'added'; search?: boolean }) => void;
   openRecord: (id: string) => void;
   openReview?: (id: string) => void;
+  /** The Medical Timeline row (R-TL-01). */
+  openTimeline?: () => void;
   /** The Medical Conditions row. */
   openConditions?: () => void;
   /** The Health Measurements row. */
@@ -36,6 +39,19 @@ export interface RecordsSection {
   summary: (summary: RecordsSummary) => string;
   open: (nav: RecordsHomeNav) => void;
 }
+
+/**
+ * Medical Timeline (R-TL-01, Plan v2 Phase 9 T10). The line reads the summary's `timeline` row: a count, or
+ * the newest dated entry's type and date ("Latest: Hospital stay · 3–7 Nov"). Never a title, a value or a
+ * judgement (D1). Nothing yet reads "Nothing yet".
+ */
+export const timelineSection: RecordsSection = {
+  key: 'timeline',
+  titleKey: 'recordsHome.sectionTimeline',
+  icon: 'time-outline',
+  summary: (s) => timelineLine(s.timeline, new Date()),
+  open: (nav) => nav.openTimeline?.(),
+};
 
 export const documentsSection: RecordsSection = {
   key: 'documents',
@@ -77,8 +93,8 @@ export const measurementsSection: RecordsSection = {
   open: (nav) => nav.openMeasurements?.(),
 };
 
-/** Sections that work today. Later tasks add Timeline here, one entry each. */
-export const RECORDS_SECTIONS: RecordsSection[] = [documentsSection, conditionsSection, measurementsSection];
+/** Sections that work today, in the approved order (orderedSections sorts them whatever order they are listed in). */
+export const RECORDS_SECTIONS: RecordsSection[] = [timelineSection, documentsSection, conditionsSection, measurementsSection];
 
 /** In the approved order, whatever order they were listed in. */
 export function orderedSections(list: readonly RecordsSection[] = RECORDS_SECTIONS): RecordsSection[] {

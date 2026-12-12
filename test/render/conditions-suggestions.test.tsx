@@ -674,10 +674,11 @@ describe('Merge and Undo merge', () => {
 // ---- See on Timeline ---------------------------------------------------------------------------------------------------------
 
 describe('See on Timeline', () => {
-  it('is hidden until the timeline screen exists (T10)', async () => {
-    await mountConditions(fakeConditionsApi(CONDITIONS), { initialOpenId: 'con-1' });
-    await screen.findByTestId('con-detail-edit');
-    expect(maybe('con-detail-timeline')).toBeNull();
+  it('is shown now that the timeline screen exists (T10), and opens it for this condition', async () => {
+    const { nav } = await mountConditions(fakeConditionsApi(CONDITIONS), { initialOpenId: 'con-1' });
+    await screen.findByTestId('con-detail-timeline');
+    await press('con-detail-timeline');
+    expect(nav.openTimeline).toHaveBeenCalledWith('con-1');
   });
 
   it('shows and opens the timeline for this condition once it is turned on', async () => {
@@ -688,9 +689,9 @@ describe('See on Timeline', () => {
     expect(nav.openTimeline).toHaveBeenCalledWith('con-1');
   });
 
-  it('the flag ships off', async () => {
+  it('the flag ships on (T10)', async () => {
     const { SEE_ON_TIMELINE_READY } = await import('../../features/conditions/conditionsFlags');
-    expect(SEE_ON_TIMELINE_READY).toBe(false);
+    expect(SEE_ON_TIMELINE_READY).toBe(true);
   });
 });
 

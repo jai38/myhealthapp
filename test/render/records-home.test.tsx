@@ -25,7 +25,7 @@ const id = (s: string) => screen.getByTestId(s);
 const absent = (s: string) => expect(screen.queryByTestId(s)).toBeNull();
 const rowKeys = () => screen.getAllByTestId(/^r00-row-/).map((n) => String(n.props.testID).replace('r00-row-', ''));
 
-const summaryOf = (records: HealthRecord[], conditions: RecordsSummary['conditions'] = { current: 2, notSure: 1, past: 2, toReview: 2 }): RecordsSummary => ({ documents: { count: records.length, recent: newestAdded(records) }, conditions, measurements: { readings: 6, labResults: 0, latest: { type: 'BLOOD_PRESSURE', at: '2026-11-20T03:00:00.000Z', timeKnown: true } } });
+const summaryOf = (records: HealthRecord[], conditions: RecordsSummary['conditions'] = { current: 2, notSure: 1, past: 2, toReview: 2 }): RecordsSummary => ({ documents: { count: records.length, recent: newestAdded(records) }, conditions, measurements: { readings: 6, labResults: 0, latest: { type: 'BLOOD_PRESSURE', at: '2026-11-20T03:00:00.000Z', timeKnown: true } }, timeline: { count: 12, latest: { type: 'HOSPITAL_STAY', kind: null, filterType: 'HOSPITAL', date: { from: '2026-11-03', to: '2026-11-07', precision: 'day', approximate: false, basis: 'ADMISSION' } } } });
 const navMock = (): RecordsHomeNav & { [K in keyof RecordsHomeNav]: ReturnType<typeof vi.fn> } => ({
   openDocuments: vi.fn(),
   openRecord: vi.fn(),
@@ -42,8 +42,8 @@ const home = (over: Partial<React.ComponentProps<typeof RecordsHome>> = {}, them
 afterEach(() => vi.clearAllMocks());
 
 describe('section registry (D20)', () => {
-  it('shows only sections that work: Documents, Medical Conditions (T7) and Measurements (T9), so the tab opens Records home', async () => {
-    expect(RECORDS_SECTIONS.map((s) => s.key)).toEqual(['documents', 'conditions', 'measurements']);
+  it('shows only sections that work: Timeline (T10), Documents, Medical Conditions (T7) and Measurements (T9), so the tab opens Records home', async () => {
+    expect(orderedSections(RECORDS_SECTIONS).map((s) => s.key)).toEqual(['timeline', 'documents', 'conditions', 'measurements']);
     expect(showsRecordsHome(RECORDS_SECTIONS)).toBe(true);
     // Documents alone still opens Documents directly (R-00 v1.1).
     expect(showsRecordsHome([documentsSection])).toBe(false);
@@ -207,11 +207,11 @@ describe.each(THEMES)('R-00 in the tab at the largest text size (%s)', (theme) =
   });
 });
 
-describe('R-00 with the sections that work today (Phase 9 T7)', () => {
-  it('shows three rows, Documents, Medical Conditions then Measurements, from the live registry; Timeline does not exist yet', async () => {
+describe('R-00 with the sections that work today (Phase 9 T10)', () => {
+  it('shows four rows, Timeline, Documents, Medical Conditions then Measurements, from the live registry (T10)', async () => {
     await home({ sections: RECORDS_SECTIONS });
-    expect(rowKeys()).toEqual(['documents', 'conditions', 'measurements']);
-    absent('r00-row-timeline');
+    expect(rowKeys()).toEqual(['timeline', 'documents', 'conditions', 'measurements']);
+    expect(id('r00-summary-timeline')).toHaveTextContent('Latest: Hospital stay · 3–7 Nov');
     expect(id('r00-summary-measurements')).toHaveTextContent('Latest: Blood pressure · 20 Nov');
     expect(id('r00-summary-documents')).toHaveTextContent('5 documents');
     expect(id('r00-summary-conditions')).toHaveTextContent('3 current · 2 to review');

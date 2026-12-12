@@ -62,6 +62,10 @@ const ALLOWED = new Set([
   'features/medicines/ScheduleScreen.tsx',
   // The dev preview of that note, with fixed synthetic answers in place of the server ("Penicillin", "Testmetformin"). No entries are read.
   'features/dev-preview/MedicinesPreview.tsx',
+  // Plan v2 P9 T10: a Reaction entry on the Timeline only opens the Allergies screen (names only), and the
+  // preview fixture has a synthetic reaction. Nothing here reads the person's allergy list.
+  'features/timeline/Timeline.tsx',
+  'features/dev-preview/timelineFixtures.ts',
   'features/reading/typeRegistry.ts',
   'features/reading/summaryModel.ts',
   'features/dev-preview/readingFixtures.ts',

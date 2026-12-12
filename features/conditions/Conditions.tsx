@@ -57,9 +57,7 @@ export function useConditionsNav(): ConditionsNav {
     openMedicine: (id) => router.push({ pathname: '/medicine/[id]', params: { id } }),
     openSuggestions: () => router.push('/conditions/suggestions'),
     addRecord: () => router.push('/add-record'),
-    // The timeline screen is T10 and is not built yet, so SEE_ON_TIMELINE_READY keeps the button off. Until T10
-    // lands this opens Records (the placeholder); T10 points it at /timeline with the condition filter.
-    openTimeline: () => router.push('/records'),
+    openTimeline: (conditionId) => router.push({ pathname: '/timeline', params: { conditionId } }),
   };
 }
 
@@ -103,7 +101,7 @@ export function ConditionsScreen({
   now?: () => Date;
   /** Where the Link a Record and Link a Medicine pickers read the person's own records and medicines from. */
   sources?: LinkSources;
-  /** The timeline screen exists: show See on Timeline. Off until T10. */
+  /** The timeline screen exists: show See on Timeline. */
   timelineReady?: boolean;
 }) {
   const offline = useConnectivity().status === 'offline';
