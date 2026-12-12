@@ -543,7 +543,8 @@ function YearHeading({ row, onOpenJump, onLayout }: { row: Extract<Row, { kind: 
   return (
     <View style={[styles.year, { backgroundColor: c.bg.screen }]} testID={`tl-year-${row.year}`} onLayout={(e) => onLayout(e.nativeEvent.layout.y)}>
       <Pressable testID={`tl-year-${row.year}-heading`} accessibilityRole="header" accessibilityLabel={t('tl.yearA11y', { year: row.year })} onPress={onOpenJump} style={styles.yearText}>
-        <Text variant="title2" tabular style={{ color: c.text.primary }}>
+        {/* The Pressable above is the one header; the year inside is plain text, so web draws one heading, not two nested. */}
+        <Text variant="title2" tabular accessibilityRole="text" style={{ color: c.text.primary }}>
           {row.year}
         </Text>
       </Pressable>

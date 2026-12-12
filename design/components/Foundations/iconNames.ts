@@ -1,5 +1,6 @@
 import type { StatusIcon } from '../../status';
-import { color, size, textToneColor } from '../../tokens';
+import { color as lightColor, size, textToneColor } from '../../tokens';
+import type { LegacyColor } from '../../tokens';
 import type { TextTone, ToneName } from '../../tokens';
 
 // Medicine forms use monochrome shape glyphs (Material Community Icons), never
@@ -134,10 +135,12 @@ export const iconSize = {
 } as const;
 
 // Text tones are checked first, so 'danger' resolves to action.danger.
-// Its value matches tone.danger.fg, so the two sources agree.
-export function resolveIconColor(tone: TextTone | ToneName): string {
+// Its value matches tone.danger.fg, so the two sources agree. Pass the theme's palette
+// (`useLegacyColor()`) so an icon follows light and dark; with none it is the light colour.
+export function resolveIconColor(tone: TextTone | ToneName, palette: LegacyColor = lightColor): string {
   if (Object.prototype.hasOwnProperty.call(textToneColor, tone)) {
-    return textToneColor[tone as TextTone];
+    const t = tone as TextTone;
+    return t === 'danger' ? palette.action.danger : palette.text[t];
   }
-  return color.tone[tone as ToneName].fg;
+  return palette.tone[tone as ToneName].fg;
 }

@@ -5,7 +5,7 @@
 import React, { createContext, useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { t } from '../../design/strings';
-import { isAppLockOn, shouldLock, unlockWithDevice } from '../../services/security/app-lock';
+import { getLockAfter, isAppLockOn, isAyoreniOpenedUiActive, shouldLockOnReturn, unlockWithDevice } from '../../services/security/app-lock';
 import type { AppStateName } from '../../services/security/app-lock';
 import { A01Locked } from './SecurityScreens';
 
@@ -23,6 +23,8 @@ export function AppLockGate({ children, initiallyLocked = false, unlock = unlock
   const [locked, setLocked] = useState(initiallyLocked);
   const [failed, setFailed] = useState(false);
   const enabled = useRef(false);
+  // When the app went to the background, or null when that move did not count (opened UI, or not left at all).
+  const leftAt = useRef<number | null>(null);
   const prompting = useRef(false);
 
   useEffect(() => {
@@ -31,10 +33,29 @@ export function AppLockGate({ children, initiallyLocked = false, unlock = unlock
       if (alive) enabled.current = on;
     });
     const sub = AppState.addEventListener('change', (next) => {
-      // Re-read, so turning the lock on or off in Profile takes effect without a restart.
-      void isAppLockOn().then((on) => {
+      if (next === 'background') {
+        // Something Ayoreni opened (camera, picker, share sheet, phone settings) doesn't start the timer.
+        leftAt.current = isAyoreniOpenedUiActive() ? null : Date.now();
+      }
+      if (next !== 'active') {
+        // "Right away" locks as the app leaves, before anything can be seen in the app switcher.
+        if (next === 'background' && leftAt.current !== null) {
+          void Promise.all([isAppLockOn(), getLockAfter()]).then(([on, choice]) => {
+            enabled.current = on;
+            if (on && choice === 'now') {
+              setFailed(false);
+              setLocked(true);
+            }
+          });
+        }
+        return;
+      }
+      // Back in the foreground. Re-read, so turning the lock on or off in Profile takes effect without a restart.
+      const left = leftAt.current;
+      leftAt.current = null;
+      void Promise.all([isAppLockOn(), getLockAfter()]).then(([on, choice]) => {
         enabled.current = on;
-        if (shouldLock(next as AppStateName, on)) {
+        if (shouldLockOnReturn({ enabled: on, choice, leftAt: left, now: Date.now() })) {
           setFailed(false);
           setLocked(true);
         }

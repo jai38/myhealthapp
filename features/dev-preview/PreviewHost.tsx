@@ -14,7 +14,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { TabBar } from '../../design/components/Navigation/TabBar';
 import type { TabKey } from '../../design/components/Navigation/navStyle';
 import { useAppFonts } from '../../design/fonts';
-import { color, themes } from '../../design/tokens';
+import { themes } from '../../design/tokens';
 import { ThemeProvider } from '../../design/theme';
 import { TabBarClearanceProvider } from '../../design/components/Navigation/TabBarClearance';
 import { t } from '../../design/strings';
@@ -43,7 +43,7 @@ export interface PreviewHostProps {
   state: string;
   /** 1 = normal text. 2 approximates Android's largest system font (see previewFontScale.ts). */
   fontScale: number;
-  /** Pins the v4 theme. Parts still on the light `color` export stay light. */
+  /** Pins the theme. */
   theme?: PreviewTheme;
 }
 
@@ -157,8 +157,8 @@ export function PreviewHost({ screen, state, fontScale, theme = 'light' }: Previ
 
   if (!fontsLoaded || !ready) {
     return (
-      <View style={styles.loading} testID="preview-loading">
-        <ActivityIndicator color={color.action.primary} />
+      <View style={[styles.loading, { backgroundColor: themes[theme].color.bg.screen }]} testID="preview-loading">
+        <ActivityIndicator color={themes[theme].color.action.primaryTo} />
       </View>
     );
   }
@@ -188,12 +188,11 @@ export function PreviewHost({ screen, state, fontScale, theme = 'light' }: Previ
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: color.bg.screen },
+  root: { flex: 1 },
   body: { flex: 1 },
   loading: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: color.bg.screen,
   },
 });

@@ -2,7 +2,8 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Card, Icon, StatusPill, Text } from '../../design/components';
 import type { StatusDisplay } from '../../design/status';
-import { color, radius, size, space } from '../../design/tokens';
+import { radius, size, space } from '../../design/tokens';
+import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 
 const UNLINKED_PILL: StatusDisplay = {
@@ -17,10 +18,11 @@ export interface GuestProfileCardProps {
 }
 
 export function GuestProfileCard({ onSignIn }: GuestProfileCardProps) {
+  const { color } = useTheme();
   return (
     <Card>
       <View style={styles.row}>
-        <View style={[styles.avatar, { backgroundColor: color.bg.subtle }]}>
+        <View style={[styles.avatar, { backgroundColor: color.dose.upcoming.bg }]}>
           <Icon name="person-outline" size="lg" tone="secondary" />
         </View>
         <View style={styles.info}>

@@ -44,6 +44,8 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
   const [accessOff, setAccessOff] = useState<AccessNote>(null);
   const [preparing, setPreparing] = useState(false);
   const [addSheet, setAddSheet] = useState(false);
+  // "Your phone is full" (ED-01 §5): which pick to run again on Try again.
+  const [storageFull, setStorageFull] = useState<{ retry: () => void } | null>(null);
   const [tips, setTips] = useState(false);
   const [discard, setDiscard] = useState(false);
   const [upload, setUpload] = useState<UploadView>({ kind: 'idle' });
@@ -69,7 +71,8 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
     setPreparing(true);
     try {
       const outcome = await fn();
-      if (outcome.kind === 'denied') setAccessOff(kind === 'file' ? null : kind);
+      if (outcome.kind === 'storageFull') setStorageFull({ retry: () => void pick(fn, kind) });
+      else if (outcome.kind === 'denied') setAccessOff(kind === 'file' ? null : kind);
       else if (outcome.kind === 'problem') {
         setNotice(
           outcome.problem === 'tooLarge'
@@ -145,6 +148,13 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
         changeSelection(removeAt(selection, index));
         setNotice(null);
       }}
+      storageFullOpen={storageFull !== null}
+      onStorageTryAgain={() => {
+        const again = storageFull;
+        setStorageFull(null);
+        again?.retry();
+      }}
+      onStorageCancel={() => setStorageFull(null)}
       addSheetOpen={addSheet}
       onOpenAddSheet={() => setAddSheet(true)}
       onCloseAddSheet={() => setAddSheet(false)}

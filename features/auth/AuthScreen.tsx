@@ -12,8 +12,11 @@ import { Button } from '../../design/components/Actions/Button';
 import { EmailField } from '../../design/components/Inputs/EmailField';
 import { PasswordField } from '../../design/components/Inputs/PasswordField';
 import { TextField } from '../../design/components/Inputs/TextField';
-import { color, space, radius } from '../../design/tokens';
+import { space, radius } from '../../design/tokens';
+import type { LegacyColor } from '../../design/tokens';
+import { useLegacyColor } from '../../design/theme';
 import { t } from '../../design/strings';
+import { SignedOutNote } from './SignedOutNote';
 import { shouldShowOfflineBanner } from '../../services/network/connectivity';
 import { useConnectivity } from '../../services/network/useConnectivity';
 
@@ -22,6 +25,10 @@ export interface AuthScreenProps {
   initialMode?: 'login' | 'signup';
   // True when the last session ended by expiry; shows a calm note. Never after a deliberate sign-out.
   sessionEnded?: boolean;
+  // Dose updates the wipe removed unsent (a count only), for the note's extra line (ED-01 §4).
+  unsentLost?: number;
+  // Medicine reminders were kept when the session ended: the note says they still ring.
+  remindersKept?: boolean;
 }
 
 // A failed fetch (no connection) surfaces as a TypeError in React Native and browsers.
@@ -33,7 +40,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   onSuccess,
   initialMode = 'login',
   sessionEnded = false,
+  unsentLost = 0,
+  remindersKept = false,
 }) => {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   const { status } = useConnectivity();
   const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
   const [email, setEmail] = useState('');
@@ -144,10 +155,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             </View>
 
             {sessionEnded && (
-              <View style={styles.sessionNote} accessibilityRole="alert" testID="session-ended-note">
-                <Text variant="body" tone="primary">
-                  {t('auth.sessionEnded')}
-                </Text>
+              <View style={styles.sessionNote}>
+                <SignedOutNote unsent={unsentLost} remindersKept={remindersKept} />
               </View>
             )}
 
@@ -236,7 +245,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (color: LegacyColor) =>
+  StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: color.bg.card,
@@ -287,9 +297,6 @@ const styles = StyleSheet.create({
     marginTop: space.xxs,
   },
   sessionNote: {
-    backgroundColor: color.tone.info.bg,
-    borderRadius: radius.sm,
-    padding: space.md,
     marginBottom: space.md,
   },
   errorBanner: {

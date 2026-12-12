@@ -1,7 +1,8 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../Foundations/Text';
-import { color, radius, size, space } from '../../tokens';
+import { radius, size, space } from '../../tokens';
+import { useLegacyColor } from '../../theme';
 import { textStyles } from '../../typography';
 import { t } from '../../strings';
 import { TextField } from './TextField';
@@ -33,6 +34,7 @@ export function NumberUnitField({
   disabled = false,
   testID,
 }: NumberUnitFieldProps) {
+  const color = useLegacyColor();
   const invalid = value.length > 0 && parseDecimal(value) === null;
   const shownError = error ? error : invalid ? t('input.invalidNumber') : undefined;
   // Lines the unit picker up with the input box, below the caption label.

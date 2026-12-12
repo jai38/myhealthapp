@@ -2,7 +2,9 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Icon } from '../Foundations/Icon';
 import { Text } from '../Foundations/Text';
-import { color, space } from '../../tokens';
+import { space } from '../../tokens';
+import { useLegacyColor } from '../../theme';
+import type { LegacyColor } from '../../tokens';
 import { t } from '../../strings';
 
 export interface PatientBannerProps {
@@ -12,6 +14,8 @@ export interface PatientBannerProps {
 
 // Not dismissible: the patient name must stay visible on capture and export screens.
 export function PatientBanner({ name, testID }: PatientBannerProps) {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   return (
     <View testID={testID} style={styles.strip}>
       <Icon name="person-circle-outline" tone="source" />
@@ -28,7 +32,8 @@ export function PatientBanner({ name, testID }: PatientBannerProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (color: LegacyColor) =>
+  StyleSheet.create({
   strip: {
     flexDirection: 'row',
     alignItems: 'center',

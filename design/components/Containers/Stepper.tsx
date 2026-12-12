@@ -2,7 +2,9 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Icon } from '../Foundations/Icon';
 import { Text } from '../Foundations/Text';
-import { color, radius, space } from '../../tokens';
+import { radius, space } from '../../tokens';
+import { useLegacyColor } from '../../theme';
+import type { LegacyColor } from '../../tokens';
 import { t } from '../../strings';
 import type { StringKey } from '../../strings';
 import { stepStates } from './containerStyle';
@@ -21,6 +23,8 @@ const stateLabel: Record<StepState, StringKey> = {
 };
 
 export function Stepper({ steps, current, testID }: StepperProps) {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   if (steps.length === 0) return null;
 
   const states = stepStates(steps.length, current);
@@ -54,6 +58,8 @@ export function Stepper({ steps, current, testID }: StepperProps) {
 }
 
 function Dot({ state }: { state: StepState }) {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   if (state === 'done') {
     return <Icon name="checkmark-circle" size="lg" tone="success" />;
   }
@@ -69,7 +75,8 @@ function Dot({ state }: { state: StepState }) {
 
 const DOT = 20;
 
-const styles = StyleSheet.create({
+const makeStyles = (color: LegacyColor) =>
+  StyleSheet.create({
   wrap: {
     gap: space.xs,
   },

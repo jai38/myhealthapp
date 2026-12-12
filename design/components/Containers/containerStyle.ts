@@ -1,20 +1,25 @@
-import { color, elevation, radius, space } from '../../tokens';
+import { color as lightColor, elevation, radius, space } from '../../tokens';
+import type { LegacyColor } from '../../tokens';
 
-export const cardStyle = {
-  // Flat white card on the grey screen. No border; only a hairline of depth.
-  plain: {
-    backgroundColor: color.bg.card,
-    borderRadius: radius.lg,
-    padding: space.lg,
-    ...elevation.card,
-  },
-  hero: {
-    backgroundColor: color.bg.tintBlue,
-    borderRadius: radius.xl,
-    padding: space.xl,
-    ...elevation.none,
-  },
-} as const;
+export function cardStyleFor(color: LegacyColor = lightColor) {
+  return {
+    // Flat white card on the grey screen. No border; only a hairline of depth.
+    plain: {
+      backgroundColor: color.bg.card,
+      borderRadius: radius.lg,
+      padding: space.lg,
+      ...elevation.card,
+    },
+    hero: {
+      backgroundColor: color.bg.tintBlue,
+      borderRadius: radius.xl,
+      padding: space.xl,
+      ...elevation.none,
+    },
+  } as const;
+}
+
+export const cardStyle = cardStyleFor();
 
 export const listRowLayout = {
   minHeight: 52,
@@ -26,10 +31,10 @@ export const iconTileSize = { md: 36, lg: 48 } as const;
 
 export const iconTileRadius = { md: 10, lg: 12 } as const;
 
-export type TileTone = keyof typeof color.tile;
+export type TileTone = keyof typeof lightColor.tile;
 
 // The glyph is always white. Every tile fill passes 3:1 against it (see contrast.ts).
-export function iconTileColors(tone: TileTone): { bg: string; icon: string } {
+export function iconTileColors(tone: TileTone, color: LegacyColor = lightColor): { bg: string; icon: string } {
   return { bg: color.tile[tone], icon: color.text.inverse };
 }
 

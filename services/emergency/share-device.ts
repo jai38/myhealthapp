@@ -1,6 +1,7 @@
 // The phone's own pieces for Share Card, all Expo-maintained (D22): react-native-view-shot for the image,
 // expo-print for the PDF, expo-sharing for the share sheet, expo-file-system to delete the temporary file.
 // Each is imported when the person taps Share, not when the app starts. No hand-written native code.
+import { withAyoreniOpenedUi } from '../security/app-lock';
 import { MIME, type ShareDeps, type ShareKind } from './share-card';
 
 /** The shared image's view. Set by the Share Card flow while its offscreen image is drawn. */
@@ -24,7 +25,9 @@ export function deviceShareDeps(target: ImageTarget): ShareDeps {
       return (await import('expo-sharing')).isAvailableAsync();
     },
     async share(uri: string, kind: ShareKind) {
-      await (await import('expo-sharing')).shareAsync(uri, { mimeType: MIME[kind], UTI: kind === 'pdf' ? 'com.adobe.pdf' : 'public.png' });
+      const Sharing = await import('expo-sharing');
+      // The share sheet is Ayoreni's own: leaving for it doesn't start the lock timer (D13).
+      await withAyoreniOpenedUi(() => Sharing.shareAsync(uri, { mimeType: MIME[kind], UTI: kind === 'pdf' ? 'com.adobe.pdf' : 'public.png' }));
     },
     async remove(uri) {
       const { File } = await import('expo-file-system');

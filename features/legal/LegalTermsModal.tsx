@@ -5,7 +5,9 @@ import { Icon } from '../../design/components/Foundations/Icon';
 import { IconButton } from '../../design/components/Actions/IconButton';
 import { Button } from '../../design/components/Actions/Button';
 import { SegmentedControl } from '../../design/components/Containers/SegmentedControl';
-import { color, elevation, font, radius, space } from '../../design/tokens';
+import { elevation, font, radius, space } from '../../design/tokens';
+import type { LegacyColor } from '../../design/tokens';
+import { useLegacyColor } from '../../design/theme';
 import type { ToneName } from '../../design/tokens';
 import { t } from '../../design/strings';
 
@@ -20,6 +22,8 @@ export const LegalTermsModal: React.FC<LegalTermsModalProps> = ({
   onClose,
   initialTab = 'terms',
 }) => {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   const [activeTab, setActiveTab] = useState<'terms' | 'privacy'>(initialTab);
 
   return (
@@ -64,6 +68,8 @@ export const LegalTermsModal: React.FC<LegalTermsModalProps> = ({
 };
 
 function TermsContent() {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   return (
     <View style={styles.contentSection}>
       <View style={styles.badgeRow}>
@@ -93,6 +99,8 @@ function TermsContent() {
 }
 
 function PrivacyContent() {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   return (
     <View style={styles.contentSection}>
       <View style={styles.badgeRow}>
@@ -132,6 +140,8 @@ function PrivacyContent() {
 }
 
 function Heading({ children }: { children: string }) {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   return (
     <Text variant="title3" style={styles.heading}>
       {children}
@@ -140,6 +150,8 @@ function Heading({ children }: { children: string }) {
 }
 
 function Para({ children }: { children: string }) {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   return (
     <Text variant="callout" tone="secondary" style={styles.paragraph}>
       {children}
@@ -148,6 +160,8 @@ function Para({ children }: { children: string }) {
 }
 
 function Bullet({ label, body }: { label: string; body: string }) {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   return (
     <View style={styles.bulletRow}>
       <View style={styles.bulletDot} />
@@ -172,6 +186,8 @@ function AlertCard({
   title: string;
   body: string;
 }) {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   const palette = color.tone[tone];
   return (
     <View style={[styles.alertCard, { backgroundColor: palette.bg }]}>
@@ -189,6 +205,8 @@ function AlertCard({
 }
 
 function Pill({ label, tone }: { label: string; tone: ToneName }) {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   const palette = color.tone[tone];
   return (
     <View style={[styles.pill, { backgroundColor: palette.bg }]}>
@@ -199,7 +217,8 @@ function Pill({ label, tone }: { label: string; tone: ToneName }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (color: LegacyColor) =>
+  StyleSheet.create({
   overlay: {
     flex: 1,
     justifyContent: 'flex-end',

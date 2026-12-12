@@ -1,7 +1,7 @@
 import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { color, space } from '../../tokens';
+import { space } from '../../tokens';
 import { RefreshScroll } from './RefreshScroll';
 import { WaveHeader } from './WaveHeader';
 import { useTabBarClearance } from '../Navigation/TabBarClearance';
@@ -71,7 +71,6 @@ export function Screen({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: color.bg.screen,
   },
   // The gutter lives on the content, not the scroll view, so the wave can run
   // edge to edge (absolute children are placed against the padding box).

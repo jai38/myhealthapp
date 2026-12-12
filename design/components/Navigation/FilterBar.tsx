@@ -3,7 +3,9 @@ import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { IconButton } from '../Actions/IconButton';
 import { Icon } from '../Foundations/Icon';
 import { Text } from '../Foundations/Text';
-import { color, radius, size, space } from '../../tokens';
+import { radius, size, space } from '../../tokens';
+import { useLegacyColor } from '../../theme';
+import type { LegacyColor } from '../../tokens';
 import { t } from '../../strings';
 
 export interface FilterBarProps {
@@ -16,6 +18,8 @@ export interface FilterBarProps {
 }
 
 export function FilterBar({ filters, onRemove, onClearAll, onOpenFilters, testID }: FilterBarProps) {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   return (
     <ScrollView
       testID={testID}
@@ -64,7 +68,8 @@ export function FilterBar({ filters, onRemove, onClearAll, onOpenFilters, testID
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (color: LegacyColor) =>
+  StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',

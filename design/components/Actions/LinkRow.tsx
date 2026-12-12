@@ -2,7 +2,8 @@ import React from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { Icon } from '../Foundations/Icon';
 import type { IconName } from '../Foundations/iconNames';
-import { color, space } from '../../tokens';
+import { space } from '../../tokens';
+import { useLegacyColor } from '../../theme';
 import { maxFontScaleFor, textStyles } from '../../typography';
 import { linkRowLayout } from './buttonStyle';
 
@@ -15,6 +16,7 @@ export interface LinkRowProps {
 }
 
 export function LinkRow({ label, onPress, icon, value, testID }: LinkRowProps) {
+  const color = useLegacyColor();
   return (
     <Pressable
       testID={testID}

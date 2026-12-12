@@ -1,4 +1,5 @@
-import { color, radius, size, space } from '../../tokens';
+import { color as lightColor, radius, size, space } from '../../tokens';
+import type { LegacyColor } from '../../tokens';
 import type { StringKey } from '../../strings';
 
 export type FieldState = 'default' | 'focused' | 'error' | 'disabled';
@@ -19,7 +20,7 @@ export function fieldState({
   return 'default';
 }
 
-export function fieldColors(state: FieldState): {
+export function fieldColors(state: FieldState, color: LegacyColor = lightColor): {
   border: string;
   borderWidth: number;
   bg: string;
@@ -75,7 +76,7 @@ export const fieldLayout = {
 // Decorative only: the 2 px border already carries the state at 3:1.
 export const FIELD_HALO_WIDTH = 3;
 
-export function fieldHaloColor(state: FieldState): string {
+export function fieldHaloColor(state: FieldState, color: LegacyColor = lightColor): string {
   if (state === 'focused') return color.tone.info.bg;
   if (state === 'error') return color.tone.danger.bg;
   return 'transparent';

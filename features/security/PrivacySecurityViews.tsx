@@ -3,13 +3,16 @@
 // state and the calls. No health data on any of them.
 import React from 'react';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
-import { PrimaryButton } from '../../design/components/Glass';
+import { PrimaryButton, RadioOptionRow } from '../../design/components/Glass';
 import { Icon } from '../../design/components/Foundations/Icon';
 import { Text } from '../../design/components/Foundations/Text';
 import { Toast } from '../../design/components/Feedback/Toast';
 import { radius, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
+import type { StringKey } from '../../design/strings';
+import { LOCK_AFTER_VALUES } from '../../services/security/app-lock';
+import type { LockAfter } from '../../services/security/app-lock';
 import type { RecoveryCodeInfo } from '../../services/auth/phone-auth-client';
 import type { SignedInDevice } from '../../services/auth/account-security-client';
 import { CautionNote, ErrorNote, HeroIcon, InfoNote, Lead, LinkButton, SigninLayout } from '../signin/SigninParts';
@@ -93,6 +96,12 @@ export function PrivacyHome(p: PrivacyHomeProps) {
 
 // ---- Screen B: app lock ----------------------------------------------------------------------
 
+const LOCK_AFTER_LABEL: Record<LockAfter, StringKey> = {
+  now: 'lock.afterNow',
+  '1m': 'lock.afterOneMinute',
+  '5m': 'lock.afterFiveMinutes',
+};
+
 export interface AppLockViewProps {
   on: boolean;
   method: string;
@@ -102,6 +111,9 @@ export interface AppLockViewProps {
   /** The one-time "App lock is off" sheet after the phone's screen lock was removed. */
   removedSheet: boolean;
   failed: boolean;
+  /** Lock after (D13): only shown while app lock is on. */
+  lockAfter: LockAfter;
+  onLockAfter: (choice: LockAfter) => void;
   onBack: () => void;
   onToggle: (on: boolean) => void;
   onKeepOn: () => void;
@@ -135,6 +147,22 @@ export function AppLockView(p: AppLockViewProps) {
           />
         </View>
       </Card>
+      {p.on && p.canLock ? (
+        <View style={styles.stack} testID="ps-lock-after" accessibilityRole="radiogroup" accessibilityLabel={t('lock.afterTitle')}>
+          <Text variant="title3" accessibilityRole="header" style={{ color: c.text.primary }}>
+            {t('lock.afterTitle')}
+          </Text>
+          {LOCK_AFTER_VALUES.map((value) => (
+            <RadioOptionRow
+              key={value}
+              testID={`ps-lock-after-${value}`}
+              label={t(LOCK_AFTER_LABEL[value])}
+              selected={p.lockAfter === value}
+              onPress={() => p.onLockAfter(value)}
+            />
+          ))}
+        </View>
+      ) : null}
       {!p.canLock ? (
         <View style={styles.stack}>
           <InfoNote testID="ps-lock-no-screen-lock" title={t('lock.noScreenLockTitle')} body={t('lock.noScreenLockBody')} />

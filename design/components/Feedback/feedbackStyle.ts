@@ -1,7 +1,7 @@
 import type { StringKey } from '../../strings';
 import type { IconName } from '../Foundations/iconNames';
 import { color } from '../../tokens';
-import type { ToneName } from '../../tokens';
+import type { LegacyColor, ToneName } from '../../tokens';
 
 export type SyncState = 'synced' | 'pending' | 'error';
 
@@ -30,9 +30,10 @@ export function progressPercent(p: number): number {
 export const TOAST_DURATION_MS = 4000;
 
 // The skeleton fill is drawn in base; the highlight is the surface behind it.
-export const skeletonColors = {
-  base: color.bg.subtle,
-  highlight: color.bg.screen,
-} as const;
+export function skeletonPalette(palette: LegacyColor = color): { base: string; highlight: string } {
+  return { base: palette.bg.subtle, highlight: palette.bg.screen };
+}
+
+export const skeletonColors = skeletonPalette();
 
 export const SHIMMER_MS = 1200;

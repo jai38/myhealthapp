@@ -314,12 +314,15 @@ export function startReminders(engine = reminderEngine): () => void {
   const offAuth = authService.subscribe((session) => {
     const next = session?.userId ?? null;
     const reason = authService.getEndReason();
-    const left = userId !== null && next === null && reason !== 'expired';
+    const left = userId !== null && next === null && (reason !== 'expired' || authService.wasAccountInactive());
     const switched = userId !== null && next !== null && next !== userId;
     userId = next;
     if (left || switched) {
       // D8: signed out, deactivated, deleted or another person. An expired session keeps its reminders:
-      // a missed dose is the worse harm (the person signs in again and it carries on).
+      // a missed dose is the worse harm (the person signs in again and it carries on). That includes a
+      // refresh the server refused (refresh token expired, this device revoked). Only an explicit sign-out
+      // (logout) or the server saying the account is inactive (401 ACCOUNT_INACTIVE, Phase 10 D5/D12)
+      // cancels them; the wipe in auth-service.ts follows the same rule.
       void removePushToken();
       void resetShowMedicineNames();
       void resetTodayCardDismissal();

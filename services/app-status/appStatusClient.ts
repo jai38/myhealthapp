@@ -1,4 +1,5 @@
 import { AppStatus, parseAppStatus } from './appStatus';
+import { appHeaders } from './appHeaders';
 
 export const APP_STATUS_TIMEOUT_MS = 4000;
 
@@ -24,7 +25,7 @@ export async function fetchAppStatus(
     const request = (async () => {
       const res = await fetchImpl(`${baseUrl.replace(/\/+$/, '')}/app-status`, {
         method: 'GET',
-        headers: { Accept: 'application/json' },
+        headers: { Accept: 'application/json', ...appHeaders() },
         signal: controller?.signal,
       });
       if (!res.ok) return null;

@@ -174,10 +174,21 @@ export const Linking = {
   getInitialURL: async () => null,
   addEventListener: () => ({ remove: () => {} }),
 };
+// Tests move the app between foreground and background with emitAppState('background' | 'active').
+const appStateListeners = new Set<(next: string) => void>();
 export const AppState = {
   currentState: 'active',
-  addEventListener: () => ({ remove: () => {} }),
+  addEventListener: (_type: string, listener: (next: string) => void) => {
+    appStateListeners.add(listener);
+    return { remove: () => void appStateListeners.delete(listener) };
+  },
 };
+export const emitAppState = (next: string): void => {
+  AppState.currentState = next;
+  for (const listener of [...appStateListeners]) listener(next);
+};
+// The native colour scheme the app asked for (ignored here; the app's own theme is what renders).
+export const Appearance = { setColorScheme: (_scheme: unknown) => {}, getColorScheme: () => 'light' };
 export const AccessibilityInfo = {
   isReduceMotionEnabled: async () => true,
   isScreenReaderEnabled: async () => false,

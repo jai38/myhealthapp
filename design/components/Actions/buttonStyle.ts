@@ -1,4 +1,5 @@
-import { color, radius, size, space } from '../../tokens';
+import { color as lightColor, radius, size, space } from '../../tokens';
+import type { LegacyColor } from '../../tokens';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'text' | 'danger';
 
@@ -11,6 +12,7 @@ export const PRESSED_SCALE = 0.97;
 export function buttonColors(
   variant: ButtonVariant,
   state: { pressed: boolean; disabled: boolean },
+  color: LegacyColor = lightColor,
 ): { bg: string; fg: string; border: string } {
   if (state.disabled) {
     // Disabled text stays readable on purpose: slate on the grey fill passes 4.5:1.

@@ -1,7 +1,8 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon, Text } from '../Foundations';
-import { color, space } from '../../tokens';
+import { space } from '../../tokens';
+import { useLegacyColor, useTheme } from '../../theme';
 import { choiceCheckIcon, choiceColors, choiceLayout } from './choiceStyle';
 
 export interface CheckboxProps {
@@ -15,8 +16,9 @@ export interface CheckboxProps {
 const BOX = 22;
 
 export function Checkbox({ label, checked, onChange, disabled = false, testID }: CheckboxProps) {
+  const color = useLegacyColor();
   // Unchecked: a 2px outline on a white card. Checked: a filled blue box, no outline.
-  const c = choiceColors({ selected: checked, disabled });
+  const c = choiceColors({ selected: checked, disabled, theme: useTheme().color });
   const boxStyle = checked
     ? { backgroundColor: c.bg, borderColor: c.border }
     : {

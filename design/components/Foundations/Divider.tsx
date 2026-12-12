@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { color, space } from '../../tokens';
+import { space } from '../../tokens';
+import { useTheme } from '../../theme';
 
 export interface DividerProps {
   inset?: keyof typeof space;
@@ -8,11 +9,12 @@ export interface DividerProps {
 }
 
 export function Divider({ inset, testID }: DividerProps) {
+  const { color } = useTheme();
   return (
     <View
       testID={testID}
       accessible={false}
-      style={[styles.line, inset ? { marginLeft: space[inset] } : null]}
+      style={[styles.line, { backgroundColor: color.bg.divider }, inset ? { marginLeft: space[inset] } : null]}
     />
   );
 }
@@ -20,6 +22,5 @@ export function Divider({ inset, testID }: DividerProps) {
 const styles = StyleSheet.create({
   line: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: color.border.subtle,
   },
 });

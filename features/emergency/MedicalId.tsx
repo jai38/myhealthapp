@@ -15,6 +15,7 @@ import { Toast } from '../../design/components/Feedback/Toast';
 import { useTheme } from '../../design/theme';
 import { radius, size, space } from '../../design/tokens';
 import { t } from '../../design/strings';
+import { withAyoreniOpenedUi } from '../../services/security/app-lock';
 import { emergencyCardStore, type EmergencyCardStore } from '../../services/emergency/emergency-card-store';
 import type { EmergencyCard } from '../../services/emergency/emergency-card-types';
 import { ErrorNote, InfoNote } from '../signin/SigninParts';
@@ -23,8 +24,10 @@ import { medicalIdFields, type MedicalIdPlatform } from './medicalIdModel';
 
 /** What opens each phone's own settings. Best effort: if it will not open, the steps still say where to go. */
 export async function openPhoneSettings(platform: MedicalIdPlatform): Promise<void> {
-  if (platform === 'ios') await Linking.openURL('x-apple-health://');
-  else await Linking.sendIntent('android.settings.SETTINGS');
+  await withAyoreniOpenedUi(async () => {
+    if (platform === 'ios') await Linking.openURL('x-apple-health://');
+    else await Linking.sendIntent('android.settings.SETTINGS');
+  });
 }
 
 export interface MedicalIdViewProps {

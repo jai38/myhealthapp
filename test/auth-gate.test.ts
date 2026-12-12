@@ -116,8 +116,11 @@ describe('the auth gate never renders patient data after expiry', () => {
     await authService.expireSession();
     unsubscribe();
 
-    expect(seen).toHaveLength(1);
+    // Once at once (null, before any await) and once more when the phone has finished deleting the data (D12).
+    expect(seen).toHaveLength(2);
     expect(seen[0]).toEqual({ session: null, reason: 'expired' });
+    expect(seen[1]).toEqual({ session: null, reason: 'expired' });
+    expect(authService.isWiping()).toBe(false);
     expect(authService.getSession()).toBeNull();
     expect(await authService.getToken()).toBeNull();
     const state = authGateState({

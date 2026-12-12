@@ -4,7 +4,9 @@ import { Button } from '../Actions/Button';
 import { Icon } from '../Foundations/Icon';
 import { Text } from '../Foundations/Text';
 import type { IconName } from '../Foundations/iconNames';
-import { color, elevation, radius, size, space } from '../../tokens';
+import { elevation, radius, size, space } from '../../tokens';
+import { useLegacyColor } from '../../theme';
+import type { LegacyColor } from '../../tokens';
 import { t } from '../../strings';
 
 export interface PermissionPromptProps {
@@ -31,6 +33,8 @@ export function PermissionPrompt({
   onNotNow,
   testID,
 }: PermissionPromptProps) {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   const denied = state === 'denied';
 
   return (
@@ -73,7 +77,8 @@ export function PermissionPrompt({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (color: LegacyColor) =>
+  StyleSheet.create({
   card: {
     backgroundColor: color.bg.card,
     borderRadius: radius.lg,

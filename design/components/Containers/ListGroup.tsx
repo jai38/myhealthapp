@@ -1,7 +1,9 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../Foundations/Text';
-import { color, radius, space } from '../../tokens';
+import { radius, space } from '../../tokens';
+import { useLegacyColor } from '../../theme';
+import type { LegacyColor } from '../../tokens';
 
 export interface ListGroupProps {
   children: React.ReactNode;
@@ -19,6 +21,8 @@ export function ListGroup({
   separatorInset = space.lg,
   testID,
 }: ListGroupProps) {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   const items = React.Children.toArray(children).filter(Boolean);
 
   return (
@@ -45,7 +49,8 @@ export function ListGroup({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (color: LegacyColor) =>
+  StyleSheet.create({
   header: {
     paddingHorizontal: space.lg,
     marginBottom: space.xs,

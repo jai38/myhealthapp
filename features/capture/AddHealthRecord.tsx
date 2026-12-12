@@ -48,6 +48,10 @@ export interface AddHealthRecordProps {
   onChoosePhotos: () => void;
   onUploadFile: () => void;
   onRemove: (index: number) => void;
+  /** "Your phone is full" (ED-01 §5): shown when a photo could not be written. */
+  storageFullOpen?: boolean;
+  onStorageTryAgain?: () => void;
+  onStorageCancel?: () => void;
   addSheetOpen: boolean;
   onOpenAddSheet: () => void;
   onCloseAddSheet: () => void;
@@ -278,6 +282,20 @@ export function AddHealthRecord(p: AddHealthRecordProps) {
           <Divider />
           <Option testID="srx01-sheet-photos" icon="images-outline" title={t('srx01.choosePhotos')} hint={t('srx01.choosePhotosHint')} onPress={p.onChoosePhotos} />
         </GlassCard>
+      </BottomSheet>
+
+      <BottomSheet visible={p.storageFullOpen === true} onClose={() => p.onStorageCancel?.()} title={t('storage.fullTitle')} testID="srx01-storage-full">
+        <View style={styles.gapSm}>
+          <Text variant="callout" style={{ color: c.text.secondary }}>
+            {t('storage.fullBody')}
+          </Text>
+          <PrimaryButton testID="srx01-storage-retry" label={t('storage.tryAgain')} onPress={() => p.onStorageTryAgain?.()} />
+          <Pressable testID="srx01-storage-cancel" accessibilityRole="button" onPress={() => p.onStorageCancel?.()} style={({ pressed }) => [styles.plain, pressed && styles.dim]}>
+            <Text variant="bodyStrong" style={{ color: c.text.link }}>
+              {t('storage.cancel')}
+            </Text>
+          </Pressable>
+        </View>
       </BottomSheet>
 
       <BottomSheet visible={p.tipsOpen} onClose={p.onCloseTips} title={t('srx01.tipsTitle')} testID="srx01-tips-sheet">

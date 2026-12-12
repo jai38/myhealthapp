@@ -41,7 +41,10 @@ function privacy(over: Partial<PrivacyDeps['client']> = {}, recheck: PrivacyDeps
     confirmRecoveryCode: vi.fn(async () => { recovery = { state: 'set', madeAt: '2026-12-07T09:00:00Z' }; }),
     ...over,
   };
+  let after: 'now' | '1m' | '5m' = 'now';
   const lock = {
+    after: vi.fn(async () => after),
+    setAfter: vi.fn(async (choice: 'now' | '1m' | '5m') => { after = choice; }),
     isOn: vi.fn(async () => lockOn),
     set: vi.fn(async (on: boolean) => { lockOn = on; }),
     canUse: vi.fn(async () => true),

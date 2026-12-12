@@ -26,7 +26,7 @@ export function confirmText(kind: ShareKind, includeContact: boolean): string {
   return t(includeContact ? 'ecard.share.confirmPdf' : 'ecard.share.confirmPdfNoContact');
 }
 
-type Step = 'how' | 'confirm' | 'working' | 'failed' | 'unavailable';
+type Step = 'how' | 'confirm' | 'working' | 'failed' | 'storageFull' | 'unavailable';
 
 export interface ShareCardSheetProps {
   visible: boolean;
@@ -72,7 +72,7 @@ export function ShareCardSheet({ visible, card, onClose, makeDeps = deviceShareD
     const outcome: ShareOutcome = await shareCard(kind, kind === 'pdf' ? shareHtml(model) : '', deps);
     if (!live.current) return;
     if (outcome === 'shared') onClose();
-    else setStep(outcome === 'unavailable' ? 'unavailable' : 'failed');
+    else setStep(outcome === 'unavailable' ? 'unavailable' : outcome === 'storageFull' ? 'storageFull' : 'failed');
   };
 
   return (
@@ -95,6 +95,7 @@ export function ShareCardSheet({ visible, card, onClose, makeDeps = deviceShareD
               <TickRow testID="share-tick-contact" label={t('ecard.share.includeContact')} checked={options.includeContact} onChange={(includeContact) => setOptions((o) => ({ ...o, includeContact }))} />
               <TickRow testID="share-tick-dob" label={t('ecard.share.includeDob')} checked={options.includeDob} onChange={(includeDob) => setOptions((o) => ({ ...o, includeDob }))} />
               {step === 'failed' ? <ErrorNote testID="share-failed" body={t('ecard.share.failed')} /> : null}
+              {step === 'storageFull' ? <ErrorNote testID="share-storage-full" body={`${t('ecard.share.failed')} ${t('storage.shareFull')}`} /> : null}
               {step === 'unavailable' ? <ErrorNote testID="share-unavailable" body={t('ecard.share.unavailable')} /> : null}
               <Button testID="share-go" label={t('ecard.share.share')} fullWidth onPress={() => void share()} />
               <Button testID="share-cancel" label={t('ecard.share.cancel')} variant="text" fullWidth onPress={onClose} />

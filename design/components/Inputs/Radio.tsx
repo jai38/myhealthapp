@@ -1,7 +1,8 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../Foundations';
-import { color, space } from '../../tokens';
+import { space } from '../../tokens';
+import { useLegacyColor } from '../../theme';
 import { choiceLayout } from './choiceStyle';
 
 export interface RadioProps {
@@ -16,6 +17,7 @@ const RING = 22;
 const DOT = 12;
 
 export function Radio({ label, selected, onSelect, disabled = false, testID }: RadioProps) {
+  const color = useLegacyColor();
   // Unselected: a 2px grey ring on white. Selected: a blue ring with a blue dot.
   const accent = disabled ? color.text.secondary : color.action.primary;
   return (
