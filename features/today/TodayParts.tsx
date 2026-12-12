@@ -209,10 +209,13 @@ export function CompactRow({ row, onOpen }: { row: TodayCompact; onOpen: (row: T
 export function TodayQuickActionsV4({
   onUpload,
   onAdd,
+  onAddReading,
   disabled,
 }: {
   onUpload?: () => void;
   onAdd: () => void;
+  /** HM-01: Add Reading (Plan v2 Phase 9 T9). Opens the Add Reading screen. */
+  onAddReading?: () => void;
   disabled: boolean;
 }) {
   // At large text, one tile per row so each label keeps one line.
@@ -236,6 +239,15 @@ export function TodayQuickActionsV4({
           icon="add-circle-outline"
           onPress={onAdd}
         />
+        {onAddReading ? (
+          <QuickActionTile
+            testID="today-quick-reading"
+            label={t('hm.quickAdd')}
+            icon="pulse-outline"
+            tone="teal"
+            onPress={onAddReading}
+          />
+        ) : null}
       </View>
     </View>
   );

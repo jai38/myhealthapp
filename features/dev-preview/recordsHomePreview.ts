@@ -1,7 +1,7 @@
 // DEV ONLY. Records home (R-00) with all four rows, for the preview and render tests. Documents and
 // Medical Conditions work today; the other two arrive with later tasks, one registry entry each, so the
 // preview draws them as stubs with fixed synthetic summary lines (counts, type and date only).
-import { conditionsSection, documentsSection, type RecordsSection } from '../records/sections';
+import { conditionsSection, documentsSection, measurementsSection, type RecordsSection } from '../records/sections';
 
 const stub = (key: RecordsSection['key'], titleKey: RecordsSection['titleKey'], icon: RecordsSection['icon'], line: string): RecordsSection => ({
   key,
@@ -15,5 +15,5 @@ export const PREVIEW_SECTIONS: RecordsSection[] = [
   documentsSection,
   stub('timeline', 'recordsHome.sectionTimeline', 'time-outline', 'Latest: Hospital stay · 3–7 Nov'),
   conditionsSection,
-  stub('measurements', 'recordsHome.sectionMeasurements', 'pulse', 'Latest: Blood pressure · 20 Nov'),
+  measurementsSection,
 ];

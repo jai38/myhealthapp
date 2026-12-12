@@ -2,6 +2,7 @@
 // from the token: no patient id is ever sent or read here. Nothing here logs: a condition's name, its
 // wording, its dates and its notes never reach a log (rule 8).
 import { z } from 'zod';
+import { MeasurementsSummarySchema } from '../measurements/measurements-types';
 
 export const StatusSchema = z.enum(['CURRENT', 'PAST', 'NOT_SURE']);
 export type ConditionStatus = z.infer<typeof StatusSchema>;
@@ -167,6 +168,7 @@ export const RecordsSummaryReplySchema = z.object({
     past: z.number().int().nonnegative().default(0),
     toReview: z.number().int().nonnegative().default(0),
   }),
+  measurements: MeasurementsSummarySchema,
   recent: z
     .array(
       z.object({

@@ -1,8 +1,8 @@
-// PR-03 Sheets B, C and the weight sheet: Height, Blood group and Weight. Each is a bottom sheet
-// with Cancel and Save in its header, and "Remove …" in red text only when a value is set.
+// PR-03 Sheets B and C: Height and Blood group. Each is a bottom sheet with Cancel and Save in its
+// header, and "Remove …" in red text only when a value is set. Each shows the one history line when the
+// value has changed before: "Last changed 3 Dec · was 167 cm" (D13).
 //
-// Weight: PR-03 §5 says weight is read from Health Measurements (HM-01), which is not built yet.
-// Until it is, the health profile's own weight (S04) is edited here, in the unit the person used.
+// Weight is not edited here: it is a dated reading in Health Measurements (HM-01 §11.2, Phase 9 D12).
 //
 // A value is checked against its limits before it is sent. Out of range is refused, never
 // rounded or guessed (rule 13). A failed save keeps what was typed (PR-03 §5).
@@ -14,25 +14,22 @@ import { Text } from '../../design/components/Foundations/Text';
 import { radius, size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
-import type { BloodGroup, HealthProfile, HealthProfilePatch, WeightUnit } from '../../services/profile/health-profile-types';
+import type { BloodGroup, HealthProfile, HealthProfilePatch } from '../../services/profile/health-profile-types';
 import {
   BLOOD_GROUPS,
   BLOOD_GROUP_LABELS,
   BLOOD_GROUP_SPOKEN,
-  formFromProfile,
-  setWeightText,
-  switchWeightUnit,
-  weightEntry,
-  type S04Form,
 } from '../healthProfile/healthProfileModel';
 import { ErrorNote, LinkButton } from '../signin/SigninParts';
-import { heightFormFrom, heightFromForm, switchHeightForm, type HeightForm } from './profileModel';
+import { heightFormFrom, heightFromForm, lastChangedLine, switchHeightForm, type HeightForm } from './profileModel';
 
 export type SaveStatus = 'idle' | 'saving' | 'failed';
 
 interface SheetProps {
   visible: boolean;
   profile: HealthProfile | null;
+  /** For the history line's date. */
+  now?: Date;
   status: SaveStatus;
   onSave: (patch: HealthProfilePatch) => void;
   onClose: () => void;
@@ -101,7 +98,7 @@ function NumberBox({
 
 // ---- Height ------------------------------------------------------------------------------------------
 
-export function HeightSheet({ visible, profile, status, onSave, onClose, initialForm }: SheetProps & { initialForm?: HeightForm }) {
+export function HeightSheet({ visible, profile, now = new Date(), status, onSave, onClose, initialForm }: SheetProps & { initialForm?: HeightForm }) {
   const [form, setForm] = useState<HeightForm>(() => initialForm ?? heightFormFrom(profile));
   const [tried, setTried] = useState(initialForm !== undefined);
   const result = heightFromForm(form);
@@ -144,11 +141,23 @@ export function HeightSheet({ visible, profile, status, onSave, onClose, initial
           </View>
         )}
         <HintText>{t('pr3.heightHint')}</HintText>
+        <HistoryLine line={lastChangedLine(profile?.changes?.height, 'height', now)} testID="height-history" />
         {error ? <ValueError message={error} testID="height-error" /> : null}
         {status === 'failed' ? <SaveFailed testID="height-save-failed" onRetry={save} /> : null}
         {hasValue ? <RemoveLink testID="height-remove" label={t('pr3.removeHeight')} onPress={() => onSave({ height: null })} /> : null}
       </View>
     </BottomSheet>
+  );
+}
+
+/** "Last changed 3 Dec · was 167 cm": shown only when the value has changed before. */
+function HistoryLine({ line, testID }: { line: string | null; testID: string }) {
+  const { color: c } = useTheme();
+  if (line === null) return null;
+  return (
+    <Text variant="caption" style={{ color: c.text.secondary }} testID={testID}>
+      {line}
+    </Text>
   );
 }
 
@@ -161,54 +170,9 @@ function HintText({ children }: { children: string }) {
   );
 }
 
-// ---- Weight ------------------------------------------------------------------------------------------
-
-export function WeightSheet({ visible, profile, status, onSave, onClose, initialForm }: SheetProps & { initialForm?: S04Form }) {
-  const [form, setForm] = useState<S04Form>(() => initialForm ?? formFromProfile(profile));
-  const [tried, setTried] = useState(initialForm !== undefined);
-  const entry = weightEntry(form);
-  const error = tried && entry === 'invalid' ? t(form.weightUnit === 'lb' ? 's04.errorWeightLb' : 's04.errorWeightKg') : null;
-  const hasValue = profile?.weightKg != null;
-
-  const save = () => {
-    setTried(true);
-    if (entry !== 'invalid') onSave({ weight: entry });
-  };
-
-  return (
-    <BottomSheet
-      visible={visible}
-      onClose={onClose}
-      title={t('s04.weight')}
-      testID="weight-sheet"
-      confirm={{ label: status === 'saving' ? t('s04.saving') : t('pr3.save'), onPress: save, disabled: status === 'saving' }}
-    >
-      <View style={styles.body}>
-        <SegmentedControl
-          testID="weight-unit"
-          options={(['kg', 'lb'] as WeightUnit[]).map((u) => ({ value: u, label: t(`s04.unit.${u}` as 's04.unit.kg') }))}
-          value={form.weightUnit}
-          onChange={(unit) => setForm(switchWeightUnit(form, unit))}
-        />
-        <NumberBox
-          testID="weight-value"
-          label={`${t('s04.weight')}, ${t(`s04.unit.${form.weightUnit}` as 's04.unit.kg')}`}
-          value={form.weightText}
-          unit={t(`s04.unit.${form.weightUnit}` as 's04.unit.kg')}
-          hasError={error !== null}
-          onChangeText={(text) => setForm(setWeightText(form, text))}
-        />
-        {error ? <ValueError message={error} testID="weight-error" /> : null}
-        {status === 'failed' ? <SaveFailed testID="weight-save-failed" onRetry={save} /> : null}
-        {hasValue ? <RemoveLink testID="weight-remove" label={t('pr3.removeWeight')} onPress={() => onSave({ weight: null })} /> : null}
-      </View>
-    </BottomSheet>
-  );
-}
-
 // ---- Blood group ----------------------------------------------------------------------------------------
 
-export function BloodGroupSheet({ visible, profile, status, onSave, onClose, initial }: SheetProps & { initial?: BloodGroup | null }) {
+export function BloodGroupSheet({ visible, profile, now = new Date(), status, onSave, onClose, initial }: SheetProps & { initial?: BloodGroup | null }) {
   const { color: c } = useTheme();
   const saved = profile?.bloodGroup ?? null;
   const [value, setValue] = useState<BloodGroup | null>(initial === undefined ? saved : initial);
@@ -252,6 +216,7 @@ export function BloodGroupSheet({ visible, profile, status, onSave, onClose, ini
           {BLOOD_GROUPS.map((g) => chip(g, BLOOD_GROUP_LABELS[g], t(BLOOD_GROUP_SPOKEN[g])))}
           {chip('UNKNOWN', t('s04.bloodUnknown'), t('s04.bloodUnknown'), true)}
         </View>
+        <HistoryLine line={lastChangedLine(profile?.changes?.bloodGroup, 'bloodGroup', now)} testID="blood-history" />
         {status === 'failed' ? <SaveFailed testID="blood-save-failed" onRetry={save} /> : null}
         {saved !== null ? <RemoveLink testID="blood-remove" label={t('pr3.removeBlood')} onPress={() => onSave({ bloodGroup: null })} /> : null}
       </View>

@@ -9,6 +9,7 @@ import type { IconName } from '../../design/components/Foundations/iconNames';
 import { t, type StringKey } from '../../design/strings';
 import type { RecordsSummary } from '../../services/records/records-summary';
 import { summaryLine } from '../conditions/conditionsModel';
+import { measurementsLine } from '../measurements/summaryLine';
 
 export type SectionKey = 'timeline' | 'documents' | 'conditions' | 'measurements';
 
@@ -22,6 +23,8 @@ export interface RecordsHomeNav {
   openReview?: (id: string) => void;
   /** The Medical Conditions row. */
   openConditions?: () => void;
+  /** The Health Measurements row. */
+  openMeasurements?: () => void;
   addRecord: () => void;
 }
 
@@ -61,8 +64,21 @@ export const conditionsSection: RecordsSection = {
   open: (nav) => nav.openConditions?.(),
 };
 
-/** Sections that work today. Later tasks add Timeline and Measurements here, one entry each. */
-export const RECORDS_SECTIONS: RecordsSection[] = [documentsSection, conditionsSection];
+/**
+ * Health Measurements (HM-01, Plan v2 Phase 9 T9). The line reads the summary's `measurements` row: a
+ * count, or the newest reading's type and date ("Latest: Blood pressure · 20 Nov"). Never a value, a
+ * result or a judgement (D1). Nothing yet reads "Nothing yet".
+ */
+export const measurementsSection: RecordsSection = {
+  key: 'measurements',
+  titleKey: 'recordsHome.sectionMeasurements',
+  icon: 'pulse',
+  summary: (s) => measurementsLine(s.measurements, new Date()),
+  open: (nav) => nav.openMeasurements?.(),
+};
+
+/** Sections that work today. Later tasks add Timeline here, one entry each. */
+export const RECORDS_SECTIONS: RecordsSection[] = [documentsSection, conditionsSection, measurementsSection];
 
 /** In the approved order, whatever order they were listed in. */
 export function orderedSections(list: readonly RecordsSection[] = RECORDS_SECTIONS): RecordsSection[] {

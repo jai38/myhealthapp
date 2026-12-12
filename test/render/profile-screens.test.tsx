@@ -70,7 +70,7 @@ function implantApi(start: ImplantList = { implants: [IMPLANT], removed: [] }) {
       return i;
     }),
     update: vi.fn(async (id: string, input: Record<string, unknown>) => ({ ...IMPLANT, id, ...input }) as typeof IMPLANT),
-    remove: vi.fn(async (id: string, reason: string | null) => {
+    remove: vi.fn(async (id: string, reason: string | null, _when?: unknown) => {
       const gone = list.implants.find((i) => i.id === id)!;
       list = { implants: list.implants.filter((i) => i.id !== id), removed: [{ ...gone, removalReason: reason as 'TAKEN_OUT' | null }, ...list.removed] };
     }),
@@ -271,18 +271,6 @@ describe('Health Details (PR-03)', () => {
     await waitFor(() => expect(api.save).toHaveBeenCalledWith({ bloodGroup: 'UNKNOWN' }));
   });
 
-  it('weight saves in the unit chosen, and an impossible weight is refused', async () => {
-    const { api } = await openDetails();
-    await fireEvent.press(screen.getByTestId('health-weight'));
-    await fireEvent.changeText(await screen.findByTestId('weight-value'), '1');
-    await fireEvent.press(screen.getByTestId('weight-sheet-confirm'));
-    expect(await screen.findByTestId('weight-error')).toHaveTextContent('Enter a weight between 2 and 350 kg.');
-    expect(api.save).not.toHaveBeenCalled();
-    await fireEvent.changeText(screen.getByTestId('weight-value'), '60.5');
-    await fireEvent.press(screen.getByTestId('weight-sheet-confirm'));
-    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ weight: { value: 60.5, unit: 'kg' } }));
-  });
-
   it('Implants and devices opens its list', async () => {
     const { onOpenImplants } = await openDetails();
     await fireEvent.press(screen.getByTestId('health-implants'));
@@ -373,10 +361,10 @@ describe('Implants and devices (PR-03 v1.2)', () => {
     expect(await screen.findByTestId('implant-remove-sheet-title')).toHaveTextContent('Remove Pacemaker from your implants?');
     await fireEvent.press(screen.getByTestId('implant-reason-TAKEN_OUT'));
     await fireEvent.press(screen.getByTestId('implant-remove-sheet-confirm'));
-    await waitFor(() => expect(api.remove).toHaveBeenCalledWith('imp-1', 'TAKEN_OUT'));
+    await waitFor(() => expect(api.remove).toHaveBeenCalledWith('imp-1', 'TAKEN_OUT', null));
     await screen.findByTestId('implants-empty');
     await fireEvent.press(screen.getByTestId('implants-removed-toggle'));
-    expect(await screen.findByTestId('implant-removed-imp-1')).toHaveTextContent(/It was taken out/);
+    expect(await screen.findByTestId('implant-removed-imp-1')).toHaveTextContent(/Taken out/);
     await fireEvent.press(screen.getByTestId('implant-restore-imp-1'));
     await waitFor(() => expect(api.restore).toHaveBeenCalledWith('imp-1'));
     await screen.findByTestId('implant-imp-1');

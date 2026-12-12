@@ -106,14 +106,32 @@ export const CompletenessSchema = z.object({
 });
 export type Completeness = z.infer<typeof CompletenessSchema>;
 
+/** D13: the one history line, "Last changed 3 Dec · was 167 cm". Null when the field never changed from a value. */
+export const ProfileChangeSchema = z.object({
+  changedAt: z.string(),
+  previousSource: z.string().nullish(),
+  previous: z.object({ value: z.union([z.number(), z.string()]), unit: z.string().nullish() }),
+});
+export type ProfileChange = z.infer<typeof ProfileChangeSchema>;
+
 export const HealthProfileSchema = z.object({
   heightCm: z.number().nullable(),
   heightUnit: HeightUnitSchema.nullable(),
   /** The height in `heightUnit`, as the server shows it back (at most one decimal place). */
   heightValue: z.number().nullish(),
-  weightKg: z.number().nullable(),
-  weightUnit: WeightUnitSchema.nullable(),
+  /** Legacy and unused (Phase 9 D12): the app reads `weightValue` and `weightUnit`, as typed. */
+  weightKg: z.number().nullish(),
+  /** 'kg' or 'lb' for the person's own readings; a doctor's note keeps its own wording. */
+  weightUnit: z.string().nullable(),
+  /** The latest weight reading, as typed and in its own unit (HM-01 §11.2). */
   weightValue: z.number().nullish(),
+  weightTakenAt: z.string().nullish(),
+  weightReadingId: z.string().nullish(),
+  weightSource: z.enum(['USER', 'DOCTOR_NOTE']).nullish(),
+  weightRecordedBy: z.string().nullish(),
+  changes: z
+    .object({ height: ProfileChangeSchema.nullish(), bloodGroup: ProfileChangeSchema.nullish() })
+    .nullish(),
   bloodGroup: BloodGroupSchema.nullable(),
   allergyStatus: AllergyStatusSchema.nullable(),
   allergies: z.array(AllergySchema),

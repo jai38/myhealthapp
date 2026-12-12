@@ -157,6 +157,9 @@ function RootLayoutContent() {
                   <Stack.Screen name="implants" options={{ headerShown: false }} />
                   <Stack.Screen name="conditions/index" options={{ headerShown: false }} />
                   <Stack.Screen name="conditions/suggestions" options={{ headerShown: false }} />
+                  <Stack.Screen name="measurements/index" options={{ headerShown: false }} />
+                  <Stack.Screen name="measurements/add" options={{ headerShown: false, gestureEnabled: false }} />
+                  <Stack.Screen name="units" options={{ headerShown: false }} />
                   <Stack.Screen name="emergency-contact" options={{ headerShown: false }} />
                   <Stack.Screen name="documents" options={{ headerShown: false }} />
                   <Stack.Screen name="add-record" options={{ headerShown: false }} />

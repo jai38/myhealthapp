@@ -196,6 +196,8 @@ export interface PreviewScenario {
   reviewRecords: HealthRecord[];
   /** The conditions counts in the fake `GET /records/summary` (Plan v2 Phase 9 T7). Counts only, never a name. */
   conditionsSummary: { current: number; notSure: number; past: number; toReview: number };
+  /** The readings counts in the fake `GET /records/summary` (T9): counts, latest type and date, never a value. */
+  measurementsSummary: { readings: number; labResults: number; latest: { type: string; at: string; timeKnown: boolean } | null };
 }
 
 /** A phone account past S03 (4 of 8 done) that has also entered a height: 5 of 8. */
@@ -254,6 +256,7 @@ const BASE: PreviewScenario = {
   doseUpdate: null,
   reviewRecords: [],
   conditionsSummary: { current: 0, notSure: 0, past: 0, toReview: 0 },
+  measurementsSummary: { readings: 0, labResults: 0, latest: null },
 };
 
 /** The Not confirmed dose in the returning day: Testmed A 500 mg at 08:00. */

@@ -15,6 +15,8 @@ export interface SettingsViewProps {
   onHeightUnit: (unit: HeightPreference) => void;
   onWeightUnit: (unit: WeightPreference) => void;
   onAppearance: (appearance: AppearancePreference) => void;
+  /** HM-01 H4: the Units screen for readings (weight, blood sugar, temperature). */
+  onUnits?: () => void;
   /** Shown for phone sessions only: the consent record comes from the phone account. */
   onConsent?: () => void;
   /** PR-05: the Notifications row, with its second line (names setting, or amber when blocked). */
@@ -35,7 +37,7 @@ function ChoiceRow({ title, children, testID }: { title: string; children: React
   );
 }
 
-export function SettingsView({ preferences: p, onHeightUnit, onWeightUnit, onAppearance, onConsent, notifications, onBack }: SettingsViewProps) {
+export function SettingsView({ preferences: p, onHeightUnit, onWeightUnit, onAppearance, onConsent, onUnits, notifications, onBack }: SettingsViewProps) {
   const { color: c } = useTheme();
   return (
     <DetailLayout title={t('settings.title')} onBack={onBack} testID="settings">
@@ -76,6 +78,11 @@ export function SettingsView({ preferences: p, onHeightUnit, onWeightUnit, onApp
         <Text variant="caption" style={{ color: c.text.secondary, paddingHorizontal: space.xs }}>
           {t('settings.phoneOnly')}
         </Text>
+        {onUnits ? (
+          <RowGroup testID="settings-reading-units">
+            <NavRow testID="settings-row-units" title={t('hm.units.row')} subtitle={t('hm.units.rowDetail')} onPress={onUnits} />
+          </RowGroup>
+        ) : null}
       </View>
 
       <View style={styles.group}>

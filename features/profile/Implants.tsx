@@ -4,8 +4,10 @@
 //
 // A serial number is masked in lists ("Serial ••••1234"); only its owner sees it in full, in the
 // edit form. "Not sure" for the date is blank, never a guess (rule 13).
-// Not here yet, because there is no record to suggest from: "Your hospital record mentions…".
-import React, { useState } from 'react';
+// Suggestions (D16): "Your hospital record mentions 1 implant · Review" lists what a checked hospital record
+// says, as written, each with Add or This Isn't an Implant. Nothing is added without a tap (rule 10); where in
+// the body and the date are never prefilled (rule 13). Taking one out asks "When?", optional.
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
 import { Dialog } from '../../design/components/Containers/Dialog';
@@ -23,6 +25,8 @@ import {
   type ImplantKind,
   type ImplantList,
   type ImplantStore,
+  type ImplantSuggestion,
+  type ImplantSuggestions,
   type RemovalReason,
 } from '../../services/profile/implant-service';
 import { ErrorNote, Field, LinkButton } from '../signin/SigninParts';
@@ -32,10 +36,14 @@ import {
   MONTH_KEYS,
   canSaveImplant,
   draftFromImplant,
+  draftFromSuggestion,
   implantBody,
   implantLine,
   maskSerial,
+  removedWhen,
+  takenOutText,
   validateImplant,
+  validateRemoval,
   type ImplantDraft,
 } from './profileModel';
 import { useResource } from './useResource';
@@ -70,6 +78,9 @@ export interface ImplantsViewProps {
   removedOpen?: boolean;
   /** Restore did not go through. */
   restoreFailed?: boolean;
+  /** Checked hospital records that mention an implant not added yet. */
+  suggestions?: ImplantSuggestions | null;
+  onReview?: () => void;
 }
 
 export function ImplantsView(p: ImplantsViewProps) {
@@ -107,6 +118,16 @@ export function ImplantsView(p: ImplantsViewProps) {
             </RowGroup>
           )}
           <AddBar testID="implants-add" label={t('pr3.implantsAdd')} onPress={p.onAdd} />
+          {p.suggestions && p.suggestions.count > 0 ? (
+            <GlassCard testID="implants-suggest">
+              <View style={styles.suggestRow}>
+                <Text variant="bodyStrong" style={[styles.suggestText, { color: c.text.primary }]} testID="implants-suggest-text">
+                  {p.suggestions.count === 1 ? t('hm.implant.suggestOne') : t('hm.implant.suggestMany', { count: p.suggestions.count })}
+                </Text>
+                <LinkButton testID="implants-suggest-review" label={t('hm.implant.review')} onPress={() => p.onReview?.()} />
+              </View>
+            </GlassCard>
+          ) : null}
 
           {p.list.removed.length > 0 ? (
             <View style={styles.removed} testID="implants-removed">
@@ -127,7 +148,7 @@ export function ImplantsView(p: ImplantsViewProps) {
                             {i.name}
                           </Text>
                           <Text variant="caption" style={{ color: c.text.secondary }}>
-                            {i.removalReason ? t(REASON_KEYS[i.removalReason]) : t('pr3.reason.none')}
+                            {i.removalReason === 'TAKEN_OUT' ? takenOutText(i) : i.removalReason ? t(REASON_KEYS[i.removalReason]) : t('pr3.reason.none')}
                           </Text>
                         </View>
                         <LinkButton testID={`implant-restore-${i.id}`} label={t('pr3.restore')} onPress={() => p.onRestore(i)} />
@@ -165,6 +186,12 @@ export interface ImplantFormViewProps {
   removeWork: Work;
   onConfirmRemove: () => void;
   onCancelRemove: () => void;
+  /** "When was it taken out?", with "It was taken out" (D16). Optional. */
+  removeYear?: string;
+  removeMonth?: number | null;
+  onRemoveWhenChange?: (year: string, month: number | null) => void;
+  /** From a suggestion: the record's words, shown only as hints (rule 13). */
+  hint?: { wording: string; procedureDates: string[] } | null;
 }
 
 export function ImplantFormView(p: ImplantFormViewProps) {
@@ -173,6 +200,11 @@ export function ImplantFormView(p: ImplantFormViewProps) {
   const editing = draft.editingId !== null;
   const errors = p.showErrors ? validateImplant(draft, p.now) : {};
   const saving = p.work === 'saving';
+  const takenOut = p.removeReason === 'TAKEN_OUT';
+  const removeErrors = takenOut
+    ? validateRemoval(p.removeYear ?? '', p.removeMonth ?? null, { year: draft.year.trim() === '' ? null : Number(draft.year), month: draft.month }, p.now)
+    : {};
+  const removeInvalid = Boolean(removeErrors.year || removeErrors.month);
 
   const pickKind = (next: ImplantKind | null) => {
     const label = (k: ImplantKind | null) => (k ? t(KIND_KEYS[k]) : '');
@@ -215,6 +247,11 @@ export function ImplantFormView(p: ImplantFormViewProps) {
           maxLength={100}
           placeholder={t('pr3.wherePlaceholder')}
         />
+        {p.hint ? (
+          <Text variant="caption" style={{ color: c.text.secondary }} testID="implant-hint-where">
+            {t('hm.implant.recordSays', { wording: p.hint.wording })}
+          </Text>
+        ) : null}
         <Field
           testID="implant-year"
           label={`${t('pr3.whenYear')} · ${t('common.optional')}`}
@@ -246,6 +283,11 @@ export function ImplantFormView(p: ImplantFormViewProps) {
             </Text>
           )}
         </View>
+        {p.hint && p.hint.procedureDates.length > 0 ? (
+          <Text variant="caption" style={{ color: c.text.secondary }} testID="implant-hint-date">
+            {t('hm.implant.procedureHint', { date: p.hint.procedureDates.join(', ') })}
+          </Text>
+        ) : null}
         <Field testID="implant-hospital" label={`${t('pr3.hospital')} · ${t('common.optional')}`} value={draft.hospital} onChangeText={(hospital) => p.onDraftChange({ ...draft, hospital })} maxLength={100} />
         <Field testID="implant-brand" label={`${t('pr3.brand')} · ${t('common.optional')}`} value={draft.brandModel} onChangeText={(brandModel) => p.onDraftChange({ ...draft, brandModel })} maxLength={100} />
         <Field
@@ -276,7 +318,7 @@ export function ImplantFormView(p: ImplantFormViewProps) {
         onClose={p.onCancelRemove}
         title={t('pr3.removeTitle', { name: draft.name.trim() || t('pr3.thisItem') })}
         testID="implant-remove-sheet"
-        confirm={{ label: p.removeWork === 'saving' ? t('pr2.removing') : t('s04.removeConfirm'), onPress: p.onConfirmRemove, disabled: p.removeWork === 'saving' }}
+        confirm={{ label: p.removeWork === 'saving' ? t('pr2.removing') : t('s04.removeConfirm'), onPress: p.onConfirmRemove, disabled: p.removeWork === 'saving' || removeInvalid }}
       >
         <View style={styles.sheetBody}>
           <Text variant="caption" style={{ color: c.text.secondary }}>
@@ -289,6 +331,38 @@ export function ImplantFormView(p: ImplantFormViewProps) {
             selected={p.removeReason ? [p.removeReason] : []}
             onChange={(next) => p.onReasonChange((next[0] as RemovalReason | undefined) ?? null)}
           />
+          {takenOut ? (
+            <View style={styles.formGroup} testID="implant-out-when">
+              <Text variant="bodyStrong" style={{ color: c.text.primary }}>
+                {t('hm.implant.whenOutTitle')}
+              </Text>
+              <Field
+                testID="implant-out-year"
+                label={t('hm.implant.whenOutYear')}
+                value={p.removeYear ?? ''}
+                onChangeText={(y) => p.onRemoveWhenChange?.(y.replace(/\D/g, '').slice(0, 4), p.removeMonth ?? null)}
+                keyboardType="number-pad"
+                maxLength={4}
+                placeholder={t('pr3.yearPlaceholder')}
+                error={removeErrors.year ? t(removeErrors.year) : null}
+              />
+              <Text variant="caption" style={{ color: c.text.secondary }}>
+                {t('hm.implant.whenOutMonth')}
+              </Text>
+              <ChipGroup
+                testID="implant-out-month"
+                allowNone
+                options={MONTH_KEYS.map((key, i) => ({ value: String(i + 1), label: t(key) }))}
+                selected={p.removeMonth == null ? [] : [String(p.removeMonth)]}
+                onChange={(next) => p.onRemoveWhenChange?.(p.removeYear ?? '', next[0] === undefined ? null : Number(next[0]))}
+              />
+              {removeErrors.month ? (
+                <Text variant="caption" accessibilityRole="alert" style={{ color: c.text.error }} testID="implant-out-month-error">
+                  {t(removeErrors.month)}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
           <Text variant="caption" style={{ color: c.text.secondary }}>
             {t('pr3.removeKept')}
           </Text>
@@ -299,31 +373,181 @@ export function ImplantFormView(p: ImplantFormViewProps) {
   );
 }
 
+// ---- Suggestions (D16) ------------------------------------------------------------------------------------------
+
+export interface ImplantSuggestionsViewProps {
+  data: ImplantSuggestions | null;
+  failed: boolean;
+  /** An Add, dismiss or restore did not go through. */
+  actionFailed: boolean;
+  /** The suggestion being worked on. */
+  busyId: string | null;
+  dismissedOpen: boolean;
+  onToggleDismissed: () => void;
+  onRetry: () => void;
+  onBack: () => void;
+  onAdd: (s: ImplantSuggestion) => void;
+  onDismiss: (s: ImplantSuggestion) => void;
+  onRestore: (s: ImplantSuggestion) => void;
+}
+
+function SuggestionCard({ s, busy, children }: { s: ImplantSuggestion; busy: boolean; children: React.ReactNode }) {
+  const { color: c } = useTheme();
+  const from = [s.record.title, s.record.hospital, s.record.documentDate].filter((x): x is string => Boolean(x && x.trim()));
+  return (
+    <GlassCard padding={0} testID={`implant-suggestion-${s.itemId}`}>
+      <View style={styles.sugg}>
+        <Text variant="bodyStrong" style={{ color: c.text.primary }} testID={`implant-suggestion-${s.itemId}-wording`}>
+          {s.wording}
+        </Text>
+        {from.length > 0 ? (
+          <Text variant="caption" style={{ color: c.text.secondary }} testID={`implant-suggestion-${s.itemId}-from`}>
+            {from.join(' · ')}
+          </Text>
+        ) : null}
+        <View style={styles.suggActions} accessibilityState={{ busy }}>
+          {children}
+        </View>
+      </View>
+    </GlassCard>
+  );
+}
+
+export function ImplantSuggestionsView(p: ImplantSuggestionsViewProps) {
+  const waiting = p.data?.suggestions ?? [];
+  const dismissed = p.data?.dismissed ?? [];
+  return (
+    <DetailLayout testID="implant-suggestions" title={t('hm.implant.reviewTitle')} lead={t('hm.implant.reviewLead')} onBack={p.onBack}>
+      {p.data === null ? (
+        p.failed ? (
+          <LoadFailed onRetry={p.onRetry} />
+        ) : (
+          <LoadingBlock testID="implant-suggestions-loading" />
+        )
+      ) : (
+        <>
+          {p.actionFailed ? <ErrorNote testID="implant-suggestion-failed" body={t('hm.implant.suggestFailed')} /> : null}
+          {waiting.length === 0 ? <EmptyBlock testID="implant-suggestions-empty" title={t('hm.implant.noSuggestions')} /> : null}
+          {waiting.map((s) => (
+            <SuggestionCard key={s.itemId} s={s} busy={p.busyId === s.itemId}>
+              <PrimaryButton testID={`implant-suggestion-${s.itemId}-add`} label={t('hm.implant.add')} onPress={() => p.onAdd(s)} disabled={p.busyId !== null} />
+              <LinkButton testID={`implant-suggestion-${s.itemId}-dismiss`} label={t('hm.implant.notAnImplant')} tone="secondary" onPress={() => p.onDismiss(s)} />
+            </SuggestionCard>
+          ))}
+          {dismissed.length > 0 ? (
+            <View style={styles.removed}>
+              <LinkButton
+                testID="implant-dismissed-toggle"
+                label={t(p.dismissedOpen ? 'hm.implant.dismissedHide' : 'hm.implant.dismissedShow', { count: dismissed.length })}
+                onPress={p.onToggleDismissed}
+              />
+              {p.dismissedOpen ? (
+                <>
+                  <SectionLabel>{t('hm.implant.dismissedTitle')}</SectionLabel>
+                  {dismissed.map((s) => (
+                    <SuggestionCard key={s.itemId} s={s} busy={p.busyId === s.itemId}>
+                      <LinkButton testID={`implant-suggestion-${s.itemId}-restore`} label={t('hm.implant.restoreSuggestion')} onPress={() => p.onRestore(s)} />
+                    </SuggestionCard>
+                  ))}
+                </>
+              ) : null}
+            </View>
+          ) : null}
+        </>
+      )}
+    </DetailLayout>
+  );
+}
+
 // ---- Container ----------------------------------------------------------------------------------------------------
 
-export function ImplantsScreen({ onBack, store = implantStore }: { onBack: () => void; store?: ImplantStore }) {
+type Form = { draft: ImplantDraft; original: ImplantDraft; suggestion: ImplantSuggestion | null };
+
+export function ImplantsScreen({ onBack, store = implantStore, now = () => new Date() }: { onBack: () => void; store?: ImplantStore; now?: () => Date }) {
   const resource = useResource(store);
-  const [form, setForm] = useState<{ draft: ImplantDraft; original: ImplantDraft } | null>(null);
+  const live = useRef(true);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
+  const [form, setForm] = useState<Form | null>(null);
   const [work, setWork] = useState<Work>('idle');
   const [showErrors, setShowErrors] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [removeOpen, setRemoveOpen] = useState(false);
   const [removeReason, setRemoveReason] = useState<RemovalReason | null>(null);
+  const [removeYear, setRemoveYear] = useState('');
+  const [removeMonth, setRemoveMonth] = useState<number | null>(null);
   const [removeWork, setRemoveWork] = useState<Work>('idle');
   const [restoreFailed, setRestoreFailed] = useState(false);
 
-  const openForm = (draft: ImplantDraft) => {
+  // Suggestions from checked hospital records (D16). Reading them writes nothing; a failed read shows no line.
+  const [suggestions, setSuggestions] = useState<ImplantSuggestions | null>(null);
+  const [suggestionsFailed, setSuggestionsFailed] = useState(false);
+  const [screen, setScreen] = useState<'list' | 'review'>('list');
+  const [dismissedOpen, setDismissedOpen] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionFailed, setActionFailed] = useState(false);
+  const loadSuggestions = useCallback(async () => {
+    setSuggestionsFailed(false);
+    try {
+      const next = await store.service.suggestions();
+      if (live.current) setSuggestions(next);
+    } catch {
+      if (live.current) setSuggestionsFailed(true);
+    }
+  }, [store]);
+  useEffect(() => {
+    void loadSuggestions();
+  }, [loadSuggestions]);
+
+  const openForm = (draft: ImplantDraft, suggestion: ImplantSuggestion | null = null) => {
     setWork('idle');
     setShowErrors(false);
-    setForm({ draft, original: draft });
+    setForm({ draft, original: draft, suggestion });
   };
   const closeForm = () => {
     setForm(null);
     setDiscardOpen(false);
     setRemoveOpen(false);
     setRemoveReason(null);
+    setRemoveYear('');
+    setRemoveMonth(null);
     setRemoveWork('idle');
   };
+
+  if (form === null && screen === 'review') {
+    const act = async (s: ImplantSuggestion, run: () => Promise<unknown>) => {
+      setBusyId(s.itemId);
+      setActionFailed(false);
+      try {
+        await run();
+        await loadSuggestions();
+      } catch {
+        if (live.current) setActionFailed(true);
+      } finally {
+        if (live.current) setBusyId(null);
+      }
+    };
+    return (
+      <ImplantSuggestionsView
+        data={suggestions}
+        failed={suggestionsFailed}
+        actionFailed={actionFailed}
+        busyId={busyId}
+        dismissedOpen={dismissedOpen}
+        onToggleDismissed={() => setDismissedOpen((v) => !v)}
+        onRetry={() => void loadSuggestions()}
+        onBack={() => setScreen('list')}
+        // Add opens the form with the wording as the name and nothing else; the person saves it (rule 10).
+        onAdd={(s) => openForm(draftFromSuggestion(s.wording), s)}
+        onDismiss={(s) => void act(s, () => store.service.dismissSuggestion(s.itemId))}
+        onRestore={(s) => void act(s, () => store.service.restoreSuggestion(s.itemId))}
+      />
+    );
+  }
 
   if (form === null) {
     return (
@@ -334,6 +558,11 @@ export function ImplantsScreen({ onBack, store = implantStore }: { onBack: () =>
         onBack={onBack}
         onAdd={() => openForm(EMPTY_IMPLANT)}
         onEdit={(i) => openForm(draftFromImplant(i))}
+        suggestions={suggestions}
+        onReview={() => {
+          setActionFailed(false);
+          setScreen('review');
+        }}
         restoreFailed={restoreFailed}
         onRestore={async (i) => {
           setRestoreFailed(false);
@@ -348,20 +577,23 @@ export function ImplantsScreen({ onBack, store = implantStore }: { onBack: () =>
     );
   }
 
-  const { draft, original } = form;
+  const { draft, original, suggestion } = form;
   const dirty = JSON.stringify(draft) !== JSON.stringify(original);
-  const now = new Date();
+  const at = now();
+  const editing = resource.data?.implants.find((i) => i.id === draft.editingId) ?? null;
 
   const save = async () => {
     setShowErrors(true);
-    const errors = validateImplant(draft, now);
+    const errors = validateImplant(draft, at);
     if (errors.year || errors.month || !canSaveImplant(draft)) return;
     setWork('saving');
     try {
       const body = implantBody(draft);
       if (draft.editingId) await store.service.update(draft.editingId, body);
+      else if (suggestion) await store.service.addSuggestion(suggestion.itemId, body);
       else await store.service.add(body);
       await store.load();
+      if (suggestion) await loadSuggestions();
       closeForm();
     } catch {
       // The form stays open with what was typed.
@@ -371,9 +603,14 @@ export function ImplantsScreen({ onBack, store = implantStore }: { onBack: () =>
 
   const confirmRemove = async () => {
     if (!draft.editingId) return;
+    const takenOut = removeReason === 'TAKEN_OUT';
+    if (takenOut) {
+      const errors = validateRemoval(removeYear, removeMonth, { year: editing?.placedYear, month: editing?.placedMonth }, at);
+      if (errors.year || errors.month) return;
+    }
     setRemoveWork('saving');
     try {
-      await store.service.remove(draft.editingId, removeReason);
+      await store.service.remove(draft.editingId, removeReason, takenOut ? removedWhen(removeYear, removeMonth) : null);
       await store.load();
       closeForm();
     } catch {
@@ -384,9 +621,9 @@ export function ImplantsScreen({ onBack, store = implantStore }: { onBack: () =>
   return (
     <ImplantFormView
       draft={draft}
-      onDraftChange={(next) => setForm({ draft: next, original })}
+      onDraftChange={(next) => setForm({ draft: next, original, suggestion })}
       work={work}
-      now={now}
+      now={at}
       showErrors={showErrors}
       onSave={save}
       onBack={() => (dirty ? setDiscardOpen(true) : closeForm())}
@@ -397,12 +634,20 @@ export function ImplantsScreen({ onBack, store = implantStore }: { onBack: () =>
       removeOpen={removeOpen}
       removeReason={removeReason}
       onReasonChange={setRemoveReason}
+      removeYear={removeYear}
+      removeMonth={removeMonth}
+      onRemoveWhenChange={(y, m) => {
+        setRemoveYear(y);
+        // A month without a year shows its error; nothing is sent until it is fixed.
+        setRemoveMonth(m);
+      }}
       removeWork={removeWork}
       onConfirmRemove={confirmRemove}
       onCancelRemove={() => {
         setRemoveOpen(false);
         setRemoveWork('idle');
       }}
+      hint={suggestion ? { wording: suggestion.wording, procedureDates: suggestion.procedures.map((p) => p.date) } : null}
     />
   );
 }
@@ -415,4 +660,8 @@ const styles = StyleSheet.create({
   removedCard: { overflow: 'hidden' },
   removedRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.sm },
   removedText: { flex: 1, minWidth: 0, gap: 2 },
+  suggestRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  suggestText: { flex: 1, minWidth: 0 },
+  sugg: { gap: space.sm, padding: space.lg },
+  suggActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
 });

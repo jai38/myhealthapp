@@ -108,8 +108,9 @@ describe('Continue and Skip send only valid parts (rule 13)', () => {
   it('sends only what changed; an emptied field clears it', () => {
     const form = { ...formFromProfile(SAVED), bloodGroup: 'UNKNOWN' as const };
     expect(profilePatch(form, SAVED)).toEqual({ bloodGroup: 'UNKNOWN' });
+    // Weight is a reading now (D1): the profile patch never carries it.
     const cleared = setWeightText(formFromProfile(SAVED), '');
-    expect(profilePatch(cleared, SAVED)).toEqual({ weight: null });
+    expect(profilePatch(cleared, SAVED)).toEqual({});
   });
 
   it('a unit switch alone is a change: the converted number goes with its new unit', () => {

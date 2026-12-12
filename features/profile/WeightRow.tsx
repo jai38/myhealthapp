@@ -1,0 +1,83 @@
+// PR-03 Screen A, the Weight row (v1.2, Phase 9 D12). Weight is a dated reading in Health Measurements, so
+// this row only reads the latest one: the value as typed with its unit, a small "Latest reading · 3 Dec",
+// and one Update button. The row opens the weight history; Update (or Add, with no reading) opens Add Reading.
+// Two targets, nothing else. No second weight field anywhere (HM-01 §11.2).
+import React from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Icon } from '../../design/components/Foundations/Icon';
+import { Text } from '../../design/components/Foundations/Text';
+import { radius, size, space } from '../../design/tokens';
+import { useTheme } from '../../design/theme';
+import { t } from '../../design/strings';
+
+export interface WeightRowProps {
+  /** "72.4 kg", as typed; null when there is no weight reading. */
+  value: string | null;
+  /** "Latest reading · 3 Dec". */
+  sourceLine: string | null;
+  onOpen: () => void;
+  onUpdate: () => void;
+}
+
+export function WeightRow({ value, sourceLine, onOpen, onUpdate }: WeightRowProps) {
+  const { color: c } = useTheme();
+  const label = t('s04.weight');
+  if (value === null) {
+    // Not added · Add: the whole row opens Add Reading for weight.
+    return (
+      <Pressable testID="health-weight" accessibilityRole="button" accessibilityLabel={t('pr3.rowNotAdded', { label })} onPress={onUpdate} style={styles.row}>
+        <Text variant="bodyStrong" style={[styles.title, { color: c.text.primary }]} testID="health-weight-title">
+          {label}
+        </Text>
+        <Text variant="bodyStrong" style={{ color: c.text.tertiary, flexShrink: 1, textAlign: 'right' }} testID="health-weight-value">
+          {t('pr3.notAddedAdd')}
+        </Text>
+        <Icon name="chevron-forward" size="sm" color={c.text.tertiary} />
+      </Pressable>
+    );
+  }
+  return (
+    <View style={styles.row} testID="health-weight-row">
+      <Pressable
+        testID="health-weight"
+        accessibilityRole="button"
+        accessibilityLabel={t('hm.profile.weightSpoken', { value, source: sourceLine ?? '' })}
+        onPress={onOpen}
+        style={styles.main}
+      >
+        <View style={styles.text}>
+          <Text variant="bodyStrong" style={{ color: c.text.primary }} testID="health-weight-title">
+            {label}
+          </Text>
+          {sourceLine ? (
+            <Text variant="caption" style={{ color: c.text.secondary }} testID="health-weight-source">
+              {sourceLine}
+            </Text>
+          ) : null}
+        </View>
+        <Text variant="bodyStrong" tabular style={{ color: c.text.primary, flexShrink: 1, textAlign: 'right' }} testID="health-weight-value">
+          {value}
+        </Text>
+      </Pressable>
+      <Pressable
+        testID="health-weight-update"
+        accessibilityRole="button"
+        accessibilityLabel={t('hm.profile.updateA11y')}
+        onPress={onUpdate}
+        style={[styles.update, { backgroundColor: c.bg.tintBlue }]}
+      >
+        <Text variant="bodyStrong" style={{ color: c.text.link }}>
+          {t('hm.profile.update')}
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: size.touchMin + 8, paddingHorizontal: space.lg, paddingVertical: space.sm },
+  main: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: size.touchMin },
+  text: { flex: 1, minWidth: 0, gap: 2 },
+  title: { flex: 1 },
+  update: { minHeight: size.touchMin, minWidth: size.touchMin, paddingHorizontal: space.md, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
+});
