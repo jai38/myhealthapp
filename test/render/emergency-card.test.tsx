@@ -481,8 +481,9 @@ describe('every preview state renders, light and dark', () => {
       it(`${state} (${theme})`, async () => {
         await render(<EmergencyPreview state={state} theme={theme} />);
         await settle();
-        // Something real is on screen: the card, Edit Card, or the plain "not available" page.
-        const any = ['ecard', 'ecard-edit-screen', 'ecard-unavailable'].some((s) => maybe(s) !== null);
+        // Something real is on screen: the card, Edit Card, the plain "not available" page, or (Phase 9 T14)
+        // Medical ID, Share Card, the shared image or the emergency contact screen with Pick from contacts.
+        const any = ['ecard', 'ecard-edit-screen', 'ecard-unavailable', 'medid', 'share-sheet', 'share-image', 'emergency-contact'].some((s) => maybe(s) !== null);
         expect(any).toBe(true);
         if (state.startsWith('card-') && maybe('ecard')) expect(flat(id('ecard'))['backgroundColor']).toBe(themes.light.color.bg.screen);
       });

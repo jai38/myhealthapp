@@ -71,6 +71,10 @@ const ALLOWED = new Set([
   'features/emergency/EmergencyCardView.tsx',
   'features/emergency/EditCardView.tsx',
   'features/emergency/cardModel.ts',
+  // Plan v2 P9 T14: the Medical ID Copy text and the Share Card image or PDF word the card's allergies as the
+  // person entered them. They read none to warn, block or match anything.
+  'features/emergency/medicalIdModel.ts',
+  'features/emergency/shareModel.ts',
   'services/emergency/emergency-card-types.ts',
   'features/dev-preview/EmergencyPreview.tsx',
   'features/dev-preview/emergencyFixtures.ts',

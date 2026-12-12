@@ -8,6 +8,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../../design/components/Foundations/Icon';
 import { Text, type TextProps } from '../../design/components/Foundations/Text';
+import { PrimaryButton } from '../../design/components/Glass';
 import { ThemeProvider, useTheme } from '../../design/theme';
 import { radius, size, space } from '../../design/tokens';
 import { t } from '../../design/strings';
@@ -53,6 +54,10 @@ export interface EmergencyCardViewProps {
   /** Opens where a checklist item lives (Health Details, Allergies, Medications, the contact). */
   onSetup: (key: ChecklistKey) => void;
   onAddContact: () => void;
+  /** Share Card (T14): opens the choice of image or PDF. */
+  onShare?: () => void;
+  /** Add to Phone's Medical ID (T14): opens Screen C. */
+  onMedicalId?: () => void;
   /** Read in tests, so the clock zone is fixed. */
   timeZone?: string;
 }
@@ -269,6 +274,22 @@ function CardBody(p: EmergencyCardViewProps) {
           </View>
         </View>
 
+        {p.onShare ? (
+          <View style={styles.shareBlock}>
+            <PrimaryButton testID="ecard-share" label={t('ecard.action.share')} onPress={p.onShare} />
+            <CardText variant="caption" style={{ color: c.text.secondary }} testID="ecard-keep-copy">
+              {t('ecard.footer.keepCopy')}
+            </CardText>
+          </View>
+        ) : null}
+        {p.onMedicalId ? (
+          <Pressable testID="ecard-medical-id" accessibilityRole="button" accessibilityLabel={t('ecard.action.medicalId')} onPress={p.onMedicalId} style={[styles.editButton, { backgroundColor: c.bg.tintBlue }]}>
+            <Icon name="medical-outline" size="md" color={c.text.link} />
+            <CardText variant="button" style={{ color: c.text.link }}>
+              {t('ecard.action.medicalId')}
+            </CardText>
+          </Pressable>
+        ) : null}
         {!p.fromPhone ? (
           <Pressable testID="ecard-edit" accessibilityRole="button" accessibilityLabel={t('ecard.action.edit')} onPress={p.onEdit} style={[styles.editButton, { backgroundColor: c.bg.tintBlue }]}>
             <Icon name="create-outline" size="md" color={c.text.link} />
@@ -400,5 +421,6 @@ const styles = StyleSheet.create({
   contactText: { flex: 1, minWidth: 160, gap: space.xxs },
   call: { minHeight: size.touchMin, borderRadius: radius.full, paddingHorizontal: space.xl, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   footer: { borderTopWidth: 1, paddingTop: space.lg, gap: space.xs },
+  shareBlock: { gap: space.sm },
   editButton: { minHeight: size.buttonHeight, borderRadius: radius.full, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
 });

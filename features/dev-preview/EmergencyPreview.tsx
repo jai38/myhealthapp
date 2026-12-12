@@ -9,6 +9,12 @@ import { createEmergencyCardStore, type EmergencyCardStore } from '../../service
 import { ConnectivityContext } from '../../services/network/useConnectivity';
 import { EditCardScreen, EmergencyCardScreen } from '../emergency/EmergencyCardScreen';
 import { EditCardView, type EditCardViewProps } from '../emergency/EditCardView';
+import { MedicalIdScreen, MedicalIdView } from '../emergency/MedicalId';
+import { ShareCardImage, ShareCardSheet } from '../emergency/ShareCard';
+import { buildShareModel } from '../emergency/shareModel';
+import { EmergencyContactView } from '../profile/EmergencyContact';
+import { EMPTY_CONTACT } from '../profile/profileModel';
+import { View } from 'react-native';
 import {
   ASHA,
   CARD_NOW,
@@ -103,6 +109,55 @@ function HideConfirm() {
   return <EditCardView {...base} />;
 }
 
+// ---- Screen C and Share Card (Phase 9 T14) ----
+
+const ZONE = 'Asia/Kolkata';
+const fakeShare = { now: () => CARD_NOW, timeZone: ZONE, makeDeps: () => ({ canShare: async () => true, captureImage: async () => 'file:///preview.png', makePdf: async () => 'file:///preview.pdf', share: async () => {}, remove: async () => {} }) };
+
+function MedId({ platform, copied }: { platform: 'ios' | 'android'; copied?: boolean }) {
+  const store = useStore({});
+  if (copied) {
+    // The toast, drawn as it is just after Copy (it opens on a tap in the live screen).
+    const card = buildCard(freshState());
+    return (
+      <MedicalIdView card={card} platform={platform} onPlatform={noop} onCopy={noop} onOpen={noop} openFailed={false} copyFailed={false} copiedKey="allergies" toastVisible onToastHide={noop} onBack={noop} />
+    );
+  }
+  return <MedicalIdScreen store={store} initialPlatform={platform} onBack={noop} writeClipboard={async () => true} openSettings={async () => {}} />;
+}
+
+/** Share Card drawn over the card, open at the choice or the confirm. */
+function ShareOver({ startAt }: { startAt: 'how' | 'confirm' }) {
+  const store = useStore({});
+  const card = useCardOnce(store);
+  if (!card) return null;
+  return <ShareCardSheet visible card={card} onClose={noop} startAt={startAt} {...fakeShare} />;
+}
+
+function useCardOnce(store: EmergencyCardStore) {
+  const [card, setCard] = useState(store.get().card);
+  React.useEffect(() => {
+    void store.load().then(() => setCard(store.get().card));
+  }, [store]);
+  return card;
+}
+
+/** The shared image itself, as it is made. */
+function SharedImage({ contact = true, dob = true }: { contact?: boolean; dob?: boolean }) {
+  const model = buildShareModel(buildCard(freshState()), { includeContact: contact, includeDob: dob }, CARD_NOW, ZONE);
+  return (
+    <View style={{ flex: 1, alignItems: 'center', paddingTop: 24 }}>
+      <ShareCardImage model={model} />
+    </View>
+  );
+}
+
+function ContactPick({ pick, name = '', phone = '' }: { pick: 'none' | 'filled' | 'noNumber' | 'failed'; name?: string; phone?: string }) {
+  return (
+    <EmergencyContactView state={{ contact: null }} failed={false} onRetry={noop} onBack={noop} draft={{ ...EMPTY_CONTACT, name, phone }} onDraftChange={noop} work="idle" phoneInvalid={false} onSave={noop} onPick={noop} pick={pick} removeOpen={false} onAskRemove={noop} onCancelRemove={noop} onConfirmRemove={noop} removeFailed={false} />
+  );
+}
+
 export const EMERGENCY_STATES: Record<string, () => React.ReactElement> = {
   // Screen A
   'card-full': () => <Card />,
@@ -120,6 +175,20 @@ export const EMERGENCY_STATES: Record<string, () => React.ReactElement> = {
   'edit-hide-confirm': () => <HideConfirm />,
   'edit-loading': () => <Edit never />,
   'edit-lists-failed': () => <Edit failLists />,
+  // Screen C
+  'medid-ios': () => <MedId platform="ios" />,
+  'medid-android': () => <MedId platform="android" />,
+  'medid-copied': () => <MedId platform="ios" copied />,
+  // Share Card
+  'share-how': () => <ShareOver startAt="how" />,
+  'share-confirm': () => <ShareOver startAt="confirm" />,
+  'share-image': () => <SharedImage />,
+  'share-image-no-contact': () => <SharedImage contact={false} />,
+  // Pick from contacts, on the emergency contact screen
+  'contact-pick': () => <ContactPick pick="none" />,
+  'contact-picked': () => <ContactPick pick="filled" name="Ravi Test" phone="+919876501234" />,
+  'contact-pick-no-number': () => <ContactPick pick="noNumber" />,
+  'contact-pick-failed': () => <ContactPick pick="failed" />,
 };
 export const EMERGENCY_STATE_NAMES = Object.keys(EMERGENCY_STATES);
 

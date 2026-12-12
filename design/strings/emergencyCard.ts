@@ -129,4 +129,31 @@ export const emergencyCardStrings = {
   'ecard.share.includeDob': 'Include date of birth',
   'ecard.share.share': 'Share',
   'ecard.share.cancel': 'Cancel',
+
+  // ---- Phase 9 T14: words around Screen C and Share Card that EM-01 does not spell out. Plain, no guidance text (EM-OD-8). ----
+  'ecard.medId.nothing': 'Nothing on your card to copy here.',
+  'ecard.medId.copyLabel': 'Copy {field}',
+  'ecard.medId.clipboardWarning': 'What you copy stays on this phone’s clipboard until you copy something else.',
+  'ecard.medId.copyFailed': 'Couldn’t copy that. Try again.',
+  'ecard.medId.openFailed': 'Couldn’t open that. Open it yourself from your phone.',
+  'ecard.medId.iphone': 'iPhone',
+  'ecard.medId.android': 'Android',
+  'ecard.share.title': 'Share Card',
+  'ecard.share.how': 'How do you want to share it?',
+  'ecard.share.footerNoName': 'Information added or confirmed in Ayoreni. Made on {date} with Ayoreni.',
+  'ecard.share.confirmPdf': 'This PDF shows your health details. Anyone you send it to can keep and forward it. It includes your emergency contact’s number.',
+  'ecard.share.confirmImageNoContact': 'This image shows your health details. Anyone you send it to can keep and forward it.',
+  'ecard.share.confirmPdfNoContact': 'This PDF shows your health details. Anyone you send it to can keep and forward it.',
+  'ecard.share.working': 'Getting it ready…',
+  'ecard.share.failed': 'Couldn’t make that. Try again.',
+  'ecard.share.unavailable': 'Sharing isn’t available on this phone.',
+  'ecard.share.dialogTitle': 'Emergency card',
+  'ecard.share.imageLabel': 'Your emergency card, as it will be shared',
+
+  // ---- Emergency contact: Pick from contacts (T14) ----
+  'em.pick': 'Pick from contacts',
+  'em.pickHint': 'Choose one person. Ayoreni reads only that contact’s name and number.',
+  'em.pickedNote': 'Filled in from your contacts. Check it, then Save.',
+  'em.pickNoNumber': 'That contact has no phone number. Pick another or type one in.',
+  'em.pickFailed': 'Couldn’t open your contacts. You can type the details in.',
 } as const;

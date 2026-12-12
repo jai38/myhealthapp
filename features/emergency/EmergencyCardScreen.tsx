@@ -23,6 +23,7 @@ import { LinkButton } from '../signin/SigninParts';
 import { CHECKLIST_ROUTE, hiddenPatch, telUrl } from './cardModel';
 import { EmergencyCardView } from './EmergencyCardView';
 import { EditCardView, type ListLoad } from './EditCardView';
+import { ShareCardSheet, type ShareCardSheetProps } from './ShareCard';
 
 export interface CardNav {
   /** Where a checklist item lives. */
@@ -30,6 +31,8 @@ export interface CardNav {
   openContact: () => void;
   openEdit: () => void;
   openHealthDetails: () => void;
+  /** Screen C (T14). */
+  openMedicalId?: () => void;
 }
 
 export function useCardNav(): CardNav {
@@ -39,6 +42,7 @@ export function useCardNav(): CardNav {
     openContact: () => router.push('/emergency-contact'),
     openEdit: () => router.push('/emergency-card-edit'),
     openHealthDetails: () => router.push('/health-details'),
+    openMedicalId: () => router.push('/emergency-medical-id'),
   };
 }
 
@@ -57,9 +61,11 @@ export interface EmergencyCardScreenProps {
   nav?: CardNav;
   onClose: () => void;
   onCall?: (phone: string) => void;
+  /** Share Card's phone pieces and clock, for tests and the dev preview. */
+  shareProps?: Pick<ShareCardSheetProps, 'makeDeps' | 'now' | 'timeZone'>;
 }
 
-export function EmergencyCardScreen({ store = emergencyCardStore, nav, onClose, onCall = dial }: EmergencyCardScreenProps) {
+export function EmergencyCardScreen({ store = emergencyCardStore, nav, onClose, onCall = dial, shareProps }: EmergencyCardScreenProps) {
   // EM-01 §2: the screen stays on while the card is open. Released when it closes.
   useKeepAwake();
   const defaultNav = useCardNav();
@@ -68,6 +74,7 @@ export function EmergencyCardScreen({ store = emergencyCardStore, nav, onClose, 
   const offline = useConnectivity().status === 'offline';
   const [reviewing, setReviewing] = useState(false);
   const [reviewFailed, setReviewFailed] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   // Open the card: from the phone's copy straight away when there is no signal, otherwise from the server.
   const wasOffline = useRef(offline);
@@ -109,19 +116,25 @@ export function EmergencyCardScreen({ store = emergencyCardStore, nav, onClose, 
     );
   }
   return (
-    <EmergencyCardView
-      card={state.card}
-      fromPhone={state.fromPhone}
-      receivedAt={state.receivedAt}
-      onClose={onClose}
-      onCall={onCall}
-      onEdit={go.openEdit}
-      onReviewed={() => void correct()}
-      reviewing={reviewing}
-      reviewFailed={reviewFailed}
-      onSetup={go.openSetup}
-      onAddContact={go.openContact}
-    />
+    <>
+      <EmergencyCardView
+        card={state.card}
+        fromPhone={state.fromPhone}
+        receivedAt={state.receivedAt}
+        onClose={onClose}
+        onCall={onCall}
+        onEdit={go.openEdit}
+        onReviewed={() => void correct()}
+        reviewing={reviewing}
+        reviewFailed={reviewFailed}
+        onSetup={go.openSetup}
+        onAddContact={go.openContact}
+        onShare={() => setSharing(true)}
+        onMedicalId={go.openMedicalId ?? defaultNav.openMedicalId}
+      />
+      {/* Outside the card's pinned light theme: the sheet follows the phone's theme. */}
+      <ShareCardSheet visible={sharing} card={state.card} onClose={() => setSharing(false)} {...shareProps} />
+    </>
   );
 }
 

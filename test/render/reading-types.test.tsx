@@ -11,7 +11,9 @@ import { ConnectivityContext } from '../../services/network/useConnectivity';
 
 const THEMES = ['light', 'dark'] as const;
 const id = (s: string) => screen.getByTestId(s);
-const find = (s: string) => screen.findByTestId(s, {}, { timeout: 3000 });
+// A screen waits on the fake server, a save and the sheet's slide: a loaded CI machine took longer than 3 s
+// (kept-restricted-sheet failed twice there). 10 s is only the ceiling; a passing run still returns at once.
+const find = (s: string) => screen.findByTestId(s, {}, { timeout: 10000 });
 const absent = (s: string) => expect(screen.queryByTestId(s)).toBeNull();
 type Node = { children: Array<Node | string> };
 const flat = (n: Node | string): string => (typeof n === 'string' ? n : n.children.map(flat).join(''));
@@ -523,17 +525,19 @@ describe.each(THEMES)('Genetic report, restricted (%s)', (theme) => {
     await press('check-details-confirm');
     await waitFor(() => expect(called(api, 'confirmGroup:details')).toBe(true));
     await press('check-save');
+    // The save is asked of the server first; the sheet only opens once it has answered.
+    await waitFor(() => expect(called(api, 'saveRecord')).toBe(true), { timeout: 10000 });
     expect(await find('kept-restricted-sheet')).toBeTruthy();
     expect(screen.queryByText(/Test panel|Testgen/)).toBeNull();
     await press('kept-restricted-done');
-    await waitFor(() => absent('kept-restricted-sheet'));
+    await waitFor(() => absent('kept-restricted-sheet'), { timeout: 10000 });
     expect(id('summary')).toBeTruthy();
     expect(screen.getByText('Restricted record saved')).toBeTruthy();
     expect(screen.getByText('Saved to Records · restricted')).toBeTruthy();
     expect(screen.getByText('Details verified')).toBeTruthy();
     expect(screen.queryByText(/Test panel|Testgen|18 Nov/)).toBeNull();
     expect(api.snapshot().record.saved).toBe(true);
-  });
+  }, 30000);
 
   it('Sheet P for unchecked details counts details and names no test', async () => {
     await mount('geneticTyped', {}, theme);

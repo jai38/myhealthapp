@@ -120,7 +120,10 @@ type UiIcon =
   | 'medical'
   | 'medical-outline'
   | 'hardware-chip-outline'
-  | 'shield-half-outline';
+  | 'shield-half-outline'
+  // Phase 9 T14: Share Card and Screen C.
+  | 'share-outline'
+  | 'image-outline';
 
 export type IconName = StatusIcon | UiIcon;
 
