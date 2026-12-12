@@ -15,6 +15,7 @@ export default defineConfig({
       'expo-clipboard': path.resolve(__dirname, 'test/support/expo-clipboard.ts'),
       'expo-device': path.resolve(__dirname, 'test/support/expo-device.ts'),
       'expo-keep-awake': path.resolve(__dirname, 'test/support/expo-keep-awake.ts'),
+      'expo-quick-actions': path.resolve(__dirname, 'test/support/expo-quick-actions.ts'),
       'react-native': 'react-native-web',
     },
   },

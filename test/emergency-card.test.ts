@@ -23,6 +23,7 @@ import {
   updatedWhen,
   withHidden,
 } from '../features/emergency/cardModel';
+import { shortcutStep } from '../features/emergency/shortcutModel';
 import { ASHA, CARD_NOW, IBUPROFEN, NEW_PERSON, buildCard, fakeAuth, fakeCardApi, freshState, memoryStorage } from '../features/dev-preview/emergencyFixtures';
 
 const ZONE = 'Asia/Kolkata';
@@ -266,5 +267,14 @@ describe('the card’s words', () => {
     expect(showsReviewLine(first)).toBe(false);
     expect(showsReviewLine({ ...first, review: { reviewedAt: null, needsReview: true, reason: 'CHANGED' } })).toBe(true);
     expect(showsReviewLine(card())).toBe(false);
+  });
+});
+
+describe('the app-icon shortcut opens the card only after app lock (D15)', () => {
+  it('with no lock it opens; with the lock screen up it waits for the unlock; with the lock on and no lock screen (a cold start) it asks first', () => {
+    expect(shortcutStep({ lockOn: false, gateLocked: false })).toBe('open');
+    expect(shortcutStep({ lockOn: false, gateLocked: true })).toBe('open');
+    expect(shortcutStep({ lockOn: true, gateLocked: true })).toBe('wait');
+    expect(shortcutStep({ lockOn: true, gateLocked: false })).toBe('prompt');
   });
 });
