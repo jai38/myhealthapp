@@ -136,7 +136,7 @@ describe('Screen C · what Copy writes', () => {
 
 // ---- Share Card -------------------------------------------------------------------------------------------------
 
-function fakeDeps(spy: { calls: string[]; seen: Record<string, boolean>; failShare?: boolean; unavailable?: boolean; html?: string[] }): ShareDeps {
+function fakeDeps(spy: { calls: string[]; seen: Record<string, boolean>; failShare?: boolean; failWith?: Error; unavailable?: boolean; html?: string[] }): ShareDeps {
   return {
     canShare: async () => !spy.unavailable,
     captureImage: async () => {
@@ -152,6 +152,7 @@ function fakeDeps(spy: { calls: string[]; seen: Record<string, boolean>; failSha
       return 'file:///cache/card.pdf';
     },
     share: async (_uri, kind) => {
+      if (spy.failWith) throw spy.failWith;
       if (spy.failShare) throw new Error('closed');
       spy.calls.push(`share:${kind}`);
     },
@@ -250,6 +251,16 @@ describe.each(THEMES)('Share Card (%s)', (theme) => {
     await press('share-how-image');
     await press('share-go');
     expect(await screen.findByTestId('share-failed')).toBeTruthy();
+    expect(spy.calls).toContain('remove:card.png');
+  });
+
+  it('a full phone says so in plain words and still deletes the file', async () => {
+    const err = Object.assign(new Error('write failed'), { code: 'ENOSPC' });
+    const { spy } = await mountCardWithShare({ theme, spy: { failWith: err } });
+    await press('ecard-share');
+    await press('share-how-image');
+    await press('share-go');
+    expect(await screen.findByTestId('share-storage-full')).toBeTruthy();
     expect(spy.calls).toContain('remove:card.png');
   });
 

@@ -9,6 +9,9 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
+import { withAyoreniOpenedUi } from '../../services/security/app-lock';
+import { freeDiskBytes } from '../../services/storage/free-space-device';
+import { hasRoomFor, isOutOfSpaceError } from '../../services/storage/free-space';
 import { MAX_BYTES, checkFile, readPdfFacts, type CapturedPage, type FileProblem } from './captureModel';
 import type { UploadDeps } from './recordUpload';
 
@@ -17,6 +20,8 @@ const nextKey = () => `page-${Date.now().toString(36)}-${(counter++).toString(36
 
 export type PickOutcome =
   | { kind: 'pages'; pages: CapturedPage[] }
+  /** The phone has too little space to write the photo (ED-01 §5). Nothing was kept or uploaded. */
+  | { kind: 'storageFull' }
   | { kind: 'cancelled' }
   | { kind: 'denied' }
   | { kind: 'problem'; problem: FileProblem; pages?: number };
@@ -60,18 +65,40 @@ async function pageFromAsset(asset: ImagePicker.ImagePickerAsset, source: 'camer
 
 async function fromAssets(assets: ImagePicker.ImagePickerAsset[], source: 'camera' | 'photos'): Promise<PickOutcome> {
   const pages: CapturedPage[] = [];
-  for (const asset of assets) {
-    const page = await pageFromAsset(asset, source);
-    if (!page) return { kind: 'problem', problem: 'tooLarge' };
-    pages.push(page);
+  try {
+    for (const asset of assets) {
+      const page = await pageFromAsset(asset, source);
+      if (!page) return { kind: 'problem', problem: 'tooLarge' };
+      pages.push(page);
+    }
+  } catch (error) {
+    // The phone ran out of space while writing a page: say so, and keep nothing half-written (ED-01 §5).
+    if (isOutOfSpaceError(error)) {
+      removeLocalCopies(pages);
+      return { kind: 'storageFull' };
+    }
+    throw error;
   }
   return { kind: 'pages', pages };
 }
 
+/** Less than 50 MB free before a photo is taken or chosen: stop before anything is written. */
+async function lowOnSpace(): Promise<boolean> {
+  return !hasRoomFor(await freeDiskBytes());
+}
+
 export async function takePhoto(): Promise<PickOutcome> {
-  const permission = await ImagePicker.requestCameraPermissionsAsync();
+  if (await lowOnSpace()) return { kind: 'storageFull' };
+  // The camera and its permission prompt are Ayoreni's own: leaving for them doesn't start the lock timer (D13).
+  const permission = await withAyoreniOpenedUi(() => ImagePicker.requestCameraPermissionsAsync());
   if (!permission.granted) return { kind: 'denied' };
-  const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.9, exif: false });
+  let result: ImagePicker.ImagePickerResult;
+  try {
+    result = await withAyoreniOpenedUi(() => ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.9, exif: false }));
+  } catch (error) {
+    if (isOutOfSpaceError(error)) return { kind: 'storageFull' };
+    throw error;
+  }
   if (result.canceled) return { kind: 'cancelled' };
   return fromAssets(result.assets, 'camera');
 }
@@ -79,26 +106,32 @@ export async function takePhoto(): Promise<PickOutcome> {
 export async function choosePhotos(limit: number): Promise<PickOutcome> {
   // The system photo picker needs no library permission on current Android and iOS; this only
   // reports a refusal when the person has switched photo access off for the app.
+  if (await lowOnSpace()) return { kind: 'storageFull' };
   const permission = await ImagePicker.getMediaLibraryPermissionsAsync();
   if (!permission.granted && !permission.canAskAgain && permission.accessPrivileges !== 'limited') return { kind: 'denied' };
-  const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ['images'],
-    allowsMultipleSelection: true,
-    selectionLimit: Math.max(1, limit),
-    orderedSelection: true,
-    quality: 0.9,
-    exif: false,
-  });
+  const result = await withAyoreniOpenedUi(() =>
+    ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsMultipleSelection: true,
+      selectionLimit: Math.max(1, limit),
+      orderedSelection: true,
+      quality: 0.9,
+      exif: false,
+    }),
+  );
   if (result.canceled) return { kind: 'cancelled' };
   return fromAssets(result.assets, 'photos');
 }
 
 export async function uploadFile(): Promise<PickOutcome> {
-  const result = await DocumentPicker.getDocumentAsync({
-    type: ['application/pdf', 'image/jpeg', 'image/png'],
-    copyToCacheDirectory: true,
-    multiple: false,
-  });
+  if (await lowOnSpace()) return { kind: 'storageFull' };
+  const result = await withAyoreniOpenedUi(() =>
+    DocumentPicker.getDocumentAsync({
+      type: ['application/pdf', 'image/jpeg', 'image/png'],
+      copyToCacheDirectory: true,
+      multiple: false,
+    }),
+  );
   if (result.canceled || !result.assets?.[0]) return { kind: 'cancelled' };
   const file = result.assets[0];
   const mimeType = file.mimeType ?? (/\.pdf$/i.test(file.name) ? 'application/pdf' : null);

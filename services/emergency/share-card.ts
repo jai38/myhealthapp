@@ -2,9 +2,10 @@
 // share sheet. Nothing is uploaded; there is no link and no QR code. The file is a temporary one, and it is
 // deleted as soon as the share sheet is done, whether the share worked or not: nothing is cached afterwards.
 // Nothing here logs: the card's words never reach a log (rule 8).
+import { isOutOfSpaceError } from '../storage/free-space';
 
 export type ShareKind = 'image' | 'pdf';
-export type ShareOutcome = 'shared' | 'unavailable' | 'failed';
+export type ShareOutcome = 'shared' | 'unavailable' | 'failed' | 'storageFull';
 
 /** The phone's pieces, so a test can stand in for them. The real ones are in share-device.ts. */
 export interface ShareDeps {
@@ -28,8 +29,9 @@ export async function shareCard(kind: ShareKind, html: string, deps: ShareDeps):
     uri = kind === 'image' ? await deps.captureImage() : await deps.makePdf(html);
     await deps.share(uri, kind);
     return 'shared';
-  } catch {
-    return 'failed';
+  } catch (error) {
+    // The temporary file could not be written because the phone is full (ED-01 §5).
+    return isOutOfSpaceError(error) ? 'storageFull' : 'failed';
   } finally {
     // Always: a failed or cancelled share must not leave the card on the phone's disk.
     if (uri) {

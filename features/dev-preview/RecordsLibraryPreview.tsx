@@ -255,6 +255,7 @@ export const LIBRARY_PREVIEW_STATES: Record<string, () => React.ReactElement> = 
   'srx01-offline': () => add({ selection: THREE_PAGES, offline: true }),
   'srx01-tips': () => add({ tipsOpen: true }),
   'srx01-add-sheet': () => add({ selection: THREE_PAGES, addSheetOpen: true }),
+  'srx01-storage-full': () => add({ storageFullOpen: true }),
   'srx01-discard': () => add({ selection: THREE_PAGES, discardOpen: true }),
   'srx01-removed': () => add({ selection: { pages: THREE_PAGES.pages.slice(0, 2) }, undoRemoved: noop }),
 };
