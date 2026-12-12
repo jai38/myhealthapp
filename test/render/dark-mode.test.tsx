@@ -32,7 +32,7 @@ import { GuestProfileCard } from '../../features/account/AccountProfileCard';
 import { AuthModal } from '../../features/auth/AuthModal';
 import { AuthScreen } from '../../features/auth/AuthScreen';
 import { RestoringScreen } from '../../features/auth/RestoringScreen';
-import { LegalTermsModal } from '../../features/legal/LegalTermsModal';
+import { LegalPrivacyView } from '../../features/legal/LegalPrivacyView';
 import { ConnectivityBanner } from '../../features/system/ConnectivityBanner';
 import { AppearanceThemeProvider, schemeForAppearance } from '../../features/system/AppearanceTheme';
 import { MaintenanceScreen, OptionalUpdateCard, RequiredUpdateScreen } from '../../features/app-status/AppStatusScreens';
@@ -136,7 +136,8 @@ const PARTS: Record<string, () => React.ReactElement> = {
   'RestoringScreen': () => <RestoringScreen />,
   'AuthScreen': () => <AuthScreen sessionEnded unsentLost={2} />,
   'AuthModal': () => <AuthModal visible onClose={noop} initialMode="signup" />,
-  'LegalTermsModal': () => <LegalTermsModal visible onClose={noop} initialTab="privacy" />,
+  'LegalPrivacyView (list with the updated notice)': () => <LegalPrivacyView onBack={noop} showUpdatedNotice />,
+  'LegalPrivacyView (document)': () => <LegalPrivacyView onBack={noop} initialDocumentId="privacy-policy" />,
   'ConnectivityBanner (offline)': () => (
     <ConnectivityContext.Provider value={offline}>
       <ConnectivityBanner />

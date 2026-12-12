@@ -17,7 +17,7 @@ import { SegmentedControl } from '../../design/components/Containers/SegmentedCo
 import { EmailField } from '../../design/components/Inputs/EmailField';
 import { PasswordField } from '../../design/components/Inputs/PasswordField';
 import { TextField } from '../../design/components/Inputs/TextField';
-import { LegalTermsModal } from '../legal/LegalTermsModal';
+import { LegalPrivacySheet } from '../legal/LegalPrivacyView';
 import { elevation, radius, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
@@ -231,9 +231,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </View>
       </Modal>
 
-      <LegalTermsModal
+      <LegalPrivacySheet
         visible={showLegalModal}
-        initialTab={legalModalInitialTab}
+        initialDocumentId={legalModalInitialTab === 'privacy' ? 'privacy-policy' : 'terms-of-use'}
         onClose={() => setShowLegalModal(false)}
       />
     </>
