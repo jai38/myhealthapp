@@ -1,5 +1,7 @@
 import { z, ZodSchema } from 'zod';
 import { t } from '../../design/strings';
+import { appHeaders } from '../app-status/appHeaders';
+import { gateSignalFor, reportGateSignal } from '../app-status/gateSignal';
 
 export class ApiError extends Error {
   constructor(
@@ -49,6 +51,7 @@ export class ApiClient {
       'Content-Type': 'application/json',
       Accept: 'application/json',
       'X-Timezone-Offset': String(new Date().getTimezoneOffset()),
+      ...appHeaders(),
       ...((customHeaders as Record<string, string>) || {}),
     };
 
@@ -89,6 +92,8 @@ export class ApiClient {
       json = await response.json();
     } catch {
       if (!response.ok) {
+        const gate = gateSignalFor(response.status, undefined);
+        if (gate) reportGateSignal(gate);
         throw new ApiError(response.status, 'HTTP_ERROR', t('api.httpError', { status: response.status }));
       }
       json = null;
@@ -100,6 +105,9 @@ export class ApiClient {
       };
       const code = errorPayload?.error?.code || 'UNKNOWN_ERROR';
       const message = errorPayload?.error?.message || `Request failed with status ${response.status}`;
+      // 426 and 503 MAINTENANCE put the whole app behind its gate screen (D11, ED-01 §2, §3).
+      const gate = gateSignalFor(response.status, code, errorPayload?.error?.message);
+      if (gate) reportGateSignal(gate);
       throw new ApiError(response.status, code, message, errorPayload?.error?.details, errorPayload?.error?.fields);
     }
 

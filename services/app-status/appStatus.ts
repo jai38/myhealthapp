@@ -72,6 +72,19 @@ export function appStatusDecision(
   return 'ok';
 }
 
+/** What an API answer (426 or 503) forced, kept until /app-status is checked again. */
+export type ForcedGate = { kind: 'upgradeRequired' } | { kind: 'maintenance'; message?: string } | null;
+
+/** The screen to show: a gate an API answer forced wins over what the last /app-status said. */
+export function gateDecision(base: AppStatusDecision, forced: ForcedGate): AppStatusDecision {
+  if (forced?.kind === 'upgradeRequired') return 'requiredUpdate';
+  if (forced?.kind === 'maintenance' && base !== 'requiredUpdate') return 'maintenance';
+  return base;
+}
+
+/** The foreground re-check runs at most this often (ED-01 §2). */
+export const APP_STATUS_RECHECK_MS = 30 * 60 * 1000;
+
 /** "Not now" hides the optional nudge only for the latestVersion it was chosen for. */
 export function applyDismissal(
   decision: AppStatusDecision,
