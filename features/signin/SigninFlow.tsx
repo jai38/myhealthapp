@@ -98,9 +98,11 @@ export interface SigninFlowProps {
   resume?: boolean;
   /** Close (A04 Close): leave the flow without an account. */
   onExit?: () => void;
+  /** Shown at the top of S01 after a refused refresh (ED-01 §4). */
+  notice?: React.ReactNode;
 }
 
-export function SigninFlow({ deps: overrides, resume = false, onExit }: SigninFlowProps) {
+export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: SigninFlowProps) {
   const deps: SigninDeps = { ...defaultDeps, ...overrides };
   const depsRef = useRef(deps);
   depsRef.current = deps;
@@ -470,6 +472,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit }: SigninFl
     case 'S01':
       return (
         <S01MobileNumber
+          notice={notice}
           region={region}
           onRegionChange={(next) => {
             setRegion(next);

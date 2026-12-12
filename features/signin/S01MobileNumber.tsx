@@ -37,6 +37,8 @@ export interface S01Props {
   pickerOpen?: boolean;
   onPickerOpenChange?: (open: boolean) => void;
   pickerQuery?: string;
+  /** The "You've been signed out" note (ED-01 §4), at the top. */
+  notice?: React.ReactNode;
 }
 
 export function S01MobileNumber({
@@ -54,6 +56,7 @@ export function S01MobileNumber({
   pickerOpen,
   onPickerOpenChange,
   pickerQuery,
+  notice,
 }: S01Props) {
   const { color: c } = useTheme();
   const [localOpen, setLocalOpen] = useState(false);
@@ -84,6 +87,7 @@ export function S01MobileNumber({
       testID="s01"
       footer={footer}
     >
+      {notice}
       <BrandBlock tagline={t('s01.tagline')} />
       <View style={styles.heading}>
         <Text variant="display" align="center" style={{ color: c.text.primary }}>

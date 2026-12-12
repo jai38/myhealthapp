@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { needsRefresh, type SessionEndReason } from '../../features/auth/authGate';
 import { cancelEverything } from '../reminders/native';
 import { removePushToken } from '../reminders/device';
+import { unsentUpdateCount, wipeLocalData } from '../security/local-wipe';
 import { t } from '../../design/strings';
 import {
   APP_ENV_STORAGE_KEY,
@@ -10,6 +11,8 @@ import {
   resolveApiBaseUrl,
 } from '../config/environment';
 import { secureStorage } from './secure-storage';
+import { appHeaders } from '../app-status/appHeaders';
+import { gateSignalFor, reportGateSignal } from '../app-status/gateSignal';
 
 export interface UserSession {
   userId: string;
@@ -116,6 +119,11 @@ class AuthService {
   private refreshInFlight: Promise<RefreshOutcome> | null = null;
   // Why the last session ended. Cleared when a new session starts.
   private endReason: SessionEndReason | null = null;
+  // True while the phone deletes the ended session's data (D12). The app shows its loading screen until
+  // it is done, so sign-in opens only after the data is gone.
+  private wiping = false;
+  // Dose updates that were waiting on the phone when the session was refused (count only, ED-01 §4).
+  private unsentLost = 0;
 
   constructor() {
     this.ready = this.loadPersistedSession();
@@ -203,6 +211,16 @@ class AuthService {
     return this.endReason;
   }
 
+  /** True while the ended session's data is being deleted from the phone. */
+  isWiping(): boolean {
+    return this.wiping;
+  }
+
+  /** How many dose updates the wipe removed unsent (count only), for the "You've been signed out" note. */
+  getUnsentLost(): number {
+    return this.unsentLost;
+  }
+
   getSession(): UserSession | null {
     return this.currentSession;
   }
@@ -219,7 +237,7 @@ class AuthService {
     const url = `${this.getBaseUrl()}/auth/login`;
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...appHeaders() },
       body: JSON.stringify({ email: email.trim(), password }),
     });
 
@@ -249,7 +267,7 @@ class AuthService {
     const url = `${this.getBaseUrl()}/auth/signup`;
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...appHeaders() },
       body: JSON.stringify({
         email: email.trim(),
         password,
@@ -299,6 +317,7 @@ class AuthService {
   private async saveSession(session: UserSession): Promise<void> {
     this.currentSession = session;
     this.endReason = null;
+    this.unsentLost = 0;
     await this.writeSession(session);
     // A sign-out during the writes above must not leave this session on disk.
     if (this.currentSession !== session) {
@@ -376,7 +395,7 @@ class AuthService {
     try {
       res = await fetch(`${this.getBaseUrl()}/auth/refresh`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...appHeaders() },
         body: JSON.stringify({ refreshToken: started.refreshToken }),
       });
     } catch {
@@ -390,7 +409,19 @@ class AuthService {
       await this.expireSession();
       return 'rejected';
     }
-    if (!res.ok) return 'unreachable';
+    if (!res.ok) {
+      // A phone below the minimum version, or a server in maintenance, is not a signed-out phone (ED-01 §4):
+      // the session stays, the gate screen shows, and the next call after it clears renews the token.
+      let code: string | undefined;
+      try {
+        code = (await res.clone().json())?.error?.code;
+      } catch {
+        code = undefined;
+      }
+      const gate = gateSignalFor(res.status, code);
+      if (gate) reportGateSignal(gate);
+      return 'unreachable';
+    }
     const body = await res.json().catch(() => null);
     // Check again: the patient may have signed out while the body was being read.
     if (this.currentSession?.refreshToken !== started.refreshToken) {
@@ -423,14 +454,15 @@ class AuthService {
       // Best effort: sign-out never waits on, or fails because of, the server.
       void fetch(`${this.getBaseUrl()}/auth/logout`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...appHeaders() },
         body: JSON.stringify({ refreshToken }),
       }).catch(() => {});
     }
   }
 
-  // The server rejected the refresh, or there is no refresh token. Reminders are left alone: a
-  // missed dose is the worse harm. Does nothing without a session.
+  // The server rejected the refresh, or there is no refresh token. The phone deletes the person's local data
+  // first, then sign-in opens with a plain note (D12, ED-01 §4). A network failure never comes here: only the
+  // server refusing the refresh does. Does nothing without a session.
   async expireSession(): Promise<void> {
     if (!this.currentSession) return;
     await this.endSession('expired');
@@ -440,8 +472,19 @@ class AuthService {
     // In memory first and synchronously, so subscribers see null before any await.
     this.currentSession = null;
     this.endReason = reason;
+    this.unsentLost = 0;
+    this.wiping = true;
     this.notifyListeners();
-    await this.clearStoredSession();
+    try {
+      // Counted before the wipe removes the queue; a count only, never names (rule 8).
+      const unsent = reason === 'expired' ? await unsentUpdateCount() : 0;
+      await this.clearStoredSession();
+      await wipeLocalData();
+      this.unsentLost = unsent;
+    } finally {
+      this.wiping = false;
+      this.notifyListeners();
+    }
   }
 }
 
