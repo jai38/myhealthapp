@@ -66,6 +66,14 @@ const ALLOWED = new Set([
   // preview fixture has a synthetic reaction. Nothing here reads the person's allergy list.
   'features/timeline/Timeline.tsx',
   'features/dev-preview/timelineFixtures.ts',
+  // Plan v2 P9 T13: the emergency card (EM-01) shows the allergies the server puts on it, as the person entered
+  // them (always shown, EM-OD-3). It reads none to warn, block or match anything; severity is plain text.
+  'features/emergency/EmergencyCardView.tsx',
+  'features/emergency/EditCardView.tsx',
+  'features/emergency/cardModel.ts',
+  'services/emergency/emergency-card-types.ts',
+  'features/dev-preview/EmergencyPreview.tsx',
+  'features/dev-preview/emergencyFixtures.ts',
   'features/reading/typeRegistry.ts',
   'features/reading/summaryModel.ts',
   'features/dev-preview/readingFixtures.ts',
@@ -89,8 +97,8 @@ describe('no code path reads allergies for a warning (hard rule 4)', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('S04 and the Allergies screen draw severity as plain text, never in the error colour', () => {
-    for (const p of ['features/healthProfile/S04HealthProfile.tsx', 'features/profile/Allergies.tsx']) {
+  it('S04, the Allergies screen and the emergency card draw severity as plain text, never in the error colour', () => {
+    for (const p of ['features/healthProfile/S04HealthProfile.tsx', 'features/profile/Allergies.tsx', 'features/emergency/EmergencyCardView.tsx']) {
       const src = readFileSync(join(ROOT, p), 'utf8');
       expect(src).not.toMatch(/SEVERE[^\n]*(error|missed|danger|warning)/i);
       expect(src).not.toMatch(/severity[^\n]*(text\.error|dose\.missed|warning-outline)/i);

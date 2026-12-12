@@ -115,7 +115,12 @@ type UiIcon =
   | 'globe-outline'
   | 'call-outline'
   // Phase 8 T4: the settings icon on the Notifications screen.
-  | 'settings-outline';
+  | 'settings-outline'
+  // Phase 9 T13: the emergency card (the plus button, and Edit Card's rows).
+  | 'medical'
+  | 'medical-outline'
+  | 'hardware-chip-outline'
+  | 'shield-half-outline';
 
 export type IconName = StatusIcon | UiIcon;
 

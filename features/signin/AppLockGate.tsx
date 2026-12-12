@@ -2,12 +2,15 @@
 // When app lock is on and the app goes to the background, it locks: the app stays mounted (so
 // nothing is lost) but is hidden from view and from screen readers, and A01 "Ayoreni is locked"
 // covers it. The phone's prompt opens on its own when the lock screen appears.
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { t } from '../../design/strings';
 import { isAppLockOn, shouldLock, unlockWithDevice } from '../../services/security/app-lock';
 import type { AppStateName } from '../../services/security/app-lock';
 import { A01Locked } from './SecurityScreens';
+
+/** True while app lock is covering the app. Read by anything that must wait for the person to unlock (the Emergency card shortcut). */
+export const AppLockStateContext = createContext<boolean>(false);
 
 export interface AppLockGateProps {
   children: React.ReactNode;
@@ -72,7 +75,7 @@ export function AppLockGate({ children, initiallyLocked = false, unlock = unlock
         importantForAccessibility={locked ? 'no-hide-descendants' : 'auto'}
         testID="app-lock-content"
       >
-        {children}
+        <AppLockStateContext.Provider value={locked}>{children}</AppLockStateContext.Provider>
       </View>
       {locked ? (
         <View style={StyleSheet.absoluteFill} testID="app-lock-screen">

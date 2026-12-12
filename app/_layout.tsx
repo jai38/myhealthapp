@@ -22,6 +22,8 @@ import { loadPreferences } from '../services/settings/preferences';
 import { useAppStatus } from '../features/app-status/useAppStatus';
 import { isGalleryEnabled, isGalleryPath } from '../design/gallery/galleryGuard';
 import { isPreviewEnabled, isPreviewPath } from '../features/dev-preview/previewGuard';
+import { EmergencyShortcut } from '../features/emergency/EmergencyShortcut';
+import { startCardSnapshotCleanup } from '../services/emergency/card-snapshot';
 import { connectReminderServer, registerReminderResponses, startReminders } from '../services/reminders';
 
 function RootLayoutContent() {
@@ -71,10 +73,15 @@ function RootLayoutContent() {
       },
     );
 
+    // D18: the phone's copy of the emergency card goes when the session ends or the signed-in person changes,
+    // whether or not any screen is open.
+    const stopCardCleanup = startCardSnapshotCleanup();
+
     return () => {
       unsubscribe();
       unsubNotification();
       stopReminders();
+      stopCardCleanup();
     };
   }, []);
 
@@ -141,6 +148,8 @@ function RootLayoutContent() {
             <ErrorBoundary>
               {/* App lock (Phase 5 A01): off unless the person turned it on. */}
               <AppLockGate>
+                {/* The "Emergency card" app-icon shortcut opens the card only after app lock (D15, D22). */}
+                <EmergencyShortcut />
                 <Stack
                   screenOptions={{
                     headerStyle: { backgroundColor: color.bg.card },
@@ -163,6 +172,8 @@ function RootLayoutContent() {
                   <Stack.Screen name="timeline" options={{ headerShown: false }} />
                   <Stack.Screen name="units" options={{ headerShown: false }} />
                   <Stack.Screen name="emergency-contact" options={{ headerShown: false }} />
+                  <Stack.Screen name="emergency-card" options={{ headerShown: false }} />
+                  <Stack.Screen name="emergency-card-edit" options={{ headerShown: false }} />
                   <Stack.Screen name="documents" options={{ headerShown: false }} />
                   <Stack.Screen name="add-record" options={{ headerShown: false }} />
                   <Stack.Screen name="records/[id]" options={{ headerShown: false }} />
