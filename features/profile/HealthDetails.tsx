@@ -1,17 +1,21 @@
 // PR-03 Screen A · Health Details: height, weight, blood group and "Implants and devices", each
 // showing exactly what was entered, in the unit entered. No BMI, no range, no judgement (PR-01 §9).
 // Only the patient sees these (D4). A view (HealthDetailsView) and its container.
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useReadingEvents } from '../measurements/ReadingToastHost';
 import { healthProfileStore, type HealthProfileStore } from '../../services/profile/health-profile-service';
 import type { HealthProfile, HealthProfilePatch } from '../../services/profile/health-profile-types';
 import { implantStore, type ImplantList, type ImplantStore } from '../../services/profile/implant-service';
 import { t } from '../../design/strings';
-import { BloodGroupSheet, HeightSheet, WeightSheet, type SaveStatus } from './HealthSheets';
+import { BloodGroupSheet, HeightSheet, type SaveStatus } from './HealthSheets';
+import { WeightRow } from './WeightRow';
+import { ReadingToastHost } from '../measurements/ReadingToastHost';
 import { DetailLayout, LoadFailed, LoadingBlock, NavRow, RowGroup, SectionLabel, StaleNote } from './ProfileParts';
-import { bloodGroupDisplay, heightDisplay, implantsSubtitle, weightDisplay } from './profileModel';
+import { bloodGroupDisplay, heightDisplay, implantsSubtitle, weightDisplay, weightSourceLine } from './profileModel';
 import { useResource } from './useResource';
 
-export type HealthSheet = 'height' | 'weight' | 'blood' | null;
+export type HealthSheet = 'height' | 'blood' | null;
 
 export interface HealthDetailsViewProps {
   profile: HealthProfile | null;
@@ -21,6 +25,13 @@ export interface HealthDetailsViewProps {
   onRetry: () => void;
   onOpenSheet: (sheet: Exclude<HealthSheet, null>) => void;
   onOpenImplants: () => void;
+  /** The weight row: opens the weight history in Health Measurements. */
+  onOpenWeight: () => void;
+  /** Update, or Add when there is no reading: opens Add Reading for weight. */
+  onAddWeight: () => void;
+  now?: Date;
+  /** An implant suggestion from a checked hospital record is waiting (PR-03 v1.2): the row says so. */
+  implantSuggestions?: number;
   onBack: () => void;
 }
 
@@ -50,13 +61,11 @@ export function HealthDetailsView(p: HealthDetailsViewProps) {
               accessibilityLabel={spoken(t('s04.height'), height)}
               onPress={() => p.onOpenSheet('height')}
             />
-            <NavRow
-              testID="health-weight"
-              title={t('s04.weight')}
-              value={weight ?? t('pr3.notAddedAdd')}
-              valueMissing={weight === null}
-              accessibilityLabel={spoken(t('s04.weight'), weight)}
-              onPress={() => p.onOpenSheet('weight')}
+            <WeightRow
+              value={weight}
+              sourceLine={weightSourceLine(p.profile, p.now ?? new Date())}
+              onOpen={p.onOpenWeight}
+              onUpdate={p.onAddWeight}
             />
             <NavRow
               testID="health-blood"
@@ -86,12 +95,32 @@ export function HealthDetailsView(p: HealthDetailsViewProps) {
 export interface HealthDetailsScreenProps {
   onBack: () => void;
   onOpenImplants: () => void;
+  onOpenWeight?: () => void;
+  onAddWeight?: () => void;
   profileStore?: HealthProfileStore;
   implants?: ImplantStore;
 }
 
-export function HealthDetailsScreen({ onBack, onOpenImplants, profileStore = healthProfileStore, implants = implantStore }: HealthDetailsScreenProps) {
+export function HealthDetailsScreen({ onBack, onOpenImplants, onOpenWeight, onAddWeight, profileStore = healthProfileStore, implants = implantStore }: HealthDetailsScreenProps) {
+  const router = useRouter();
   const profile = useResource(profileStore);
+  // Back from Add Reading or a deleted reading: the weight row reads the latest again.
+  const events = useReadingEvents();
+  const lastVersion = useRef(events.version);
+  useEffect(() => {
+    if (lastVersion.current === events.version) return;
+    lastVersion.current = events.version;
+    profile.reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [events.version]);
+  const focused = useRef(false);
+  useFocusEffect(
+    React.useCallback(() => {
+      if (focused.current) profile.reload();
+      focused.current = true;
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []),
+  );
   const implantList = useResource(implants);
   const [sheet, setSheet] = useState<HealthSheet>(null);
   const [status, setStatus] = useState<SaveStatus>('idle');
@@ -125,11 +154,13 @@ export function HealthDetailsScreen({ onBack, onOpenImplants, profileStore = hea
         onRetry={profile.reload}
         onOpenSheet={open}
         onOpenImplants={onOpenImplants}
+        onOpenWeight={onOpenWeight ?? (() => router.push({ pathname: '/measurements', params: { type: 'WEIGHT' } }))}
+        onAddWeight={onAddWeight ?? (() => router.push({ pathname: '/measurements/add', params: { type: 'WEIGHT' } }))}
         onBack={onBack}
       />
       {sheet === 'height' ? <HeightSheet {...common} /> : null}
-      {sheet === 'weight' ? <WeightSheet {...common} /> : null}
       {sheet === 'blood' ? <BloodGroupSheet {...common} /> : null}
+      <ReadingToastHost />
     </>
   );
 }

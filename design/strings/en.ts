@@ -10,6 +10,7 @@ import { notificationStrings } from './notifications';
 import { notificationCentreStrings } from './notificationCentre';
 import { conditionStrings } from './conditions';
 import { measurementStrings } from './measurements';
+import { measurementUiStrings } from './measurementsUi';
 import { timelineStrings } from './timeline';
 import { emergencyCardStrings } from './emergencyCard';
 
@@ -21,6 +22,7 @@ export const en = {
   ...notificationCentreStrings,
   ...conditionStrings,
   ...measurementStrings,
+  ...measurementUiStrings,
   ...timelineStrings,
   ...emergencyCardStrings,
   'brand.name': 'Ayoreni',

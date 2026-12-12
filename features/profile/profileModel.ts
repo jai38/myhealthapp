@@ -3,7 +3,8 @@
 //
 // Allergies and implants are stored and shown only: nothing here ranks, flags or warns (D3).
 import { t, type StringKey } from '../../design/strings';
-import type { Allergy, AllergyInput, AllergenCategory, BloodGroup, HealthProfile, Severity } from '../../services/profile/health-profile-types';
+import { BloodGroupSchema, type Allergy, type AllergyInput, type AllergenCategory, type BloodGroup, type HealthProfile, type ProfileChange, type Severity } from '../../services/profile/health-profile-types';
+import { shortDate, weightLine } from '../measurements/measurementsModel';
 import type { EmergencyContact } from '../../services/profile/emergency-contact-service';
 import type { Implant, ImplantInput, ImplantKind, ImplantList } from '../../services/profile/implant-service';
 import {
@@ -92,11 +93,48 @@ export function heightDisplay(p: HealthProfile | null): string | null {
   return `${formatMeasure(value)} ${t('s04.unit.cm')}`;
 }
 
-/** Weight as the person entered it: "58 kg" or "128 lb". */
+/** The latest weight reading as typed, with its own unit: "58 kg", "128 lb" (Phase 9 D12). Nothing is converted. */
 export function weightDisplay(p: HealthProfile | null): string | null {
-  const value = savedWeightValue(p);
-  if (value === null || !p) return null;
-  return `${formatMeasure(value)} ${t(p.weightUnit === 'lb' ? 's04.unit.lb' : 's04.unit.kg')}`;
+  return weightLine(savedWeightValue(p), p?.weightUnit);
+}
+
+/**
+ * The small line under the weight: "Latest reading · 3 Dec" (the year when it is not this year), or
+ * "Recorded by Dr. Meera Iyer · 3 Dec" for a newer weight a doctor wrote (HM-01 §2, §11.2).
+ */
+export function weightSourceLine(p: HealthProfile | null, now: Date): string | null {
+  if (!p || p.weightValue == null || !p.weightTakenAt) return null;
+  const date = shortDate(p.weightTakenAt, now);
+  if (p.weightSource === 'DOCTOR_NOTE') {
+    const doctor = p.weightRecordedBy?.trim();
+    return doctor ? t('hm.source.recordedBy', { doctor, date }) : `${t('hm.source.aDoctor')} · ${date}`;
+  }
+  return t('hm.profile.latestReading', { date });
+}
+
+/**
+ * PR-03 history line from D13, for the Height and Blood group sheets: "Last changed 3 Dec · was 167 cm" or
+ * "was O+ (added by you)". Null when the field never changed from a value.
+ */
+export function lastChangedLine(change: ProfileChange | null | undefined, field: 'height' | 'bloodGroup', now: Date): string | null {
+  if (!change) return null;
+  const date = shortDate(change.changedAt, now);
+  if (date === '') return null;
+  const prev = change.previous;
+  let was: string;
+  if (field === 'height') {
+    const value = Number(prev.value);
+    if (!Number.isFinite(value)) return null;
+    if (prev.unit === 'in') {
+      const { ft, inches } = ftInFromInches(value);
+      was = ft === 0 ? `${formatMeasure(inches)} ${t('s04.unit.in')}` : t('pr3.ftIn', { ft, inches: formatMeasure(inches) });
+    } else was = `${formatMeasure(value)} ${t('s04.unit.cm')}`;
+  } else {
+    const label = bloodGroupDisplay(BloodGroupSchema.safeParse(prev.value).success ? (prev.value as BloodGroup) : null);
+    if (label === null) return null;
+    was = change.previousSource === 'USER' ? t('hm.profile.wasAddedByYou', { value: label }) : label;
+  }
+  return t('hm.profile.lastChanged', { date, was });
 }
 
 export function bloodGroupDisplay(group: BloodGroup | null | undefined): string | null {
@@ -269,9 +307,53 @@ export function maskSerial(serial: string | null | undefined): string | null {
   return s.length <= 4 ? '••••' : `••••${s.slice(-4)}`;
 }
 
+/** Where it came from: "Added by you", or "From your hospital record · Testclinic" (PR-03 v1.2, D16). */
+export function implantSource(i: Pick<Implant, 'source' | 'hospital'>): string {
+  if (i.source !== 'DOCUMENT') return t('pr3.addedByYou');
+  const hospital = i.hospital?.trim();
+  return hospital ? t('hm.implant.fromRecordAt', { hospital }) : t('hm.implant.fromRecord');
+}
+
 /** The line under an implant's name: where, when, who added it. */
 export function implantLine(i: Implant): string {
-  return [i.bodyLocation?.trim() || null, placedText(i.placedYear, i.placedMonth), t('pr3.addedByYou')].filter(Boolean).join(' · ');
+  return [i.bodyLocation?.trim() || null, placedText(i.placedYear, i.placedMonth), implantSource(i)].filter(Boolean).join(' · ');
+}
+
+/** "Taken out Mar 2026", "Taken out 2026", or "Taken out" when no date was given (never guessed, rule 13). */
+export function takenOutText(i: Pick<Implant, 'removedYear' | 'removedMonth'>): string {
+  const when = placedText(i.removedYear, i.removedMonth);
+  return when === null ? t('hm.implant.takenOutNoDate') : t('hm.implant.takenOut', { when });
+}
+
+export type RemovalErrors = { year?: StringKey; month?: StringKey };
+
+/**
+ * "When was it taken out?" (D16): a year and an optional month. A month needs a year; a year is four digits
+ * from 1900, not in the future, and not before the year and month it was put in (when both are known).
+ */
+export function validateRemoval(yearText: string, month: number | null, placed: { year?: number | null; month?: number | null }, now: Date): RemovalErrors {
+  const errors: RemovalErrors = {};
+  const text = yearText.trim();
+  if (text === '') {
+    if (month !== null) errors.month = 'hm.implant.errorOutMonthNeedsYear';
+    return errors;
+  }
+  const y = /^\d{4}$/.test(text) ? Number(text) : NaN;
+  if (Number.isNaN(y) || y < 1900) errors.year = 'hm.implant.errorOutYear';
+  else if (y > now.getFullYear()) errors.year = 'hm.implant.errorOutFuture';
+  else if (y === now.getFullYear() && month !== null && month > now.getMonth() + 1) errors.month = 'hm.implant.errorOutFuture';
+  else if (placed.year != null) {
+    if (y < placed.year) errors.year = 'hm.implant.errorOutBefore';
+    else if (y === placed.year && placed.month != null && month !== null && month < placed.month) errors.month = 'hm.implant.errorOutBefore';
+  }
+  return errors;
+}
+
+/** The date to send with TAKEN_OUT, or null when none was given. A month never goes without a year. */
+export function removedWhen(yearText: string, month: number | null): { year: number | null; month: number | null } | null {
+  const text = yearText.trim();
+  if (text === '') return null;
+  return { year: Number(text), month };
 }
 
 export function implantsSubtitle(list: ImplantList | null): string | undefined {
@@ -322,6 +404,12 @@ export function draftFromImplant(i: Implant): ImplantDraft {
 }
 
 export const canSaveImplant = (d: ImplantDraft): boolean => d.name.trim().length > 0;
+
+/**
+ * From a suggestion (D16): only the wording goes in, as written, as the name. Where in the body and the
+ * date are NEVER prefilled (rule 13); the record's words appear as hints beside those fields.
+ */
+export const draftFromSuggestion = (wording: string): ImplantDraft => ({ ...EMPTY_IMPLANT, name: wording });
 
 export type ImplantErrors = { year?: StringKey; month?: StringKey };
 

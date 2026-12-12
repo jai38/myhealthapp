@@ -69,6 +69,7 @@ export function answer(
       data: {
         documents: { count: scenario.records.length },
         conditions: scenario.conditionsSummary,
+        measurements: scenario.measurementsSummary,
         recent: newest.map((r) => ({
           id: r.id,
           title: r.title,

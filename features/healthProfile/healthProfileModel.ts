@@ -94,7 +94,8 @@ export function formFromProfile(p: HealthProfile | null, prefs: Preferences = cu
   // The phone's unit settings (D2) start the switches; a saved profile keeps the unit it was entered in.
   if (!p) return { ...EMPTY_S04, heightUnit: prefs.heightUnit, weightUnit: prefs.weightUnit };
   const heightUnit = p.heightUnit ?? prefs.heightUnit;
-  const weightUnit = p.weightUnit ?? prefs.weightUnit;
+  // The weight is the latest reading (Phase 9 D12): its own unit when it is kg or lb, else the phone's setting.
+  const weightUnit: WeightUnit = p.weightUnit === 'lb' || p.weightUnit === 'kg' ? p.weightUnit : prefs.weightUnit;
   const height = savedHeightValue(p);
   const weight = savedWeightValue(p);
   return {
@@ -103,7 +104,7 @@ export function formFromProfile(p: HealthProfile | null, prefs: Preferences = cu
     heightExactCm: p.heightCm,
     weightText: weight === null ? '' : formatMeasure(weight),
     weightUnit,
-    weightExactKg: p.weightKg,
+    weightExactKg: weight === null ? null : weightUnit === 'lb' ? kgFromPounds(weight) : weight,
     bloodGroup: p.bloodGroup,
     allergyStatus: p.allergyStatus,
   };
@@ -117,9 +118,12 @@ export function savedHeightValue(p: HealthProfile | null): number | null {
   return round1(p.heightValue ?? (p.heightUnit === 'in' ? inchesFromCm(p.heightCm) : p.heightCm));
 }
 
+/**
+ * The latest weight reading's number, exactly as the server shows it back (Phase 9 D12). The legacy
+ * `weightKg` is not used, and nothing here converts.
+ */
 export function savedWeightValue(p: HealthProfile | null): number | null {
-  if (!p || p.weightKg === null) return null;
-  return round1(p.weightValue ?? (p.weightUnit === 'lb' ? poundsFromKg(p.weightKg) : p.weightKg));
+  return p?.weightValue ?? null;
 }
 
 export function setHeightText(form: S04Form, text: string): S04Form {
@@ -207,8 +211,9 @@ export function profilePatch(form: S04Form, saved: HealthProfile | null): Health
   }
   const w = weightEntry(form);
   if (w !== 'invalid') {
+    // A weight is a reading now: an emptied box sends nothing, and a different value is a NEW reading (D12).
     if (w === null) {
-      if (saved?.weightKg != null) patch.weight = null;
+      // nothing to send
     } else if (w.value !== savedWeightValue(saved) || w.unit !== (saved?.weightUnit ?? null)) {
       patch.weight = w;
     }

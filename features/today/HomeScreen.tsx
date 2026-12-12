@@ -7,6 +7,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { ReadingToastHost } from '../measurements/ReadingToastHost';
 import { Screen } from '../../design/components/Foundations/Screen';
 import { Text } from '../../design/components/Foundations/Text';
 import { Button } from '../../design/components/Actions/Button';
@@ -109,6 +110,7 @@ export default function HomeScreen({ api, now }: { api?: TodayApi; now?: () => n
 
   const openUpload = () => router.push('/add-record');
   const openManualAdd = () => router.push('/medicine/schedule');
+  const openAddReading = () => router.push('/measurements/add');
   const openMedicine = (dose: Dose) => router.push(medicineOpenTarget(dose.courseId, Date.now().toString()));
   // S07 opens only for a Due now or Not confirmed dose; other rows open the medicine.
   const openRow = (dose: Dose) => (canOpenDoseUpdate(dose) ? (setListFor(null), setUpdating(dose)) : openMedicine(dose));
@@ -236,7 +238,7 @@ export default function HomeScreen({ api, now }: { api?: TodayApi; now?: () => n
                 </GlassCard>
               </View>
             ) : null}
-            <TodayQuickActionsV4 onUpload={openUpload} onAdd={openManualAdd} disabled={isProcessing} />
+            <TodayQuickActionsV4 onUpload={openUpload} onAdd={openManualAdd} onAddReading={openAddReading} disabled={isProcessing} />
             {card ? <ProfileCompletionCard model={card} onPress={openProfileCard} /> : null}
           </>
         ) : null}
@@ -300,6 +302,7 @@ export default function HomeScreen({ api, now }: { api?: TodayApi; now?: () => n
           openUpload();
         }}
       />
+      <ReadingToastHost />
     </Screen>
   );
 }

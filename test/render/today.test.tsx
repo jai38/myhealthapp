@@ -84,6 +84,7 @@ describe('S06 Today', () => {
     expect(await hero()).toHaveTextContent(new RegExp(t('today.nothingDueTitle')));
     expect(screen.getByTestId('today-quick-upload')).toHaveAccessibleName('Upload Record');
     expect(screen.getByTestId('today-quick-add')).toHaveAccessibleName('Add Medication');
+    expect(screen.getByTestId('today-quick-reading')).toHaveAccessibleName('Add Reading');
   });
 
   it('Upload Record is live whatever the old records-library switch says (Phase 4)', async () => {
@@ -156,11 +157,11 @@ describe('S06 Today', () => {
     expect(screen.getByTestId('today-notice-uploading')).toBeTruthy();
   });
 
-  it('shows no appointment card and no Appointment or Reading tile (hard rule 8)', async () => {
+  it('shows no appointment card and no Appointment tile; the Add Reading tile is the one reading entry (T9)', async () => {
     await renderPreview('today', 'returning');
     await hero();
     expect(screen.queryByText(/appointment/i)).toBeNull();
-    expect(screen.queryByText(/reading/i)).toBeNull();
+    expect(screen.getByTestId('today-quick-reading')).toHaveTextContent('Add Reading');
   });
 
   it('a row menu offers Update dose for a Not confirmed dose, and records nothing by itself', async () => {

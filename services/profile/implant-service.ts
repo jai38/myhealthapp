@@ -27,7 +27,12 @@ export const ImplantSchema = z.object({
   notes: z.string().nullish(),
   removalReason: z.enum(REMOVAL_REASONS).nullish(),
   removedAt: z.string().nullish(),
+  /** Phase 9 D16: when it was taken out. Only with TAKEN_OUT, and optional; never guessed. */
+  removedYear: z.number().int().nullish(),
+  removedMonth: z.number().int().nullish(),
+  /** 'USER', or 'DOCUMENT' when the person tapped Add on a suggestion from a checked hospital record. */
   source: z.string().nullish(),
+  sourceRecordId: z.string().nullish(),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),
 });
@@ -38,6 +43,39 @@ export const ImplantListSchema = z.object({
   removed: z.array(ImplantSchema),
 });
 export type ImplantList = z.infer<typeof ImplantListSchema>;
+
+/** One suggestion from a checked `implant` note on a saved hospital record (Phase 9 D16). Shown as written. */
+export const ImplantSuggestionSchema = z.object({
+  itemId: z.string(),
+  /** As written on the record. */
+  wording: z.string(),
+  record: z.object({
+    id: z.string(),
+    title: z.string().default(''),
+    documentDate: z.string().nullish(),
+    hospital: z.string().nullish(),
+  }),
+  /** The record's checked procedures with a date, as written: a hint only, never chosen or prefilled. */
+  procedures: z.array(z.object({ name: z.string().nullish(), date: z.string() })).default([]),
+  dismissedAt: z.string().nullish(),
+});
+export type ImplantSuggestion = z.infer<typeof ImplantSuggestionSchema>;
+
+export const ImplantSuggestionsSchema = z.object({
+  count: z.number().int().nonnegative(),
+  suggestions: z.array(ImplantSuggestionSchema),
+  dismissedCount: z.number().int().nonnegative().default(0),
+  dismissed: z.array(ImplantSuggestionSchema).default([]),
+});
+export type ImplantSuggestions = z.infer<typeof ImplantSuggestionsSchema>;
+
+export const SuggestionDismissedSchema = z.object({ itemId: z.string(), dismissed: z.boolean() });
+
+/** When it was taken out: a year, and a month only with a year. Both optional. */
+export interface RemovedWhen {
+  year: number | null;
+  month: number | null;
+}
 
 /** POST and PATCH body. On PATCH, null clears a field. */
 export interface ImplantInput {
@@ -56,8 +94,16 @@ export interface ImplantApi {
   list(): Promise<ImplantList>;
   add(input: ImplantInput): Promise<Implant>;
   update(id: string, input: Partial<ImplantInput>): Promise<Implant>;
-  remove(id: string, reason: RemovalReason | null): Promise<void>;
+  /** DELETE with an optional reason. `removed` goes only with TAKEN_OUT (400 otherwise). */
+  remove(id: string, reason: RemovalReason | null, removed?: RemovedWhen | null): Promise<void>;
   restore(id: string): Promise<Implant>;
+  /** GET /patient/implants/suggestions: reading it writes nothing (rule 10). */
+  suggestions(): Promise<ImplantSuggestions>;
+  /** POST .../suggestions/:itemId/add: the same body as `add`. The only way a suggestion becomes an implant. */
+  addSuggestion(itemId: string, input: ImplantInput): Promise<Implant>;
+  /** "This Isn't an Implant", and its undo. Repeatable. */
+  dismissSuggestion(itemId: string): Promise<{ itemId: string; dismissed: boolean }>;
+  restoreSuggestion(itemId: string): Promise<{ itemId: string; dismissed: boolean }>;
 }
 
 const path = (id: string) => `/patient/implants/${encodeURIComponent(id)}`;
@@ -67,10 +113,21 @@ export function createImplantApi(client: ApiClient = api): ImplantApi {
     list: () => replyData(client.get('/patient/implants'), ImplantListSchema),
     add: (input) => replyData(client.post('/patient/implants', input), ImplantSchema),
     update: (id, input) => replyData(client.patch(path(id), input), ImplantSchema),
-    async remove(id, reason) {
-      await client.request(path(id), { method: 'DELETE', body: reason ? JSON.stringify({ reason }) : undefined });
+    async remove(id, reason, removed) {
+      const body: Record<string, unknown> = {};
+      if (reason) body.reason = reason;
+      // A date is only sent with TAKEN_OUT, and a month only with a year.
+      if (reason === 'TAKEN_OUT' && removed?.year != null) {
+        body.removedYear = removed.year;
+        if (removed.month != null) body.removedMonth = removed.month;
+      }
+      await client.request(path(id), { method: 'DELETE', body: Object.keys(body).length > 0 ? JSON.stringify(body) : undefined });
     },
     restore: (id) => replyData(client.post(`${path(id)}/restore`), ImplantSchema),
+    suggestions: () => replyData(client.get('/patient/implants/suggestions'), ImplantSuggestionsSchema),
+    addSuggestion: (itemId, input) => replyData(client.post(`/patient/implants/suggestions/${encodeURIComponent(itemId)}/add`, input), ImplantSchema),
+    dismissSuggestion: (itemId) => replyData(client.post(`/patient/implants/suggestions/${encodeURIComponent(itemId)}/dismiss`), SuggestionDismissedSchema),
+    restoreSuggestion: (itemId) => replyData(client.post(`/patient/implants/suggestions/${encodeURIComponent(itemId)}/restore`), SuggestionDismissedSchema),
   };
 }
 

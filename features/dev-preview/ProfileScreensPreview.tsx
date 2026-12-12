@@ -13,7 +13,7 @@ import { SettingsView } from '../settings/SettingsView';
 import { ConsentView } from '../settings/ConsentView';
 import { HelpView } from '../settings/HelpView';
 import type { Preferences } from '../../services/settings/preferences';
-import { BloodGroupSheet, HeightSheet, WeightSheet } from '../profile/HealthSheets';
+import { BloodGroupSheet, HeightSheet } from '../profile/HealthSheets';
 import { AllergiesView, type AllergiesViewProps } from '../profile/Allergies';
 import { AllergyDetailView, type AllergyDetailViewProps } from '../profile/AllergyDetail';
 import { AllergyFormView, ReactionFormView, type AllergyFormViewProps, type ReactionFormViewProps } from '../profile/AllergyForm';
@@ -69,6 +69,14 @@ const PROFILE: HealthProfile = {
   weightKg: 58,
   weightUnit: 'kg',
   weightValue: 58,
+  weightTakenAt: '2026-12-03T02:00:00.000Z',
+  weightReadingId: 'wt-1',
+  weightSource: 'USER',
+  weightRecordedBy: null,
+  changes: {
+    height: { previous: { value: 160, unit: 'cm' }, changedAt: '2026-10-14T08:00:00.000Z' },
+    bloodGroup: { previous: { value: 'A_POS' }, changedAt: '2026-09-02T08:00:00.000Z' },
+  },
   bloodGroup: 'B_POS',
   allergyStatus: 'HAS_ALLERGIES',
   allergies: [PENICILLIN, SULFA, MILK, TESTNUT],
@@ -120,6 +128,8 @@ function details(profile: HealthProfile | null, extra: { failed?: boolean; impla
         onRetry={noop}
         onOpenSheet={noop}
         onOpenImplants={noop}
+        onOpenWeight={noop}
+        onAddWeight={noop}
         onBack={noop}
       />
       {extra.children}
@@ -314,12 +324,6 @@ export const PROFILE_SCREEN_STATES: Record<string, ProfileScreenState> = {
     render: () => details(PROFILE, { children: <HeightSheet {...sheetProps} profile={PROFILE} initialForm={{ unit: 'cm', cm: '900', ft: '', inches: '' }} /> }),
   },
   'hd-height-failed': { root: 'height-sheet', render: () => details(PROFILE, { children: <HeightSheet {...sheetProps} status="failed" profile={PROFILE} /> }) },
-  'hd-weight': { root: 'weight-sheet', render: () => details(PROFILE, { children: <WeightSheet {...sheetProps} profile={PROFILE} /> }) },
-  'hd-weight-error': {
-    root: 'weight-sheet',
-    render: () => details(PROFILE, { children: <WeightSheet {...sheetProps} profile={PROFILE} initialForm={{ ...formFromProfile(PROFILE), weightText: '1' }} /> }),
-  },
-  'hd-weight-saving': { root: 'weight-sheet', render: () => details(PROFILE, { children: <WeightSheet {...sheetProps} status="saving" profile={PROFILE} /> }) },
   'hd-blood': { root: 'blood-sheet', render: () => details(PROFILE, { children: <BloodGroupSheet {...sheetProps} profile={PROFILE} /> }) },
   'hd-blood-new': { root: 'blood-sheet', render: () => details(PROFILE_EMPTY, { children: <BloodGroupSheet {...sheetProps} profile={PROFILE_EMPTY} /> }) },
   'hd-blood-failed': { root: 'blood-sheet', render: () => details(PROFILE, { children: <BloodGroupSheet {...sheetProps} status="failed" profile={PROFILE} /> }) },

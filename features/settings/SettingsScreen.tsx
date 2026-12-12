@@ -6,7 +6,7 @@ import { useShowMedicineNames } from '../../services/reminders';
 import { settingsRowSubtitle } from '../notifications/notificationsModel';
 import { useReminderStatus } from '../notifications/useReminderData';
 
-export function SettingsScreen({ onBack, onConsent, onNotifications }: { onBack: () => void; onConsent?: () => void; onNotifications?: () => void }) {
+export function SettingsScreen({ onBack, onConsent, onNotifications, onUnits }: { onBack: () => void; onConsent?: () => void; onNotifications?: () => void; onUnits?: () => void }) {
   const preferences = usePreferences();
   const { status } = useReminderStatus();
   const namesShown = useShowMedicineNames();
@@ -18,6 +18,7 @@ export function SettingsScreen({ onBack, onConsent, onNotifications }: { onBack:
       onWeightUnit={(weightUnit) => void updatePreferences({ weightUnit })}
       onAppearance={(appearance) => void updatePreferences({ appearance })}
       onConsent={onConsent}
+      onUnits={onUnits}
       notifications={onNotifications ? { subtitle: row.text, tone: row.tone, onOpen: onNotifications } : undefined}
       onBack={onBack}
     />

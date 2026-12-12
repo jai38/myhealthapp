@@ -40,6 +40,7 @@ export interface RecordsNav {
   openReconcile?: (id: string) => void;
   /** R-00: the Medical Conditions row (Plan v2 Phase 9 T7). */
   openConditions?: () => void;
+  openMeasurements?: () => void;
   addRecord: () => void;
   back: () => void;
 }
