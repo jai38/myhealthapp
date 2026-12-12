@@ -10,6 +10,8 @@ export interface WipeStep {
   /** For tests and for telling steps apart; never shown and never logged with data. */
   name: string;
   run: () => Promise<void>;
+  /** The step that cancels medicine reminders. A refused refresh keeps them (P8 D8): see wipeLocalData. */
+  reminders?: boolean;
 }
 
 const steps = new Map<string, WipeStep>();
@@ -43,9 +45,12 @@ export function registeredWipeSteps(): string[] {
  * Runs every step, one at a time. A step that fails does not stop the others: leaving some data is better
  * than leaving all of it. Never throws.
  */
-export async function wipeLocalData(): Promise<{ failed: string[] }> {
+export async function wipeLocalData(opts: { cancelReminders?: boolean } = {}): Promise<{ failed: string[] }> {
+  const cancelReminders = opts.cancelReminders ?? true;
   const failed: string[] = [];
   for (const step of [...steps.values()]) {
+    // Reminders stay unless the person signed out or the account is inactive: a missed dose is the worse harm.
+    if (step.reminders && !cancelReminders) continue;
     try {
       await step.run();
     } catch {

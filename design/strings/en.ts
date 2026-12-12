@@ -561,6 +561,7 @@ export const en = {
 
   'auth.signedOutTitle': 'You’ve been signed out',
   'auth.signedOutBody': 'Sign in again to continue. Your records are safe in your account.',
+  'auth.signedOutRemindersKept': 'Medicine reminders still ring. Sign in to record doses.',
   'auth.signedOutUnsentOne': '1 dose update on this phone wasn’t sent. Check Today after you sign in.',
   'auth.signedOutUnsentMany': '{count} dose updates on this phone weren’t sent. Check Today after you sign in.',
   'auth.offlineSignIn': 'You are offline. Connect to the internet to sign in.',

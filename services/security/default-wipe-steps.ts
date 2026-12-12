@@ -47,7 +47,7 @@ export function registerDefaultWipeSteps(): void {
   registerWipeStep({ name: 'emergency-card-copy', run: () => cardSnapshot.clear() });
   registerWipeStep({ name: 'dose-queue', run: () => clearDoseQueue() });
   registerWipeStep({ name: 'medicines-and-doses', run: () => medicationStore.clearUserStorage() });
-  registerWipeStep({ name: 'reminders', run: () => cancelEverything() });
+  registerWipeStep({ name: 'reminders', reminders: true, run: () => cancelEverything() });
   registerWipeStep({ name: 'export-files', run: clearExportCache });
   registerWipeStep({
     name: 'preference-leftovers',

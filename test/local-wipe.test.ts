@@ -111,7 +111,9 @@ describe('a refused refresh (AT-ED-04, AT-ED-11)', () => {
     expect(clearCard).toHaveBeenCalled();
     expect(await doseQueueStorage.get(DOSE_QUEUE_META_KEY)).toBeNull();
     expect(await doseQueueStorage.get(doseQueueChunkKey(0))).toBeNull();
-    expect(cancelled).toHaveBeenCalled();
+    // P8 D8: a refused refresh keeps the medicine reminders scheduled.
+    expect(cancelled).not.toHaveBeenCalled();
+    expect(authService.getRemindersKept()).toBe(true);
     expect(authService.getSession()).toBeNull();
     expect(authService.getEndReason()).toBe('expired');
     clearCard.mockRestore();
@@ -178,5 +180,70 @@ describe('a refresh that fails for any other reason does not sign the person out
     expect(await authService.refreshSession(null)).toBe('unreachable');
     expect(authService.getSession()).not.toBeNull();
     expect(authService.getEndReason()).toBeNull();
+  });
+});
+
+describe('medicine reminders on a session end (P8 D8, ED-01 §4)', () => {
+  const body = (code: string): Response => {
+    const res = { ok: false, status: 401, json: async () => ({ error: { code } }), text: async () => '', clone: () => res };
+    return res as unknown as Response;
+  };
+
+  beforeEach(async () => {
+    setNotificationsModuleForTesting(null);
+    registerUnsentCounter(async () => 0);
+    await authService.logout();
+  });
+
+  it('a refused refresh with no inactive code keeps reminders scheduled but still wipes the rest', async () => {
+    await signIn();
+    const cancelled = vi.fn(async () => {});
+    setNotificationsModuleForTesting({ cancelAllScheduledNotificationsAsync: cancelled } as never);
+    const clearCard = vi.spyOn(cardSnapshot, 'clear');
+    global.fetch = vi.fn().mockResolvedValue(body('INVALID_REFRESH_TOKEN'));
+    await authService.refreshSession(null);
+    expect(cancelled).not.toHaveBeenCalled();
+    expect(clearCard).toHaveBeenCalled();
+    expect(authService.getRemindersKept()).toBe(true);
+    expect(authService.wasAccountInactive()).toBe(false);
+    clearCard.mockRestore();
+  });
+
+  it('401 ACCOUNT_INACTIVE on the refresh cancels reminders', async () => {
+    await signIn();
+    const cancelled = vi.fn(async () => {});
+    setNotificationsModuleForTesting({ cancelAllScheduledNotificationsAsync: cancelled } as never);
+    global.fetch = vi.fn().mockResolvedValue(body('ACCOUNT_INACTIVE'));
+    await authService.refreshSession(null);
+    expect(cancelled).toHaveBeenCalled();
+    expect(authService.getRemindersKept()).toBe(false);
+    expect(authService.wasAccountInactive()).toBe(true);
+  });
+
+  it('401 ACCOUNT_INACTIVE on a patient route (the client hook) cancels reminders', async () => {
+    await signIn();
+    const cancelled = vi.fn(async () => {});
+    setNotificationsModuleForTesting({ cancelAllScheduledNotificationsAsync: cancelled } as never);
+    const { ApiClient } = await import('../services/api/client');
+    const client = new ApiClient({
+      baseUrl: 'http://x.test',
+      getToken: async () => 'access-0',
+      refreshSession: async () => 'retry',
+      onAccountInactive: () => authService.expireSession({ accountInactive: true }),
+    });
+    global.fetch = vi.fn().mockResolvedValue(body('ACCOUNT_INACTIVE'));
+    await expect(client.get('/medicines')).rejects.toMatchObject({ statusCode: 401, code: 'ACCOUNT_INACTIVE' });
+    expect(cancelled).toHaveBeenCalled();
+    expect(authService.getSession()).toBeNull();
+  });
+
+  it('an explicit sign-out cancels reminders', async () => {
+    await signIn();
+    const cancelled = vi.fn(async () => {});
+    setNotificationsModuleForTesting({ cancelAllScheduledNotificationsAsync: cancelled } as never);
+    global.fetch = vi.fn().mockResolvedValue(ok({}));
+    await authService.logout();
+    expect(cancelled).toHaveBeenCalled();
+    expect(authService.getRemindersKept()).toBe(false);
   });
 });

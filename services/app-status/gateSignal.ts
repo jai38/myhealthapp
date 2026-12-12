@@ -28,3 +28,15 @@ export function subscribeGateSignal(listener: Listener): () => void {
 export function reportGateSignal(signal: GateSignal): void {
   for (const listener of listeners) listener(signal);
 }
+
+export const ACCOUNT_INACTIVE = 'ACCOUNT_INACTIVE';
+
+/** The error code in a response body, or undefined. Reads a clone, so the response stays usable. */
+export async function responseCode(response: Response): Promise<string | undefined> {
+  try {
+    const body = (await response.clone().json()) as { error?: { code?: unknown } } | null;
+    return typeof body?.error?.code === 'string' ? body.error.code : undefined;
+  } catch {
+    return undefined;
+  }
+}

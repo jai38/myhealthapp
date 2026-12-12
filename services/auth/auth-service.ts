@@ -12,7 +12,7 @@ import {
 } from '../config/environment';
 import { secureStorage } from './secure-storage';
 import { appHeaders } from '../app-status/appHeaders';
-import { gateSignalFor, reportGateSignal } from '../app-status/gateSignal';
+import { gateSignalFor, reportGateSignal, ACCOUNT_INACTIVE, responseCode } from '../app-status/gateSignal';
 
 export interface UserSession {
   userId: string;
@@ -124,6 +124,10 @@ class AuthService {
   private wiping = false;
   // Dose updates that were waiting on the phone when the session was refused (count only, ED-01 §4).
   private unsentLost = 0;
+  // True when the last session ended by a refused refresh that left medicine reminders scheduled (P8 D8).
+  private remindersKept = false;
+  // True when the server said the account is inactive (Phase 10 D5): reminders are cancelled with the rest.
+  private inactive = false;
 
   constructor() {
     this.ready = this.loadPersistedSession();
@@ -219,6 +223,16 @@ class AuthService {
   /** How many dose updates the wipe removed unsent (count only), for the "You've been signed out" note. */
   getUnsentLost(): number {
     return this.unsentLost;
+  }
+
+  /** True when the session ended but medicine reminders were kept (shows one more line in the note). */
+  getRemindersKept(): boolean {
+    return this.remindersKept;
+  }
+
+  /** True when the last session ended because the account is deactivated or pending deletion. */
+  wasAccountInactive(): boolean {
+    return this.inactive;
   }
 
   getSession(): UserSession | null {
@@ -318,6 +332,8 @@ class AuthService {
     this.currentSession = session;
     this.endReason = null;
     this.unsentLost = 0;
+    this.remindersKept = false;
+    this.inactive = false;
     await this.writeSession(session);
     // A sign-out during the writes above must not leave this session on disk.
     if (this.currentSession !== session) {
@@ -406,7 +422,7 @@ class AuthService {
       return this.currentSession ? 'retry' : 'rejected';
     }
     if (res.status === 400 || res.status === 401 || res.status === 403) {
-      await this.expireSession();
+      await this.expireSession({ accountInactive: (await responseCode(res)) === ACCOUNT_INACTIVE });
       return 'rejected';
     }
     if (!res.ok) {
@@ -463,23 +479,27 @@ class AuthService {
   // The server rejected the refresh, or there is no refresh token. The phone deletes the person's local data
   // first, then sign-in opens with a plain note (D12, ED-01 §4). A network failure never comes here: only the
   // server refusing the refresh does. Does nothing without a session.
-  async expireSession(): Promise<void> {
+  // Medicine reminders stay scheduled (P8 D8: a missed dose is the worse harm) unless the server says the
+  // account is inactive (Phase 10 D5, 401 ACCOUNT_INACTIVE). A deliberate sign-out cancels them in logout().
+  async expireSession(opts: { accountInactive?: boolean } = {}): Promise<void> {
     if (!this.currentSession) return;
-    await this.endSession('expired');
+    await this.endSession('expired', opts.accountInactive === true);
   }
 
-  private async endSession(reason: SessionEndReason): Promise<void> {
+  private async endSession(reason: SessionEndReason, accountInactive = false): Promise<void> {
     // In memory first and synchronously, so subscribers see null before any await.
     this.currentSession = null;
     this.endReason = reason;
     this.unsentLost = 0;
+    this.inactive = accountInactive;
+    this.remindersKept = reason === 'expired' && !accountInactive;
     this.wiping = true;
     this.notifyListeners();
     try {
       // Counted before the wipe removes the queue; a count only, never names (rule 8).
       const unsent = reason === 'expired' ? await unsentUpdateCount() : 0;
       await this.clearStoredSession();
-      await wipeLocalData();
+      await wipeLocalData({ cancelReminders: !this.remindersKept });
       this.unsentLost = unsent;
     } finally {
       this.wiping = false;

@@ -1,7 +1,7 @@
 import { z, ZodSchema } from 'zod';
 import { t } from '../../design/strings';
 import { appHeaders } from '../app-status/appHeaders';
-import { gateSignalFor, reportGateSignal } from '../app-status/gateSignal';
+import { ACCOUNT_INACTIVE, gateSignalFor, reportGateSignal, responseCode } from '../app-status/gateSignal';
 
 export class ApiError extends Error {
   constructor(
@@ -21,6 +21,9 @@ export interface ApiClientConfig {
   baseUrl: string;
   getToken?: () => Promise<string | null>;
   onUnauthorized?: () => void;
+  // The server answered 401 ACCOUNT_INACTIVE (deactivated or pending deletion, Phase 10 D5): the phone ends the
+  // session and also cancels medicine reminders.
+  onAccountInactive?: () => void | Promise<void>;
   // On a 401, renews the session. 'retry' sends the request once more with the current token;
   // 'rejected' means the session ended; 'unreachable' means it could not be renewed right now.
   refreshSession?: (failedToken: string | null) => Promise<'retry' | 'rejected' | 'unreachable'>;
@@ -30,12 +33,14 @@ export class ApiClient {
   private baseUrl: string;
   private getToken?: () => Promise<string | null>;
   private onUnauthorized?: () => void;
+  private onAccountInactive?: ApiClientConfig['onAccountInactive'];
   private refreshSession?: ApiClientConfig['refreshSession'];
 
   constructor(config: ApiClientConfig) {
     this.baseUrl = config.baseUrl;
     this.getToken = config.getToken;
     this.onUnauthorized = config.onUnauthorized;
+    this.onAccountInactive = config.onAccountInactive;
     this.refreshSession = config.refreshSession;
   }
 
@@ -75,6 +80,10 @@ export class ApiClient {
     }
 
     if (response.status === 401) {
+      if (this.onAccountInactive && (await responseCode(response)) === ACCOUNT_INACTIVE) {
+        await this.onAccountInactive();
+        throw new ApiError(401, ACCOUNT_INACTIVE, t('api.sessionExpired'));
+      }
       if (this.refreshSession && !retried) {
         const outcome = await this.refreshSession(sentToken);
         if (outcome === 'retry') return this.request<T>(endpoint, options, true);
@@ -173,5 +182,6 @@ export const api = new ApiClient({
   getToken: () => authService.getToken(),
   // A 401 renews the session once and retries; only a server-rejected refresh ends it.
   refreshSession: (failedToken) => authService.refreshSession(failedToken),
+  onAccountInactive: () => authService.expireSession({ accountInactive: true }),
 });
 

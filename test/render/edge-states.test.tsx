@@ -252,6 +252,14 @@ describe.each(THEMES)('You’ve been signed out (%s)', (theme) => {
     expect(screen.queryByText(/weren’t sent|wasn’t sent/)).toBeNull();
   });
 
+  it('when reminders were kept the note adds one line saying they still ring', async () => {
+    await render(shell(<SignedOutNote remindersKept />, theme));
+    expect(screen.getByText(/Medicine reminders still ring\. Sign in to record doses\./)).toBeTruthy();
+    await cleanup();
+    await render(shell(<SignedOutNote />, theme));
+    expect(screen.queryByText(/Medicine reminders still ring/)).toBeNull();
+  });
+
   it('AT-ED-11: with unsent updates the note says how many, by count only', async () => {
     await render(shell(<SignedOutNote unsent={2} />, theme));
     expect(screen.getByText(/2 dose updates on this phone weren’t sent\. Check Today after you sign in\./)).toBeTruthy();

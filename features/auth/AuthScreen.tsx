@@ -27,6 +27,8 @@ export interface AuthScreenProps {
   sessionEnded?: boolean;
   // Dose updates the wipe removed unsent (a count only), for the note's extra line (ED-01 §4).
   unsentLost?: number;
+  // Medicine reminders were kept when the session ended: the note says they still ring.
+  remindersKept?: boolean;
 }
 
 // A failed fetch (no connection) surfaces as a TypeError in React Native and browsers.
@@ -39,6 +41,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   initialMode = 'login',
   sessionEnded = false,
   unsentLost = 0,
+  remindersKept = false,
 }) => {
   const color = useLegacyColor();
   const styles = React.useMemo(() => makeStyles(color), [color]);
@@ -153,7 +156,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
             {sessionEnded && (
               <View style={styles.sessionNote}>
-                <SignedOutNote unsent={unsentLost} />
+                <SignedOutNote unsent={unsentLost} remindersKept={remindersKept} />
               </View>
             )}
 

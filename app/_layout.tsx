@@ -38,6 +38,7 @@ function RootLayoutContent() {
   // True while the phone deletes an ended session's data: the loading screen shows until it is done (D12).
   const [wiping, setWiping] = useState<boolean>(authService.isWiping());
   const [unsentLost, setUnsentLost] = useState<number>(authService.getUnsentLost());
+  const [remindersKept, setRemindersKept] = useState<boolean>(authService.getRemindersKept());
   const pathname = usePathname();
   // Maintenance still lets a signed-in person reach the emergency card's saved copy (ED-01 §3).
   const emergency = { open: () => router.push('/emergency-card'), pathname };
@@ -63,6 +64,7 @@ function RootLayoutContent() {
       setEndReason(authService.getEndReason());
       setWiping(authService.isWiping());
       setUnsentLost(authService.getUnsentLost());
+      setRemindersKept(authService.getRemindersKept());
     });
 
     // Phase 8 T2: reminders are scheduled on the phone from the person's courses. Notification permission is
@@ -139,10 +141,10 @@ function RootLayoutContent() {
                 {phoneSignIn ? (
                   <SigninFlow
                     resume={gate === 'onboarding'}
-                    notice={showsSessionEndedNote(gate) ? <SignedOutNote unsent={unsentLost} /> : undefined}
+                    notice={showsSessionEndedNote(gate) ? <SignedOutNote unsent={unsentLost} remindersKept={remindersKept} /> : undefined}
                   />
                 ) : (
-                  <AuthScreen sessionEnded={showsSessionEndedNote(gate)} unsentLost={unsentLost} />
+                  <AuthScreen sessionEnded={showsSessionEndedNote(gate)} unsentLost={unsentLost} remindersKept={remindersKept} />
                 )}
               </ErrorBoundary>
             </View>
