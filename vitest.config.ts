@@ -14,6 +14,7 @@ export default defineConfig({
       'expo-local-authentication': path.resolve(__dirname, 'test/support/expo-local-authentication.ts'),
       'expo-clipboard': path.resolve(__dirname, 'test/support/expo-clipboard.ts'),
       'expo-device': path.resolve(__dirname, 'test/support/expo-device.ts'),
+      'expo-keep-awake': path.resolve(__dirname, 'test/support/expo-keep-awake.ts'),
       'react-native': 'react-native-web',
     },
   },

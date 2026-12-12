@@ -99,6 +99,7 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
             onOpenHealth={() => router.push('/health-details')}
             onOpenAllergies={() => router.push('/allergies')}
             onOpenContact={() => router.push('/emergency-contact')}
+            onOpenEmergency={() => router.push('/emergency-card')}
           >
             <View style={styles.group}>
               <SectionLabel>{t('pr1.groupAccount')}</SectionLabel>

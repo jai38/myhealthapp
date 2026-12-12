@@ -2,12 +2,13 @@
 // Not a dashboard: no values judged, no charts, no scores (PR-01 §1, §9). Missing details are said
 // in plain words in the row's subtitle: no dots, no badges (PR-01 v1.2).
 //
-// Hidden until built, never greyed or "Coming soon" (R-00): Settings, Help & support, the
-// Emergency card, Medical Conditions, Family & caregivers, Connected apps, and Edit on the header
-// (Personal details has no API call in this phase).
+// Hidden until built, never greyed or "Coming soon" (R-00): Family & caregivers, Connected apps, and Edit on
+// the header (Personal details has no API call in this phase). The ✚ Emergency button (EM-01, Phase 9) opens
+// the emergency card, which is shown only inside the app lock gate.
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { GlassCard } from '../../design/components/Glass';
+import { Icon } from '../../design/components/Foundations/Icon';
 import { Text } from '../../design/components/Foundations/Text';
 import { radius, size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
@@ -30,6 +31,8 @@ export interface ProfileTabViewProps {
   onOpenHealth: () => void;
   onOpenAllergies: () => void;
   onOpenContact: () => void;
+  /** The ✚ Emergency button, top right of the header (EM-01). Hidden when not given. */
+  onOpenEmergency?: () => void;
   /** The ACCOUNT, HELP & LEGAL and sign-out groups, which other tasks own. */
   children?: React.ReactNode;
 }
@@ -57,6 +60,20 @@ export function ProfileTabView(p: ProfileTabViewProps) {
               </Text>
             ) : null}
           </View>
+          {p.onOpenEmergency ? (
+            <Pressable
+              testID="profile-emergency"
+              accessibilityRole="button"
+              accessibilityLabel={t('ecard.openLabel')}
+              onPress={p.onOpenEmergency}
+              style={[styles.emergency, { backgroundColor: c.dose.missed.bg }]}
+            >
+              <Icon name="medical" size="sm" color={c.dose.missed.fg} />
+              <Text variant="bodyStrong" style={{ color: c.dose.missed.fg }}>
+                {t('ecard.openButton')}
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
       </GlassCard>
 
@@ -82,5 +99,6 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   avatar: { width: size.tileLg, height: size.tileLg, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
   headerText: { flex: 1, minWidth: 0, gap: space.xxs },
+  emergency: { minHeight: size.touchMin, borderRadius: radius.full, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', gap: space.xs },
   group: { gap: space.sm },
 });
