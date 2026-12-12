@@ -174,6 +174,7 @@ function RootLayoutContent() {
                   <Stack.Screen name="emergency-contact" options={{ headerShown: false }} />
                   <Stack.Screen name="emergency-card" options={{ headerShown: false }} />
                   <Stack.Screen name="emergency-card-edit" options={{ headerShown: false }} />
+                  <Stack.Screen name="emergency-medical-id" options={{ headerShown: false }} />
                   <Stack.Screen name="documents" options={{ headerShown: false }} />
                   <Stack.Screen name="add-record" options={{ headerShown: false }} />
                   <Stack.Screen name="records/[id]" options={{ headerShown: false }} />

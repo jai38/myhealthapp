@@ -2,14 +2,17 @@
 // optional, at least one needed. Save replaces the whole contact; Remove deletes it. Only the
 // patient sees it in this phase (the emergency card that shows it to others is a later phase).
 //
-// Not here yet: "Pick from contacts" needs the phone's contact picker, which isn't in the app.
-import React, { useState } from 'react';
+// "Pick from contacts" (Phase 9 T14) opens the phone's own picker for ONE contact and prefills the name and
+// number. It asks for no address-book access, and the person confirms before Save.
+import React, { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Dialog } from '../../design/components/Containers/Dialog';
+import { Button } from '../../design/components/Actions/Button';
 import { PrimaryButton } from '../../design/components/Glass';
 import { space } from '../../design/tokens';
 import { t } from '../../design/strings';
 import { ApiError } from '../../services/api/client';
+import { devicePicker, type ContactPicker } from '../../services/profile/contact-picker';
 import {
   emergencyContactStore,
   type EmergencyContactState,
@@ -21,6 +24,7 @@ import { EMPTY_CONTACT, canSaveContact, contactBody, contactDraftFrom, type Cont
 import { useResource } from './useResource';
 
 type Work = 'idle' | 'saving' | 'failed';
+export type PickResult = 'none' | 'filled' | 'noNumber' | 'failed';
 
 export interface EmergencyContactViewProps {
   /** null while it hasn't loaded; { contact: null } when none is saved. */
@@ -34,6 +38,10 @@ export interface EmergencyContactViewProps {
   /** The server said the phone number isn't a valid mobile number. */
   phoneInvalid: boolean;
   onSave: () => void;
+  /** Opens the phone's contact picker. */
+  onPick?: () => void;
+  /** What happened the last time: filled in from a contact, the contact had no number, or the picker would not open. */
+  pick?: PickResult;
   removeOpen: boolean;
   onAskRemove: () => void;
   onCancelRemove: () => void;
@@ -71,6 +79,14 @@ export function EmergencyContactView(p: EmergencyContactViewProps) {
         ) : (
           <>
             {!hasSaved ? <InfoNote testID="em-empty" body={t('em.empty')} /> : null}
+            {p.onPick ? (
+              <>
+                <Button testID="em-pick" label={t('em.pick')} variant="secondary" icon="person-outline" fullWidth onPress={p.onPick} accessibilityHint={t('em.pickHint')} />
+                {p.pick === 'filled' ? <InfoNote testID="em-picked" body={t('em.pickedNote')} /> : null}
+                {p.pick === 'noNumber' ? <ErrorNote testID="em-pick-no-number" body={t('em.pickNoNumber')} /> : null}
+                {p.pick === 'failed' ? <ErrorNote testID="em-pick-failed" body={t('em.pickFailed')} /> : null}
+              </>
+            ) : null}
             <Field testID="em-name" label={t('em.name')} value={p.draft.name} onChangeText={(name) => p.onDraftChange({ ...p.draft, name })} maxLength={100} autoCapitalize="words" autoComplete="name" />
             <Field
               testID="em-relationship"
@@ -114,7 +130,7 @@ export function EmergencyContactView(p: EmergencyContactViewProps) {
   );
 }
 
-export function EmergencyContactScreen({ onBack, store = emergencyContactStore }: { onBack: () => void; store?: EmergencyContactStore }) {
+export function EmergencyContactScreen({ onBack, store = emergencyContactStore, picker = devicePicker }: { onBack: () => void; store?: EmergencyContactStore; picker?: ContactPicker }) {
   const resource = useResource(store);
   // The form starts from what loaded, once, so a later reload never overwrites typing.
   const [draft, setDraft] = useState<ContactDraft | null>(null);
@@ -122,8 +138,32 @@ export function EmergencyContactScreen({ onBack, store = emergencyContactStore }
   const [phoneInvalid, setPhoneInvalid] = useState(false);
   const [removeOpen, setRemoveOpen] = useState(false);
   const [removeFailed, setRemoveFailed] = useState(false);
+  const [pick, setPick] = useState<PickResult>('none');
+  const picking = useRef(false);
 
   const shown = draft ?? (resource.data ? contactDraftFrom(resource.data.contact) : EMPTY_CONTACT);
+
+  /** The person taps; the phone's picker opens; they choose one contact. Name and number fill the form, nothing is saved. */
+  const pickContact = async () => {
+    if (picking.current) return;
+    picking.current = true;
+    try {
+      const chosen = await picker();
+      if (!chosen) return; // closed the picker: nothing changes
+      if (!chosen.phone) {
+        setPick('noNumber');
+        return;
+      }
+      setWork('idle');
+      setPhoneInvalid(false);
+      setDraft({ ...shown, name: chosen.name ?? shown.name, phone: chosen.phone });
+      setPick('filled');
+    } catch {
+      setPick('failed');
+    } finally {
+      picking.current = false;
+    }
+  };
 
   const save = async () => {
     setWork('saving');
@@ -174,6 +214,8 @@ export function EmergencyContactScreen({ onBack, store = emergencyContactStore }
       work={work}
       phoneInvalid={phoneInvalid}
       onSave={save}
+      onPick={() => void pickContact()}
+      pick={pick}
       removeOpen={removeOpen}
       onAskRemove={() => setRemoveOpen(true)}
       onCancelRemove={() => {
