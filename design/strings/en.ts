@@ -12,6 +12,7 @@ import { conditionStrings } from './conditions';
 import { measurementStrings } from './measurements';
 import { measurementUiStrings } from './measurementsUi';
 import { timelineStrings } from './timeline';
+import { labTimelineStrings } from './labsTimeline';
 import { emergencyCardStrings } from './emergencyCard';
 
 export const en = {
@@ -24,6 +25,7 @@ export const en = {
   ...measurementStrings,
   ...measurementUiStrings,
   ...timelineStrings,
+  ...labTimelineStrings,
   ...emergencyCardStrings,
   'brand.name': 'Ayoreni',
   'appStatus.requiredTitle': 'Update required',

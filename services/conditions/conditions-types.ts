@@ -3,6 +3,7 @@
 // wording, its dates and its notes never reach a log (rule 8).
 import { z } from 'zod';
 import { MeasurementsSummarySchema } from '../measurements/measurements-types';
+import { TimelineSummarySchema } from '../timeline/timeline-types';
 
 export const StatusSchema = z.enum(['CURRENT', 'PAST', 'NOT_SURE']);
 export type ConditionStatus = z.infer<typeof StatusSchema>;
@@ -169,6 +170,7 @@ export const RecordsSummaryReplySchema = z.object({
     toReview: z.number().int().nonnegative().default(0),
   }),
   measurements: MeasurementsSummarySchema,
+  timeline: TimelineSummarySchema,
   recent: z
     .array(
       z.object({

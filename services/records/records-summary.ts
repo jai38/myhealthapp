@@ -10,6 +10,7 @@ import { RecordsSummaryReplySchema, type RecordsSummaryReply } from '../conditio
 import type { HealthRecord } from './health-records-service';
 import { DocumentTypeSchema } from './reading-types';
 import type { MeasurementsSummary } from '../measurements/measurements-types';
+import type { TimelineSummary } from '../timeline/timeline-types';
 
 export const RECENT_COUNT = 3;
 
@@ -29,6 +30,8 @@ export interface RecordsSummary {
   };
   /** Counts, and the newest one's type and date. Never a value or a result (D1). */
   measurements: MeasurementsSummary;
+  /** A count, and the newest dated entry's type and date. Never a title (D1). */
+  timeline: TimelineSummary;
 }
 
 export interface RecordsSummaryApi {
@@ -71,6 +74,7 @@ export function summaryFromReply(reply: RecordsSummaryReply): RecordsSummary {
     documents: { count: reply.documents.count, recent: reply.recent.slice(0, RECENT_COUNT).map(recentRecord) },
     conditions: { ...reply.conditions },
     measurements: { ...reply.measurements },
+    timeline: { ...reply.timeline },
   };
 }
 
