@@ -1,3 +1,4 @@
+import { FAQ_ARTICLES } from './faqArticles';
 // In-app Help articles for Phase 9 (plan v2 T11): Emergency card, Medical Conditions and Medical Timeline.
 // Copied from the help files in docs/phases/v2-09-specs/ (emergency-card.md, medical-conditions.md,
 // medical-timeline.md). The source-spec lines and designer notes are left out. Tables in the source are
@@ -11,16 +12,17 @@ export type HelpBlock =
   | { kind: 'list'; items: readonly string[] };
 
 export interface HelpArticle {
-  id: 'emergency-card' | 'medical-conditions' | 'medical-timeline';
+  id: string;
   title: string;
   blocks: readonly HelpBlock[];
 }
+
 
 const h = (text: string): HelpBlock => ({ kind: 'heading', text });
 const p = (text: string): HelpBlock => ({ kind: 'paragraph', text });
 const ul = (...items: string[]): HelpBlock => ({ kind: 'list', items });
 
-export const HELP_ARTICLES: readonly HelpArticle[] = [
+const P9_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'emergency-card',
     title: 'Emergency card',
@@ -154,3 +156,6 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     ],
   },
 ];
+
+// Phase 10 T8: FAQ articles (generated from docs/phases/v2-10-specs/help-faq.md) come first.
+export const HELP_ARTICLES: readonly HelpArticle[] = [...FAQ_ARTICLES, ...P9_ARTICLES];

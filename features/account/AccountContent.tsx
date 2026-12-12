@@ -11,7 +11,7 @@ import { isPhoneSignInEnabled } from '../../services/config/phoneSignIn';
 import { healthProfileStore } from '../../services/profile/health-profile-service';
 import { emergencyContactStore } from '../../services/profile/emergency-contact-service';
 import { AuthModal } from '../auth/AuthModal';
-import { LegalTermsModal } from '../legal/LegalTermsModal';
+import { LegalPrivacySheet } from '../legal/LegalPrivacyView';
 import { PrivacySecurityRow } from '../security/PrivacySecurityRow';
 import { ProfileTabView } from '../profile/ProfileTab';
 import { NavRow, RowGroup, SectionLabel } from '../profile/ProfileParts';
@@ -152,9 +152,9 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
       />
 
       {/* Embedded Legal & Privacy Modal */}
-      <LegalTermsModal
+      <LegalPrivacySheet
         visible={legalModalVisible}
-        initialTab={legalModalTab}
+        initialDocumentId={legalModalTab === 'privacy' ? 'privacy-policy' : 'terms-of-use'}
         onClose={() => setLegalModalVisible(false)}
       />
     </>

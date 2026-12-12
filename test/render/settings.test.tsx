@@ -186,10 +186,11 @@ describe('Help & support', () => {
     expect(screen.queryByTestId('help-soon')).toBeNull();
   });
 
-  it('lists the three help articles, opens one, and Back closes it before it leaves Help (Phase 9 T11/T7)', async () => {
+  it('lists the FAQ articles and the three Phase 9 articles, opens one, and Back closes it before it leaves Help (Phase 9 T11/T7, Phase 10 T8)', async () => {
     const onBack = vi.fn();
     await render(withTheme('light', <HelpView onEmail={noop} onBack={onBack} />));
-    expect(HELP_ARTICLES.map((a) => a.id)).toEqual(['emergency-card', 'medical-conditions', 'medical-timeline']);
+    expect(HELP_ARTICLES).toHaveLength(12);
+    expect(HELP_ARTICLES.slice(-3).map((a) => a.id)).toEqual(['emergency-card', 'medical-conditions', 'medical-timeline']);
     for (const a of HELP_ARTICLES) expect(screen.getByTestId(`help-article-${a.id}`)).toHaveProp('accessibilityLabel', a.title);
 
     await fireEvent.press(screen.getByTestId('help-article-medical-conditions'));
@@ -239,6 +240,6 @@ describe('Profile tab: the new rows and the Legal rows', () => {
     expect(screen.getByTestId('profile-row-help')).toBeTruthy();
     expect(screen.getByText(en['pr1.helpRow'])).toBeTruthy();
     fireEvent.press(screen.getByTestId('profile-row-privacy-policy'));
-    expect(await screen.findByText(en['legal.title'])).toBeTruthy();
+    expect(await screen.findByTestId('legal-document')).toBeTruthy();
   });
 });
