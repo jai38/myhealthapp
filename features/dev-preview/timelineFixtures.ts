@@ -8,7 +8,7 @@ import type { LabApi, FromRecordApi, FromRecordBody } from '../../services/measu
 import type { LabList, LabResult, LabTest } from '../../services/measurements/lab-types';
 import type { Reading } from '../../services/measurements/measurements-types';
 import type { TimelineApi } from '../../services/timeline/timeline-service';
-import type { DateInfo, Entry, FilterType, Preview, PreviewField, TimelinePage, TimelineQuery } from '../../services/timeline/timeline-types';
+import type { ConditionCard, DateInfo, Entry, FilterType, Preview, PreviewField, TimelinePage, TimelineQuery } from '../../services/timeline/timeline-types';
 import { FILTER_ORDER } from '../timeline/timelineModel';
 
 /** 10:30 on 11 December 2026 in India. */
@@ -136,6 +136,8 @@ export interface FakeTimelineOptions {
   /** Fails only the preview. */
   failPreview?: boolean;
   previews?: Record<string, Preview>;
+  /** The condition card per `conditionId` (over the Asthma default). */
+  cards?: Record<string, Partial<ConditionCard>>;
 }
 export type FakeTimeline = TimelineApi & { calls: Array<[string, unknown]> };
 
@@ -199,6 +201,16 @@ export function fakeTimelineApi(opts: FakeTimelineOptions = {}): FakeTimeline {
         let rows = [...all];
         if (q.types && q.types.length > 0) rows = rows.filter((e) => e.filterType !== null && q.types!.includes(e.filterType));
         if (q.needsChecking) rows = rows.filter((e) => e.status !== null && e.status !== 'verified');
+        if (q.q !== undefined) {
+          // Like the server (D6): checked words only, so a record not checked yet and a restricted one never match.
+          const words = q.q.toLowerCase().split(/\s+/).filter(Boolean);
+          rows = rows
+            .filter((e) => e.status !== 'unverified' && !e.restricted)
+            .flatMap((e) => {
+              const hit = [e.title, e.detail ?? ''].find((text) => words.length > 0 && words.every((w) => text.toLowerCase().includes(w)));
+              return hit ? [{ ...e, matched: [{ field: hit === e.title ? 'title' : 'detail', text: hit }] }] : [];
+            });
+        }
         if (q.date) rows = rows.filter((e) => e.date?.precision === 'day' && e.date.from === q.date);
         if (q.conditionId) {
           if (q.conditionId === 'gone') throw new ApiError(404, 'NOT_FOUND', 'Not found');
@@ -222,7 +234,7 @@ export function fakeTimelineApi(opts: FakeTimelineOptions = {}): FakeTimeline {
           years: [...yearCounts.entries()].sort((a, b) => b[0] - a[0]).map(([year, count]) => ({ year, count })),
           typesPresent: present,
           conditionCard: q.conditionId
-            ? { id: q.conditionId, name: 'Asthma', status: 'CURRENT', certainty: 'CONFIRMED', isPrivate: false, since: { year: 2010, month: null }, until: null, counts: { visits: 6, hospitalStays: 2, medicines: 4, tests: 3, vaccinations: 0, prescriptions: 0, otherDocuments: 0 }, includesNotChecked: 0, moreRecordsMention: 0 }
+            ? { id: q.conditionId, name: 'Asthma', status: 'CURRENT', certainty: 'CONFIRMED', isPrivate: false, since: { year: 2010, month: null }, until: null, counts: { visits: 6, hospitalStays: 2, medicines: 4, tests: 3, vaccinations: 0, prescriptions: 0, otherDocuments: 0 }, includesNotChecked: 0, moreRecordsMention: 0, ...opts.cards?.[q.conditionId] }
             : null,
         };
         return page;

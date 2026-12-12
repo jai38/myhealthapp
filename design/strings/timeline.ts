@@ -39,6 +39,7 @@ export const timelineStrings = {
   'tl.filter.desc.reactions': 'reactions',
   'tl.showing.one': 'Showing {type}: {desc}',
   'tl.showing.many': 'Showing {list}',
+  'tl.showing.query': 'Search “{q}”',
   'tl.needsChecking.line': 'Showing records not fully checked. Check them to make your history reliable.',
   'tl.nothingIn': 'Nothing in {type}.',
 
@@ -112,6 +113,25 @@ export const timelineStrings = {
   'tl.condition.moreMention.one': '1 more record mentions {name} · Review',
   'tl.condition.moreMention.other': '{count} more records mention {name} · Review',
   'tl.condition.seeOnTimeline': 'See on Timeline',
+  'tl.condition.countVaccinations.one': '1 vaccination',
+  'tl.condition.countVaccinations.other': '{count} vaccinations',
+  'tl.condition.countPrescriptions.one': '1 prescription',
+  'tl.condition.countPrescriptions.other': '{count} prescriptions',
+  'tl.condition.countOther.one': '1 other document',
+  'tl.condition.countOther.other': '{count} other documents',
+  'tl.condition.nothingLinked': 'Nothing is linked to this condition yet.',
+  'tl.condition.countA11y': '{text}. Shows only these.',
+  'tl.condition.chipNamed': 'Condition: {name}',
+  'tl.condition.pickerTitle': 'Show one condition',
+  'tl.condition.pickerAll': 'All conditions',
+  'tl.condition.pickerCurrent': 'Current',
+  'tl.condition.pickerPast': 'Past',
+  'tl.condition.pickerEmpty': 'You have not added a condition yet.',
+  'tl.condition.reviewA11y': 'Review the records that mention {name}',
+
+  // ---- Search (§2a) ----
+  'tl.search.empty': 'Nothing found for “{q}”.',
+  'tl.search.emptyHelp': 'Only words you have checked are searched. Try a doctor, hospital, medicine or test.',
 
   // ---- Empty states (§4) ----
   'tl.empty.title': 'Your timeline fills in as you add records.',
