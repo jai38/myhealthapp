@@ -12,8 +12,8 @@ import { recoveryCodeOf } from '../../services/auth/account-security-client';
 import { PhoneAuthError } from '../../services/auth/phone-auth-client';
 import type { RecoveryCodeInfo } from '../../services/auth/phone-auth-client';
 import { authService } from '../../services/auth/auth-service';
-import { canUseAppLock, isAppLockOn, lockMethod, setAppLock, unlockWithDevice } from '../../services/security/app-lock';
-import type { LockMethod } from '../../services/security/app-lock';
+import { canUseAppLock, getLockAfter, isAppLockOn, lockMethod, setAppLock, setLockAfter, unlockWithDevice, withAyoreniOpenedUi } from '../../services/security/app-lock';
+import type { LockAfter, LockMethod } from '../../services/security/app-lock';
 import { A02Show } from '../signin/SecurityScreens';
 import { AppLockView, PhonesView, PrivacyHome, RecoveryView } from './PrivacySecurityViews';
 import type { Load } from './PrivacySecurityViews';
@@ -34,6 +34,8 @@ export interface PrivacyDeps {
     'account' | 'devices' | 'signOutDevice' | 'signOutOtherDevices' | 'makeRecoveryCode' | 'confirmRecoveryCode'
   >;
   lock: {
+    after: () => Promise<LockAfter>;
+    setAfter: (choice: LockAfter) => Promise<void>;
     isOn: () => Promise<boolean>;
     set: (on: boolean) => Promise<void>;
     canUse: () => Promise<boolean>;
@@ -48,12 +50,12 @@ export interface PrivacyDeps {
 
 const defaultDeps: PrivacyDeps = {
   client: accountSecurity,
-  lock: { isOn: isAppLockOn, set: setAppLock, canUse: canUseAppLock, method: lockMethod },
+  lock: { after: getLockAfter, setAfter: setLockAfter, isOn: isAppLockOn, set: setAppLock, canUse: canUseAppLock, method: lockMethod },
   recheck: deviceRecheck,
   writeClipboard: (text) => Clipboard.setStringAsync(text),
   phone: () => authService.getSession()?.phone,
   now: () => new Date(),
-  openPhoneSettings: () => void Linking.openSettings().catch(() => {}),
+  openPhoneSettings: () => void withAyoreniOpenedUi(() => Linking.openSettings()).catch(() => {}),
 };
 
 type Screen = 'home' | 'lock' | 'recovery' | 'phones' | 'newcode';
@@ -88,6 +90,7 @@ export function PrivacySecurityFlow({ deps: overrides, onExit, onChangeNumber, o
   const [confirmOff, setConfirmOff] = useState(false);
   const [removedSheet, setRemovedSheet] = useState(false);
   const [lockFailed, setLockFailed] = useState(false);
+  const [lockAfter, setLockAfterState] = useState<LockAfter>('now');
   const [makeSheet, setMakeSheet] = useState(false);
   const [note, setNote] = useState<SecurityNote>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -104,13 +107,15 @@ export function PrivacySecurityFlow({ deps: overrides, onExit, onChangeNumber, o
     setLoad('loading');
     const dep = d.current;
     try {
-      const [account, list, on, can, m] = await Promise.all([
+      const [account, list, on, can, m, after] = await Promise.all([
         dep.client.account(),
         dep.client.devices(),
         dep.lock.isOn(),
         dep.lock.canUse(),
         dep.lock.method(),
+        dep.lock.after().catch((): LockAfter => 'now'),
       ]);
+      setLockAfterState(after);
       setRecovery(recoveryCodeOf(account));
       setDevices(list);
       setCanLock(can);
@@ -287,6 +292,11 @@ export function PrivacySecurityFlow({ deps: overrides, onExit, onChangeNumber, o
           confirmOff={confirmOff}
           removedSheet={removedSheet}
           failed={lockFailed}
+          lockAfter={lockAfter}
+          onLockAfter={(choice) => {
+            setLockAfterState(choice);
+            void d.current.lock.setAfter(choice);
+          }}
           onBack={goHome}
           onToggle={(on) => void onToggleLock(on)}
           onKeepOn={() => setConfirmOff(false)}

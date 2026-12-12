@@ -25,7 +25,7 @@ function privacy(): Partial<PrivacyDeps> {
       makeRecoveryCode: vi.fn(async () => 'K7QF-29XD-M4PN-8RWC'),
       confirmRecoveryCode: vi.fn(async () => {}),
     } as never,
-    lock: { isOn: async () => false, set: async () => {}, canUse: async () => true, method: async () => 'pin' as const },
+    lock: { after: async () => 'now' as const, setAfter: async () => {}, isOn: async () => false, set: async () => {}, canUse: async () => true, method: async () => 'pin' as const },
     recheck: async () => 'ok',
     writeClipboard: async () => true,
     phone: () => '+919876543210',

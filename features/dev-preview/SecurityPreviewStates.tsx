@@ -65,6 +65,8 @@ function lock(over: Partial<React.ComponentProps<typeof AppLockView>> = {}) {
       confirmOff={false}
       removedSheet={false}
       failed={false}
+      lockAfter="now"
+      onLockAfter={noop}
       onBack={noop}
       onToggle={noop}
       onKeepOn={noop}
@@ -209,6 +211,8 @@ export const SECURITY_PREVIEW_STATES: Record<string, () => React.ReactElement> =
   'ps-home-failed': () => home({ load: 'failed', recovery: null, devices: null }),
   // PR-04 Screen B
   'ps-lock-on': () => lock(),
+  'ps-lock-after-1m': () => lock({ lockAfter: '1m' }),
+  'ps-lock-after-5m': () => lock({ lockAfter: '5m' }),
   'ps-lock-off': () => lock({ on: false }),
   'ps-lock-confirm-off': () => lock({ confirmOff: true }),
   'ps-lock-no-screen-lock': () => lock({ on: false, canLock: false }),

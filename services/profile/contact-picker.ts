@@ -7,6 +7,8 @@
 // ACTION_PICK), which needs no contacts permission. The expo-contacts config plugin, which adds read and write
 // contacts permissions, is deliberately NOT used. expo-contacts is imported only when the button is tapped.
 
+import { withAyoreniOpenedUi } from '../security/app-lock';
+
 export interface PickedContact {
   name: string | null;
   /** Digits, with a leading + kept. null when the chosen contact has no number. */
@@ -42,6 +44,6 @@ export function pickedFrom(raw: RawContact): PickedContact {
 /** The phone's own picker. One call; no permission request, no contact lookup. */
 export const devicePicker: ContactPicker = async () => {
   const Contacts = await import('expo-contacts/legacy');
-  const chosen = await Contacts.presentContactPickerAsync();
+  const chosen = await withAyoreniOpenedUi(() => Contacts.presentContactPickerAsync());
   return chosen ? pickedFrom(chosen) : null;
 };

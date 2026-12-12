@@ -13,6 +13,82 @@ export function shouldLock(next: AppStateName, enabled: boolean): boolean {
   return enabled && next === 'background';
 }
 
+// Lock after (Phase 10 D13, PR-04 Screen B). Right away is the default and keeps the behaviour
+// above; 1 and 5 minutes wait that long after the app was left. Stored per phone, next to the lock flag.
+export type LockAfter = 'now' | '1m' | '5m';
+export const LOCK_AFTER_VALUES: readonly LockAfter[] = ['now', '1m', '5m'];
+const LOCK_AFTER_KEY = '@myhealthapp/app_lock_after';
+const LOCK_AFTER_MS: Record<LockAfter, number> = { now: 0, '1m': 60_000, '5m': 300_000 };
+
+export function lockAfterMs(choice: LockAfter): number {
+  return LOCK_AFTER_MS[choice];
+}
+
+export function parseLockAfter(raw: string | null | undefined): LockAfter {
+  return raw === '1m' || raw === '5m' ? raw : 'now';
+}
+
+export async function getLockAfter(): Promise<LockAfter> {
+  try {
+    return parseLockAfter(await AsyncStorage.getItem(LOCK_AFTER_KEY));
+  } catch {
+    return 'now';
+  }
+}
+
+export async function setLockAfter(choice: LockAfter): Promise<void> {
+  try {
+    await AsyncStorage.setItem(LOCK_AFTER_KEY, choice);
+  } catch {
+    // Storage unavailable: the choice stays as it was.
+  }
+}
+
+/**
+ * On return to the foreground: lock when the app was away for at least the chosen time. `leftAt` is when it
+ * went to the background (null when that move did not count: see withAyoreniOpenedUi). Pure, so it is tested
+ * in node; the clock is the caller's.
+ */
+export function shouldLockOnReturn({
+  enabled,
+  choice,
+  leftAt,
+  now,
+}: {
+  enabled: boolean;
+  choice: LockAfter;
+  leftAt: number | null;
+  now: number;
+}): boolean {
+  if (!enabled || leftAt === null) return false;
+  // A clock that moved backwards is not proof the person was away briefly: lock.
+  if (now < leftAt) return true;
+  return now - leftAt >= lockAfterMs(choice);
+}
+
+// Leaving for something Ayoreni opened (the camera, a picker, the share sheet, the phone's settings) doesn't
+// start the timer (PR-04 Screen B, AT-PR4-03 and 11). Anything else the person switches to does.
+let openedUiDepth = 0;
+
+export function isAyoreniOpenedUiActive(): boolean {
+  return openedUiDepth > 0;
+}
+
+/** Wraps a call that sends the person to something Ayoreni opened. Always closes, even when `fn` throws. */
+export async function withAyoreniOpenedUi<T>(fn: () => Promise<T>): Promise<T> {
+  openedUiDepth += 1;
+  try {
+    return await fn();
+  } finally {
+    // The foreground event can land just after the promise settles; hold the window open a moment longer.
+    setTimeout(() => {
+      openedUiDepth = Math.max(0, openedUiDepth - 1);
+    }, OPENED_UI_GRACE_MS);
+  }
+}
+
+const OPENED_UI_GRACE_MS = 1000;
+
 export async function isAppLockOn(): Promise<boolean> {
   try {
     return (await AsyncStorage.getItem(KEY)) === 'on';

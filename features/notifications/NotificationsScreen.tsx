@@ -12,6 +12,7 @@ import { MedicineRemindersView } from './MedicineRemindersView';
 import { NotificationsView } from './NotificationsView';
 import { ReminderHelpView } from './ReminderHelpView';
 import { helpItems, previewCourse, type HelpAction } from './notificationsModel';
+import { withAyoreniOpenedUi } from '../../services/security/app-lock';
 import { useReminderStatus, usePhoneCount, useScheduledCourses, useThisPhoneReminders } from './useReminderData';
 
 type Api = Pick<MedicinesApi, 'listCourses' | 'setReminders'>;
@@ -37,7 +38,7 @@ export function useNotificationsNav(): NotificationsNav {
   };
 }
 
-const openPhoneSettings = () => void Linking.openSettings().catch(() => {});
+const openPhoneSettings = () => void withAyoreniOpenedUi(() => Linking.openSettings()).catch(() => {});
 const platformOf = (): 'ios' | 'android' => (Platform.OS === 'android' ? 'android' : 'ios');
 
 /** Reloads when the screen comes back into focus (after Screen B or M02), but not on the first focus. */
