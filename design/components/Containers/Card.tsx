@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleProp, View, ViewStyle } from 'react-native';
-import { cardStyle } from './containerStyle';
+import { cardStyleFor } from './containerStyle';
+import { useLegacyColor } from '../../theme';
 
 interface CardBaseProps {
   variant?: 'plain' | 'hero';
@@ -24,7 +25,7 @@ export function Card({
   style,
   testID,
 }: CardProps) {
-  const base = cardStyle[variant];
+  const base = cardStyleFor(useLegacyColor())[variant];
 
   if (onPress === undefined) {
     return (

@@ -4,7 +4,9 @@ import { Button } from '../Actions/Button';
 import { Icon } from '../Foundations/Icon';
 import { Text } from '../Foundations/Text';
 import type { IconName } from '../Foundations/iconNames';
-import { color, radius, size, space } from '../../tokens';
+import { radius, size, space } from '../../tokens';
+import { useLegacyColor } from '../../theme';
+import type { LegacyColor } from '../../tokens';
 
 export interface EmptyStateAction {
   label: string;
@@ -22,6 +24,8 @@ export interface EmptyStateProps {
 }
 
 export function EmptyState({ icon, title, body, action, secondaryAction, testID }: EmptyStateProps) {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   return (
     <View testID={testID} style={styles.root}>
       {icon !== undefined && (
@@ -61,7 +65,8 @@ export function EmptyState({ icon, title, body, action, secondaryAction, testID 
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (color: LegacyColor) =>
+  StyleSheet.create({
   root: {
     alignItems: 'center',
     paddingVertical: space.xxl,

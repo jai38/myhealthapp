@@ -2,7 +2,9 @@ import React, { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../Foundations/Text';
-import { color, elevation, radius, space } from '../../tokens';
+import { elevation, radius, space } from '../../tokens';
+import { useLegacyColor } from '../../theme';
+import type { LegacyColor } from '../../tokens';
 import { TOAST_DURATION_MS } from './feedbackStyle';
 
 export interface ToastProps {
@@ -14,6 +16,8 @@ export interface ToastProps {
 
 // For a toast with an action, use UndoToast instead.
 export function Toast({ message, visible, onHide, testID }: ToastProps) {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   const insets = useSafeAreaInsets();
 
   // Keep the latest callback in a ref so a parent re-render does not restart the timer.
@@ -42,7 +46,8 @@ export function Toast({ message, visible, onHide, testID }: ToastProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (color: LegacyColor) =>
+  StyleSheet.create({
   toast: {
     position: 'absolute',
     left: space.lg,

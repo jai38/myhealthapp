@@ -4,6 +4,7 @@ import { Icon } from '../Foundations/Icon';
 import type { IconName } from '../Foundations/iconNames';
 import { useReduceMotion } from '../Containers/useReduceMotion';
 import { space } from '../../tokens';
+import { useLegacyColor } from '../../theme';
 import { maxFontScaleFor, textStyles } from '../../typography';
 import {
   buttonColors,
@@ -39,6 +40,7 @@ export function Button({
   // Loading blocks presses the same way disabled does, but keeps the normal colors.
   const inert = disabled || loading;
   const reduceMotion = useReduceMotion();
+  const palette = useLegacyColor();
   const scale = useRef(new Animated.Value(1)).current;
 
   // A small spring on press makes the button feel physical. Skipped under reduce motion.
@@ -67,7 +69,7 @@ export function Button({
         onPressIn={() => springTo(PRESSED_SCALE)}
         onPressOut={() => springTo(1)}
         style={({ pressed }) => {
-          const { bg, border } = buttonColors(variant, { pressed, disabled });
+          const { bg, border } = buttonColors(variant, { pressed, disabled }, palette);
           const dimsWhenPressed = pressed && (variant === 'secondary' || variant === 'text');
           return [
             buttonLayout,
@@ -78,7 +80,7 @@ export function Button({
         }}
       >
         {({ pressed }) => {
-          const { fg } = buttonColors(variant, { pressed, disabled });
+          const { fg } = buttonColors(variant, { pressed, disabled }, palette);
           return (
             <View style={styles.content}>
               {/* The label stays laid out while loading, so the button keeps its width. */}

@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import type { LayoutChangeEvent } from 'react-native';
 import { Text } from '../Foundations/Text';
-import { color, radius, space } from '../../tokens';
+import { radius, space } from '../../tokens';
+import { useLegacyColor } from '../../theme';
+import type { LegacyColor } from '../../tokens';
 import { t } from '../../strings';
 import { useReduceMotion } from '../Containers/useReduceMotion';
 import { progressPercent } from './feedbackStyle';
@@ -19,6 +21,8 @@ export interface ProgressBarProps {
 }
 
 export function ProgressBar({ progress, label, showProcessingNote = false, testID }: ProgressBarProps) {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   const reduceMotion = useReduceMotion();
   const indeterminate = progress === undefined;
   const percent = progress === undefined ? 0 : progressPercent(progress);
@@ -90,7 +94,8 @@ export function ProgressBar({ progress, label, showProcessingNote = false, testI
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (color: LegacyColor) =>
+  StyleSheet.create({
   root: {
     gap: space.xs,
   },

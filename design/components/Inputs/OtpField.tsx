@@ -5,6 +5,7 @@ import { Icon } from '../Foundations/Icon';
 import { size, space } from '../../tokens';
 import { t } from '../../strings';
 import { FieldLabel } from './FieldBox';
+import { useLegacyColor } from '../../theme';
 import { fieldColors, fieldLayout, fieldState, sanitizeOtp } from './inputStyle';
 
 export interface OtpFieldProps {
@@ -24,6 +25,7 @@ export function OtpField({
   disabled = false,
   testID,
 }: OtpFieldProps) {
+  const palette = useLegacyColor();
   const inputRef = useRef<TextInput>(null);
   const [focused, setFocused] = useState(false);
   const digits = sanitizeOtp(value, length);
@@ -61,6 +63,7 @@ export function OtpField({
           const isCursor = focused && i === cursor;
           const colors = fieldColors(
             fieldState({ focused: isCursor, error: hasError, disabled }),
+            palette,
           );
           return (
             <Pressable

@@ -2,7 +2,9 @@ import React from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 import { Button } from '../Actions/Button';
 import { Text } from '../Foundations/Text';
-import { color, elevation, radius, space } from '../../tokens';
+import { elevation, radius, space } from '../../tokens';
+import { useLegacyColor } from '../../theme';
+import type { LegacyColor } from '../../tokens';
 import { useReduceMotion } from './useReduceMotion';
 
 export interface DialogProps {
@@ -32,6 +34,8 @@ export function Dialog({
   onClose,
   testID,
 }: DialogProps) {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   const reduceMotion = useReduceMotion();
 
   return (
@@ -76,7 +80,8 @@ export function Dialog({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (color: LegacyColor) =>
+  StyleSheet.create({
   root: {
     flex: 1,
     alignItems: 'center',

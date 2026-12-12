@@ -3,7 +3,9 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '../Actions/Button';
 import { Icon } from '../Foundations/Icon';
 import { Text } from '../Foundations/Text';
-import { color, space } from '../../tokens';
+import { space } from '../../tokens';
+import { useLegacyColor } from '../../theme';
+import type { LegacyColor } from '../../tokens';
 import { t } from '../../strings';
 
 export interface OfflineBannerProps {
@@ -17,6 +19,8 @@ export interface OfflineBannerProps {
 
 // Text on bg.subtle uses text.primary or text.secondary only.
 export function OfflineBanner({ lastUpdated, onRetry, retrying = false, testID }: OfflineBannerProps) {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   return (
     <View
       testID={testID}
@@ -57,7 +61,8 @@ export function OfflineBanner({ lastUpdated, onRetry, retrying = false, testID }
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (color: LegacyColor) =>
+  StyleSheet.create({
   strip: {
     flexDirection: 'row',
     alignItems: 'center',

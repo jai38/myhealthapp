@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Icon } from '../Foundations/Icon';
 import type { IconName } from '../Foundations/iconNames';
 import { iconTileColors, iconTileRadius, iconTileSize } from './containerStyle';
+import { useLegacyColor } from '../../theme';
 import type { TileTone } from './containerStyle';
 
 export interface IconTileProps {
@@ -15,7 +16,7 @@ export interface IconTileProps {
 // Callers should pass filled glyph names (e.g. 'heart', 'medkit', 'document-text') for the category look.
 // Decorative: the tile carries no label, so the row or heading next to it names the content.
 export function IconTile({ icon, tone = 'blue', size = 'md', testID }: IconTileProps) {
-  const colors = iconTileColors(tone);
+  const colors = iconTileColors(tone, useLegacyColor());
   const dimension = iconTileSize[size];
 
   return (

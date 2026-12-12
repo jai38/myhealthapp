@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Text } from '../Foundations/Text';
 import { space } from '../../tokens';
+import { useLegacyColor } from '../../theme';
 import {
   FIELD_HALO_WIDTH,
   fieldColors,
@@ -21,9 +22,10 @@ export interface FieldBoxProps {
 
 // The shared field shell: rounded box, state border, and the soft focus ring.
 export function FieldBox({ state, children, style, testID }: FieldBoxProps) {
-  const colors = fieldColors(state);
+  const palette = useLegacyColor();
+  const colors = fieldColors(state, palette);
   return (
-    <View style={[styles.halo, { borderColor: fieldHaloColor(state) }]}>
+    <View style={[styles.halo, { borderColor: fieldHaloColor(state, palette) }]}>
       <View
         testID={testID}
         style={[

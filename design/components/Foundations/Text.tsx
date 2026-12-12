@@ -42,7 +42,8 @@ export function Text({
       testID={testID}
       numberOfLines={numberOfLines}
       maxFontSizeMultiplier={maxFontSizeMultiplier ?? maxFontScaleFor(variant)}
-      accessibilityRole={HEADING_VARIANTS.has(variant) ? 'header' : rest.accessibilityRole}
+      // A heading variant is a header unless the caller says otherwise (a year inside a header Pressable).
+      accessibilityRole={rest.accessibilityRole ?? (HEADING_VARIANTS.has(variant) ? 'header' : undefined)}
       style={[textStyleFor(variant, tone, theme.color), tabular ? tabularNums : null, align ? { textAlign: align } : null, style]}
     >
       {children}

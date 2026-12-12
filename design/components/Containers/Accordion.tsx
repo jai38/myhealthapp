@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '../Foundations/Icon';
 import { Text } from '../Foundations/Text';
-import { color, size } from '../../tokens';
+import { size } from '../../tokens';
+import { useLegacyColor } from '../../theme';
+import type { LegacyColor } from '../../tokens';
 import { t } from '../../strings';
 
 export interface AccordionProps {
@@ -13,6 +15,8 @@ export interface AccordionProps {
 }
 
 export function Accordion({ title, children, initiallyOpen = false, testID }: AccordionProps) {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   const [open, setOpen] = useState(initiallyOpen);
 
   return (
@@ -36,7 +40,8 @@ export function Accordion({ title, children, initiallyOpen = false, testID }: Ac
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (color: LegacyColor) =>
+  StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',

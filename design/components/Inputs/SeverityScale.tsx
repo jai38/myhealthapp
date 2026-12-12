@@ -1,7 +1,9 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../Foundations';
-import { color, elevation, font, radius, space } from '../../tokens';
+import { elevation, font, radius, space } from '../../tokens';
+import { useLegacyColor } from '../../theme';
+import type { LegacyColor } from '../../tokens';
 import { t } from '../../strings';
 import type { StringKey } from '../../strings';
 
@@ -27,6 +29,8 @@ export function SeverityScale({
   disabled = false,
   testID,
 }: SeverityScaleProps) {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   return (
     <View testID={testID} accessibilityRole="radiogroup" accessibilityLabel={label}>
       <Text variant="caption" tone="secondary">
@@ -68,7 +72,8 @@ export function SeverityScale({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (color: LegacyColor) =>
+  StyleSheet.create({
   track: {
     flexDirection: 'row',
     marginTop: space.xs,

@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { Icon, Text } from '../Foundations';
-import { color, radius, size, space } from '../../tokens';
+import { radius, size, space } from '../../tokens';
+import { useLegacyColor } from '../../theme';
+import type { LegacyColor } from '../../tokens';
 import { textStyles } from '../../typography';
 import { FieldLabel } from './FieldBox';
 import { t } from '../../strings';
@@ -28,6 +30,8 @@ function toNumber(raw: string): number {
 }
 
 export function TimeField({ label, value, onChange, disabled = false, testID }: TimeFieldProps) {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   const initial = value ? to12h(value) : null;
   const [hour, setHour] = useState(initial ? String(initial.hour) : '');
   const [minute, setMinute] = useState(initial ? String(initial.minute) : '');
@@ -105,6 +109,8 @@ interface NumberBoxProps {
 }
 
 function NumberBox({ caption, fieldLabel, value, onChangeText, disabled, testID }: NumberBoxProps) {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   return (
     <View style={styles.box}>
       <Text variant="caption" tone="secondary">
@@ -125,7 +131,8 @@ function NumberBox({ caption, fieldLabel, value, onChangeText, disabled, testID 
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (color: LegacyColor) =>
+  StyleSheet.create({
   wrap: {
     gap: space.xs,
   },

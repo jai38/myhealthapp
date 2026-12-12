@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
-import { color, radius, space } from '../../tokens';
+import { radius, space } from '../../tokens';
+import { useLegacyColor } from '../../theme';
 import { t } from '../../strings';
 import { Icon } from '../Foundations/Icon';
 import { Text } from '../Foundations/Text';
@@ -11,6 +12,7 @@ export interface DisclaimerProps {
 }
 
 export function Disclaimer({ text, testID }: DisclaimerProps) {
+  const color = useLegacyColor();
   const body = text ?? t('disclaimer.notMedicalAdvice');
   return (
     <View

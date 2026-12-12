@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Icon, Text } from '../Foundations';
-import { color, elevation, radius, size, space } from '../../tokens';
+import { elevation, radius, size, space } from '../../tokens';
+import { useLegacyColor } from '../../theme';
+import type { LegacyColor } from '../../tokens';
 import { FieldLabel } from './FieldBox';
 import { t } from '../../strings';
 import { choiceCheckIcon, choiceLayout } from './choiceStyle';
@@ -28,6 +30,8 @@ export function SelectSheet({
   disabled = false,
   testID,
 }: SelectSheetProps) {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   const [open, setOpen] = useState(false);
   const selectedLabel = options.find((o) => o.value === value)?.label;
 
@@ -120,7 +124,8 @@ export function SelectSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (color: LegacyColor) =>
+  StyleSheet.create({
   field: {
     flexDirection: 'row',
     alignItems: 'center',

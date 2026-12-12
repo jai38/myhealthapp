@@ -18,7 +18,8 @@ import { EmailField } from '../../design/components/Inputs/EmailField';
 import { PasswordField } from '../../design/components/Inputs/PasswordField';
 import { TextField } from '../../design/components/Inputs/TextField';
 import { LegalTermsModal } from '../legal/LegalTermsModal';
-import { color, elevation, radius, space } from '../../design/tokens';
+import { elevation, radius, space } from '../../design/tokens';
+import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 
 export interface AuthModalProps {
@@ -34,6 +35,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onSuccess,
   initialMode = 'login',
 }) => {
+  const { color: c } = useTheme();
   const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -105,12 +107,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
         <View style={styles.overlay}>
           {/* Scrim: a token-coloured layer behind the sheet. Not pressable, as before. */}
-          <View style={styles.scrim} pointerEvents="none" />
+          <View style={[styles.scrim, { backgroundColor: c.text.primary }]} pointerEvents="none" />
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             style={styles.sheetLayer}
           >
-            <View style={styles.sheetContainer}>
+            <View style={[styles.sheetContainer, { backgroundColor: c.bg.surface }]}>
               <View style={styles.header}>
                 <View style={styles.headerText}>
                   <Text variant="title2">{isLogin ? t('auth.welcomeBack') : t('auth.tabCreate')}</Text>
@@ -134,7 +136,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
               <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
                 {errorMessage ? (
-                  <View style={styles.errorBanner}>
+                  <View style={[styles.errorBanner, { backgroundColor: c.dose.missed.bg }]}>
                     <Text variant="caption" tone="danger">
                       {errorMessage}
                     </Text>
@@ -177,7 +179,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       accessibilityRole="checkbox"
                       accessibilityState={{ checked: agreedToTerms }}
                       onPress={() => setAgreedToTerms(!agreedToTerms)}
-                      style={[styles.checkbox, agreedToTerms && styles.checkboxChecked]}
+                      style={[
+                        styles.checkbox,
+                        { borderColor: c.text.tertiary, backgroundColor: c.bg.surface },
+                        agreedToTerms && { backgroundColor: c.action.primaryTo, borderColor: c.action.primaryTo },
+                      ]}
                     >
                       {agreedToTerms ? <Icon name="checkmark" size="sm" tone="inverse" /> : null}
                     </Pressable>
@@ -245,14 +251,12 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: color.text.primary,
     opacity: 0.45,
   },
   sheetLayer: {
     justifyContent: 'flex-end',
   },
   sheetContainer: {
-    backgroundColor: color.bg.card,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
     paddingTop: space.lg,
@@ -279,7 +283,6 @@ const styles = StyleSheet.create({
     paddingVertical: space.xs,
   },
   errorBanner: {
-    backgroundColor: color.tone.danger.bg,
     borderRadius: radius.md,
     padding: space.md,
     marginBottom: space.md,
@@ -299,15 +302,9 @@ const styles = StyleSheet.create({
     height: 22,
     borderRadius: 6,
     borderWidth: 1.5,
-    borderColor: color.border.input,
-    backgroundColor: color.bg.card,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: space.xxs,
-  },
-  checkboxChecked: {
-    backgroundColor: color.action.primary,
-    borderColor: color.action.primary,
   },
   consentText: {
     flex: 1,

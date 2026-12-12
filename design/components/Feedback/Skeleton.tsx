@@ -4,7 +4,8 @@ import { radius, size, space } from '../../tokens';
 import { textStyles } from '../../typography';
 import { t } from '../../strings';
 import { useReduceMotion } from '../Containers/useReduceMotion';
-import { SHIMMER_MS, skeletonColors } from './feedbackStyle';
+import { SHIMMER_MS, skeletonPalette } from './feedbackStyle';
+import { useLegacyColor } from '../../theme';
 
 export interface SkeletonProps {
   shape: 'line' | 'block' | 'circle';
@@ -21,6 +22,7 @@ const DEFAULTS = {
 
 export function Skeleton({ shape, width, height, testID }: SkeletonProps) {
   const reduceMotion = useReduceMotion();
+  const skeletonColors = skeletonPalette(useLegacyColor());
   const opacity = useRef(new Animated.Value(1)).current;
   const defaults = DEFAULTS[shape];
 

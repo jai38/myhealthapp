@@ -1,9 +1,10 @@
 import type { StatusDisplay } from '../../status';
-import { color, radius, space } from '../../tokens';
+import { color as lightColor, radius, space } from '../../tokens';
+import type { LegacyColor } from '../../tokens';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export function pillColors(display: StatusDisplay): { bg: string; fg: string; border: string } {
+export function pillColors(display: StatusDisplay, color: LegacyColor = lightColor): { bg: string; fg: string; border: string } {
   const tone = color.tone[display.tone];
   if (display.variant === 'filled') {
     return { bg: tone.fg, fg: color.text.inverse, border: tone.fg };

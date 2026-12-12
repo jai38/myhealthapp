@@ -6,6 +6,7 @@ import { t } from '../../strings';
 import { Icon } from '../Foundations/Icon';
 import { Text } from '../Foundations/Text';
 import { pillColors, pillLayout } from './trustStyle';
+import { useLegacyColor } from '../../theme';
 
 export interface StatusPillProps {
   display: StatusDisplay | null;
@@ -15,7 +16,7 @@ export interface StatusPillProps {
 // Displays a status result. It never decides a status itself.
 export function StatusPill({ display, testID }: StatusPillProps) {
   if (display === null) return null;
-  const colors = pillColors(display);
+  const colors = pillColors(display, useLegacyColor());
   const label = t(display.labelKey, display.labelParams);
   return (
     <View

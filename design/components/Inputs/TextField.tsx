@@ -5,7 +5,8 @@ import { Text } from '../Foundations/Text';
 import { Icon } from '../Foundations/Icon';
 import type { IconName } from '../Foundations/iconNames';
 import { maxFontScaleFor, textStyles } from '../../typography';
-import { color, space } from '../../tokens';
+import { space } from '../../tokens';
+import { useLegacyColor } from '../../theme';
 import { t } from '../../strings';
 import { fieldColors, fieldState } from './inputStyle';
 import { FieldBox, FieldLabel } from './FieldBox';
@@ -48,10 +49,11 @@ export function TextField({
   testID,
   ...rest
 }: TextFieldProps) {
+  const color = useLegacyColor();
   const [focused, setFocused] = useState(false);
   const hasError = !!error;
   const state = fieldState({ focused, error: hasError, disabled });
-  const colors = fieldColors(state);
+  const colors = fieldColors(state, color);
   const showCharCount = showCount && maxLength !== undefined;
 
   return (

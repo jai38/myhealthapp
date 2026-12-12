@@ -1,5 +1,6 @@
 import type { IconName } from '../Foundations/iconNames';
-import { color, layout, size, space } from '../../tokens';
+import { color as lightColor, layout, size, space } from '../../tokens';
+import type { LegacyColor } from '../../tokens';
 import { t } from '../../strings';
 import type { StringKey } from '../../strings';
 
@@ -25,7 +26,7 @@ export const tabs: { key: TabKey; labelKey: StringKey; icon: IconName; activeIco
 
 // v4: the active tab has a filled icon in a blue-tint pill and an action-blue label; inactive
 // tabs have an outline icon and a tertiary label.
-export function tabColors(active: boolean): { fg: string; pill: string | null } {
+export function tabColors(active: boolean, color: LegacyColor = lightColor): { fg: string; pill: string | null } {
   return active
     ? { fg: color.text.link, pill: color.bg.tintBlue }
     : { fg: color.text.tertiary, pill: null };

@@ -3,10 +3,11 @@ import { View, StyleSheet } from 'react-native';
 import { Stack, router, usePathname } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { color } from '../design/tokens';
-import { APP_THEME_PIN, ThemeProvider } from '../design/theme';
+import { useTheme } from '../design/theme';
+import { AppearanceThemeProvider } from '../features/system/AppearanceTheme';
 import { useAppFonts } from '../design/fonts';
 import { authService, UserSession, SessionEndReason } from '../services/auth/auth-service';
+import { SignedOutNote } from '../features/auth/SignedOutNote';
 import { AuthScreen } from '../features/auth/AuthScreen';
 import { RestoringScreen } from '../features/auth/RestoringScreen';
 import { authGateState, showsSessionEndedNote } from '../features/auth/authGate';
@@ -17,6 +18,8 @@ import { PendingDeleteToast } from '../features/recordsLibrary/RecordsContainers
 import { AppStatusGate } from '../features/app-status/AppStatusGate';
 import { SigninFlow } from '../features/signin/SigninFlow';
 import { AppLockGate } from '../features/signin/AppLockGate';
+import '../services/app-status/registerAppHeaders';
+import '../services/security/default-wipe-steps';
 import { isPhoneSignInEnabled } from '../services/config/phoneSignIn';
 import { loadPreferences } from '../services/settings/preferences';
 import { useAppStatus } from '../features/app-status/useAppStatus';
@@ -27,10 +30,17 @@ import { startCardSnapshotCleanup } from '../services/emergency/card-snapshot';
 import { connectReminderServer, registerReminderResponses, startReminders } from '../services/reminders';
 
 function RootLayoutContent() {
+  const { color, name: themeName } = useTheme();
+  const statusStyle = themeName === 'dark' ? 'light' : 'dark';
   const [session, setSession] = useState<UserSession | null>(authService.getSession());
   const [endReason, setEndReason] = useState<SessionEndReason | null>(authService.getEndReason());
   const [initialized, setInitialized] = useState<boolean>(false);
+  // True while the phone deletes an ended session's data: the loading screen shows until it is done (D12).
+  const [wiping, setWiping] = useState<boolean>(authService.isWiping());
+  const [unsentLost, setUnsentLost] = useState<number>(authService.getUnsentLost());
   const pathname = usePathname();
+  // Maintenance still lets a signed-in person reach the emergency card's saved copy (ED-01 §3).
+  const emergency = { open: () => router.push('/emergency-card'), pathname };
   // Inter for every screen. Never blocks for long: on a load error the system font is used.
   const { loaded: fontsLoaded } = useAppFonts();
   // Force update / maintenance check. Runs in the background and fails open; never delays launch.
@@ -51,6 +61,8 @@ function RootLayoutContent() {
     const unsubscribe = authService.subscribe((currentSession) => {
       setSession(currentSession);
       setEndReason(authService.getEndReason());
+      setWiping(authService.isWiping());
+      setUnsentLost(authService.getUnsentLost());
     });
 
     // Phase 8 T2: reminders are scheduled on the phone from the person's courses. Notification permission is
@@ -85,7 +97,7 @@ function RootLayoutContent() {
     };
   }, []);
 
-  const gate = authGateState({ initialized, session, endReason });
+  const gate = authGateState({ initialized: initialized && !wiping, session, endReason });
 
   // Dev only: the component gallery and the screen preview open without sign-in, so they need no backend.
   if (
@@ -94,7 +106,7 @@ function RootLayoutContent() {
   ) {
     return (
       <SafeAreaProvider>
-        <StatusBar style="dark" />
+        <StatusBar style={statusStyle} />
         <Stack screenOptions={{ headerShown: false }} />
       </SafeAreaProvider>
     );
@@ -103,7 +115,7 @@ function RootLayoutContent() {
   if (gate === 'restoring' || !fontsLoaded) {
     return (
       <SafeAreaProvider>
-        <StatusBar style="dark" />
+        <StatusBar style={statusStyle} />
         <RestoringScreen />
       </SafeAreaProvider>
     );
@@ -118,16 +130,19 @@ function RootLayoutContent() {
     const phoneSignIn = isPhoneSignInEnabled() || gate === 'onboarding';
     return (
       <SafeAreaProvider key="signedOut">
-        <StatusBar style="dark" />
-        <AppStatusGate state={appStatus}>
+        <StatusBar style={statusStyle} />
+        <AppStatusGate state={appStatus} emergency={emergency}>
           <ConnectivityProvider>
             <ConnectivityBanner />
             <View style={styles.appBody}>
               <ErrorBoundary>
                 {phoneSignIn ? (
-                  <SigninFlow resume={gate === 'onboarding'} />
+                  <SigninFlow
+                    resume={gate === 'onboarding'}
+                    notice={showsSessionEndedNote(gate) ? <SignedOutNote unsent={unsentLost} /> : undefined}
+                  />
                 ) : (
-                  <AuthScreen sessionEnded={showsSessionEndedNote(gate)} />
+                  <AuthScreen sessionEnded={showsSessionEndedNote(gate)} unsentLost={unsentLost} />
                 )}
               </ErrorBoundary>
             </View>
@@ -140,8 +155,8 @@ function RootLayoutContent() {
   // Authenticated: Render main tabs
   return (
     <SafeAreaProvider key="signedIn">
-      <StatusBar style="dark" />
-      <AppStatusGate state={appStatus}>
+      <StatusBar style={statusStyle} />
+      <AppStatusGate state={appStatus} emergency={emergency}>
         <ConnectivityProvider>
           <ConnectivityBanner />
           <View style={styles.appBody}>
@@ -152,7 +167,7 @@ function RootLayoutContent() {
                 <EmergencyShortcut />
                 <Stack
                   screenOptions={{
-                    headerStyle: { backgroundColor: color.bg.card },
+                    headerStyle: { backgroundColor: color.bg.surface },
                     headerTintColor: color.text.primary,
                     headerTitleStyle: { fontWeight: '600' },
                     contentStyle: { backgroundColor: color.bg.screen },
@@ -206,12 +221,12 @@ const styles = StyleSheet.create({
   },
 });
 
-// The app is light until every screen reads useTheme() (see design/theme.tsx). The gallery and
-// the screen preview pin their own theme inside this.
+// The theme follows the phone, or the Appearance setting when the person chose Light or Dark
+// (Phase 10 D19). The gallery, the screen preview and the emergency card pin their own inside this.
 export default function RootLayout() {
   return (
-    <ThemeProvider scheme={APP_THEME_PIN}>
+    <AppearanceThemeProvider>
       <RootLayoutContent />
-    </ThemeProvider>
+    </AppearanceThemeProvider>
   );
 }

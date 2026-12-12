@@ -2,7 +2,9 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '../Foundations/Icon';
 import { Text } from '../Foundations/Text';
-import { color, space } from '../../tokens';
+import { space } from '../../tokens';
+import { useLegacyColor } from '../../theme';
+import type { LegacyColor } from '../../tokens';
 import { listRowLayout } from './containerStyle';
 
 export interface ListRowProps {
@@ -24,6 +26,8 @@ export function ListRow({
   showChevron,
   testID,
 }: ListRowProps) {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   const chevron = showChevron ?? onPress !== undefined;
   const label = subtitle !== undefined ? `${title}, ${subtitle}` : title;
 
@@ -67,7 +71,8 @@ export function ListRow({
 }
 
 // The row itself is transparent, so it sits on whatever card or group holds it.
-const styles = StyleSheet.create({
+const makeStyles = (color: LegacyColor) =>
+  StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',

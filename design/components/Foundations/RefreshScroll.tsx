@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { RefreshControl, ScrollView } from 'react-native';
 import type { ScrollViewProps } from 'react-native';
-import { color } from '../../tokens';
+import { useLegacyColor } from '../../theme';
 
 export interface RefreshScrollProps extends Omit<ScrollViewProps, 'refreshControl'> {
   onRefresh: () => Promise<void>;
@@ -9,6 +9,7 @@ export interface RefreshScrollProps extends Omit<ScrollViewProps, 'refreshContro
 }
 
 export function RefreshScroll({ onRefresh, children, testID, ...rest }: RefreshScrollProps) {
+  const color = useLegacyColor();
   const [refreshing, setRefreshing] = useState(false);
 
   const handleRefresh = useCallback(async () => {

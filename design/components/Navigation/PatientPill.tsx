@@ -2,7 +2,9 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '../Foundations/Icon';
 import { Text } from '../Foundations/Text';
-import { color, radius, size, space } from '../../tokens';
+import { radius, size, space } from '../../tokens';
+import { useLegacyColor } from '../../theme';
+import type { LegacyColor } from '../../tokens';
 import { t } from '../../strings';
 import { initials } from './navStyle';
 
@@ -13,6 +15,8 @@ export interface PatientPillProps {
 }
 
 export function PatientPill({ name, onPress, testID }: PatientPillProps) {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   const body = (
     <>
       <View style={styles.avatar}>
@@ -55,7 +59,8 @@ export function PatientPill({ name, onPress, testID }: PatientPillProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (color: LegacyColor) =>
+  StyleSheet.create({
   pill: {
     alignSelf: 'flex-start',
     flexDirection: 'row',

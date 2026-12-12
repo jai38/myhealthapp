@@ -1,17 +1,16 @@
 import React, { createContext, useContext } from 'react';
 import { useColorScheme } from 'react-native';
-import { themes } from './tokens';
-import type { Theme, ThemeName } from './tokens';
+import { legacyColor, themes } from './tokens';
+import type { LegacyColor, Theme, ThemeName } from './tokens';
 
 // The v4 theme follows the phone's light or dark setting. A ThemeProvider with `scheme` pins it,
 // for the gallery's side-by-side boards, the dev preview and tests.
 //
-// Until every screen reads useTheme(), the app root pins APP_THEME_PIN ('light'), so a phone or
-// browser in dark mode never gets themed parts over screens that are still light. When every tab
-// reads it, set the pin to undefined and app.json's `userInterfaceStyle` to "automatic".
+// Every screen reads useTheme() (Phase 10 D19), so the app root no longer pins a theme: it follows
+// the phone, or the Appearance setting (system, light or dark) when the person chose one.
 
-/** The theme the app root pins; undefined follows the system. */
-export const APP_THEME_PIN: ThemeName | undefined = 'light';
+/** The theme the app root pins; undefined follows the system and the Appearance setting. */
+export const APP_THEME_PIN: ThemeName | undefined = undefined;
 
 const ThemeOverride = createContext<ThemeName | null>(null);
 
@@ -40,4 +39,9 @@ export function useTheme(): Theme {
   const override = useContext(ThemeOverride);
   const system = useColorScheme();
   return themes[resolveThemeName(system, override)];
+}
+
+/** The same colours in the Phase 3 shape (bg.card, border.subtle, tone.*), for the older design parts. */
+export function useLegacyColor(): LegacyColor {
+  return legacyColor(useTheme().name);
 }

@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { Icon, Text } from '../Foundations';
-import { color, radius, size, space } from '../../tokens';
+import { radius, size, space } from '../../tokens';
+import { useLegacyColor } from '../../theme';
+import type { LegacyColor } from '../../tokens';
 import { textStyles } from '../../typography';
 import { FieldLabel } from './FieldBox';
 import { t } from '../../strings';
@@ -45,6 +47,8 @@ export function DateField({
   disabled = false,
   testID,
 }: DateFieldProps) {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   const [precision, setPrecision] = useState<DatePrecision>(
     allowPartial && value ? precisionOf(value) : 'day',
   );
@@ -162,6 +166,8 @@ interface NumberBoxProps {
 }
 
 function NumberBox({ caption, fieldLabel, value, onChangeText, maxLength, flex, disabled, testID }: NumberBoxProps) {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   return (
     <View style={[styles.box, { flex }]}>
       <Text variant="caption" tone="secondary">
@@ -182,7 +188,8 @@ function NumberBox({ caption, fieldLabel, value, onChangeText, maxLength, flex, 
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (color: LegacyColor) =>
+  StyleSheet.create({
   wrap: {
     gap: space.xs,
   },

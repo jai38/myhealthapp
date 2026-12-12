@@ -260,10 +260,12 @@ const legacy = {
 
 const L = lightColors;
 
-// The light theme in the Phase 3 shape. Existing screens import this and so pick up v4's light
-// colours (04b decision D4). New and rebuilt parts read `useTheme()` instead, which follows the
-// system's light or dark setting.
-export const color = {
+// The Phase 3 shape of the colours, built from a theme's colours. `color` below is the light one,
+// kept for tests and for code that has no theme. Everything that renders on screen reads
+// `useLegacyColor()` or `useTheme()` (design/theme.tsx), which follow the light or dark theme in
+// force (Phase 10 D19).
+function legacyColorFor(L: ThemeColors, dark: boolean) {
+  return {
   bg: {
     screen: L.bg.screen,
     // Fills inside cards: chips, segmented tracks, pressed rows.
@@ -303,8 +305,8 @@ export const color = {
     neutral: legacy.tileGrey,
   },
   wave: {
-    from: legacy.waveFrom,
-    to: legacy.waveTo,
+    from: dark ? L.mesh.blue : legacy.waveFrom,
+    to: dark ? L.mesh.teal : legacy.waveTo,
   },
   tone: {
     info: { fg: L.text.link, bg: L.bg.tintBlue },
@@ -314,7 +316,23 @@ export const color = {
     neutral: { fg: L.dose.upcoming.fg, bg: L.dose.upcoming.bg },
     source: { fg: L.supplement.fg, bg: L.supplement.bg },
   },
-} as const;
+};
+}
+
+export type LegacyColor = ReturnType<typeof legacyColorFor>;
+
+const legacyByTheme: Record<ThemeName, LegacyColor> = {
+  light: legacyColorFor(lightColors, false),
+  dark: legacyColorFor(darkColors, true),
+};
+
+/** The Phase 3 colour shape for a theme. */
+export function legacyColor(name: ThemeName): LegacyColor {
+  return legacyByTheme[name];
+}
+
+/** The light colours: for tests and parts with no theme. Screens use `useLegacyColor()`. */
+export const color = legacyByTheme.light;
 
 export type ToneName = keyof typeof color.tone;
 

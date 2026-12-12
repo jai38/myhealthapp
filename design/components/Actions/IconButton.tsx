@@ -2,7 +2,9 @@ import React from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { Icon } from '../Foundations/Icon';
 import type { IconName } from '../Foundations/iconNames';
-import { color, TextTone, textToneColor } from '../../tokens';
+import type { TextTone } from '../../tokens';
+import { useLegacyColor } from '../../theme';
+import type { LegacyColor } from '../../tokens';
 import { iconButtonLayout } from './buttonStyle';
 
 export interface IconButtonProps {
@@ -22,6 +24,8 @@ export function IconButton({
   tone = 'primary',
   testID,
 }: IconButtonProps) {
+  const color = useLegacyColor();
+  const styles = React.useMemo(() => makeStyles(color), [color]);
   return (
     <Pressable
       testID={testID}
@@ -39,13 +43,14 @@ export function IconButton({
       <Icon
         name={icon}
         size="lg"
-        color={disabled ? color.border.input : textToneColor[tone]}
+        color={disabled ? color.border.input : (tone === 'danger' ? color.action.danger : color.text[tone])}
       />
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (color: LegacyColor) =>
+  StyleSheet.create({
   base: {
     alignItems: 'center',
     justifyContent: 'center',

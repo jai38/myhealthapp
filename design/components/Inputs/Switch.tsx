@@ -1,7 +1,8 @@
 import React from 'react';
 import { Pressable, StyleSheet, Switch as RNSwitch, View } from 'react-native';
 import { Text } from '../Foundations';
-import { color, space } from '../../tokens';
+import { space } from '../../tokens';
+import { useLegacyColor } from '../../theme';
 import { choiceLayout } from './choiceStyle';
 
 export interface SwitchProps {
@@ -22,6 +23,7 @@ export function Switch({
   helper,
   testID,
 }: SwitchProps) {
+  const color = useLegacyColor();
   return (
     <Pressable
       testID={testID}
