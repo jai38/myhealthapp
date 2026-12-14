@@ -15,7 +15,13 @@ import { HELP_ARTICLES, type HelpArticle, type HelpBlock } from '../help/helpArt
 import { HELP_EMAIL } from '../../services/config/support';
 
 export interface HelpViewProps {
-  onEmail: () => void;
+  /** Contact support: opens an email whose body holds only the reference. */
+  onContactSupport: () => void;
+  /** Report a problem: opens an email with the app version, the phone model and the reference only. */
+  onReportProblem: () => void;
+  /** The support reference (AYR-XXXXXX) when the account has one. */
+  supportReference?: string | null;
+  onCopyReference?: () => void;
   onBack: () => void;
   /** Defaults to the articles that ship in the app. */
   articles?: readonly HelpArticle[];
@@ -23,7 +29,7 @@ export interface HelpViewProps {
   initialArticleId?: HelpArticle['id'];
 }
 
-export function HelpView({ onEmail, onBack, articles = HELP_ARTICLES, initialArticleId }: HelpViewProps) {
+export function HelpView({ onContactSupport, onReportProblem, supportReference, onCopyReference, onBack, articles = HELP_ARTICLES, initialArticleId }: HelpViewProps) {
   const { color: c } = useTheme();
   const [openId, setOpenId] = useState<string | null>(initialArticleId ?? null);
   const open = articles.find((a) => a.id === openId) ?? null;
@@ -39,10 +45,10 @@ export function HelpView({ onEmail, onBack, articles = HELP_ARTICLES, initialArt
   }
 
   return (
-    <DetailLayout title={t('help.title')} lead={t('help.lead')} onBack={onBack} testID="help">
+    <DetailLayout title={t('help.title')} onBack={onBack} testID="help">
       {articles.length > 0 ? (
         <View style={styles.stack} testID="help-articles">
-          <SectionLabel>{t('help.articlesTitle')}</SectionLabel>
+          <SectionLabel>{t('help.faqs')}</SectionLabel>
           <RowGroup>
             {articles.map((a) => (
               <NavRow key={a.id} testID={`help-article-${a.id}`} title={a.title} onPress={() => setOpenId(a.id)} />
@@ -52,13 +58,35 @@ export function HelpView({ onEmail, onBack, articles = HELP_ARTICLES, initialArt
       ) : null}
       <GlassCard padding={space.lg} testID="help-support">
         <View style={styles.stack}>
-          <Text variant="overline" style={{ color: c.text.secondary }}>
-            {t('help.emailLabel')}
+          <Text variant="title3" accessibilityRole="header" style={{ color: c.text.primary }}>
+            {t('help.contactSupport')}
+          </Text>
+          <Text variant="body" style={{ color: c.text.secondary }}>
+            {t('help.contactSupportBody')}
           </Text>
           <Text variant="bodyStrong" style={{ color: c.text.primary }} testID="help-email">
             {HELP_EMAIL}
           </Text>
-          <LinkButton testID="help-email-link" label={t('help.emailAction')} onPress={onEmail} />
+          {supportReference ? (
+            <View style={styles.reference}>
+              <Text variant="bodyStrong" tabular style={{ color: c.text.primary }} testID="help-reference">
+                {t('help.supportReference', { reference: supportReference })}
+              </Text>
+              {onCopyReference ? <LinkButton testID="help-reference-copy" label={t('help.copyReference')} onPress={onCopyReference} /> : null}
+            </View>
+          ) : null}
+          <LinkButton testID="help-contact-support" label={t('help.contactSupport')} onPress={onContactSupport} />
+        </View>
+      </GlassCard>
+      <GlassCard padding={space.lg} testID="help-report">
+        <View style={styles.stack}>
+          <Text variant="title3" accessibilityRole="header" style={{ color: c.text.primary }}>
+            {t('help.reportProblem')}
+          </Text>
+          <Text variant="body" style={{ color: c.text.secondary }} testID="help-report-body">
+            {t('help.reportProblemBody')}
+          </Text>
+          <LinkButton testID="help-report-problem" label={t('help.reportProblem')} onPress={onReportProblem} />
         </View>
       </GlassCard>
     </DetailLayout>
@@ -99,6 +127,7 @@ function Block({ block, index }: { block: HelpBlock; index: number }) {
 
 const styles = StyleSheet.create({
   stack: { gap: space.xs },
+  reference: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   list: { gap: space.xs },
   item: { flexDirection: 'row', gap: space.sm },
   itemText: { flex: 1 },

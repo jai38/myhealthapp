@@ -21,6 +21,7 @@ export function DetailLayout({
   footer,
   testID,
   action,
+  scrollTo,
 }: {
   title: string;
   lead?: string;
@@ -30,10 +31,12 @@ export function DetailLayout({
   testID: string;
   /** Top right, level with the back button (R-CON-01 "+ Add"). */
   action?: React.ReactNode;
+  /** Scrolls to this offset (Settings opened at Your data). */
+  scrollTo?: number | null;
 }) {
   const { color: c } = useTheme();
   return (
-    <SigninLayout testID={testID} footer={footer}>
+    <SigninLayout testID={testID} footer={footer} scrollTo={scrollTo}>
       <View style={styles.topBar}>
         {onBack ? (
           <Pressable
@@ -103,20 +106,22 @@ export interface NavRowProps {
   subtitleTone?: 'plain' | 'amber';
   /** Overrides the spoken label (default: title, then subtitle or value). */
   accessibilityLabel?: string;
+  /** A destructive row (Delete account): red title, and a screen reader says so (PR-01 AT-PR1-11). */
+  destructive?: boolean;
 }
 
-export function NavRow({ title, subtitle, value, valueMissing, icon, onPress, testID, accessibilityLabel, subtitleTone = 'plain' }: NavRowProps) {
+export function NavRow({ title, subtitle, value, valueMissing, icon, onPress, testID, accessibilityLabel, subtitleTone = 'plain', destructive = false }: NavRowProps) {
   const { color: c } = useTheme();
   const spoken = accessibilityLabel ?? [title, subtitle ?? value].filter(Boolean).join(', ');
   return (
-    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={spoken} onPress={onPress} style={styles.row}>
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={spoken} accessibilityHint={destructive ? t('settings.destructiveHint') : undefined} onPress={onPress} style={styles.row}>
       {icon ? (
         <View style={[styles.rowIcon, { backgroundColor: c.bg.tintBlue }]}>
           <Icon name={icon} size="md" color={c.action.blue} />
         </View>
       ) : null}
       <View style={styles.rowText}>
-        <Text variant="bodyStrong" style={{ color: c.text.primary }} testID={`${testID}-title`}>
+        <Text variant="bodyStrong" style={{ color: destructive ? c.text.error : c.text.primary }} testID={`${testID}-title`}>
           {title}
         </Text>
         {subtitle !== undefined ? (

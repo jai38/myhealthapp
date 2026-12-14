@@ -1,17 +1,13 @@
 import React from 'react';
-import { Linking } from 'react-native';
 import { useRouter } from 'expo-router';
-import { HelpView } from '../features/settings/HelpView';
-import { HELP_EMAIL } from '../services/config/support';
+import { HelpScreen } from '../features/settings/HelpScreen';
+import { authService } from '../services/auth/auth-service';
+import { isPhoneSignInEnabled } from '../services/config/phoneSignIn';
 
-// Help & support (T5), from the Profile tab's HELP & LEGAL group.
+// Help & support (T5, T9), from the Profile tab's HELP & LEGAL group.
 export default function HelpRoute() {
   const router = useRouter();
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
-  return (
-    <HelpView
-      onBack={leave}
-      onEmail={() => void Linking.openURL(`mailto:${HELP_EMAIL}`).catch(() => {})}
-    />
-  );
+  const phone = isPhoneSignInEnabled() && authService.getSession()?.kind === 'phone';
+  return <HelpScreen onBack={leave} phoneSession={phone} />;
 }

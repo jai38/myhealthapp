@@ -3,6 +3,7 @@
 // call shows nothing extra: the header never guesses an age.
 import { useEffect, useState } from 'react';
 import { accountSecurity } from '../../services/auth/account-security-client';
+import { subscribeAccountChanged } from '../../services/auth/account-changes';
 
 export interface AccountSummary {
   dateOfBirth?: string;
@@ -12,6 +13,9 @@ export interface AccountSummary {
 
 export function useAccountSummary(enabled: boolean): AccountSummary | null {
   const [summary, setSummary] = useState<AccountSummary | null>(null);
+  // Personal details saved: read the account again so the header shows the new age and gender.
+  const [version, setVersion] = useState(0);
+  useEffect(() => subscribeAccountChanged(() => setVersion((v) => v + 1)), []);
   useEffect(() => {
     if (!enabled) return undefined;
     let alive = true;
@@ -24,6 +28,6 @@ export function useAccountSummary(enabled: boolean): AccountSummary | null {
     return () => {
       alive = false;
     };
-  }, [enabled]);
+  }, [enabled, version]);
   return summary;
 }

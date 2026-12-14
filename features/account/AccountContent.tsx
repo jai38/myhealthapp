@@ -99,6 +99,7 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
             onOpenHealth={() => router.push('/health-details')}
             onOpenAllergies={() => router.push('/allergies')}
             onOpenContact={() => router.push('/emergency-contact')}
+            onEdit={phoneSession ? () => router.push('/personal-details') : undefined}
             onOpenEmergency={() => router.push('/emergency-card')}
           >
             <View style={styles.group}>

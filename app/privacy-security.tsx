@@ -19,6 +19,8 @@ export default function PrivacySecurityRoute() {
       initialDeviceId={typeof device === 'string' && initialScreen === 'phones' ? device : undefined}
       onExit={leave}
       onChangeNumber={() => router.push('/change-number')}
+      // PR-01 §4: "Download or delete your data" opens Settings at Your data.
+      onYourData={() => router.push('/settings?section=data')}
     />
   );
 }

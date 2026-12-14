@@ -1,6 +1,7 @@
-// Settings (Plan v2 Phase 3 T5, D2): units and appearance, kept on this phone. A plain grouped list
-// in the Privacy & Security style, with no artboard. Views only: the container owns the storage.
-import React from 'react';
+// Settings (PR-01 §5, Phase 10 T9): PREFERENCES (Units, Notifications, Appearance), YOUR DATA (Download my data,
+// Consent & permissions) and CLOSE ACCOUNT. Units and appearance stay on this phone. Download my data and the two
+// Close account rows are drawn here; their flows are wired by later tasks (T10, T12). Views only.
+import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../design/components/Foundations/Text';
 import { SegmentedControl } from '../../design/components/Containers/SegmentedControl';
@@ -17,10 +18,18 @@ export interface SettingsViewProps {
   onAppearance: (appearance: AppearancePreference) => void;
   /** HM-01 H4: the Units screen for readings (weight, blood sugar, temperature). */
   onUnits?: () => void;
-  /** Shown for phone sessions only: the consent record comes from the phone account. */
-  onConsent?: () => void;
   /** PR-05: the Notifications row, with its second line (names setting, or amber when blocked). */
   notifications?: { subtitle: string; tone: 'plain' | 'amber'; onOpen: () => void };
+  /** Phone sessions only: the YOUR DATA and CLOSE ACCOUNT groups. The rows open their flows when given a handler. */
+  account?: {
+    onConsent: () => void;
+    // TODO(T12): Download my data. TODO(T10): Deactivate and Delete. Until then a tap does nothing.
+    onDownload?: () => void;
+    onDeactivate?: () => void;
+    onDelete?: () => void;
+  };
+  /** Opens scrolled to YOUR DATA (Privacy & Security's "Download or delete your data" link). */
+  initialSection?: 'data';
   onBack: () => void;
 }
 
@@ -37,21 +46,17 @@ function ChoiceRow({ title, children, testID }: { title: string; children: React
   );
 }
 
-export function SettingsView({ preferences: p, onHeightUnit, onWeightUnit, onAppearance, onConsent, onUnits, notifications, onBack }: SettingsViewProps) {
+const none = () => {};
+
+export function SettingsView({ preferences: p, onHeightUnit, onWeightUnit, onAppearance, onUnits, notifications, account, initialSection, onBack }: SettingsViewProps) {
   const { color: c } = useTheme();
+  const [dataY, setDataY] = useState<number | null>(null);
   return (
-    <DetailLayout title={t('settings.title')} onBack={onBack} testID="settings">
-      {notifications ? (
-        <View style={styles.group}>
-          <SectionLabel>{t('pn.settings.group')}</SectionLabel>
-          <RowGroup testID="settings-preferences">
-            <NavRow testID="settings-row-notifications" title={t('pn.settings.row')} subtitle={notifications.subtitle} subtitleTone={notifications.tone} onPress={notifications.onOpen} />
-          </RowGroup>
-        </View>
-      ) : null}
-      <View style={styles.group}>
-        <SectionLabel>{t('settings.groupUnits')}</SectionLabel>
-        <RowGroup testID="settings-units">
+    <DetailLayout title={t('settings.title')} onBack={onBack} testID="settings" scrollTo={initialSection === 'data' ? dataY : null}>
+      <View style={styles.group} testID="settings-group-preferences">
+        <SectionLabel>{t('settings.groupPreferences')}</SectionLabel>
+        <RowGroup testID="settings-preferences">
+          {onUnits ? <NavRow testID="settings-row-units" title={t('settings.units')} subtitle={t('settings.unitsSubtitle')} onPress={onUnits} /> : null}
           <ChoiceRow title={t('settings.height')} testID="settings-height-row">
             <SegmentedControl<HeightPreference>
               testID="settings-height"
@@ -74,21 +79,10 @@ export function SettingsView({ preferences: p, onHeightUnit, onWeightUnit, onApp
               ]}
             />
           </ChoiceRow>
-        </RowGroup>
-        <Text variant="caption" style={{ color: c.text.secondary, paddingHorizontal: space.xs }}>
-          {t('settings.phoneOnly')}
-        </Text>
-        {onUnits ? (
-          <RowGroup testID="settings-reading-units">
-            <NavRow testID="settings-row-units" title={t('hm.units.row')} subtitle={t('hm.units.rowDetail')} onPress={onUnits} />
-          </RowGroup>
-        ) : null}
-      </View>
-
-      <View style={styles.group}>
-        <SectionLabel>{t('settings.groupAppearance')}</SectionLabel>
-        <RowGroup testID="settings-appearance">
-          <ChoiceRow title={t('settings.appearance')} testID="settings-appearance-row">
+          {notifications ? (
+            <NavRow testID="settings-row-notifications" title={t('settings.notifications')} subtitle={notifications.subtitle} subtitleTone={notifications.tone} onPress={notifications.onOpen} />
+          ) : null}
+          <ChoiceRow title={t('settings.appearanceRow')} testID="settings-appearance-row">
             <SegmentedControl<AppearancePreference>
               testID="settings-appearance-choice"
               value={p.appearance}
@@ -102,22 +96,28 @@ export function SettingsView({ preferences: p, onHeightUnit, onWeightUnit, onApp
           </ChoiceRow>
         </RowGroup>
         <Text variant="caption" style={{ color: c.text.secondary, paddingHorizontal: space.xs }}>
-          {t('settings.appearanceNote')}
+          {t('settings.phoneOnly')}
         </Text>
       </View>
 
-      {onConsent ? (
-        <View style={styles.group}>
-          <SectionLabel>{t('settings.groupHealth')}</SectionLabel>
-          <RowGroup>
-            <NavRow
-              testID="settings-row-consent"
-              title={t('settings.consentRow')}
-              subtitle={t('settings.consentDetail')}
-              onPress={onConsent}
-            />
-          </RowGroup>
-        </View>
+      {account ? (
+        <>
+          <View style={styles.group} testID="settings-group-data" onLayout={(e) => setDataY(e.nativeEvent.layout.y)}>
+            <SectionLabel>{t('settings.groupYourData')}</SectionLabel>
+            <RowGroup testID="settings-your-data">
+              <NavRow testID="settings-row-download" title={t('settings.downloadMyData')} onPress={account.onDownload ?? none} />
+              <NavRow testID="settings-row-consent" title={t('settings.consentPermissions')} onPress={account.onConsent} />
+            </RowGroup>
+          </View>
+
+          <View style={styles.group} testID="settings-group-close">
+            <SectionLabel>{t('settings.groupCloseAccount')}</SectionLabel>
+            <RowGroup testID="settings-close-account">
+              <NavRow testID="settings-row-deactivate" title={t('settings.deactivateAccount')} subtitle={t('settings.deactivateSubtitle')} onPress={account.onDeactivate ?? none} />
+              <NavRow testID="settings-row-delete" title={t('settings.deleteAccount')} subtitle={t('settings.deleteSubtitle')} destructive onPress={account.onDelete ?? none} />
+            </RowGroup>
+          </View>
+        </>
       ) : null}
     </DetailLayout>
   );

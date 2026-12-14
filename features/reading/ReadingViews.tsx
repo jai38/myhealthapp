@@ -23,6 +23,8 @@ export type ReadingPhase = 'reading' | 'failed' | 'waiting';
 
 export interface ReadingViewProps {
   phase: ReadingPhase;
+  /** AI reading is switched off (Phase 10 D7): nothing was queued, so there is no Try Again; the person types the details. */
+  readingOff?: boolean;
   thumb: ThumbState | undefined;
   isPdf: boolean;
   /** The record is already saved (Continue Verification): there is nothing to save again. */
@@ -48,10 +50,10 @@ export function ReadingView(p: ReadingViewProps) {
           <View style={readingStyles.center} testID="reading-failed-copy">
             <Icon name="alert-circle-outline" size="lg" color={c.text.secondary} />
             <Text variant="title2" align="center" style={{ color: c.text.primary }}>
-              {t('reading.failedTitle')}
+              {p.readingOff ? t('reading.offTitle') : t('reading.failedTitle')}
             </Text>
             <Text variant="body" align="center" style={{ color: c.text.secondary }}>
-              {t('reading.failedBody')}
+              {p.readingOff ? t('reading.offBody') : t('reading.failedBody')}
             </Text>
           </View>
         ) : (
@@ -74,7 +76,7 @@ export function ReadingView(p: ReadingViewProps) {
         ) : null}
       </ScrollView>
       <Footer>
-        {p.phase === 'failed' ? <FooterButton testID="reading-try-again" label={t('reading.tryAgain')} loading={p.busy} onPress={p.onTryAgain} /> : null}
+        {p.phase === 'failed' && !p.readingOff ? <FooterButton testID="reading-try-again" label={t('reading.tryAgain')} loading={p.busy} onPress={p.onTryAgain} /> : null}
         {p.saved ? (
           <FooterButton testID="reading-leave" label={t('reading.notNow')} variant="secondary" onPress={p.onLeave} />
         ) : (

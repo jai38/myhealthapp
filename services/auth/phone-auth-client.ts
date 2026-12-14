@@ -27,6 +27,7 @@ export type PhoneAuthErrorCode =
   | 'RECOVERY_NO_MATCH'
   | 'UNDER_18'
   | 'NOT_FOUND'
+  | 'CHANGED_ELSEWHERE'
   | 'NETWORK'
   | 'SERVER';
 
@@ -40,7 +41,7 @@ export class PhoneAuthError extends Error {
   constructor(
     readonly code: PhoneAuthErrorCode,
     readonly status: number,
-    readonly details: { attemptsLeft?: number; retryAfterSeconds?: number; reason?: RateLimitReason; field?: string; smsAvailable?: boolean } = {},
+    readonly details: { attemptsLeft?: number; retryAfterSeconds?: number; reason?: RateLimitReason; field?: string; smsAvailable?: boolean; updatedAt?: string | null } = {},
   ) {
     super(code);
     this.name = 'PhoneAuthError';
@@ -68,6 +69,7 @@ const KNOWN: ReadonlySet<string> = new Set<PhoneAuthErrorCode>([
   'RECOVERY_NO_MATCH',
   'UNDER_18',
   'NOT_FOUND',
+  'CHANGED_ELSEWHERE',
 ]);
 
 const RequestCodeSchema = z.object({
@@ -125,11 +127,26 @@ const RecoveryCodeStateSchema = z.object({
 });
 export type RecoveryCodeInfo = z.infer<typeof RecoveryCodeStateSchema>;
 
+// A recorded consent as the server gives it. Shown as given, never guessed (Phase 10 T9).
+const ConsentRecordSchema = z.object({ version: z.string(), recordedAt: z.string() });
+export type ConsentRecord = z.infer<typeof ConsentRecordSchema>;
+const AiReadingSchema = z.object({ enabled: z.boolean(), changedAt: z.string().optional() });
+export type AiReading = z.infer<typeof AiReadingSchema>;
+
 const AccountSchema = z.object({
   phone: z.string(),
   profileComplete: z.boolean(),
   hasRecoveryCode: z.boolean(),
   recoveryCode: RecoveryCodeStateSchema.optional(),
+  // Phase 10 D7 (api.md "GET /auth/account"). Each is optional so an older server still parses.
+  accountState: z.string().optional(),
+  aiReading: AiReadingSchema.optional(),
+  supportReference: z.string().optional(),
+  healthDataConsent: ConsentRecordSchema.optional(),
+  termsConsent: ConsentRecordSchema.optional(),
+  deletionWaiting: z.object({ exportId: z.string() }).optional(),
+  /** The profile row's last change: sent back as If-Match on the next PATCH /auth/account/profile (D15). */
+  updatedAt: z.string().optional(),
   fullName: z.string().optional(),
   dateOfBirth: z.string().optional(),
   gender: z.string().optional(),
@@ -137,6 +154,26 @@ const AccountSchema = z.object({
   email: z.string().optional(),
 });
 export type Account = z.infer<typeof AccountSchema>;
+
+/** PATCH /auth/account/profile (D7): the profile fields after the change, with the new updatedAt. */
+const ProfileSchema = z.object({
+  fullName: z.string(),
+  dateOfBirth: z.string(),
+  gender: z.string(),
+  genderSelfDescription: z.string().optional(),
+  email: z.string().optional(),
+  updatedAt: z.string(),
+});
+export type SavedProfile = z.infer<typeof ProfileSchema>;
+export interface ProfilePatch {
+  fullName?: string;
+  /** YYYY-MM-DD */
+  dateOfBirth?: string;
+  gender?: string;
+  genderSelfDescription?: string;
+  /** null clears the email. */
+  email?: string | null;
+}
 
 const MeSchema = z.object({
   userId: z.string(),
@@ -159,7 +196,7 @@ type Fetch = typeof fetch;
 
 export async function call<T>(
   path: string,
-  init: { method: string; body?: unknown; token?: string },
+  init: { method: string; body?: unknown; token?: string; headers?: Record<string, string> },
   schema: z.ZodType<T>,
   doFetch: Fetch = fetch,
 ): Promise<T> {
@@ -171,6 +208,7 @@ export async function call<T>(
         Accept: 'application/json',
         ...(init.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}),
+        ...(init.headers ?? {}),
       },
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
     });
@@ -188,6 +226,7 @@ export async function call<T>(
       retryAfterSeconds: typeof d.retryAfterSeconds === 'number' ? d.retryAfterSeconds : undefined,
       reason: typeof d.reason === 'string' ? (d.reason as RateLimitReason) : undefined,
       smsAvailable: typeof d.smsAvailable === 'boolean' ? d.smsAvailable : undefined,
+      updatedAt: typeof d.updatedAt === 'string' ? d.updatedAt : d.updatedAt === null ? null : undefined,
       field: json?.error?.fields?.[0]?.path,
     });
   }
@@ -252,5 +291,31 @@ export const phoneAuthClient = {
   async createRecoveryCode(token: string, doFetch?: Fetch): Promise<string> {
     const r = await call('/auth/recovery-code', { method: 'POST', token }, z.object({ recoveryCode: z.string() }), doFetch);
     return r.recoveryCode;
+  },
+  /**
+   * Phase 10 D7, D15: change the personal details. `ifMatch` is the `updatedAt` from the last read; a stale one is
+   * 409 CHANGED_ELSEWHERE with nothing saved. 422 UNDER_18 saves nothing. Records no consent.
+   */
+  patchProfile(token: string, body: ProfilePatch, ifMatch: string | null, doFetch?: Fetch): Promise<SavedProfile> {
+    return call(
+      '/auth/account/profile',
+      { method: 'PATCH', body, token, headers: ifMatch ? { 'If-Match': `"${ifMatch}"` } : undefined },
+      ProfileSchema,
+      doFetch,
+    );
+  },
+  /** D7: agree to the health data consent again (a newer text). */
+  async grantHealthDataConsent(token: string, version: string, doFetch?: Fetch): Promise<ConsentRecord> {
+    const r = await call('/auth/account/consents/health-data', { method: 'POST', body: { version }, token }, z.object({ healthDataConsent: ConsentRecordSchema }), doFetch);
+    return r.healthDataConsent;
+  },
+  /** D7: withdraw health data consent. The server deactivates the account in the same step. */
+  async withdrawHealthDataConsent(token: string, doFetch?: Fetch): Promise<void> {
+    await call('/auth/account/consents/health-data/withdraw', { method: 'POST', body: {}, token }, z.object({ accountState: z.string() }), doFetch);
+  },
+  /** D7: AI reading on or off. */
+  async setAiReading(token: string, enabled: boolean, doFetch?: Fetch): Promise<AiReading> {
+    const r = await call('/auth/account/ai-reading', { method: 'PUT', body: { enabled }, token }, z.object({ aiReading: AiReadingSchema }), doFetch);
+    return r.aiReading;
   },
 };
