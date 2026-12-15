@@ -87,6 +87,37 @@ describe('collapsing on the phone (AT-ED-07)', () => {
   });
 });
 
+describe('an Undo while that entry is being sent (rule 14)', () => {
+  it('waits for the send: the Undo then finds nothing queued, so the screen is not told it was undone', async () => {
+    const { queue } = setup();
+    await queue.enqueueRecord({ ...d1, status: 'taken', actualAt: at('08:05').toISOString() }, at('08:05'));
+    let release!: () => void;
+    const recordIntake = vi.fn(() => new Promise<IntakeResult>((r) => { release = () => r(result); }));
+    const replayer = createReplayer({ queue, api: () => ({ recordIntake, deleteIntake: vi.fn() }) });
+    const run = replayer.replay();
+    await vi.waitFor(() => expect(recordIntake).toHaveBeenCalledTimes(1));
+    const undo = replayer.whilePaused(() => queue.cancel(d1));
+    release();
+    await run;
+    expect(await undo).toBe(false);
+    expect(recordIntake).toHaveBeenCalledTimes(1);
+  });
+
+  it('no send starts while paused; what waits goes after', async () => {
+    const { queue } = setup();
+    const recordIntake = vi.fn(async () => result);
+    const replayer = createReplayer({ queue, api: () => ({ recordIntake, deleteIntake: vi.fn() }) });
+    await replayer.whilePaused(async () => {
+      await queue.enqueueRecord({ ...d1, status: 'taken', actualAt: at('08:05').toISOString() }, at('08:05'));
+      expect((await replayer.replay()).sent).toBe(0);
+      expect(await queue.cancel(d1)).toBe(true);
+      await queue.enqueueRecord({ ...d2, status: 'skipped', skipReason: 'RAN_OUT' }, at('09:05'));
+    });
+    await vi.waitFor(() => expect(recordIntake).toHaveBeenCalledTimes(1));
+    expect(recordIntake).toHaveBeenCalledWith('crs_2', expect.objectContaining({ status: 'skipped' }));
+  });
+});
+
 describe('replay (AT-ED-06)', () => {
   it('goes in tap order, one at a time, each entry once, with the tap time and the client id', async () => {
     const { queue } = setup();

@@ -46,6 +46,10 @@ export function createReplayer(deps: { queue?: DoseQueue; api: () => ReplayApi; 
   const queue = deps.queue ?? doseQueue;
   const now = deps.now ?? (() => new Date());
   let running: Promise<ReplayResult> | null = null;
+  // While the phone changes a queued entry (Undo, a new choice for a queued dose), no send starts, and one that is
+  // under way finishes first: an entry is never changed while it is being sent.
+  let paused = 0;
+  const idle: ReplayResult = { sent: 0, refused: 0, waiting: true };
   const listeners = new Set<(r: ReplayResult) => void>();
 
   const run = async (): Promise<ReplayResult> => {
@@ -76,6 +80,7 @@ export function createReplayer(deps: { queue?: DoseQueue; api: () => ReplayApi; 
     /** One run at a time: a call while one is running joins it, so nothing is sent twice. */
     replay(): Promise<ReplayResult> {
       if (running) return running;
+      if (paused > 0) return Promise.resolve(idle);
       running = run()
         .then((r) => {
           // Told only when something left the queue, so a screen reads the server's answer again.
@@ -92,6 +97,17 @@ export function createReplayer(deps: { queue?: DoseQueue; api: () => ReplayApi; 
       return () => listeners.delete(listener);
     },
     isRunning: () => running !== null,
+    /** Runs `edit` with no send under way, then sends what waits. */
+    async whilePaused<T>(edit: () => Promise<T>): Promise<T> {
+      paused += 1;
+      try {
+        if (running) await running.catch(() => undefined);
+        return await edit();
+      } finally {
+        paused -= 1;
+        if (paused === 0) void this.replay().catch(() => undefined);
+      }
+    },
   };
 }
 

@@ -237,7 +237,8 @@ export function useToday(
         if (entryId.startsWith(QUEUED_ENTRY_PREFIX)) {
           // Only on this phone: Taken then Undo sends nothing (AT-ED-07). If it was already sent, nothing here can
           // say which entry it became, so the screen asks the server again and the person is told it was not undone.
-          const removed = await queue.cancel(before);
+          // Paused: a send of this very entry finishes first, so it is either still here to remove or already sent.
+          const removed = await replayer.whilePaused(() => queue.cancel(before));
           if (!removed) throw new ApiError(0, 'NOT_QUEUED', 'Already sent');
           return;
         }
@@ -257,7 +258,7 @@ export function useToday(
         if (!offlineRef.current) void load();
       }
     },
-    [api, load, queue, now],
+    [api, load, queue, now, replayer],
   );
 
   const saveUpdate = useCallback(
@@ -276,7 +277,7 @@ export function useToday(
           }
         }
       }
-      const kept = await queue.enqueueRecord(
+      const kept = await replayer.whilePaused(() => queue.enqueueRecord(
         {
           courseId: dose.courseId,
           scheduledDate: dose.scheduledDate,
@@ -287,10 +288,10 @@ export function useToday(
           clientEntryId,
         },
         new Date(now()),
-      );
+      ));
       if (!kept) throw new ApiError(0, 'NETWORK_ERROR', 'Not saved');
     },
-    [api, load, queue, now],
+    [api, load, queue, now, replayer],
   );
 
   const dismissRefused = useCallback((id: string) => queue.dismissRefused(id), [queue]);
