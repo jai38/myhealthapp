@@ -85,8 +85,9 @@ export function AppReconsentGate() {
   return (
     <ReconsentGate
       onWithdrawn={async () => {
-        // TODO(T10): the "Your account is deactivated" message at the next sign-in.
-        await authService.logout();
+        // The server deactivated the account and signed out every phone: this phone deletes its data and cancels its
+        // reminders (D12, D5). The next sign-in asks "Reactivate your account?" (Phase 10 T10).
+        await authService.endAccountSession();
         router.replace('/');
       }}
     />

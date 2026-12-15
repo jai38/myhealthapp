@@ -1,6 +1,6 @@
 // Settings (PR-01 §5, Phase 10 T9): PREFERENCES (Units, Notifications, Appearance), YOUR DATA (Download my data,
 // Consent & permissions) and CLOSE ACCOUNT. Units and appearance stay on this phone. Download my data and the two
-// Close account rows are drawn here; their flows are wired by later tasks (T10, T12). Views only.
+// Close account rows are drawn here; Deactivate and Delete are wired by T10 (features/account), Download by T12. Views only.
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../design/components/Foundations/Text';
@@ -10,6 +10,7 @@ import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { AppearancePreference, HeightPreference, Preferences, WeightPreference } from '../../services/settings/preferences';
 import { DetailLayout, NavRow, RowGroup, SectionLabel } from '../profile/ProfileParts';
+import { WaitingBanner, type WaitingBannerProps } from '../account/CloseAccountViews';
 
 export interface SettingsViewProps {
   preferences: Preferences;
@@ -23,10 +24,12 @@ export interface SettingsViewProps {
   /** Phone sessions only: the YOUR DATA and CLOSE ACCOUNT groups. The rows open their flows when given a handler. */
   account?: {
     onConsent: () => void;
-    // TODO(T12): Download my data. TODO(T10): Deactivate and Delete. Until then a tap does nothing.
+    // TODO(T12): Download my data. Until then a tap does nothing.
     onDownload?: () => void;
     onDeactivate?: () => void;
     onDelete?: () => void;
+    /** Phase 10 T10: a `forDeletion` export is being made and no deletion is scheduled (GET /auth/account `deletionWaiting`). */
+    deletionWaiting?: WaitingBannerProps;
   };
   /** Opens scrolled to YOUR DATA (Privacy & Security's "Download or delete your data" link). */
   initialSection?: 'data';
@@ -112,10 +115,14 @@ export function SettingsView({ preferences: p, onHeightUnit, onWeightUnit, onApp
 
           <View style={styles.group} testID="settings-group-close">
             <SectionLabel>{t('settings.groupCloseAccount')}</SectionLabel>
+            {account.deletionWaiting ? <WaitingBanner {...account.deletionWaiting} /> : null}
             <RowGroup testID="settings-close-account">
               <NavRow testID="settings-row-deactivate" title={t('settings.deactivateAccount')} subtitle={t('settings.deactivateSubtitle')} onPress={account.onDeactivate ?? none} />
               <NavRow testID="settings-row-delete" title={t('settings.deleteAccount')} subtitle={t('settings.deleteSubtitle')} destructive onPress={account.onDelete ?? none} />
             </RowGroup>
+            <Text variant="caption" style={{ color: c.text.secondary, paddingHorizontal: space.xs }} testID="settings-close-difference">
+              {t('deactivate.difference')}
+            </Text>
           </View>
         </>
       ) : null}

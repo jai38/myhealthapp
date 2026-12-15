@@ -276,6 +276,7 @@ export function previewScenario(screen: PreviewScreen, state: string): PreviewSc
     switch (state) {
       case 'returning':
       case 'afterTaken':
+      case 'scheduleBack':
         return { ...BASE, ...withDoses(RETURNING_TODAY) };
       case 'toReview':
         return { ...BASE, ...withDoses(RETURNING_TODAY), reviewRecords: REVIEW_RECORDS.slice(0, 2) };

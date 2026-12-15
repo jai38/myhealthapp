@@ -28,6 +28,9 @@ export type PhoneAuthErrorCode =
   | 'UNDER_18'
   | 'NOT_FOUND'
   | 'CHANGED_ELSEWHERE'
+  | 'ACTION_TOKEN_EXPIRED'
+  | 'ACCOUNT_INACTIVE'
+  | 'EXPORT_IN_PROGRESS'
   | 'NETWORK'
   | 'SERVER';
 
@@ -70,6 +73,9 @@ const KNOWN: ReadonlySet<string> = new Set<PhoneAuthErrorCode>([
   'UNDER_18',
   'NOT_FOUND',
   'CHANGED_ELSEWHERE',
+  'ACTION_TOKEN_EXPIRED',
+  'ACCOUNT_INACTIVE',
+  'EXPORT_IN_PROGRESS',
 ]);
 
 const RequestCodeSchema = z.object({
@@ -112,10 +118,21 @@ const SecondFactorSchema = z.object({
   withoutCode: z.enum(['RECORDS_HIDDEN', 'CONTACT_SUPPORT']),
 });
 const SupportSchema = z.object({ status: z.literal('SUPPORT_REQUIRED') });
-const VerifySchema = z.discriminatedUnion('status', [SignedInSchema, SecondFactorSchema, SupportSchema]);
+// Phase 10 D4: the account is deactivated or waiting for deletion. NO session; the action token is the proof for
+// the next call (reactivate, restore, delete-instead or keep-deletion), single use, 10 minutes.
+const InactiveSchema = z.object({
+  status: z.enum(['REACTIVATE_REQUIRED', 'RESTORE_REQUIRED']),
+  actionToken: z.string(),
+  purgeAfter: z.string().optional(),
+});
+const VerifySchema = z.discriminatedUnion('status', [SignedInSchema, SecondFactorSchema, SupportSchema, InactiveSchema]);
+/** POST /auth/second-factor: the sign-in, or (Phase 10 D4) the same two "coming back" outcomes. */
+const SecondFactorReplySchema = z.discriminatedUnion('status', [SignedInSchema, InactiveSchema]);
 
 export type SignedIn = z.infer<typeof SignedInSchema>;
 export type VerifyResult = z.infer<typeof VerifySchema>;
+export type InactiveOutcome = z.infer<typeof InactiveSchema>;
+export type SecondFactorResult = z.infer<typeof SecondFactorReplySchema>;
 
 // api.md `GET /auth/account` (T4, PR-04): the recovery code's state. A server without the field
 // falls back to `hasRecoveryCode` ("none" or "set").
@@ -174,6 +191,26 @@ export interface ProfilePatch {
   /** null clears the email. */
   email?: string | null;
 }
+
+/** delete-instead, keep-deletion and POST /account/deletion: the date the account is deleted for good (ISO). Keep Deletion may leave it out (it is unchanged). */
+const ClosingSchema = z.object({ accountState: z.literal('PENDING_DELETION'), purgeAfter: z.string().optional() });
+export type AccountClosing = z.infer<typeof ClosingSchema>;
+
+const PauseSchema = z.object({ startedAt: z.string(), endedAt: z.string() });
+export type AccountPause = z.infer<typeof PauseSchema>;
+
+// api.md "Download my data". Only what the delete flow needs; the Download my data screen (T12) reads the rest.
+const ExportSchema = z.object({
+  id: z.string(),
+  status: z.enum(['queued', 'building', 'ready', 'failed', 'expired']),
+  requestedAt: z.string().optional(),
+  readyAt: z.string().nullish(),
+  expiresAt: z.string().nullish(),
+  sizeBytes: z.number().nullish(),
+  includeGenetic: z.boolean().optional(),
+  forDeletion: z.boolean().optional(),
+});
+export type DataExport = z.infer<typeof ExportSchema>;
 
 const MeSchema = z.object({
   userId: z.string(),
@@ -262,8 +299,54 @@ export const phoneAuthClient = {
     return call('/auth/otp/verify', { method: 'POST', body: { requestId, code, device } }, VerifySchema, doFetch);
   },
   /** A02 "enter", on a new phone. */
-  secondFactor(secondFactorToken: string, recoveryCode: string, doFetch?: Fetch): Promise<SignedIn> {
-    return call('/auth/second-factor', { method: 'POST', body: { secondFactorToken, recoveryCode } }, SignedInSchema, doFetch);
+  secondFactor(secondFactorToken: string, recoveryCode: string, doFetch?: Fetch): Promise<SecondFactorResult> {
+    return call('/auth/second-factor', { method: 'POST', body: { secondFactorToken, recoveryCode } }, SecondFactorReplySchema, doFetch);
+  },
+  // ---- Phase 10 D4: coming back. Public routes; the action token from the sign-in reply is the proof. ----
+  /** Reactivate (token from REACTIVATE_REQUIRED): the account is active again and this phone is signed in. */
+  reactivate(actionToken: string, doFetch?: Fetch): Promise<SignedIn> {
+    return call('/auth/account/reactivate', { method: 'POST', body: { actionToken } }, SignedInSchema, doFetch);
+  },
+  /** Restore (token from RESTORE_REQUIRED, before purgeAfter): the account is active again and this phone is signed in. */
+  restore(actionToken: string, doFetch?: Fetch): Promise<SignedIn> {
+    return call('/auth/account/restore', { method: 'POST', body: { actionToken } }, SignedInSchema, doFetch);
+  },
+  /** Delete Instead (from the Reactivate prompt): the deactivated account goes to PENDING_DELETION. No session. */
+  deleteInstead(actionToken: string, doFetch?: Fetch): Promise<AccountClosing> {
+    return call('/auth/account/delete-instead', { method: 'POST', body: { actionToken } }, ClosingSchema, doFetch);
+  },
+  /** Keep Deletion (from the Restore prompt): consumes the token and changes nothing. No session. */
+  keepDeletion(actionToken: string, doFetch?: Fetch): Promise<AccountClosing> {
+    return call('/auth/account/keep-deletion', { method: 'POST', body: { actionToken } }, ClosingSchema, doFetch);
+  },
+  // ---- Phase 10 D2, D3: close the account (token). The server signs out every phone, this one included. ----
+  async deactivate(token: string, doFetch?: Fetch): Promise<void> {
+    await call('/account/deactivate', { method: 'POST', body: {}, token }, z.object({ accountState: z.string() }), doFetch);
+  },
+  /** Delete: the account is deactivated now and deleted for good on `purgeAfter` (30 days). */
+  async requestDeletion(token: string, doFetch?: Fetch): Promise<AccountClosing> {
+    return call('/account/deletion', { method: 'POST', body: {}, token }, ClosingSchema, doFetch);
+  },
+  /** Cancel Deletion on the "waiting for your file" banner: the person no longer wants to wait. */
+  async cancelDeletionWaiting(token: string, doFetch?: Fetch): Promise<void> {
+    await call('/account/deletion/cancel-waiting', { method: 'POST', body: {}, token }, z.object({ cancelled: z.boolean() }), doFetch);
+  },
+  /** Closed pauses, oldest first (the open one is not listed). Display only, never doses (rules 14 and 15). */
+  pauses(token: string, doFetch?: Fetch): Promise<AccountPause[]> {
+    return call('/account/pauses', { method: 'GET', token }, z.array(PauseSchema), doFetch);
+  },
+  /** "Download your data first?" → Download. `forDeletion` does not schedule the deletion. */
+  startExport(token: string, body: { includeGenetic: boolean; forDeletion?: boolean }, doFetch?: Fetch): Promise<DataExport> {
+    return call('/account/exports', { method: 'POST', body, token }, ExportSchema, doFetch);
+  },
+  /** The newest export request, or null when there is none (404). */
+  async latestExport(token: string, doFetch?: Fetch): Promise<DataExport | null> {
+    try {
+      return await call('/account/exports/latest', { method: 'GET', token }, ExportSchema, doFetch);
+    } catch (e) {
+      if (e instanceof PhoneAuthError && e.status === 404) return null;
+      throw e;
+    }
   },
   /** Who the new tokens belong to (verify returns tokens only). */
   me(token: string, doFetch?: Fetch): Promise<Me> {

@@ -4,6 +4,9 @@
 //   New phone:           S01 → S02 → A03 check → A02 enter → done (A02 show if the code was used up)
 //                        S02 → A03 records hidden (no recovery code, unused 90+ days)
 //   Lost old number:     S02 → RECOVER (R1–R3, P02) → A02 show → A01 offer → done
+//   Deactivated:         S02 (or A02 enter, on a new phone) → REACTIVATE → done, or Delete Instead → CLOSING
+//   Waiting for deletion: S02 (or A02 enter) → RESTORE → done, or Keep Deletion → CLOSING, or "This isn't my account"
+//                        → NOT_MINE (Phase 10 D4: coming back is never silent; no session until Reactivate or Restore)
 // S01/S02 v1.2: the number carries its country, and a code has the channel it travelled by.
 // No React, no network, no clock reads: the screens dispatch events with the API results.
 
@@ -22,6 +25,14 @@ export type SigninStep =
   | 'RECOVER'
   /** PR-04 §5: after a new-phone sign-in, sign out phones you no longer have. */
   | 'A03_OTHERS'
+  /** Phase 10 D4, PR-01 §5.3: "Reactivate your account?" · Reactivate / Delete Instead. */
+  | 'REACTIVATE'
+  /** Phase 10 D4, PR-01 §5.4: "Restore your account?" · Restore / Keep Deletion. */
+  | 'RESTORE'
+  /** "This isn't my account": the number is linked to an account being deleted; it is free after the date. */
+  | 'NOT_MINE'
+  /** After Delete Instead or Keep Deletion: the account is deleted for good on the date. */
+  | 'CLOSING'
   | 'DONE';
 
 import type { Region } from './countries';
@@ -52,6 +63,10 @@ export interface SigninState {
   recoveryCodeUsed: boolean;
   /** P02: the account was moved to this number, so a new code (A02) and the app lock offer (A01) follow. */
   recovered: boolean;
+  /** D4: the single-use proof for Reactivate, Restore, Delete Instead or Keep Deletion. Held in memory only. */
+  actionToken: string | null;
+  /** D4: when the account is deleted for good (ISO), on the Restore prompt and after Delete Instead or Keep Deletion. */
+  purgeAfter: string | null;
 }
 
 export const INITIAL_SIGNIN: SigninState = {
@@ -68,6 +83,8 @@ export const INITIAL_SIGNIN: SigninState = {
   isNewUser: false,
   recoveryCodeUsed: false,
   recovered: false,
+  actionToken: null,
+  purgeAfter: null,
 };
 
 export type SigninEvent =
@@ -88,6 +105,11 @@ export type SigninEvent =
   | { type: 'OPEN_RECOVER' }
   | { type: 'SECOND_FACTOR'; secondFactorToken: string; withoutCode: WithoutCode }
   | { type: 'SUPPORT_REQUIRED' }
+  /** D4: the account is deactivated (reactivate) or waiting for deletion (restore). No session yet. */
+  | { type: 'INACTIVE'; kind: 'reactivate' | 'restore'; actionToken: string; purgeAfter?: string }
+  | { type: 'NOT_MY_ACCOUNT' }
+  /** Delete Instead or Keep Deletion went through; `purgeAfter` is the date (ISO), when the server gave one. */
+  | { type: 'ACCOUNT_CLOSING'; purgeAfter?: string }
   | { type: 'CHOOSE_RECOVERY_CODE' }
   | { type: 'NO_RECOVERY_CODE' }
   | { type: 'BACK' }
@@ -129,7 +151,9 @@ export function signinReducer(state: SigninState, e: SigninEvent): SigninState {
     case 'CHANGE_NUMBER':
       return { ...INITIAL_SIGNIN, phone: state.phone, region: state.region };
     case 'SIGNED_IN':
-      return state.step === 'S02' || state.step === 'A02_ENTER' || state.step === 'RECOVER' ? afterSignIn(state, e) : state;
+      return state.step === 'S02' || state.step === 'A02_ENTER' || state.step === 'RECOVER' || state.step === 'REACTIVATE' || state.step === 'RESTORE'
+        ? afterSignIn({ ...state, actionToken: null, purgeAfter: null }, e)
+        : state;
     case 'OPEN_RECOVER':
       return state.step === 'S02' ? { ...state, step: 'RECOVER' } : state;
     case 'SECOND_FACTOR':
@@ -139,6 +163,22 @@ export function signinReducer(state: SigninState, e: SigninEvent): SigninState {
     case 'SUPPORT_REQUIRED':
       // No session: the records stay hidden until support confirms it's them (P2).
       return state.step === 'S02' ? { ...state, step: 'A03_HIDDEN' } : state;
+    case 'INACTIVE':
+      // Straight after the code (S02), or after the recovery code on a new phone (A02 enter): A03 came first.
+      if (state.step !== 'S02' && state.step !== 'A02_ENTER') return state;
+      return {
+        ...state,
+        step: e.kind === 'restore' ? 'RESTORE' : 'REACTIVATE',
+        actionToken: e.actionToken,
+        purgeAfter: e.purgeAfter ?? null,
+        secondFactorToken: null,
+      };
+    case 'NOT_MY_ACCOUNT':
+      return state.step === 'RESTORE' ? { ...state, step: 'NOT_MINE' } : state;
+    case 'ACCOUNT_CLOSING':
+      if (state.step !== 'REACTIVATE' && state.step !== 'RESTORE') return state;
+      // The token is spent. Keep Deletion may leave the date out (it is unchanged): the prompt's date stays.
+      return { ...state, step: 'CLOSING', actionToken: null, purgeAfter: e.purgeAfter ?? state.purgeAfter };
     case 'CHOOSE_RECOVERY_CODE':
       return state.step === 'A03_CHECK' ? { ...state, step: 'A02_ENTER' } : state;
     case 'NO_RECOVERY_CODE':
@@ -148,6 +188,9 @@ export function signinReducer(state: SigninState, e: SigninEvent): SigninState {
     case 'BACK':
       if (state.step === 'S02') return { ...INITIAL_SIGNIN, phone: state.phone, region: state.region };
       if (state.step === 'RECOVER') return { ...state, step: 'S02' };
+      if (state.step === 'NOT_MINE') return { ...state, step: 'RESTORE' };
+      // Leaving a coming-back prompt changes nothing on the account; the unused token just expires.
+      if (state.step === 'REACTIVATE' || state.step === 'RESTORE') return { ...INITIAL_SIGNIN, phone: state.phone, region: state.region };
       if (state.step === 'A02_ENTER') return { ...state, step: 'A03_CHECK' };
       if (state.step === 'A03_CHECK' || state.step === 'A03_HIDDEN') return { ...INITIAL_SIGNIN, phone: state.phone, region: state.region };
       if (state.step === 'A04') return { ...state, step: 'S03' };

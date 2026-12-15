@@ -12,10 +12,10 @@ export default function ConsentRoute() {
   return (
     <ConsentScreen
       onBack={leave}
-      // The server deactivated the account. Sign out wipes this phone's data and reminders (D12).
-      // TODO(T10): the "Your account is deactivated" message at the next sign-in.
+      // The server deactivated the account and signed out every phone. This phone deletes its data and cancels its
+      // reminders (D12, D5). The next sign-in asks "Reactivate your account?" (Phase 10 T10), so nothing comes back silently.
       onWithdrawn={async () => {
-        await authService.logout();
+        await authService.endAccountSession();
         router.replace('/');
       }}
     />

@@ -1,0 +1,184 @@
+// Close account container (PR-01 §5.3 to §5.4, Phase 10 D2, D3, D12, T10). Owns the state and the calls for
+// Deactivate and Delete; the views are in CloseAccountViews.tsx. Both ask first, then re-check with the phone's own
+// prompt right before the server call (PR-04 §6: choose, then prove). On success the server has signed out every
+// phone, so this phone deletes its local data and cancels its reminders at once (D12, D5).
+// Nothing here logs: only codes (rule 8). Nothing is restored from here: coming back is a tap at sign-in (D4).
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { authService } from '../../services/auth/auth-service';
+import { accountSecurity } from '../../services/auth/account-security-client';
+import type { AccountSecurityClient } from '../../services/auth/account-security-client';
+import { PhoneAuthError } from '../../services/auth/phone-auth-client';
+import { deviceRecheck } from '../security/PrivacySecurityFlow';
+import type { RecheckResult } from '../security/PrivacySecurityFlow';
+import { t } from '../../design/strings';
+import { deletionDatePreview, exportPhase } from './closeAccountModel';
+import { DeactivateSheet, DeleteSheet } from './CloseAccountViews';
+import type { CloseNote, DeleteStep } from './CloseAccountViews';
+
+export type CloseRequest = 'deactivate' | 'delete' | 'continue-delete';
+
+export interface CloseAccountDeps {
+  client: Pick<AccountSecurityClient, 'deactivate' | 'requestDeletion' | 'cancelDeletionWaiting' | 'startDeletionExport' | 'latestExport'>;
+  recheck: (reason: string) => Promise<RecheckResult>;
+  /** After the server closed the account: delete this phone's data and sign out (D12). */
+  endSession: () => Promise<void>;
+  now: () => number;
+  /** How often "Preparing your file" asks whether it is ready. */
+  pollMs: number;
+}
+
+const defaultDeps: CloseAccountDeps = {
+  client: accountSecurity,
+  recheck: deviceRecheck,
+  endSession: () => authService.endAccountSession(),
+  now: () => Date.now(),
+  pollMs: 5000,
+};
+
+export interface CloseAccountFlowProps {
+  /** What the person asked for. null = nothing open. */
+  request: CloseRequest | null;
+  /** The sheet was closed without closing the account (Cancel, Close, or the file preparing in the background). */
+  onClose: () => void;
+  /** Cancel Deletion went through: Settings drops its banner. */
+  onDeletionCancelled?: () => void;
+  deps?: Partial<CloseAccountDeps>;
+  /**
+   * TODO(T12): "Download" on "Your file is ready". T12 passes the Face ID, then the Save sheet. Until then the
+   * button is not drawn.
+   */
+  onDownload?: () => void;
+}
+
+export function CloseAccountFlow({ request, onClose, onDeletionCancelled, deps: overrides, onDownload }: CloseAccountFlowProps) {
+  const deps: CloseAccountDeps = { ...defaultDeps, ...overrides };
+  const d = useRef(deps);
+  d.current = deps;
+  const [step, setStep] = useState<DeleteStep | null>(null);
+  const [working, setWorking] = useState(false);
+  const [note, setNote] = useState<CloseNote>(null);
+  const alive = useRef(true);
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+
+  // A new request starts its own first step. Delete starts at the download offer; Continue (the banner) goes straight
+  // to the final message, because the person already chose to delete.
+  useEffect(() => {
+    setNote(null);
+    setWorking(false);
+    setStep(request === 'delete' ? 'offer' : request === 'continue-delete' ? 'final' : null);
+  }, [request]);
+
+  // "Preparing your file": ask whether the export is ready, until it is, or the sheet closes.
+  useEffect(() => {
+    if (step !== 'preparing') return undefined;
+    let stopped = false;
+    const check = async () => {
+      try {
+        const latest = await d.current.client.latestExport();
+        if (stopped || !alive.current) return;
+        const phase = exportPhase(latest);
+        if (phase === 'ready') setStep('ready');
+        else if (phase === 'refused') {
+          setNote('exportRefused');
+          setStep('offer');
+        }
+      } catch {
+        // A failed check changes nothing; the next one tries again.
+      }
+    };
+    void check();
+    const id = setInterval(() => void check(), d.current.pollMs);
+    return () => {
+      stopped = true;
+      clearInterval(id);
+    };
+  }, [step]);
+
+  /** The re-check, then the server call, then the wipe. A cancelled or failed re-check changes nothing. */
+  const prove = useCallback(async (reason: string, call: () => Promise<unknown>): Promise<void> => {
+    setNote(null);
+    setWorking(true);
+    const r = await d.current.recheck(reason);
+    if (!alive.current) return;
+    if (r !== 'ok') {
+      setWorking(false);
+      setNote(r === 'noLock' ? 'noLock' : 'cancelled');
+      return;
+    }
+    try {
+      await call();
+    } catch {
+      if (alive.current) {
+        setWorking(false);
+        setNote('failed');
+      }
+      return;
+    }
+    // The server closed the account and signed out every phone. This one deletes its data and signs out (D12).
+    await d.current.endSession();
+  }, []);
+
+  const deactivate = () => void prove(t('deactivate.recheckReason'), () => d.current.client.deactivate());
+  const deleteAccount = () => void prove(t('delete.recheckReason'), () => d.current.client.requestDeletion());
+
+  const startDownload = async () => {
+    setNote(null);
+    setStep('starting');
+    try {
+      await d.current.client.startDeletionExport();
+      if (alive.current) setStep('preparing');
+    } catch (e) {
+      if (!alive.current) return;
+      const err = e instanceof PhoneAuthError ? e : null;
+      // One is already being made: that is the one the person is waiting for.
+      if (err?.code === 'EXPORT_IN_PROGRESS') setStep('preparing');
+      else {
+        setNote(err?.code === 'RATE_LIMITED' ? 'exportLimit' : 'exportFailed');
+        setStep('offer');
+      }
+    }
+  };
+
+  const cancelDeletion = async () => {
+    setNote(null);
+    try {
+      await d.current.client.cancelDeletionWaiting();
+      if (!alive.current) return;
+      onDeletionCancelled?.();
+      onClose();
+    } catch {
+      if (alive.current) setNote('cancelFailed');
+    }
+  };
+
+  return (
+    <>
+      <DeactivateSheet visible={request === 'deactivate'} working={working} note={request === 'deactivate' ? note : null} onConfirm={deactivate} onCancel={onClose} />
+      <DeleteSheet
+        step={request === 'delete' || request === 'continue-delete' ? step : null}
+        working={working}
+        note={note}
+        date={deletionDatePreview(deps.now())}
+        onDownload={onDownload}
+        onStartDownload={() => void startDownload()}
+        onSkip={() => {
+          setNote(null);
+          setStep('final');
+        }}
+        onContinueDeleting={() => {
+          setNote(null);
+          setStep('final');
+        }}
+        onCancelDeletion={() => void cancelDeletion()}
+        onDeleteAccount={deleteAccount}
+        onClose={onClose}
+      />
+    </>
+  );
+}

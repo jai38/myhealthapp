@@ -24,12 +24,14 @@ const PREVIEW_MATCHES: Record<string, AllergyMatch[]> = {
 const previewAllergyApi = { matchAllergies: async (name: string) => PREVIEW_MATCHES[name] ?? [] };
 
 const noop = () => undefined;
+// 1 to 20 October 2026, as the server's GET /account/pauses lists a closed pause.
+const PREVIEW_PAUSES = [{ startedAt: '2026-10-01T06:30:00.000Z', endedAt: '2026-10-20T06:30:00.000Z' }];
 const listNav: MedicinesNav = { openCourse: noop, schedule: noop, record: noop, scan: noop };
 const detailNav: DetailNav = { back: noop, openSchedule: noop, openRecord: noop, viewReaction: noop };
 const scheduleNav: ScheduleNav = { leave: noop, openCourse: noop, viewCourse: noop, viewReaction: noop };
 const recordNav: RecordNav = { leave: noop };
 
-export const MEDICINE_TAB_STATES = ['list', 'empty', 'paused', 'history', 'loading', 'loadFailed', 'offline', 'reaction'] as const;
+export const MEDICINE_TAB_STATES = ['list', 'empty', 'paused', 'history', 'loading', 'loadFailed', 'offline', 'reaction', 'accountPaused', 'accountPaused-history'] as const;
 
 export const MEDICINE_FLOW_STATES = [
   'detail-active',
@@ -111,7 +113,9 @@ export function MedicinesTabPreview({ state }: { state: string }) {
       api={f.api}
       notices={notices}
       now={() => Date.parse('2026-11-06T10:30:00+05:30')}
-      initialTab={state === 'paused' ? 'paused' : state === 'history' ? 'history' : 'scheduled'}
+      initialTab={state === 'paused' ? 'paused' : state === 'history' || state === 'accountPaused-history' ? 'history' : 'scheduled'}
+      // Closed pauses are spans, never doses: the fixtures hold no dose row for these days (rules 14 and 15).
+      pausesApi={async () => (state.startsWith('accountPaused') ? PREVIEW_PAUSES : [])}
     />
   );
 }

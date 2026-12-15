@@ -1,7 +1,7 @@
 // PR-01 §2: Sign Out is a text-weight button in the normal action colour (red is kept for
 // destructive actions only). It asks first, and says what signing out does and doesn't do.
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '../../design/components/Actions/Button';
 import { GlassCard } from '../../design/components/Glass';
 import { Text } from '../../design/components/Foundations/Text';
@@ -15,6 +15,8 @@ export interface SignOutSectionProps {
   onRequestSignOut: () => void;
   onCancelSignOut: () => void;
   onConfirmSignOut: () => void;
+  /** PR-01 §2: "Want to pause your account on all phones? Deactivate instead". Phone sessions only. */
+  onDeactivateInstead?: () => void;
 }
 
 export function SignOutSection({
@@ -23,6 +25,7 @@ export function SignOutSection({
   onRequestSignOut,
   onCancelSignOut,
   onConfirmSignOut,
+  onDeactivateInstead,
 }: SignOutSectionProps) {
   const { color: c } = useTheme();
   if (!isConfirmingSignOut) {
@@ -36,6 +39,18 @@ export function SignOutSection({
       <Text variant="callout" style={{ color: c.text.secondary }}>
         {t('profile.confirmSignOutBody')}
       </Text>
+      {onDeactivateInstead ? (
+        <View style={styles.instead} testID="profile-sign-out-instead">
+          <Text variant="caption" style={{ color: c.text.secondary }}>
+            {t('profile.signOutDeactivateLead')}
+          </Text>
+          <Pressable testID="profile-sign-out-deactivate" accessibilityRole="button" accessibilityLabel={t('profile.signOutDeactivateLink')} onPress={onDeactivateInstead} disabled={isSigningOut} hitSlop={8}>
+            <Text variant="caption" style={{ color: c.text.link }}>
+              {t('profile.signOutDeactivateLink')}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
       <View style={styles.buttons}>
         <View style={styles.cell}>
           <Button label={t('common.cancel')} variant="secondary" onPress={onCancelSignOut} disabled={isSigningOut} fullWidth testID="profile-sign-out-cancel" />
@@ -50,6 +65,7 @@ export function SignOutSection({
 
 const styles = StyleSheet.create({
   confirm: { gap: space.sm },
+  instead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs },
   buttons: { flexDirection: 'row', gap: space.sm },
   cell: { flex: 1 },
 });

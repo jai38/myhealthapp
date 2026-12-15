@@ -52,10 +52,13 @@ import {
 import { hhmmInZone } from '../medicines/medicineFormat';
 import { TodayReminderCardView, useTodayReminderCard } from '../notifications/TodayReminderCard';
 import { refreshBell } from '../notificationCentre/useBell';
+import { ScheduleBackCardView, useScheduleBack } from './ScheduleBackCard';
+import type { NotificationsApi } from '../../services/notifications/notifications-client';
+import type { MedicinesApi } from '../../services/medicines/medicines-service';
 
 const SAVED_NOTICE_MS = 4000;
 
-export default function HomeScreen({ api, now }: { api?: TodayApi; now?: () => number } = {}) {
+export default function HomeScreen({ api, now, notifications }: { api?: TodayApi; now?: () => number; notifications?: Pick<NotificationsApi, 'list' | 'dismiss'> } = {}) {
   const router = useRouter();
   const [expanded, setExpanded] = useState<ReadonlySet<DayPart>>(new Set());
   const [undo, setUndo] = useState<{ entryId: string; before: Dose; message: string } | null>(null);
@@ -71,10 +74,12 @@ export default function HomeScreen({ api, now }: { api?: TodayApi; now?: () => n
   // D12: "Reminders can't reach you". Worked out on this phone; hiding it for 7 days changes no dose.
   const remindersCard = useTodayReminderCard(api, now);
   // NB-01: the bell count is read again each time Today comes into focus.
+  const scheduleBack = useScheduleBack({ api: notifications, medicines: api as unknown as Pick<MedicinesApi, 'listCourses' | 'setReminders'> | undefined });
+  const reloadScheduleBack = scheduleBack.reload;
   useFocusEffect(
     useCallback(() => {
-      void refreshBell();
-    }, []),
+      void refreshBell(notifications ? { api: notifications } : {}).then(reloadScheduleBack);
+    }, [notifications, reloadScheduleBack]),
   );
 
   const { screenState, today, failed, isOffline, lastUpdatedAt, nowMs, retry, markTaken, undoTaken, saveUpdate } = useToday(api, now);
@@ -209,6 +214,17 @@ export default function HomeScreen({ api, now }: { api?: TodayApi; now?: () => n
         {showDay && today ? (
           <>
             <TodayHero model={hero} />
+            {scheduleBack.item ? (
+              <ScheduleBackCardView
+                busy={scheduleBack.busy}
+                failed={scheduleBack.failed}
+                onCheck={() => {
+                  void scheduleBack.finish();
+                  router.push('/medications');
+                }}
+                onTurnOnAll={() => void scheduleBack.turnOnAll()}
+              />
+            ) : null}
             {remindersCard.reason ? (
               <TodayReminderCardView reason={remindersCard.reason} onFix={() => router.push('/reminders-help')} onNotNow={() => void remindersCard.dismiss()} />
             ) : null}
