@@ -24,7 +24,7 @@ describe('records API calls', () => {
     await api.deleteRecord('r 1');
     expect((await api.pageSignedUrl('r 1', 'p/1')).expiresInSeconds).toBe(900);
     expect(c.get.mock.calls[0]).toEqual(['/records']);
-    expect(c.patch.mock.calls[0]).toEqual(['/records/r%201', { title: 'Asha Test report' }]);
+    expect(c.patch.mock.calls[0]).toEqual(['/records/r%201', { title: 'Asha Test report' }, undefined, undefined]);
     expect(c.delete.mock.calls[0]).toEqual(['/records/r%201']);
     expect(c.get.mock.calls[1]).toEqual(['/records/r%201/pages/p%2F1/signed-url']);
     expect(JSON.stringify(c.patch.mock.calls)).not.toMatch(/patientProfileId/);

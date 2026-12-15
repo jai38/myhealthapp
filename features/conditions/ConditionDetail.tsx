@@ -58,6 +58,8 @@ export interface ConditionDetailViewProps {
   onCancelPrivate: () => void;
   /** A change (private, current, restore) that did not save. */
   actionFailed: boolean;
+  /** D15: the "Updated on another device" banner and its refresh sheet. */
+  changedSlot?: React.ReactNode;
   /** "It's Over Now": asks "When did it end?". */
   overOpen: boolean;
   overYear: string;
@@ -92,6 +94,7 @@ export function ConditionDetailView(p: ConditionDetailViewProps) {
   return (
     <>
       <DetailLayout testID="con-detail" title={d ? d.nameAsTyped : t('con.title')} onBack={p.onBack}>
+        {p.changedSlot ?? null}
         {p.load === 'loading' && !d ? (
           <LoadingBlock testID="con-detail-loading" />
         ) : p.load === 'notFound' ? (

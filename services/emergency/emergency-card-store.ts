@@ -113,7 +113,8 @@ export function createEmergencyCardStore(deps: {
     async saveSettings(patch) {
       sync();
       const mine = epoch;
-      const card = await api.saveSettings(patch);
+      // D15: the choices' updatedAt as the card on screen has it. A stale one is 409 CHANGED_ELSEWHERE, nothing stored.
+      const card = await api.saveSettings(patch, state.card?.settingsUpdatedAt ?? null);
       if (mine !== epoch) return;
       await received(card);
     },

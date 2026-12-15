@@ -4,6 +4,7 @@
 //
 // "Pick from contacts" (Phase 9 T14) opens the phone's own picker for ONE contact and prefills the name and
 // number. It asks for no address-book access, and the person confirms before Save.
+import { ChangedElsewhereBanner, RefreshLoseSheet, isChangedElsewhere, useChangedElsewhere } from '../system/ChangedElsewhere';
 import React, { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Dialog } from '../../design/components/Containers/Dialog';
@@ -47,6 +48,8 @@ export interface EmergencyContactViewProps {
   onCancelRemove: () => void;
   onConfirmRemove: () => void;
   removeFailed: boolean;
+  /** D15: the "Updated on another device" banner and its refresh sheet. */
+  changedSlot?: React.ReactNode;
 }
 
 export function EmergencyContactView(p: EmergencyContactViewProps) {
@@ -78,6 +81,7 @@ export function EmergencyContactView(p: EmergencyContactViewProps) {
           )
         ) : (
           <>
+            {p.changedSlot ?? null}
             {!hasSaved ? <InfoNote testID="em-empty" body={t('em.empty')} /> : null}
             {p.onPick ? (
               <>
@@ -140,6 +144,17 @@ export function EmergencyContactScreen({ onBack, store = emergencyContactStore, 
   const [removeFailed, setRemoveFailed] = useState(false);
   const [pick, setPick] = useState<PickResult>('none');
   const picking = useRef(false);
+  // D15: the contact's updatedAt as last read goes with the save. A refusal writes nothing; Refresh asks first when the
+  // person has typed, then loads the newer contact (or none, when it was removed elsewhere).
+  const changedElsewhere = useChangedElsewhere({
+    hasUnsaved: draft !== null,
+    reload: () => {
+      setDraft(null);
+      setWork('idle');
+      setPhoneInvalid(false);
+      resource.reload();
+    },
+  });
 
   const shown = draft ?? (resource.data ? contactDraftFrom(resource.data.contact) : EMPTY_CONTACT);
 
@@ -169,11 +184,14 @@ export function EmergencyContactScreen({ onBack, store = emergencyContactStore, 
     setWork('saving');
     setPhoneInvalid(false);
     try {
-      const contact = await store.service.save(contactBody(shown));
+      const contact = await store.service.save(contactBody(shown), resource.data?.contact?.updatedAt ?? null);
       store.set({ contact });
       onBack();
     } catch (e) {
-      if (e instanceof ApiError && e.statusCode === 400 && e.fields?.some((f) => f.path === 'phone')) {
+      if (isChangedElsewhere(e)) {
+        changedElsewhere.mark();
+        setWork('idle');
+      } else if (e instanceof ApiError && e.statusCode === 400 && e.fields?.some((f) => f.path === 'phone')) {
         setPhoneInvalid(true);
         setWork('idle');
       } else {
@@ -224,6 +242,12 @@ export function EmergencyContactScreen({ onBack, store = emergencyContactStore, 
       }}
       onConfirmRemove={remove}
       removeFailed={removeFailed}
+      changedSlot={
+        <>
+          {changedElsewhere.changed ? <ChangedElsewhereBanner prefix="em" onRefresh={changedElsewhere.onRefresh} /> : null}
+          <RefreshLoseSheet prefix="em" state={changedElsewhere} />
+        </>
+      }
     />
   );
 }

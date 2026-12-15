@@ -7,6 +7,7 @@
 // id is never sent (the token is the identity, rule 3). The list is kept in memory for one signed-in
 // person only, so offline shows what was loaded and a change of person shows nothing of the last one.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ChangedElsewhereBanner, RefreshLoseSheet, isChangedElsewhere, useChangedElsewhere } from '../system/ChangedElsewhere';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { createSessionCache, type SessionCache } from '../../services/auth/session-cache';
 import { conditionsApi, type ConditionsApi } from '../../services/conditions/conditions-service';
@@ -221,16 +222,45 @@ export function ConditionsScreen({
   const change = async (id: string, patch: ConditionPatch): Promise<boolean> => {
     setActionFailed(false);
     try {
-      const next = await api.update(id, patch);
+      const next = await api.update(id, patch, detail?.id === id ? (detail.updatedAt ?? null) : null);
       if (!live.current) return true;
       setDetail(next);
       void loadList();
       return true;
-    } catch {
-      if (live.current) setActionFailed(true);
+    } catch (e) {
+      if (live.current) {
+        if (isChangedElsewhere(e)) changedElsewhere.mark();
+        else setActionFailed(true);
+      }
       return false;
     }
   };
+
+  // ---- Updated on another device (D15)
+  // The updatedAt of the condition as the form read it: the If-Match of Edit. The detail's own changes use the detail's.
+  const editStamp = useRef<string | null>(null);
+  const changedElsewhere = useChangedElsewhere({
+    hasUnsaved: screen.name === 'form' && isDirty(screen.draft, screen.original),
+    reload: () =>
+      void (async () => {
+        if (screen.name === 'form' && screen.draft.editingId) {
+          try {
+            const fresh = await api.get(screen.draft.editingId);
+            const d = draftFromCondition(fresh);
+            editStamp.current = fresh.updatedAt ?? null;
+            setDetail(fresh);
+            setRefusal(null);
+            setWork('idle');
+            setScreen({ ...screen, draft: d, original: d });
+          } catch {
+            setWork('failed');
+          }
+        } else if (screen.name === 'detail') {
+          setDetailLoad('loading');
+          void loadDetail(screen.id);
+        }
+      })(),
+  });
 
   // ---- The form
   const [work, setWork] = useState<FormWork>('idle');
@@ -334,6 +364,12 @@ export function ConditionsScreen({
     };
     return (
       <ConditionDetailView
+        changedSlot={
+          <>
+            {changedElsewhere.changed ? <ChangedElsewhereBanner prefix="con" onRefresh={changedElsewhere.onRefresh} /> : null}
+            <RefreshLoseSheet prefix="con" state={changedElsewhere} />
+          </>
+        }
         load={detailLoad}
         detail={d}
         onRetry={() => {
@@ -344,6 +380,8 @@ export function ConditionsScreen({
         onEdit={() => {
           if (!d) return;
           const draft = draftFromCondition(d);
+          editStamp.current = d.updatedAt ?? null;
+          changedElsewhere.reset();
           setWork('idle');
           setRefusal(null);
           setScreen({ name: 'form', draft, original: draft, back: { name: 'detail', id, direct }, hint: null, hintFor: null });
@@ -465,7 +503,7 @@ export function ConditionsScreen({
       if (draft.editingId) {
         const patch = patchBody(draft, original);
         if (Object.keys(patch).length > 0) {
-          const next = await api.update(draft.editingId, patch);
+          const next = await api.update(draft.editingId, patch, editStamp.current);
           if (live.current) setDetail(next);
           void loadList();
         }
@@ -482,6 +520,13 @@ export function ConditionsScreen({
       if (initialAdd) onBack();
       else toList();
     } catch (e) {
+      if (isChangedElsewhere(e)) {
+        if (live.current) {
+          changedElsewhere.mark();
+          setWork('idle');
+        }
+        return;
+      }
       const r = refusalOf(e);
       if (live.current) {
         setRefusal(r);
@@ -492,6 +537,12 @@ export function ConditionsScreen({
 
   return (
     <ConditionFormView
+      changedSlot={
+          <>
+            {changedElsewhere.changed ? <ChangedElsewhereBanner prefix="con" onRefresh={changedElsewhere.onRefresh} /> : null}
+            <RefreshLoseSheet prefix="con" state={changedElsewhere} />
+          </>
+        }
       draft={draft}
       onDraftChange={(next) => {
         setRefusal(null);

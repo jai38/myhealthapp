@@ -215,7 +215,7 @@ describe('Health Details (PR-03)', () => {
     await fireEvent.press(screen.getByTestId('health-height'));
     await fireEvent.changeText(await screen.findByTestId('height-cm'), '168');
     await fireEvent.press(screen.getByTestId('height-sheet-confirm'));
-    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ height: { value: 168, unit: 'cm' } }));
+    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ height: { value: 168, unit: 'cm' } }, null));
     await waitFor(() => expect(screen.queryByTestId('height-sheet')).toBeNull());
   });
 
@@ -226,7 +226,7 @@ describe('Health Details (PR-03)', () => {
     await fireEvent.changeText(screen.getByTestId('height-ft'), '5');
     await fireEvent.changeText(screen.getByTestId('height-in'), '6');
     await fireEvent.press(screen.getByTestId('height-sheet-confirm'));
-    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ height: { value: 66, unit: 'in' } }));
+    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ height: { value: 66, unit: 'in' } }, null));
   });
 
   it('an out-of-range height is refused with a message and nothing is sent', async () => {
@@ -255,7 +255,7 @@ describe('Health Details (PR-03)', () => {
     const { api } = await openDetails();
     await fireEvent.press(screen.getByTestId('health-height'));
     await fireEvent.press(await screen.findByTestId('height-remove'));
-    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ height: null }));
+    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ height: null }, null));
     await cleanup();
     await openDetails({ ...PROFILE, heightCm: null, heightUnit: null, heightValue: null });
     await fireEvent.press(screen.getByTestId('health-height'));
@@ -268,7 +268,7 @@ describe('Health Details (PR-03)', () => {
     await fireEvent.press(screen.getByTestId('health-blood'));
     await fireEvent.press(await screen.findByTestId('blood-UNKNOWN'));
     await fireEvent.press(screen.getByTestId('blood-sheet-confirm'));
-    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ bloodGroup: 'UNKNOWN' }));
+    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ bloodGroup: 'UNKNOWN' }, null));
   });
 
   it('Implants and devices opens its list', async () => {
@@ -443,7 +443,7 @@ describe('Emergency contact', () => {
     await fireEvent.changeText(screen.getByTestId('em-name'), 'Ravi Test');
     await fireEvent.changeText(screen.getByTestId('em-phone'), '98765 40000');
     await fireEvent.press(screen.getByTestId('em-save'));
-    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ name: 'Ravi Test', relationship: null, phone: '98765 40000' }));
+    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ name: 'Ravi Test', relationship: null, phone: '98765 40000' }, null));
     await waitFor(() => expect(onBack).toHaveBeenCalled());
   });
 

@@ -136,6 +136,8 @@ export const HealthProfileSchema = z.object({
   allergyStatus: AllergyStatusSchema.nullable(),
   allergies: z.array(AllergySchema),
   completeness: CompletenessSchema,
+  /** Phase 10 D15: the last change to the profile (null until the first save): the If-Match of the next PUT. */
+  updatedAt: z.string().nullish(),
 });
 export type HealthProfile = Omit<z.output<typeof HealthProfileSchema>, 'allergies'> & { allergies: Allergy[] };
 

@@ -28,7 +28,7 @@ export interface ConditionsApi {
   /** POST /conditions. 409 CONDITION_ALREADY_LISTED (details.conditionId) unless `addAnyway`. */
   create(body: ConditionBody): Promise<Condition>;
   /** PATCH /conditions/:id with the fields that changed. */
-  update(id: string, patch: ConditionPatch): Promise<Condition>;
+  update(id: string, patch: ConditionPatch, ifMatch?: string | null): Promise<Condition>;
   /** POST /conditions/:id/remove. Soft: links and history stay. */
   remove(id: string, reason?: ConditionRemovalReason | null): Promise<Condition>;
   /** POST /conditions/:id/restore. */
@@ -67,7 +67,7 @@ export function createConditionsApi(client: ApiClient = api): ConditionsApi {
     list: () => replyData(client.get('/conditions'), ConditionListSchema),
     get: (id) => replyData(client.get(`/conditions/${enc(id)}`), ConditionSchema),
     create: (body) => replyData(client.post('/conditions', body), ConditionSchema),
-    update: (id, patch) => replyData(client.patch(`/conditions/${enc(id)}`, patch), ConditionSchema),
+    update: (id, patch, ifMatch) => replyData(client.patch(`/conditions/${enc(id)}`, patch, undefined, ifMatch), ConditionSchema),
     remove: (id, reason) => replyData(client.post(`/conditions/${enc(id)}/remove`, reason ? { reason } : {}), ConditionSchema),
     restore: (id) => replyData(client.post(`/conditions/${enc(id)}/restore`), ConditionSchema),
     unlinkRecord: (id, recordId) => replyData(client.delete(`/conditions/${enc(id)}/records/${enc(recordId)}`), ConditionSchema),

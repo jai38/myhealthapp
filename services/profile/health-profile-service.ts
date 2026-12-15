@@ -29,9 +29,11 @@ async function data<S extends z.ZodTypeAny>(reply: Promise<unknown>, schema: S):
 
 export interface HealthProfileApi {
   get(): Promise<HealthProfile>;
-  save(patch: HealthProfilePatch): Promise<HealthProfile>;
+  /** PUT /patient/health-profile. `ifMatch` is the `updatedAt` of the last read (D15). */
+  save(patch: HealthProfilePatch, ifMatch?: string | null): Promise<HealthProfile>;
   addAllergy(input: AllergyInput): Promise<Allergy>;
-  updateAllergy(id: string, input: AllergyInput): Promise<Allergy>;
+  /** PATCH /patient/allergies/:id. `ifMatch` is the entry's `updatedAt` from the last read (D15). */
+  updateAllergy(id: string, input: AllergyInput, ifMatch?: string | null): Promise<Allergy>;
   /** Soft delete on the server: history is kept, the person sees it gone. The reason is optional. */
   deleteAllergy(id: string, reason?: RemovalReason | null): Promise<void>;
   /** GET /patient/allergies/:id (PR-02 Screen B): the entry, its history and the medicines with that name. */
@@ -53,9 +55,9 @@ const enc = encodeURIComponent;
 export function createHealthProfileApi(client: ApiClient = api): HealthProfileApi {
   return {
     get: () => data(client.get('/patient/health-profile'), HealthProfileSchema),
-    save: (patch) => data(client.put('/patient/health-profile', patch), HealthProfileSchema),
+    save: (patch, ifMatch) => data(client.put('/patient/health-profile', patch, undefined, ifMatch), HealthProfileSchema),
     addAllergy: (input) => data(client.post('/patient/allergies', input), AllergySchema),
-    updateAllergy: (id, input) => data(client.patch(`/patient/allergies/${encodeURIComponent(id)}`, input), AllergySchema),
+    updateAllergy: (id, input, ifMatch) => data(client.patch(`/patient/allergies/${encodeURIComponent(id)}`, input, undefined, ifMatch), AllergySchema),
     async deleteAllergy(id, reason) {
       await client.delete(`/patient/allergies/${enc(id)}`, undefined, reason ? { reason } : undefined);
     },

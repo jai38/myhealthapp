@@ -21,6 +21,7 @@ import {
   BLOOD_GROUP_SPOKEN,
 } from '../healthProfile/healthProfileModel';
 import { ErrorNote, LinkButton } from '../signin/SigninParts';
+import { ChangedElsewhereBanner } from '../system/ChangedElsewhere';
 import { heightFormFrom, heightFromForm, lastChangedLine, switchHeightForm, type HeightForm } from './profileModel';
 
 export type SaveStatus = 'idle' | 'saving' | 'failed';
@@ -31,6 +32,8 @@ interface SheetProps {
   /** For the history line's date. */
   now?: Date;
   status: SaveStatus;
+  /** D15: the save was refused because the details changed on another device: the banner shows inside the sheet. */
+  changedElsewhere?: { changed: boolean; onRefresh: () => void };
   onSave: (patch: HealthProfilePatch) => void;
   onClose: () => void;
 }
@@ -98,7 +101,7 @@ function NumberBox({
 
 // ---- Height ------------------------------------------------------------------------------------------
 
-export function HeightSheet({ visible, profile, now = new Date(), status, onSave, onClose, initialForm }: SheetProps & { initialForm?: HeightForm }) {
+export function HeightSheet({ visible, profile, now = new Date(), status, onSave, onClose, initialForm, changedElsewhere }: SheetProps & { initialForm?: HeightForm }) {
   const [form, setForm] = useState<HeightForm>(() => initialForm ?? heightFormFrom(profile));
   const [tried, setTried] = useState(initialForm !== undefined);
   const result = heightFromForm(form);
@@ -119,6 +122,7 @@ export function HeightSheet({ visible, profile, now = new Date(), status, onSave
       confirm={{ label: status === 'saving' ? t('s04.saving') : t('pr3.save'), onPress: save, disabled: status === 'saving' }}
     >
       <View style={styles.body}>
+        {changedElsewhere?.changed ? <ChangedElsewhereBanner prefix="health" onRefresh={changedElsewhere.onRefresh} /> : null}
         <SegmentedControl
           testID="height-unit"
           options={[
@@ -172,7 +176,7 @@ function HintText({ children }: { children: string }) {
 
 // ---- Blood group ----------------------------------------------------------------------------------------
 
-export function BloodGroupSheet({ visible, profile, now = new Date(), status, onSave, onClose, initial }: SheetProps & { initial?: BloodGroup | null }) {
+export function BloodGroupSheet({ visible, profile, now = new Date(), status, onSave, onClose, initial, changedElsewhere }: SheetProps & { initial?: BloodGroup | null }) {
   const { color: c } = useTheme();
   const saved = profile?.bloodGroup ?? null;
   const [value, setValue] = useState<BloodGroup | null>(initial === undefined ? saved : initial);
@@ -212,6 +216,7 @@ export function BloodGroupSheet({ visible, profile, now = new Date(), status, on
       confirm={{ label: status === 'saving' ? t('s04.saving') : t('pr3.save'), onPress: save, disabled: status === 'saving' || value === null }}
     >
       <View style={styles.body}>
+        {changedElsewhere?.changed ? <ChangedElsewhereBanner prefix="health" onRefresh={changedElsewhere.onRefresh} /> : null}
         <View accessibilityRole="radiogroup" accessibilityLabel={t('s04.bloodGroup')} style={styles.chips}>
           {BLOOD_GROUPS.map((g) => chip(g, BLOOD_GROUP_LABELS[g], t(BLOOD_GROUP_SPOKEN[g])))}
           {chip('UNKNOWN', t('s04.bloodUnknown'), t('s04.bloodUnknown'), true)}

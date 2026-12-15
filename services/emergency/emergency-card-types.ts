@@ -89,6 +89,8 @@ export const EmergencyCardSchema = z.object({
     needsReview: z.boolean(),
     reason: z.enum(['NEVER_REVIEWED', 'OVER_6_MONTHS', 'CHANGED']).nullish().default(null),
   }),
+  /** Phase 10 D15: when the choices last changed (null until the first save): the If-Match of the next PUT. Not part of the review fingerprint. */
+  settingsUpdatedAt: z.string().nullish(),
   settings: z.object({
     showGender: z.boolean(),
     includeNotSureConditions: z.boolean(),

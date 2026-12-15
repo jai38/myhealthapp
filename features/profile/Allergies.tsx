@@ -3,6 +3,7 @@
 // Allergies are the person's own record. Every warning built on them is information only (D8): this
 // screen never says a medicine is safe, and nothing here is added without the person's own action.
 import React, { useEffect, useRef, useState } from 'react';
+import { ChangedElsewhereBanner, RefreshLoseSheet, isChangedElsewhere, useChangedElsewhere } from '../system/ChangedElsewhere';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Button } from '../../design/components/Actions/Button';
@@ -284,6 +285,26 @@ export function AllergiesScreen({
   const [work, setWork] = useState<WorkStatus>('idle');
   const [refusal, setRefusal] = useState<SaveRefusal | null>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
+  // D15: the updatedAt of the entry as last read: the If-Match of Edit.
+  const editStamp = useRef<string | null>(null);
+  const changedElsewhere = useChangedElsewhere({
+    hasUnsaved: screen.name === 'form' && entryIsDirty(screen.draft, screen.original),
+    reload: () =>
+      void (async () => {
+        if (screen.name !== 'form' || !screen.draft.editingId) return;
+        try {
+          const fresh = await service.getAllergy(screen.draft.editingId);
+          const d = draftFromAllergy(fresh);
+          editStamp.current = fresh.updatedAt ?? null;
+          setDetail(fresh);
+          setRefusal(null);
+          setWork('idle');
+          setScreen({ name: 'form', draft: d, original: d, back: screen.back });
+        } catch {
+          setWork('failed');
+        }
+      })(),
+  });
 
   const [removed, setRemoved] = useState<RemovedAllergy[] | null>(null);
   const [removedOpen, setRemovedOpen] = useState(false);
@@ -418,6 +439,8 @@ export function AllergiesScreen({
         onEdit={() => {
           if (!detail) return;
           const draft = draftFromAllergy(detail);
+          editStamp.current = detail.updatedAt ?? null;
+          changedElsewhere.reset();
           setWork('idle');
           setRefusal(null);
           setScreen({ name: 'form', draft, original: draft, back: { name: 'detail', id, direct } });
@@ -555,7 +578,7 @@ export function AllergiesScreen({
     setRefusal(null);
     try {
       if (draft.editingId) {
-        await service.updateAllergy(draft.editingId, patchBody(draft));
+        await service.updateAllergy(draft.editingId, patchBody(draft), editStamp.current);
         await Promise.all([loadDetail(draft.editingId), reloadAll()]);
         leaveForm();
         return;
@@ -576,6 +599,11 @@ export function AllergiesScreen({
         // No notice: the entry is saved either way.
       }
     } catch (e) {
+      if (isChangedElsewhere(e)) {
+        changedElsewhere.mark();
+        setWork('idle');
+        return;
+      }
       const r = refusalOf(e);
       setRefusal(r);
       setWork(r.kind === 'failed' ? 'failed' : 'idle');
@@ -618,6 +646,14 @@ export function AllergiesScreen({
       discardOpen={discardOpen}
       onDiscard={leaveForm}
       onKeepEditing={() => setDiscardOpen(false)}
+      changedSlot={
+        draft.editingId ? (
+          <>
+            {changedElsewhere.changed ? <ChangedElsewhereBanner prefix="allergy" onRefresh={changedElsewhere.onRefresh} /> : null}
+            <RefreshLoseSheet prefix="allergy" state={changedElsewhere} />
+          </>
+        ) : undefined
+      }
     />
   );
 }

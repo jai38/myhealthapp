@@ -61,6 +61,8 @@ export interface ConditionFormViewProps {
   onAskPrivate: () => void;
   onConfirmPrivate: () => void;
   onCancelPrivate: () => void;
+  /** D15: the "Updated on another device" banner and its refresh sheet. */
+  changedSlot?: React.ReactNode;
 }
 
 export function ConditionFormView(p: ConditionFormViewProps) {
@@ -91,6 +93,7 @@ export function ConditionFormView(p: ConditionFormViewProps) {
           </View>
         }
       >
+        {p.changedSlot ?? null}
         <Text variant="caption" style={{ color: c.text.tertiary }} testID="con-required-note">
           {t('con.form.required')}
         </Text>
