@@ -1,0 +1,85 @@
+// Sends the offline dose queue (D14): in tap order, one at a time, each entry once. It runs on reconnect, on
+// foreground and after each successful request (see dose-replay-driver.ts). A replay never creates a Taken dose
+// of its own: it only sends what the person explicitly tapped (rule 14); the entry carries the tap time, so a late
+// send keeps the time the person tapped.
+//
+// A network failure, a server error or a 401 stops the run and keeps the entry for the next one. A refusal
+// (409 INTAKE_EXISTS, 404, any other 4xx) removes it from the queue and makes it a refused item the person sees:
+// the server's entry wins and nothing is dropped without saying so (ED-01 §6).
+import { ApiError } from '../api/client';
+import type { MedicinesApi } from '../medicines/medicines-service';
+import type { IntakeBody } from '../medicines/medicine-types';
+import { doseQueue, type DoseQueue, type QueuedDose, type RefusedReason } from './dose-queue';
+
+export type ReplayApi = Pick<MedicinesApi, 'recordIntake' | 'deleteIntake'>;
+
+export interface ReplayResult {
+  sent: number;
+  refused: number;
+  /** True when something is still waiting (offline, server trouble or not signed in). */
+  waiting: boolean;
+}
+
+/** The request body for a queued record: the `clientEntryId` makes it safe to send twice. */
+export function bodyFor(item: QueuedDose): IntakeBody {
+  return {
+    status: item.status as NonNullable<QueuedDose['status']>,
+    scheduledDate: item.scheduledDate,
+    scheduledTime: item.scheduledTime,
+    ...(item.actualAt ? { actualAt: item.actualAt } : {}),
+    ...(item.skipReason ? { skipReason: item.skipReason as IntakeBody['skipReason'] } : {}),
+    clientEntryId: item.id,
+  };
+}
+
+/** What a failed send means: try again later, or the server said no. */
+export function classify(e: unknown): 'later' | RefusedReason {
+  if (!(e instanceof ApiError)) return 'later';
+  const s = e.statusCode;
+  if (s === 0 || s >= 500 || s === 401 || s === 408 || s === 429) return 'later';
+  if (s === 404) return 'gone';
+  if (s === 409 && e.code === 'INTAKE_EXISTS') return 'exists';
+  return 'rejected';
+}
+
+export function createReplayer(deps: { queue?: DoseQueue; api: () => ReplayApi; now?: () => Date }) {
+  const queue = deps.queue ?? doseQueue;
+  const now = deps.now ?? (() => new Date());
+  let running: Promise<ReplayResult> | null = null;
+
+  const run = async (): Promise<ReplayResult> => {
+    const result: ReplayResult = { sent: 0, refused: 0, waiting: false };
+    const api = deps.api();
+    for (;;) {
+      const [head] = await queue.list();
+      if (!head) return result;
+      try {
+        if (head.kind === 'undo') await api.deleteIntake(head.entryId as string);
+        else await api.recordIntake(head.courseId, bodyFor(head));
+      } catch (e) {
+        const verdict = classify(e);
+        if (verdict === 'later') {
+          result.waiting = true;
+          return result;
+        }
+        await queue.settle(head.id, { refused: verdict }, now());
+        result.refused += 1;
+        continue;
+      }
+      await queue.settle(head.id, 'sent', now());
+      result.sent += 1;
+    }
+  };
+
+  return {
+    /** One run at a time: a call while one is running joins it, so nothing is sent twice. */
+    replay(): Promise<ReplayResult> {
+      if (running) return running;
+      running = run().finally(() => {
+        running = null;
+      });
+      return running;
+    },
+    isRunning: () => running !== null,
+  };
+}

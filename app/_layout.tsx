@@ -20,6 +20,7 @@ import { SigninFlow } from '../features/signin/SigninFlow';
 import { AppLockGate } from '../features/signin/AppLockGate';
 import '../services/app-status/registerAppHeaders';
 import '../services/security/default-wipe-steps';
+import { startDoseReplay } from '../services/offline/dose-replay-driver';
 import { isPhoneSignInEnabled } from '../services/config/phoneSignIn';
 import { loadPreferences } from '../services/settings/preferences';
 import { useAppStatus } from '../features/app-status/useAppStatus';
@@ -90,12 +91,15 @@ function RootLayoutContent() {
     // D18: the phone's copy of the emergency card goes when the session ends or the signed-in person changes,
     // whether or not any screen is open.
     const stopCardCleanup = startCardSnapshotCleanup();
+    // D14: the offline dose queue is sent on reconnect, on foreground and after each successful request.
+    const stopDoseReplay = startDoseReplay();
 
     return () => {
       unsubscribe();
       unsubNotification();
       stopReminders();
       stopCardCleanup();
+      stopDoseReplay();
     };
   }, []);
 

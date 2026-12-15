@@ -1,0 +1,342 @@
+// The offline dose queue (Phase 10 D14, ED-01 §6). Only a person's own explicit dose action made while the phone
+// cannot reach the server is kept here: Mark as Taken, Skip, Missed (S07) and Undo (rule 14). Nothing creates an
+// entry by itself: not a reminder, a delivered or snoozed notification, a reload or a replay (rules 14, 15).
+//
+// Storage is the secure store (chunked, this device only), keyed to the signed-in user. An entry holds a course id,
+// the dose's date and time, the status, the tap time and a `clientEntryId`: no names, no reasons beyond the code
+// the server already knows (rule 8). It is cleared by the D12 wipe and never dropped by age.
+//
+// Collapsing on the phone: Taken then Undo while offline sends nothing, and a change to a dose that is still
+// queued rewrites that entry (it keeps its place in tap order).
+import { authService } from '../auth/auth-service';
+import {
+  DOSE_QUEUE_MAX_CHUNKS,
+  DOSE_QUEUE_META_KEY,
+  doseQueueChunkKey,
+  doseQueueStorage,
+} from '../security/default-wipe-steps';
+import { registerUnsentCounter, registerWipeStep } from '../security/local-wipe';
+import type { SnapshotStorage } from '../emergency/card-snapshot';
+
+export const CHUNK = 1500;
+const VERSION = 1;
+
+export type QueuedStatus = 'taken' | 'skipped' | 'missed';
+
+export interface QueuedDose {
+  /** The UUID sent as `clientEntryId`; one per action, so a repeat after a lost reply is one entry. */
+  id: string;
+  kind: 'record' | 'undo';
+  courseId: string;
+  scheduledDate: string;
+  scheduledTime: string;
+  /** Record only. */
+  status?: QueuedStatus;
+  /** Record only: the time the person said they took it (Mark as Taken: the tap time). */
+  actualAt?: string;
+  skipReason?: string;
+  /** Undo only: the server's entry to remove (an entry that was already sent). */
+  entryId?: string;
+  /** When the person tapped (ISO). Tap order is the order of the list. */
+  tappedAt: string;
+}
+
+export type RefusedReason = 'exists' | 'gone' | 'rejected';
+
+/** An update the server refused on replay (ED-01 §6). The server's entry wins; the person is told. */
+export interface RefusedDose {
+  id: string;
+  courseId: string;
+  scheduledDate: string;
+  scheduledTime: string;
+  reason: RefusedReason;
+  at: string;
+}
+
+interface Payload {
+  v: number;
+  userId: string;
+  items: QueuedDose[];
+  refused: RefusedDose[];
+}
+
+interface Meta {
+  v: number;
+  userId: string;
+  chunks: number;
+  length: number;
+}
+
+export interface QueueAuth {
+  getSession(): { userId: string } | null;
+}
+
+export interface DoseKeyParts {
+  courseId: string;
+  scheduledDate: string;
+  scheduledTime: string;
+}
+
+export const sameDose = (a: DoseKeyParts, b: DoseKeyParts) =>
+  a.courseId === b.courseId && a.scheduledDate === b.scheduledDate && a.scheduledTime === b.scheduledTime;
+
+export type RecordInput = DoseKeyParts & {
+  status: QueuedStatus;
+  actualAt?: string;
+  skipReason?: string;
+};
+
+export interface DoseQueue {
+  /** What waits to be sent, in tap order, for the signed-in person only. */
+  list(): Promise<QueuedDose[]>;
+  /** Updates the server refused that the person has not yet seen. */
+  refused(): Promise<RefusedDose[]>;
+  /** How many wait: a number only (rule 8). Readable after the session has ended, until the wipe clears it. */
+  count(): Promise<number>;
+  /** Saves a record action, rewriting a queued one for the same dose. Returns the entry, or null with no session. */
+  enqueueRecord(input: RecordInput, tappedAt: Date): Promise<QueuedDose | null>;
+  /** Undo of an entry the server already holds. A queued record of that dose is dropped instead (nothing is sent). */
+  enqueueUndo(input: DoseKeyParts & { entryId: string }, tappedAt: Date): Promise<'collapsed' | 'queued' | 'none'>;
+  /** Undo of a dose that is only queued here: removes it, so nothing is sent. True when something was removed. */
+  cancel(dose: DoseKeyParts): Promise<boolean>;
+  /** The head, removed after it was sent or refused. */
+  settle(id: string, outcome: 'sent' | { refused: RefusedReason }, at: Date): Promise<void>;
+  dismissRefused(id: string): Promise<void>;
+  /** Deletes everything held, for anyone. Never throws. */
+  clear(): Promise<void>;
+  /** Clears what belongs to another person than the one signed in now. */
+  syncWithSession(): Promise<void>;
+  subscribe(listener: () => void): () => void;
+}
+
+export function createDoseQueue(deps: {
+  storage: SnapshotStorage;
+  auth: QueueAuth;
+  newId: () => string;
+  chunkSize?: number;
+}): DoseQueue {
+  const { storage, auth } = deps;
+  const chunkSize = deps.chunkSize ?? CHUNK;
+  const listeners = new Set<() => void>();
+  const emit = () => listeners.forEach((l) => l());
+  // One thing at a time, in the order asked.
+  let chain: Promise<unknown> = Promise.resolve();
+  const serial = <T>(job: () => Promise<T>): Promise<T> => {
+    const next = chain.then(job, job);
+    chain = next.catch(() => undefined);
+    return next;
+  };
+
+  const readMeta = async (): Promise<Meta | null> => {
+    try {
+      const raw = await storage.get(DOSE_QUEUE_META_KEY);
+      if (!raw) return null;
+      const m = JSON.parse(raw) as Partial<Meta>;
+      if (m.v !== VERSION || typeof m.userId !== 'string') return null;
+      if (!Number.isInteger(m.chunks) || (m.chunks as number) < 1 || (m.chunks as number) > DOSE_QUEUE_MAX_CHUNKS) return null;
+      if (!Number.isInteger(m.length)) return null;
+      return m as Meta;
+    } catch {
+      return null;
+    }
+  };
+
+  const readPayload = async (): Promise<Payload | null> => {
+    const meta = await readMeta();
+    if (!meta) return null;
+    try {
+      let json = '';
+      for (let i = 0; i < meta.chunks; i += 1) {
+        const part = await storage.get(doseQueueChunkKey(i));
+        if (part === null) return null;
+        json += part;
+      }
+      if (json.length !== meta.length) return null;
+      const p = JSON.parse(json) as Payload;
+      if (p.v !== VERSION || p.userId !== meta.userId || !Array.isArray(p.items) || !Array.isArray(p.refused)) return null;
+      return p;
+    } catch {
+      return null;
+    }
+  };
+
+  const removeAll = async () => {
+    await storage.remove(DOSE_QUEUE_META_KEY).catch(() => {});
+    for (let i = 0; i < DOSE_QUEUE_MAX_CHUNKS; i += 1) await storage.remove(doseQueueChunkKey(i)).catch(() => {});
+  };
+
+  const writePayload = async (p: Payload): Promise<void> => {
+    if (p.items.length === 0 && p.refused.length === 0) {
+      await removeAll();
+      return;
+    }
+    const json = JSON.stringify(p);
+    const parts: string[] = [];
+    for (let i = 0; i < json.length; i += chunkSize) parts.push(json.slice(i, i + chunkSize));
+    if (parts.length > DOSE_QUEUE_MAX_CHUNKS) throw new Error('queue-too-large');
+    for (let i = 0; i < parts.length; i += 1) await storage.set(doseQueueChunkKey(i), parts[i] as string);
+    const meta: Meta = { v: VERSION, userId: p.userId, chunks: parts.length, length: json.length };
+    await storage.set(DOSE_QUEUE_META_KEY, JSON.stringify(meta));
+    for (let i = parts.length; i < DOSE_QUEUE_MAX_CHUNKS; i += 1) await storage.remove(doseQueueChunkKey(i));
+  };
+
+  /** The signed-in person's payload; another person's is deleted at once and never shown. */
+  const mine = async (): Promise<Payload | null> => {
+    const session = auth.getSession();
+    if (!session) return null;
+    const p = await readPayload();
+    if (!p) return null;
+    if (p.userId !== session.userId) {
+      await removeAll();
+      return null;
+    }
+    return p;
+  };
+
+  const empty = (userId: string): Payload => ({ v: VERSION, userId, items: [], refused: [] });
+
+  return {
+    list: () => serial(async () => (await mine())?.items ?? []),
+    refused: () => serial(async () => (await mine())?.refused ?? []),
+    count: () =>
+      serial(async () => {
+        const p = await readPayload();
+        return p ? p.items.length : 0;
+      }),
+
+    enqueueRecord: (input, tappedAt) =>
+      serial(async () => {
+        const session = auth.getSession();
+        if (!session) return null;
+        const p = (await mine()) ?? empty(session.userId);
+        const entry: QueuedDose = {
+          id: deps.newId(),
+          kind: 'record',
+          courseId: input.courseId,
+          scheduledDate: input.scheduledDate,
+          scheduledTime: input.scheduledTime,
+          status: input.status,
+          ...(input.actualAt ? { actualAt: input.actualAt } : {}),
+          ...(input.skipReason ? { skipReason: input.skipReason } : {}),
+          tappedAt: tappedAt.toISOString(),
+        };
+        // A change to a dose that is still queued rewrites it in place. A new id: the old body may not match.
+        const at = p.items.findIndex((i) => i.kind === 'record' && sameDose(i, input));
+        if (at >= 0) p.items[at] = entry;
+        else p.items.push(entry);
+        await writePayload(p);
+        emit();
+        return entry;
+      }),
+
+    enqueueUndo: (input, tappedAt) =>
+      serial(async () => {
+        const session = auth.getSession();
+        if (!session) return 'none';
+        const p = (await mine()) ?? empty(session.userId);
+        const at = p.items.findIndex((i) => i.kind === 'record' && sameDose(i, input));
+        if (at >= 0) {
+          p.items.splice(at, 1);
+          await writePayload(p);
+          emit();
+          return 'collapsed';
+        }
+        p.items.push({
+          id: deps.newId(),
+          kind: 'undo',
+          courseId: input.courseId,
+          scheduledDate: input.scheduledDate,
+          scheduledTime: input.scheduledTime,
+          entryId: input.entryId,
+          tappedAt: tappedAt.toISOString(),
+        });
+        await writePayload(p);
+        emit();
+        return 'queued';
+      }),
+
+    cancel: (dose) =>
+      serial(async () => {
+        const p = await mine();
+        if (!p) return false;
+        const at = p.items.findIndex((i) => i.kind === 'record' && sameDose(i, dose));
+        if (at < 0) return false;
+        p.items.splice(at, 1);
+        await writePayload(p);
+        emit();
+        return true;
+      }),
+
+    settle: (id, outcome, at) =>
+      serial(async () => {
+        const p = await mine();
+        if (!p) return;
+        const idx = p.items.findIndex((i) => i.id === id);
+        if (idx < 0) return;
+        const [item] = p.items.splice(idx, 1) as [QueuedDose];
+        if (outcome !== 'sent') {
+          p.refused.push({
+            id: item.id,
+            courseId: item.courseId,
+            scheduledDate: item.scheduledDate,
+            scheduledTime: item.scheduledTime,
+            reason: outcome.refused,
+            at: at.toISOString(),
+          });
+        }
+        await writePayload(p);
+        emit();
+      }),
+
+    dismissRefused: (id) =>
+      serial(async () => {
+        const p = await mine();
+        if (!p) return;
+        p.refused = p.refused.filter((r) => r.id !== id);
+        await writePayload(p);
+        emit();
+      }),
+
+    clear: () =>
+      serial(async () => {
+        await removeAll();
+        emit();
+      }),
+
+    syncWithSession: () =>
+      serial(async () => {
+        const session = auth.getSession();
+        // No session: the wipe on sign-out clears it (after counting it for the note). Only another person's goes here.
+        if (!session) return;
+        const meta = await readMeta();
+        if (meta && meta.userId !== session.userId) {
+          await removeAll();
+          emit();
+        }
+      }),
+
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}
+
+function uuid(): string {
+  const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
+  if (c?.randomUUID) return c.randomUUID();
+  const hex = (n: number) => Array.from({ length: n }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+  return `${hex(8)}-${hex(4)}-4${hex(3)}-${(8 + Math.floor(Math.random() * 4)).toString(16)}${hex(3)}-${hex(12)}`;
+}
+
+export const doseQueue: DoseQueue = createDoseQueue({ storage: doseQueueStorage, auth: authService, newId: uuid });
+
+// The wipe clears it (D12) and the sign-in note counts it first (AT-ED-11).
+registerWipeStep({ name: 'dose-queue', run: () => doseQueue.clear() });
+registerUnsentCounter(() => doseQueue.count());
+
+/** Follows the auth service: another person signing in never sees the last person's queue. */
+export function startDoseQueueCleanup(auth: { subscribe(l: () => void): () => void } = authService, queue: DoseQueue = doseQueue): () => void {
+  void queue.syncWithSession();
+  return auth.subscribe(() => void queue.syncWithSession());
+}

@@ -3,6 +3,14 @@ import { t } from '../../design/strings';
 import { appHeaders } from '../app-status/appHeaders';
 import { ACCOUNT_INACTIVE, gateSignalFor, reportGateSignal, responseCode } from '../app-status/gateSignal';
 
+// Listeners told after any request the server accepted (2xx). The offline dose queue uses this to replay "after each
+// successful request" (D14). Nothing about the request is passed on (rule 8).
+const successListeners = new Set<() => void>();
+export function onApiSuccess(listener: () => void): () => void {
+  successListeners.add(listener);
+  return () => successListeners.delete(listener);
+}
+
 export class ApiError extends Error {
   constructor(
     public readonly statusCode: number,
@@ -119,6 +127,14 @@ export class ApiClient {
       if (gate) reportGateSignal(gate);
       throw new ApiError(response.status, code, message, errorPayload?.error?.details, errorPayload?.error?.fields);
     }
+
+    successListeners.forEach((l) => {
+      try {
+        l();
+      } catch {
+        // A listener never changes what the caller gets.
+      }
+    });
 
     if (schema) {
       const parsed = schema.safeParse(json);
