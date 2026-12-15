@@ -1,6 +1,6 @@
 // Settings (PR-01 §5, Phase 10 T9): PREFERENCES (Units, Notifications, Appearance), YOUR DATA (Download my data,
 // Consent & permissions) and CLOSE ACCOUNT. Units and appearance stay on this phone. Download my data and the two
-// Close account rows are drawn here; Deactivate and Delete are wired by T10 (features/account), Download by T12. Views only.
+// Close account rows are drawn here; Deactivate and Delete are wired by T10 and Download my data by T12 (features/account). Views only.
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../design/components/Foundations/Text';
@@ -24,7 +24,7 @@ export interface SettingsViewProps {
   /** Phone sessions only: the YOUR DATA and CLOSE ACCOUNT groups. The rows open their flows when given a handler. */
   account?: {
     onConsent: () => void;
-    // TODO(T12): Download my data. Until then a tap does nothing.
+    /** Download my data (T12): opens its screen. */
     onDownload?: () => void;
     onDeactivate?: () => void;
     onDelete?: () => void;

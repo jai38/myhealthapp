@@ -24,6 +24,7 @@ export type OpenTarget =
   | { kind: 'recovery' }
   | { kind: 'medications' }
   | { kind: 'profile' }
+  | { kind: 'download' }
   | { kind: 'remindersHelp' };
 
 /**
@@ -47,6 +48,9 @@ export function openTarget(item: Pick<NotificationItem, 'opens' | 'recordId' | '
       return { kind: 'medications' };
     case 'profile':
       return { kind: 'profile' };
+    case 'download_data':
+      // `download_ready` (api.md, Phase 10 T3): Download my data. The item's text is generic and sent by the server.
+      return { kind: 'download' };
     default:
       return null;
   }
@@ -63,7 +67,9 @@ export function dismissPlace(item: Pick<NotificationItem, 'opens'>): string {
           ? 'nb.dismiss.placeMedications'
           : item.opens === 'profile'
             ? 'nb.dismiss.placeProfile'
-            : 'nb.dismiss.placeRecords';
+            : item.opens === 'download_data'
+              ? 'nb.dismiss.placeData'
+              : 'nb.dismiss.placeRecords';
   return t(key);
 }
 
@@ -80,6 +86,8 @@ export function iconFor(type: string): IconName {
       return 'warning-outline';
     case 'course_ended':
       return 'medkit-outline';
+    case 'download_ready':
+      return 'cloud-done-outline';
     case 'new_phone':
       return 'phone-portrait-outline';
     case 'recovery_code_used':

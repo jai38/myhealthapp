@@ -11,9 +11,10 @@ import { space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import { ErrorNote, InfoNote, LinkButton } from '../signin/SigninParts';
+import { NotEnoughSpaceNote } from '../system/NotEnoughSpaceNote';
 
 /** What went wrong, in the person's words. Nothing changed in any of these. */
-export type CloseNote = 'cancelled' | 'noLock' | 'failed' | 'exportFailed' | 'exportLimit' | 'exportRefused' | 'cancelFailed' | null;
+export type CloseNote = 'cancelled' | 'noLock' | 'failed' | 'exportFailed' | 'exportLimit' | 'exportRefused' | 'cancelFailed' | 'saveFailed' | 'noSpace' | null;
 
 const NOTE_TEXT = {
   cancelled: 'dev.recheckFailed',
@@ -23,11 +24,16 @@ const NOTE_TEXT = {
   exportLimit: 'delete.exportLimit',
   exportRefused: 'delete.exportRefused',
   cancelFailed: 'delete.cancelFailed',
+  saveFailed: 'download.saveFailed',
+  // noSpace is drawn by NotEnoughSpaceNote (it needs the file's size).
+  noSpace: null,
 } as const;
 
-function Note({ note, failedKey, testID }: { note: CloseNote; failedKey: 'deactivate.failed' | 'delete.failed'; testID: string }) {
+function Note({ note, failedKey, testID, spaceBytes }: { note: CloseNote; failedKey: 'deactivate.failed' | 'delete.failed'; testID: string; spaceBytes?: number }) {
   if (!note) return null;
+  if (note === 'noSpace') return <NotEnoughSpaceNote fileBytes={spaceBytes ?? 0} testID="delete-no-space" />;
   const key = note === 'failed' ? failedKey : NOTE_TEXT[note];
+  if (!key) return null;
   return <ErrorNote testID={testID} body={t(key)} />;
 }
 
@@ -70,11 +76,10 @@ export interface DeleteSheetProps {
   note: CloseNote;
   /** "4 Jan 2027". */
   date: string;
-  /**
-   * TODO(T12): the Download button on "Your file is ready". The full download (Face ID, then the phone's Save sheet)
-   * is T12's. Until it hands this in, the button is not drawn (unbuilt features are hidden, never greyed).
-   */
+  /** The Download button on "Your file is ready": the same Save path as Download my data (T12). */
   onDownload?: () => void;
+  /** The file's size, for "Not enough space" after a Save that found the phone too full. */
+  spaceBytes?: number;
   onStartDownload: () => void;
   onSkip: () => void;
   onContinueDeleting: () => void;
@@ -126,8 +131,8 @@ export function DeleteSheet(p: DeleteSheetProps) {
             <Text variant="caption" style={{ color: c.text.secondary }}>
               {t('download.linkExpiry')}
             </Text>
-            <Note note={p.note} failedKey="delete.failed" testID="delete-note" />
-            {p.onDownload ? <PrimaryButton testID="delete-ready-download" label={t('download.request')} onPress={p.onDownload} /> : null}
+            <Note note={p.note} failedKey="delete.failed" testID="delete-note" spaceBytes={p.spaceBytes} />
+            {p.onDownload ? <PrimaryButton testID="delete-ready-download" label={p.working ? t('download.saving') : t('download.request')} onPress={p.onDownload} disabled={p.working} /> : null}
             <LinkButton testID="delete-continue" label={t('delete.continueDeleting')} onPress={p.onContinueDeleting} tone={p.onDownload ? 'secondary' : 'link'} />
             <LinkButton testID="delete-cancel-deletion" label={t('delete.cancelDeletion')} onPress={p.onCancelDeletion} tone="secondary" />
           </>

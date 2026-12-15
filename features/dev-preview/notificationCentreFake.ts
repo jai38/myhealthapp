@@ -49,6 +49,9 @@ export const recoveryItem = (over: Partial<NotificationItem> = {}) =>
   nbItem({ id: 'recovery', type: 'recovery_code_used', title: 'Your recovery code was used', detail: 'Make a new one', createdAt: ago(2 * D), opens: 'recovery_code', ...over });
 export const scheduleItem = (over: Partial<NotificationItem> = {}) =>
   nbItem({ id: 'schedule', type: 'schedule_back', title: 'Your schedule is back', detail: 'Check your times', createdAt: ago(7 * D), opens: 'medications_scheduled', ...over });
+/** api.md `download_ready`: generic text, no counts or names; opens Download my data. */
+export const downloadItem = (over: Partial<NotificationItem> = {}) =>
+  nbItem({ id: 'download', type: 'download_ready', title: 'Your Ayoreni file is ready', detail: null, createdAt: ago(3 * H), opens: 'download_data', ...over });
 export const scanItem = (over: Partial<NotificationItem> = {}) =>
   nbItem({ id: 'scan', type: 'reading_nothing_to_check', group: 'updates', title: 'Your scan report is saved', detail: null, createdAt: ago(2 * H), opens: 'record_check', recordId: 'rec-3', ...over });
 export const accountItem = (over: Partial<NotificationItem> = {}) =>

@@ -39,6 +39,8 @@ export function useCentreNav(): CentreNav {
         return router.push('/medications');
       case 'profile':
         return router.push('/profile');
+      case 'download':
+        return router.push('/download-data');
       case 'remindersHelp':
         return router.push('/reminders-help');
     }

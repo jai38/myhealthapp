@@ -8,6 +8,8 @@ import { authService } from '../../services/auth/auth-service';
 import { accountSecurity } from '../../services/auth/account-security-client';
 import type { AccountSecurityClient } from '../../services/auth/account-security-client';
 import { PhoneAuthError } from '../../services/auth/phone-auth-client';
+import { deviceSaver } from '../../services/account/export-save-device';
+import type { SaveResult } from '../../services/account/export-save';
 import { deviceRecheck } from '../security/PrivacySecurityFlow';
 import type { RecheckResult } from '../security/PrivacySecurityFlow';
 import { t } from '../../design/strings';
@@ -20,6 +22,8 @@ export type CloseRequest = 'deactivate' | 'delete' | 'continue-delete';
 export interface CloseAccountDeps {
   client: Pick<AccountSecurityClient, 'deactivate' | 'requestDeletion' | 'cancelDeletionWaiting' | 'startDeletionExport' | 'latestExport'>;
   recheck: (reason: string) => Promise<RecheckResult>;
+  /** "Your file is ready" → Download: the same Save as Download my data (free space, fresh link, cache, share, delete). */
+  save: (exportId: string, sizeBytes: number | null | undefined) => Promise<SaveResult>;
   /** After the server closed the account: delete this phone's data and sign out (D12). */
   endSession: () => Promise<void>;
   now: () => number;
@@ -30,6 +34,7 @@ export interface CloseAccountDeps {
 const defaultDeps: CloseAccountDeps = {
   client: accountSecurity,
   recheck: deviceRecheck,
+  save: deviceSaver((id) => accountSecurity.exportDownloadUrl(id)),
   endSession: () => authService.endAccountSession(),
   now: () => Date.now(),
   pollMs: 5000,
@@ -43,14 +48,9 @@ export interface CloseAccountFlowProps {
   /** Cancel Deletion went through: Settings drops its banner. */
   onDeletionCancelled?: () => void;
   deps?: Partial<CloseAccountDeps>;
-  /**
-   * TODO(T12): "Download" on "Your file is ready". T12 passes the Face ID, then the Save sheet. Until then the
-   * button is not drawn.
-   */
-  onDownload?: () => void;
 }
 
-export function CloseAccountFlow({ request, onClose, onDeletionCancelled, deps: overrides, onDownload }: CloseAccountFlowProps) {
+export function CloseAccountFlow({ request, onClose, onDeletionCancelled, deps: overrides }: CloseAccountFlowProps) {
   const deps: CloseAccountDeps = { ...defaultDeps, ...overrides };
   const d = useRef(deps);
   d.current = deps;
@@ -61,6 +61,9 @@ export function CloseAccountFlow({ request, onClose, onDeletionCancelled, deps: 
   // PR-01 §5.4, AT-PR1-08: Delete proves it is the person first (Face ID or phone PIN), then offers the download.
   // Proven once per request; the banner's Continue starts later, so it proves again right before the call.
   const proven = useRef(false);
+  // The export "Your file is ready" is about: its id and size, from the last check. The signed link is never kept.
+  const readyFile = useRef<{ id: string; sizeBytes: number | null } | null>(null);
+  const [spaceBytes, setSpaceBytes] = useState<number | undefined>(undefined);
 
   useEffect(() => {
     alive.current = true;
@@ -122,7 +125,10 @@ export function CloseAccountFlow({ request, onClose, onDeletionCancelled, deps: 
         const latest = await d.current.client.latestExport();
         if (stopped || !alive.current) return;
         const phase = exportPhase(latest);
-        if (phase === 'ready') setStep('ready');
+        if (phase === 'ready' && latest) {
+          readyFile.current = { id: latest.id, sizeBytes: latest.sizeBytes ?? null };
+          setStep('ready');
+        }
         else if (phase === 'refused') {
           setNote('exportRefused');
           setStep('offer');
@@ -192,6 +198,29 @@ export function CloseAccountFlow({ request, onClose, onDeletionCancelled, deps: 
     }
   };
 
+  // "Download" on "Your file is ready". The re-check comes first, exactly as for Skip (ensureProven), then the same Save
+  // as Download my data. Nothing here schedules the deletion: Continue Deleting does that, later.
+  const downloadFile = async () => {
+    if (!(await ensureProven())) return;
+    const file = readyFile.current;
+    if (!file) return;
+    setNote(null);
+    setWorking(true);
+    // `save` reports every outcome itself; a throw (a module that would not load) is a failed Save, never a stuck screen.
+    const result: SaveResult = await d.current.save(file.id, file.sizeBytes).catch(() => ({ kind: 'failed' as const }));
+    if (!alive.current) return;
+    setWorking(false);
+    if (result.kind === 'noSpace') {
+      setSpaceBytes(result.neededBytes);
+      setNote('noSpace');
+    } else if (result.kind === 'failed') setNote('saveFailed');
+    else if (result.kind === 'expired' || result.kind === 'notReady') {
+      // The link would be refused: back to the offer, where a new file can be asked for.
+      setNote('exportRefused');
+      setStep('offer');
+    }
+  };
+
   const cancelDeletion = async () => {
     setNote(null);
     try {
@@ -212,7 +241,8 @@ export function CloseAccountFlow({ request, onClose, onDeletionCancelled, deps: 
         working={working}
         note={note}
         date={deletionDatePreview(deps.now())}
-        onDownload={onDownload}
+        onDownload={() => void downloadFile()}
+        spaceBytes={spaceBytes}
         onStartDownload={() => void startDownload()}
         onSkip={() => {
           void (async () => {

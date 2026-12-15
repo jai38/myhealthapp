@@ -16,6 +16,7 @@ import { PersonalDetailsView } from '../personal/PersonalDetailsView';
 import type { PersonalForm } from '../personal/personalModel';
 import { HelpView } from '../settings/HelpView';
 import { DeactivateSheet, DeleteSheet, type DeleteSheetProps } from '../account/CloseAccountViews';
+import { DownloadDataView, type DownloadDataViewProps } from '../account/DownloadDataView';
 import type { CloseNote } from '../account/CloseAccountViews';
 import type { Preferences } from '../../services/settings/preferences';
 import { BloodGroupSheet, HeightSheet } from '../profile/HealthSheets';
@@ -394,12 +395,32 @@ function closeSettings(extra: { waiting?: { failed: boolean }; sheet?: React.Rea
     </>
   );
 }
+// Download my data (PR-01 §5.1, T12): one view per state, over fixed synthetic numbers (180 MB, 2 genetic records).
+const MB = 1024 * 1024;
+const downloadView = (extra: Partial<DownloadDataViewProps> = {}) => (
+  <DownloadDataView
+    view="none"
+    estimateBytes={180 * MB}
+    geneticCount={2}
+    includeGenetic={false}
+    onGenetic={noop}
+    expiresAt="2026-12-22T09:00:00.000Z"
+    note={null}
+    busy={null}
+    onRequest={noop}
+    onSave={noop}
+    onRetryLoad={noop}
+    onBack={noop}
+    {...extra}
+  />
+);
 const deleteProps = (step: DeleteSheetProps['step'], extra: Partial<DeleteSheetProps> = {}): DeleteSheetProps => ({
   step,
   working: false,
   note: null,
   date: '4 Jan 2027',
   onStartDownload: noop,
+  onDownload: noop,
   onSkip: noop,
   onContinueDeleting: noop,
   onCancelDeletion: noop,
@@ -531,9 +552,28 @@ export const PROFILE_SCREEN_STATES: Record<string, ProfileScreenState> = {
   'ca-delete-offer-failed': { root: 'delete-sheet', render: () => deleteSheet('offer', { note: 'exportFailed' }) },
   'ca-delete-preparing': { root: 'delete-sheet', render: () => deleteSheet('preparing') },
   'ca-delete-ready': { root: 'delete-sheet', render: () => deleteSheet('ready') },
+  'ca-delete-ready-no-space': { root: 'delete-sheet', render: () => deleteSheet('ready', { note: 'noSpace', spaceBytes: 180 * MB }) },
+  'ca-delete-ready-save-failed': { root: 'delete-sheet', render: () => deleteSheet('ready', { note: 'saveFailed' }) },
+  'ca-delete-ready-saving': { root: 'delete-sheet', render: () => deleteSheet('ready', { working: true }) },
   'ca-delete-final': { root: 'delete-sheet', render: () => deleteSheet('final') },
   'ca-delete-final-working': { root: 'delete-sheet', render: () => deleteSheet('final', { working: true }) },
   'ca-delete-final-failed': { root: 'delete-sheet', render: () => deleteSheet('final', { note: 'failed' }) },
+  // Download my data (PR-01 §5.1, T12).
+  'dl-loading': { root: 'download-data', render: () => downloadView({ view: 'loading' }) },
+  'dl-load-failed': { root: 'download-data', render: () => downloadView({ view: 'loadFailed' }) },
+  'dl-none': { root: 'download-data', render: () => downloadView() },
+  'dl-none-genetic-on': { root: 'download-data', render: () => downloadView({ includeGenetic: true }) },
+  'dl-none-no-estimate': { root: 'download-data', render: () => downloadView({ estimateBytes: null, geneticCount: null }) },
+  'dl-none-cancelled': { root: 'download-data', render: () => downloadView({ note: 'cancelledRequest' }) },
+  'dl-none-limit': { root: 'download-data', render: () => downloadView({ note: 'requestLimit' }) },
+  'dl-requesting': { root: 'download-data', render: () => downloadView({ busy: 'requesting' }) },
+  'dl-preparing': { root: 'download-data', render: () => downloadView({ view: 'preparing' }) },
+  'dl-ready': { root: 'download-data', render: () => downloadView({ view: 'ready' }) },
+  'dl-ready-saving': { root: 'download-data', render: () => downloadView({ view: 'ready', busy: 'saving' }) },
+  'dl-ready-no-space': { root: 'download-data', render: () => downloadView({ view: 'ready', note: 'noSpace', noSpaceBytes: 180 * MB }) },
+  'dl-ready-save-failed': { root: 'download-data', render: () => downloadView({ view: 'ready', note: 'saveFailed' }) },
+  'dl-expired': { root: 'download-data', render: () => downloadView({ view: 'expired' }) },
+  'dl-failed': { root: 'download-data', render: () => downloadView({ view: 'failed' }) },
   'ca-waiting': { root: 'settings-deletion-waiting', render: () => closeSettings({ waiting: { failed: false } }) },
   'ca-waiting-failed': { root: 'settings-deletion-waiting', render: () => closeSettings({ waiting: { failed: true } }) },
 
