@@ -137,6 +137,10 @@ export const listOf = (all: readonly Condition[], toReview = 0): ConditionList =
 };
 
 export interface FakeConditions extends ConditionsApi {
+  /** The If-Match each update was sent with (D15). */
+  ifMatches: (string | null | undefined)[];
+  /** Moves a condition's updatedAt, as an edit on another device would. */
+  changeElsewhere: (id: string, patch?: Partial<Condition>) => void;
   /** Every call made, in order: `[method, ...args]`. Test only. */
   calls: unknown[][];
   all(): Condition[];
@@ -154,6 +158,7 @@ export function fakeConditionsApi(
   const snapshots = new Map<string, { from: Condition; intoBefore: Condition }>();
   const known = opts.recordsToLink ?? FAKE_RECORDS;
   const calls: unknown[][] = [];
+  const ifMatches: (string | null | undefined)[] = [];
   const respond = <T,>(name: string, args: unknown[], fn: () => T): Promise<T> => {
     calls.push([name, ...args]);
     if (opts.never) return new Promise<T>(() => {});
@@ -182,6 +187,8 @@ export function fakeConditionsApi(
   const same = (a: string, b: string) => a.replace(/\s+/g, '').toLowerCase() === b.replace(/\s+/g, '').toLowerCase();
   return {
     calls,
+    ifMatches,
+    changeElsewhere: (id, patch = {}) => touch(id, (c) => ({ ...c, ...patch, updatedAt: '2026-12-11T09:00:00.000Z' })) && undefined,
     all: () => all,
     list: () => respond('list', [], () => listOf(all, opts.toReview ?? 0)),
     get: (id) => respond('get', [id], () => find(id)),
@@ -205,9 +212,12 @@ export function fakeConditionsApi(
         all = [...all, made];
         return made;
       }),
-    update: (id: string, patch: ConditionPatch) =>
+    update: (id: string, patch: ConditionPatch, ifMatch?: string | null) =>
       respond('update', [id, patch], () => {
         if (find(id).removed) throw new ApiError(404, 'NOT_FOUND', 'Not found');
+        ifMatches.push(ifMatch);
+        // D15: a stale If-Match writes nothing.
+        if (ifMatch && ifMatch !== find(id).updatedAt) throw new ApiError(409, 'CHANGED_ELSEWHERE', 'Changed elsewhere', { updatedAt: find(id).updatedAt });
         return touch(id, (c) => {
           const next = { ...c, ...patch } as Condition;
           if (patch.status && patch.status !== 'PAST') next.until = null;

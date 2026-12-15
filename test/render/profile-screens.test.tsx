@@ -485,3 +485,35 @@ describe('D1: no appointment entry point', () => {
     expect(Object.values(en).filter((s) => /appointment/i.test(s))).toEqual([]);
   });
 });
+
+describe('Health Details: changed on another device (D15, AT-ED-10)', () => {
+  it('sends the last-read updatedAt; a refused save writes nothing, shows the banner, and Refresh asks first when typed', async () => {
+    const { api } = await openDetails({ ...PROFILE, updatedAt: '2026-11-01T04:00:00.000Z' } as HealthProfile);
+    await fireEvent.press(screen.getByTestId('health-height'));
+    await fireEvent.changeText(await screen.findByTestId('height-cm'), '170');
+    api.save.mockRejectedValueOnce(new ApiError(409, 'CHANGED_ELSEWHERE', 'changed'));
+    await fireEvent.press(screen.getByTestId('height-sheet-confirm'));
+    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ height: { value: 170, unit: 'cm' } }, '2026-11-01T04:00:00.000Z'));
+    expect(await screen.findByTestId('health-changed')).toHaveTextContent(new RegExp(t('edge.changedElsewhere')));
+    expect(screen.getByTestId('height-sheet')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('health-refresh'));
+    expect(await screen.findByTestId('health-refresh-sheet')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('health-keep-editing'));
+    expect(screen.getByDisplayValue('170')).toBeTruthy();
+  });
+});
+
+describe('Emergency contact: changed on another device (D15, AT-ED-10)', () => {
+  it('sends the last-read updatedAt; a refused save shows the banner, keeps what was typed, and Refresh asks first', async () => {
+    const start = { name: 'Ravi Test', relationship: 'Brother', phone: '98765 40000', updatedAt: '2026-11-01T04:00:00.000Z' };
+    const { api } = await openContact(start as Parameters<typeof contactApi>[0]);
+    api.save.mockRejectedValueOnce(new ApiError(409, 'CHANGED_ELSEWHERE', 'changed'));
+    await fireEvent.changeText(screen.getByTestId('em-name'), 'Ravi T');
+    await fireEvent.press(screen.getByTestId('em-save'));
+    await waitFor(() => expect(api.save).toHaveBeenCalledWith(expect.anything(), '2026-11-01T04:00:00.000Z'));
+    expect(await screen.findByTestId('em-changed')).toBeTruthy();
+    expect(screen.getByTestId('em-name').props.value).toBe('Ravi T');
+    await fireEvent.press(screen.getByTestId('em-refresh'));
+    expect(await screen.findByTestId('em-refresh-sheet')).toBeTruthy();
+  });
+});
