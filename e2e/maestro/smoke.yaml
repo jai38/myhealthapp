@@ -1,12 +1,18 @@
 # Android device check (dev app on the dev API, synthetic account Asha Test, +91 99999 00001).
 # Signs in, then opens every tab and fails if a screen is still loading or shows Retry.
-# Run by .github/workflows/android-device-check.yml; screenshots land in ~/screens.
+# Run by .github/workflows/android-device-check.yml; screenshots land in screens/.
 appId: com.ayoreni.app.dev
 env:
   OTP: ${OTP}
 ---
 - launchApp:
     clearState: true
+# The emulator's own launcher sometimes shows "isn't responding" while it settles.
+- runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - tapOn: "Wait"
 - extendedWaitUntil:
     visible:
       id: "s01-number"
@@ -22,9 +28,13 @@ env:
 - tapOn:
     id: "s01-continue"
 - extendedWaitUntil:
-    visible:
-      id: "s02-step"
+    visible: "Enter verification code"
     timeout: 30000
+- runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - tapOn: "Wait"
 - takeScreenshot: 03-s02-code
 # The code field is a hidden input that focuses itself; type straight into it.
 - inputText: ${OTP}
