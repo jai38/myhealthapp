@@ -53,11 +53,11 @@ export function ProfileTabView(p: ProfileTabViewProps) {
             </Text>
           </View>
           <View style={styles.headerText}>
-            <Text variant="title3" style={{ color: c.text.primary }} testID="profile-name">
+            <Text variant="title3" style={{ color: c.text.primary }} testID="profile-name" numberOfLines={2}>
               {p.name}
             </Text>
             {p.line ? (
-              <Text variant="callout" style={{ color: c.text.secondary }} testID="profile-line">
+              <Text variant="callout" style={{ color: c.text.secondary }} testID="profile-line" numberOfLines={1} ellipsizeMode="middle">
                 {p.line}
               </Text>
             ) : null}
