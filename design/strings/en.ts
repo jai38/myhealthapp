@@ -2172,6 +2172,7 @@ export const en = {
   'edge.notEnoughSpaceBody': 'This file needs about {size}. Free up space, then try again.',
   'edge.shareFullNote': 'Your phone may be full.',
   'edge.changedElsewhere': 'Updated on another device',
+  'edge.changedBody': 'Refresh to see the newer version. Nothing was saved.',
   'edge.refresh': 'Refresh',
   'edge.refreshLoseTitle': 'Refresh and lose your changes?',
   'edge.keepEditing': 'Keep editing',

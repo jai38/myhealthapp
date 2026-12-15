@@ -37,6 +37,14 @@ export interface ApiClientConfig {
   refreshSession?: (failedToken: string | null) => Promise<'retry' | 'rejected' | 'unreachable'>;
 }
 
+/**
+ * Phase 10 D15: the `updatedAt` of the last read, as the optional `If-Match` of a covered edit. Nothing is sent when
+ * there was no read to go by (a null `updatedAt`), so the route behaves as it always did.
+ */
+export function ifMatchHeader(updatedAt: string | null | undefined): { headers?: Record<string, string> } {
+  return updatedAt ? { headers: { 'If-Match': `"${updatedAt}"` } } : {};
+}
+
 export class ApiClient {
   private baseUrl: string;
   private getToken?: () => Promise<string | null>;
@@ -156,27 +164,30 @@ export class ApiClient {
     return this.request<T>(endpoint, { method: 'GET', schema });
   }
 
-  post<T>(endpoint: string, body?: unknown, schema?: ZodSchema<T>): Promise<T> {
+  post<T>(endpoint: string, body?: unknown, schema?: ZodSchema<T>, ifMatch?: string | null): Promise<T> {
     return this.request<T>(endpoint, {
       method: 'POST',
       body: body ? JSON.stringify(body) : undefined,
       schema,
+      ...ifMatchHeader(ifMatch),
     });
   }
 
-  put<T>(endpoint: string, body?: unknown, schema?: ZodSchema<T>): Promise<T> {
+  put<T>(endpoint: string, body?: unknown, schema?: ZodSchema<T>, ifMatch?: string | null): Promise<T> {
     return this.request<T>(endpoint, {
       method: 'PUT',
       body: body ? JSON.stringify(body) : undefined,
       schema,
+      ...ifMatchHeader(ifMatch),
     });
   }
 
-  patch<T>(endpoint: string, body?: unknown, schema?: ZodSchema<T>): Promise<T> {
+  patch<T>(endpoint: string, body?: unknown, schema?: ZodSchema<T>, ifMatch?: string | null): Promise<T> {
     return this.request<T>(endpoint, {
       method: 'PATCH',
       body: body ? JSON.stringify(body) : undefined,
       schema,
+      ...ifMatchHeader(ifMatch),
     });
   }
 

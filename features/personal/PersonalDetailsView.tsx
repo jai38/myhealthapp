@@ -12,7 +12,8 @@ import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { StringKey } from '../../design/strings';
 import { DobWheel } from '../signin/S03CreateAccount';
-import { ErrorNote, Field, InfoNote, LinkButton } from '../signin/SigninParts';
+import { ErrorNote, Field, LinkButton } from '../signin/SigninParts';
+import { ChangedElsewhereBanner, RefreshLoseSheet } from '../system/ChangedElsewhere';
 import { DetailLayout, LoadingBlock } from '../profile/ProfileParts';
 import type { Gender } from '../signin/signinModel';
 import { nameChanged, validatePersonal, type PersonalForm, type Ymd } from './personalModel';
@@ -90,10 +91,7 @@ export function PersonalDetailsView(p: PersonalDetailsViewProps) {
       {p.load === 'ready' ? (
         <>
           {p.changedElsewhere ? (
-            <View style={styles.stack} testID="personal-changed">
-              <InfoNote title={t('edge.changedElsewhere')} body={t('personal.changedBody')} />
-              <LinkButton testID="personal-refresh" label={t('edge.refresh')} onPress={p.onRefresh} />
-            </View>
+            <ChangedElsewhereBanner prefix="personal" body={t('personal.changedBody')} onRefresh={p.onRefresh} />
           ) : null}
 
           <GlassCard style={styles.form}>
@@ -214,12 +212,7 @@ export function PersonalDetailsView(p: PersonalDetailsViewProps) {
         <DobWheel value={draftDob} today={p.today} onChange={setDraftDob} />
       </BottomSheet>
 
-      <BottomSheet visible={p.refreshOpen} onClose={p.onKeepEditing} title={t('edge.refreshLoseTitle')} testID="personal-refresh-sheet">
-        <View style={styles.stack}>
-          <PrimaryButton testID="personal-refresh-confirm" label={t('edge.refresh')} onPress={p.onRefreshConfirm} />
-          <LinkButton testID="personal-keep-editing" label={t('edge.keepEditing')} onPress={p.onKeepEditing} tone="secondary" />
-        </View>
-      </BottomSheet>
+      <RefreshLoseSheet prefix="personal" state={{ sheetOpen: p.refreshOpen, confirm: p.onRefreshConfirm, keepEditing: p.onKeepEditing }} />
     </DetailLayout>
   );
 }
