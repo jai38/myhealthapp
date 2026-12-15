@@ -17,6 +17,7 @@ import { todayFor } from './medicineModel';
 import { MedicationsView, type AddChoice } from './MedicationsView';
 import { medicineNotice, type MedicineNoticeStore } from './medicineNotice';
 import { pauseLines } from '../account/closeAccountModel';
+import { systemNow } from '../../services/time/system-now';
 
 export interface MedicinesNav {
   openCourse: (id: string) => void;
@@ -51,7 +52,7 @@ export function MedicationsContainer({
   nav,
   api = medicinesApi,
   notices = medicineNotice,
-  now = () => Date.now(),
+  now = systemNow,
   initialTab = 'scheduled',
   pausesApi = () => accountSecurity.pauses(),
 }: {

@@ -12,6 +12,7 @@ import { todayFor } from './medicineModel';
 import { medicineNotice, type MedicineNoticeStore } from './medicineNotice';
 import { emptyRecord, recordBody, recordFromCourse, recordIsDirty, recordIssue, sameNameCourse, savedWhen, type RecordDraft } from './recordModel';
 import { RecordView } from './RecordView';
+import { systemNow } from '../../services/time/system-now';
 
 export interface RecordNav {
   leave: () => void;
@@ -29,7 +30,7 @@ export function RecordContainer({
   nav,
   api = medicinesApi,
   notices = medicineNotice,
-  now = () => Date.now(),
+  now = systemNow,
   initial,
 }: {
   fromId?: string;

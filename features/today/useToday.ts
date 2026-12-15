@@ -22,6 +22,7 @@ import {
   withDose,
   type TodayScreenState,
 } from './todayModel';
+import { systemNow } from '../../services/time/system-now';
 
 const TICK_MS = 60_000;
 
@@ -70,7 +71,7 @@ const lostConnection = (e: unknown) => e instanceof ApiError && e.statusCode ===
 
 export function useToday(
   api: TodayApi = medicinesApi,
-  now: () => number = () => Date.now(),
+  now: () => number = systemNow,
   deps: TodayOfflineDeps = {},
 ): UseTodayResult {
   const timeZone = useMemo(deviceTimeZone, []);
