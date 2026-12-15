@@ -19,6 +19,7 @@ import { t } from '../../design/strings';
 import { SignedOutNote } from './SignedOutNote';
 import { shouldShowOfflineBanner } from '../../services/network/connectivity';
 import { useConnectivity } from '../../services/network/useConnectivity';
+import { keyboardBehavior } from '../../design/components/Foundations/keyboardBehavior';
 
 export interface AuthScreenProps {
   onSuccess?: (session: UserSession) => void;
@@ -115,7 +116,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         <WaveHeader />
       </View>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={keyboardBehavior(Platform.OS)}
         style={styles.container}
       >
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">

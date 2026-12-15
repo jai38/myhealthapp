@@ -12,6 +12,7 @@ import { Text } from '../../design/components/Foundations/Text';
 import { radius, size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
+import { keyboardBehavior } from '../../design/components/Foundations/keyboardBehavior';
 
 /** A full-height sign-in screen: scrolling content, and the main button pinned at the bottom. */
 export function SigninLayout({
@@ -35,7 +36,7 @@ export function SigninLayout({
   return (
     <KeyboardAvoidingView
       testID={testID}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={keyboardBehavior(Platform.OS)}
       style={[styles.root, { backgroundColor: c.bg.screen, paddingTop: insets.top }]}
     >
       <ScrollView ref={scroller as never} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">

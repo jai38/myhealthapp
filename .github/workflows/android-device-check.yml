@@ -1,7 +1,7 @@
 name: Android device check
 
 # Installs the dev APK on an Android emulator the size of a 6.5-inch phone (1080 x 2400), signs in as the
-# synthetic dev account Asha Test and opens every tab, at normal and large system text. Fails when a screen
+# synthetic dev account Asha Test and opens every tab, at normal and then large system text, on one sign-in (one code). Fails when a screen
 # stays loading or shows Retry. Screenshots go to the android-check pre-release (synthetic data only).
 on:
   # A push to android-check runs it before this file is on main (manual runs need it on main).
@@ -24,10 +24,6 @@ jobs:
   device:
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        font_scale: ['1.0', '1.3']
     steps:
       - uses: actions/checkout@v4
       - name: Enable KVM
@@ -53,17 +49,20 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             adb shell wm size 1080x2400 && adb shell wm density 420
-            adb shell settings put system font_scale ${{ matrix.font_scale }}
+            adb shell settings put system font_scale 1.0
             sleep 30
             adb install -r app.apk
             adb shell pm grant com.ayoreni.app.dev android.permission.POST_NOTIFICATIONS || true
-            mkdir -p screens && maestro test -e OTP="$OTP" --test-output-dir screens e2e/maestro/smoke.yaml || (adb exec-out screencap -p > screens/99-failure.png; exit 1)
+            mkdir -p screens
+            maestro test -e OTP="$OTP" --test-output-dir screens e2e/maestro/smoke.yaml || (adb exec-out screencap -p > screens/99-failure-normal.png; exit 1)
+            adb shell settings put system font_scale 1.3
+            maestro test --test-output-dir screens e2e/maestro/large-text.yaml || (adb exec-out screencap -p > screens/99-failure-large.png; exit 1)
       - name: Publish screenshots
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          name="android-check-fs${{ matrix.font_scale }}.zip"
+          name="android-check.zip"
           [ -d screens ] || exit 0
           find screens -name '*.png' | zip -q -j "$name" -@ || exit 0
           gh release view android-check --repo ${{ github.repository }} >/dev/null 2>&1 || \

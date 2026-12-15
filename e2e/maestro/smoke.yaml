@@ -1,5 +1,5 @@
 # Android device check (dev app on the dev API, synthetic account Asha Test, +91 99999 00001).
-# Signs in, then opens every tab and fails if a screen is still loading or shows Retry.
+# Signs in once (each run uses one of the number's codes: dev allows 4 in 10 minutes and 10 a day), then opens every tab and fails if a screen is still loading or shows Retry.
 # Run by .github/workflows/android-device-check.yml; screenshots land in screens/.
 appId: com.ayoreni.app.dev
 env:
@@ -63,53 +63,7 @@ env:
     visible:
       id: "tab-bar"
     timeout: 45000
-# Today: the greeting must appear and stay without a Retry.
-- extendedWaitUntil:
-    visible: "Good .*"
-    timeout: 30000
-- takeScreenshot: 05-today
-- assertNotVisible: "Retry"
-- scroll
-- takeScreenshot: 06-today-scrolled
-# Records: the summary rows must load.
-- tapOn:
-    id: "tab-bar-records"
-- extendedWaitUntil:
-    visible: "Medical Timeline"
-    timeout: 30000
-- takeScreenshot: 07-records
-- assertNotVisible: "Retry"
-- tapOn: "Medical Timeline"
-- extendedWaitUntil:
-    visible: "2026"
-    timeout: 30000
-- takeScreenshot: 08-timeline
-- scroll
-- takeScreenshot: 09-timeline-scrolled
-- back
-# Medications.
-- tapOn:
-    id: "tab-bar-medicines"
-- extendedWaitUntil:
-    visible: "Testmed.*"
-    timeout: 30000
-- takeScreenshot: 10-medications
-- assertNotVisible: "Retry"
-# Profile.
-- tapOn:
-    id: "tab-bar-profile"
-- extendedWaitUntil:
-    visible: "Health Details"
-    timeout: 30000
-- takeScreenshot: 11-profile
-- assertNotVisible: "Retry"
-- scroll
-- takeScreenshot: 12-profile-scrolled
-# Back to Today after a minute of use: still loaded (catches reload loops and throttling).
-- tapOn:
-    id: "tab-bar-today"
-- extendedWaitUntil:
-    visible: "Good .*"
-    timeout: 30000
-- assertNotVisible: "Retry"
-- takeScreenshot: 13-today-again
+- runFlow:
+    file: tabs.yaml
+    env:
+      P: "a-"

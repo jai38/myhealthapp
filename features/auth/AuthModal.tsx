@@ -21,6 +21,7 @@ import { LegalPrivacySheet } from '../legal/LegalPrivacyView';
 import { elevation, radius, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
+import { keyboardBehavior } from '../../design/components/Foundations/keyboardBehavior';
 
 export interface AuthModalProps {
   visible: boolean;
@@ -109,7 +110,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           {/* Scrim: a token-coloured layer behind the sheet. Not pressable, as before. */}
           <View style={[styles.scrim, { backgroundColor: c.text.primary }]} pointerEvents="none" />
           <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            behavior={keyboardBehavior(Platform.OS)}
             style={styles.sheetLayer}
           >
             <View style={[styles.sheetContainer, { backgroundColor: c.bg.surface }]}>
