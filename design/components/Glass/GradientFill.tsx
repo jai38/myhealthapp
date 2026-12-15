@@ -1,5 +1,5 @@
 import React, { useId } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 export interface GradientStop {
@@ -20,7 +20,10 @@ export function GradientFill({ stops, direction = 'vertical' }: GradientFillProp
   const id = `g${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const end = direction === 'vertical' ? { x2: '0', y2: '1' } : { x2: '1', y2: '1' };
   return (
-    <Svg style={StyleSheet.absoluteFill} pointerEvents="none" width="100%" height="100%">
+    // The wrapping View is what keeps taps off the SVG: on Android an Svg can take the touch
+    // itself even with pointerEvents none, so the button under it never sees the press.
+    <View style={StyleSheet.absoluteFill} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants">
+    <Svg width="100%" height="100%">
       <Defs>
         <LinearGradient id={id} x1="0" y1="0" {...end}>
           {stops.map((s) => (
@@ -30,5 +33,6 @@ export function GradientFill({ stops, direction = 'vertical' }: GradientFillProp
       </Defs>
       <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
     </Svg>
+    </View>
   );
 }
