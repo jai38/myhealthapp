@@ -1,0 +1,69 @@
+name: Android device check
+
+# Installs the dev APK on an Android emulator the size of a 6.5-inch phone (1080 x 2400), signs in as the
+# synthetic dev account Asha Test and opens every tab, at normal and large system text. Fails when a screen
+# stays loading or shows Retry. Screenshots go to the android-check pre-release (synthetic data only).
+on:
+  # A push to android-check runs it before this file is on main (manual runs need it on main).
+  push:
+    branches: [android-check]
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: APK to test
+        default: https://github.com/jai38/myhealthapp/releases/download/dev-latest/ayoreni-dev.apk
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-device-check
+  cancel-in-progress: true
+
+jobs:
+  device:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        font_scale: ['1.0', '1.3']
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Download APK
+        run: curl -fsSL -o app.apk "${{ inputs.apk_url || 'https://github.com/jai38/myhealthapp/releases/download/dev-latest/ayoreni-dev.apk' }}"
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Run on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          OTP: ${{ secrets.DEV_OTP_FIXED_CODE }}
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb shell wm size 1080x2400 && adb shell wm density 420
+            adb shell settings put system font_scale ${{ matrix.font_scale }}
+            adb install -r app.apk
+            adb shell pm grant com.ayoreni.app.dev android.permission.POST_NOTIFICATIONS || true
+            mkdir -p screens && maestro test -e OTP="$OTP" -e OUT="$PWD/screens" --format junit --output report.xml e2e/android/smoke.yaml || (adb exec-out screencap -p > screens/99-failure.png; exit 1)
+      - name: Publish screenshots
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name="android-check-fs${{ matrix.font_scale }}.zip"
+          [ -d screens ] && (cd screens && zip -q "../$name" *.png) || exit 0
+          gh release view android-check --repo ${{ github.repository }} >/dev/null 2>&1 || \
+            gh release create android-check --prerelease --title "Android device check screenshots" --notes "Screenshots from the Android device check (synthetic dev data only)." --repo ${{ github.repository }}
+          gh release upload android-check "$name" --clobber --repo ${{ github.repository }}
