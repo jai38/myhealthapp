@@ -62,28 +62,32 @@ export function ProfileTabView(p: ProfileTabViewProps) {
               </Text>
             ) : null}
           </View>
-          {p.onEdit ? (
-            <Pressable testID="profile-edit" accessibilityRole="button" accessibilityLabel={t('profile.header.edit')} onPress={p.onEdit} style={styles.edit}>
-              <Text variant="bodyStrong" style={{ color: c.text.link }}>
-                {t('profile.header.edit')}
-              </Text>
-            </Pressable>
-          ) : null}
-          {p.onOpenEmergency ? (
-            <Pressable
-              testID="profile-emergency"
-              accessibilityRole="button"
-              accessibilityLabel={t('ecard.openLabel')}
-              onPress={p.onOpenEmergency}
-              style={[styles.emergency, { backgroundColor: c.dose.missed.bg }]}
-            >
-              <Icon name="medical" size="sm" color={c.dose.missed.fg} />
-              <Text variant="bodyStrong" style={{ color: c.dose.missed.fg }}>
-                {t('ecard.openButton')}
-              </Text>
-            </Pressable>
-          ) : null}
         </View>
+        {p.onEdit || p.onOpenEmergency ? (
+          <View style={styles.actions}>
+            {p.onEdit ? (
+              <Pressable testID="profile-edit" accessibilityRole="button" accessibilityLabel={t('profile.header.edit')} onPress={p.onEdit} style={styles.edit}>
+                <Text variant="bodyStrong" style={{ color: c.text.link }}>
+                  {t('profile.header.edit')}
+                </Text>
+              </Pressable>
+            ) : null}
+            {p.onOpenEmergency ? (
+              <Pressable
+                testID="profile-emergency"
+                accessibilityRole="button"
+                accessibilityLabel={t('ecard.openLabel')}
+                onPress={p.onOpenEmergency}
+                style={[styles.emergency, { backgroundColor: c.dose.missed.bg }]}
+              >
+                <Icon name="medical" size="sm" color={c.dose.missed.fg} />
+                <Text variant="bodyStrong" style={{ color: c.dose.missed.fg }}>
+                  {t('ecard.openButton')}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
       </GlassCard>
 
       {stale ? <StaleNote onRetry={p.onRetry} testID="profile-stale" /> : null}
@@ -108,6 +112,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   avatar: { width: size.tileLg, height: size.tileLg, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
   headerText: { flex: 1, minWidth: 0, gap: space.xxs },
+  // Edit and Emergency sit under the name, so the name and number keep the card's width on a narrow phone.
+  actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: space.sm, marginTop: space.md },
   edit: { minHeight: size.touchMin, justifyContent: 'center', paddingHorizontal: space.xs },
   emergency: { minHeight: size.touchMin, borderRadius: radius.full, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', gap: space.xs },
   group: { gap: space.sm },
