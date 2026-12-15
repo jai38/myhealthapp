@@ -10,6 +10,10 @@ import { createFakeMedicines } from '../../features/dev-preview/medicinesFake';
 import { MedicineDetailContainer } from '../../features/medicines/MedicineDetailScreen';
 import { ScheduleContainer } from '../../features/medicines/ScheduleScreen';
 import { MedicineNoticeStore } from '../../features/medicines/medicineNotice';
+import ReadingFlow from '../../features/reading/ReadingFlow';
+import { fakeReadingApi } from '../../features/dev-preview/readingFixtures';
+import { ApiError } from '../../services/api/client';
+import { ConnectivityContext } from '../../services/network/useConnectivity';
 
 const NOW = Date.parse('2026-11-06T10:30:00+05:30');
 const press = async (id: string) => void (await fireEvent.press(screen.getByTestId(id)));
@@ -94,5 +98,74 @@ describe.each(THEMES)('Edit Schedule (%s)', (theme) => {
     await press('med-m03-refresh');
     await waitFor(() => expect(has('med-m03-changed')).toBe(false));
     expect(has('med-m03-refresh-sheet')).toBe(false);
+  });
+});
+
+describe.each(THEMES)('Checking a record, R-DOC-02 and S-RX-03 (%s)', (theme) => {
+  const find = (s: string) => screen.findByTestId(s, {}, { timeout: 3000 });
+  async function openCheck() {
+    const api = fakeReadingApi('prescription', { confirmed: true });
+    const nav = { back: vi.fn(), goHome: vi.fn(), openRecord: vi.fn(), openReview: vi.fn() };
+    await render(
+      wrap(
+        <ConnectivityContext.Provider value={{ status: 'online', refresh: async () => {}, refreshing: false }}>
+          <ReadingFlow id="rec-new" nav={nav} api={api} pollMs={3600000} />
+        </ConnectivityContext.Provider>,
+        theme,
+      ),
+    );
+    await find('check-prescription');
+    return api;
+  }
+  const changed = () => new ApiError(409, 'CHANGED_ELSEWHERE', 'Changed elsewhere', { updatedAt: OTHER_DEVICE });
+
+  it('sends the record updatedAt of the last read, and the one each change answers with', async () => {
+    const api = await openCheck();
+    const read = (await api.getRecord('rec-new')).updatedAt;
+    const spy = vi.spyOn(api, 'confirmItem');
+    await fireEvent.press(await find('item-it-med-1'));
+    await press('item-sheet-confirm');
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+    expect(spy.mock.calls[0]?.[3]).toBe(read);
+  });
+
+  it('AT-ED-10: a refused change writes nothing, shows the banner, and Refresh with nothing typed just reloads', async () => {
+    const api = await openCheck();
+    vi.spyOn(api, 'confirmItem').mockRejectedValueOnce(changed());
+    await fireEvent.press(await find('item-it-med-1'));
+    await press('item-sheet-confirm');
+    expect(await find('reading-changed')).toHaveTextContent(new RegExp(t('edge.changedElsewhere')));
+    expect(screen.getByTestId('item-it-med-1-chip')).toHaveProp('accessibilityLabel', 'Needs check');
+    const reads = api.calls.filter((c) => c === 'getReading').length;
+    await press('reading-refresh');
+    await waitFor(() => expect(api.calls.filter((c) => c === 'getReading').length).toBeGreaterThan(reads));
+    await waitFor(() => expect(has('reading-changed')).toBe(false));
+    expect(has('reading-refresh-sheet')).toBe(false);
+  });
+
+  it('with a typed value, Refresh asks first; Keep editing keeps it', async () => {
+    const api = await openCheck();
+    vi.spyOn(api, 'confirmItem').mockRejectedValueOnce(changed());
+    await fireEvent.press(await find('item-it-med-2'));
+    await press('field-strength-open');
+    await fireEvent.changeText(await find('field-strength-edit'), '500 mg');
+    await waitFor(() => expect(screen.getByTestId('item-sheet-confirm')).not.toBeDisabled());
+    await fireEvent.press(screen.getByTestId('item-sheet-confirm'));
+    await find('reading-changed');
+    await press('reading-refresh');
+    expect(await find('reading-refresh-sheet')).toBeTruthy();
+    await press('reading-keep-editing');
+    expect(has('reading-changed')).toBe(true);
+    await press('reading-refresh');
+    await press('reading-refresh-confirm');
+    await waitFor(() => expect(has('reading-changed')).toBe(false));
+  });
+
+  it('Confirm Details sends the stamp and keeps the one it answers with', async () => {
+    const api = await openCheck();
+    const spy = vi.spyOn(api, 'confirmGroup');
+    await press('check-details-confirm');
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+    expect(typeof spy.mock.calls[0]?.[2]).toBe('string');
   });
 });

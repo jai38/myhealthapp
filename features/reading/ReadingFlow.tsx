@@ -14,7 +14,9 @@ import * as RN from 'react-native';
 import { StyleSheet, View } from 'react-native';
 import { UndoToast } from '../../design/components/Actions/UndoToast';
 import { t } from '../../design/strings';
+import { space } from '../../design/tokens';
 import { ApiError } from '../../services/api/client';
+import { ChangedElsewhereBanner, RefreshLoseSheet, isChangedElsewhere, useChangedElsewhere } from '../system/ChangedElsewhere';
 import { useConnectivity } from '../../services/network/useConnectivity';
 import { healthRecordsApi, type HealthRecordDetail, type HealthRecordsApi, type SaveResult } from '../../services/records/health-records-service';
 import type { DocumentType, FieldEdits, ItemChange, LookAlike, Reading, ReadingItem, SaveBody } from '../../services/records/reading-types';
@@ -114,6 +116,8 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
   const [notice, setNotice] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [removed, setRemoved] = useState<string | null>(null);
+  // D15: the record's updatedAt as this screen last saw it: the If-Match of the next item change.
+  const stamp = useRef<string | null>(null);
 
   const [save, setSave] = useState<SaveState>('idle');
   const [pendingSheet, setPendingSheet] = useState(false);
@@ -137,6 +141,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
     setLoad('loading');
     try {
       const [rec, read] = await Promise.all([api.getRecord(id), api.getReading(id)]);
+      stamp.current = rec.updatedAt;
       setRecord(rec);
       setReading(read);
       setLoad('ready');
@@ -148,6 +153,16 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
   useEffect(() => {
     void fetchAll();
   }, [fetchAll]);
+
+  /** After a write that moves the record's updatedAt but does not answer with it (type, read again): read it again. */
+  const refreshStamp = useCallback(async () => {
+    try {
+      stamp.current = (await api.getRecord(id)).updatedAt;
+    } catch {
+      /* the next change goes without a header, as before D15 */
+      stamp.current = null;
+    }
+  }, [api, id]);
 
   // The first page's picture, for the thumbnail on 3A and 3B.
   const firstPage = record?.pages[0];
@@ -199,6 +214,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
   // ---- Reading changes --------------------------------------------------------------------------------
 
   const applyChange = useCallback((change: ItemChange, added = false) => {
+    if (change.recordUpdatedAt) stamp.current = change.recordUpdatedAt;
     setReading((r) => {
       if (!r) return r;
       const exists = r.items.some((i) => i.id === change.item.id);
@@ -225,6 +241,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
     setError(null);
     try {
       const read = await api.confirmType(id, next, opts);
+      void refreshStamp();
       setReading(read);
       setRecord((rec) => (rec ? { ...rec, documentType: next, typeConfirmed: true, isRestricted: next === 'genetic_report' ? true : opts?.removeRestriction ? false : rec.isRestricted } : rec));
       setKeepOne(false);
@@ -259,6 +276,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
     setReadAgainAsk(false);
     try {
       setReading(await api.readAgain(id, discard ? { discardChecked: true } : undefined));
+      void refreshStamp();
     } catch (e) {
       if (e instanceof ApiError && e.code === 'READING_HAS_CHECKED_ITEMS') setReadAgainAsk(true);
       else setError(errorText(e));
@@ -289,6 +307,28 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
   };
   const draftsFor = (iid: string): Drafts => drafts[iid] ?? {};
 
+  // D15: a change refused with 409 CHANGED_ELSEWHERE wrote nothing. The banner offers Refresh; what the person typed
+  // stays in `drafts` until they choose to lose it.
+  const hasUnsavedEdits = Object.values(drafts).some((d) => Object.keys(d).length > 0) || addGroup !== null;
+  const changedElsewhere = useChangedElsewhere({
+    hasUnsaved: hasUnsavedEdits,
+    reload: () => {
+      setDrafts({});
+      setItemId(null);
+      setSheetError(null);
+      setAddGroup(null);
+      setAddError(null);
+      setNotice(null);
+      void fetchAll();
+    },
+  });
+  /** True when the error was the refusal, and it has been handled. */
+  const refused = (e: unknown): boolean => {
+    if (!isChangedElsewhere(e)) return false;
+    changedElsewhere.mark();
+    return true;
+  };
+
   const itemCall = async (fn: () => Promise<ItemChange>, onDone?: (c: ItemChange) => void) => {
     setSheetBusy(true);
     setSheetError(null);
@@ -298,7 +338,8 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
       onDone?.(change);
       closeSheet();
     } catch (e) {
-      if (e instanceof ApiError && e.code === 'UNRESOLVED_FIELDS' && sheetItem && type) {
+      if (refused(e)) closeSheet();
+      else if (e instanceof ApiError && e.code === 'UNRESOLVED_FIELDS' && sheetItem && type) {
         const first = (e.details as { fields?: string[] } | undefined)?.fields?.[0];
         setSheetError(first ? t('reading.sheet.resolveFirst', { field: fieldLabel(type, sheetItem, first).toLowerCase() }) : t('reading.sheet.failed'));
       } else setSheetError(errorText(e, t('reading.sheet.failed')));
@@ -309,29 +350,29 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
 
   const confirmItem = (edits: FieldEdits) => {
     if (!sheetItem) return;
-    void itemCall(() => api.confirmItem(id, sheetItem.id, edits));
+    void itemCall(() => api.confirmItem(id, sheetItem.id, edits, stamp.current));
   };
   const unableItem = (edits: FieldEdits, unresolved: string[]) => {
     if (!sheetItem) return;
     void itemCall(async () => {
       // What the person typed is kept even when they can't verify the rest.
-      if (Object.keys(edits).length > 0) await api.editItem(id, sheetItem.id, edits);
-      return api.unableItem(id, sheetItem.id, unresolved);
+      if (Object.keys(edits).length > 0) applyChange(await api.editItem(id, sheetItem.id, edits, stamp.current));
+      return api.unableItem(id, sheetItem.id, unresolved, stamp.current);
     });
   };
   const removeItem = () => {
     if (!sheetItem) return;
     const gone = sheetItem.id;
-    void itemCall(() => api.removeItem(id, gone), () => setRemoved(gone));
+    void itemCall(() => api.removeItem(id, gone, stamp.current), () => setRemoved(gone));
   };
   const undoRemove = async () => {
     const gone = removed;
     setRemoved(null);
     if (!gone) return;
     try {
-      applyChange(await api.restoreItem(id, gone));
-    } catch {
-      setNotice(t('reading.sheet.failed'));
+      applyChange(await api.restoreItem(id, gone, stamp.current));
+    } catch (e) {
+      if (!refused(e)) setNotice(t('reading.sheet.failed'));
     }
   };
 
@@ -339,10 +380,11 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
     setGroupBusy(true);
     setNotice(null);
     try {
-      await api.confirmGroup(id, group);
+      const done = await api.confirmGroup(id, group, stamp.current);
+      if (done.recordUpdatedAt) stamp.current = done.recordUpdatedAt;
       await refreshReading();
     } catch (e) {
-      setNotice(errorText(e, t('reading.sheet.failed')));
+      if (!refused(e)) setNotice(errorText(e, t('reading.sheet.failed')));
     } finally {
       setGroupBusy(false);
     }
@@ -351,10 +393,11 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
     setGroupBusy(true);
     setNotice(null);
     try {
-      await api.decideSection(id, group, decision);
+      const done = await api.decideSection(id, group, decision, stamp.current);
+      if (done.recordUpdatedAt) stamp.current = done.recordUpdatedAt;
       await refreshReading();
     } catch (e) {
-      setNotice(errorText(e, t('reading.sheet.failed')));
+      if (!refused(e)) setNotice(errorText(e, t('reading.sheet.failed')));
     } finally {
       setGroupBusy(false);
     }
@@ -370,10 +413,12 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
     setSheetBusy(true);
     setAddError(null);
     try {
-      applyChange(await api.addItem(id, { group: addGroup.group, kind, fields, ...(section ? { section } : {}) }), true);
+      applyChange(await api.addItem(id, { group: addGroup.group, kind, fields, ...(section ? { section } : {}) }, stamp.current), true);
       setAddGroup(null);
     } catch (e) {
-      setAddError(errorText(e, t('reading.sheet.failed')));
+      // The sheet stays open with what was typed; the banner behind it offers Refresh.
+      if (refused(e)) setAddError(`${t('edge.changedElsewhere')}. ${t('edge.changedBody')}`);
+      else setAddError(errorText(e, t('reading.sheet.failed')));
     } finally {
       setSheetBusy(false);
     }
@@ -390,7 +435,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
       if (e instanceof ApiError && e.code === 'UNRESOLVED_FIELDS') {
         setSheetError(null);
         setItemId(iid);
-      } else setNotice(errorText(e, t('reading.sheet.failed')));
+      } else if (!refused(e)) setNotice(errorText(e, t('reading.sheet.failed')));
     } finally {
       setItemBusy(null);
     }
@@ -678,6 +723,12 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
           onKeepOne={() => setKeepOne(true)}
         />
       ) : reading && type ? (
+        <>
+        {changedElsewhere.changed ? (
+          <View style={styles.banner}>
+            <ChangedElsewhereBanner prefix="reading" onRefresh={changedElsewhere.onRefresh} />
+          </View>
+        ) : null}
         <CheckScreen
           type={type}
           reading={reading}
@@ -704,11 +755,13 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
           onConfirmGroup={(g) => void confirmGroup(g)}
           onAdd={(g, opts) => openAdd(g, opts)}
           onDecide={(g, d) => void decide(g, d)}
-          onQuickConfirm={(iid) => void quick(iid, () => api.confirmItem(id, iid))}
-          onQuickUnable={(iid) => void quick(iid, () => api.unableItem(id, iid))}
+          onQuickConfirm={(iid) => void quick(iid, () => api.confirmItem(id, iid, undefined, stamp.current))}
+          onQuickUnable={(iid) => void quick(iid, () => api.unableItem(id, iid, undefined, stamp.current))}
           itemBusy={itemBusy}
         />
+        </>
       ) : null}
+      <RefreshLoseSheet prefix="reading" state={changedElsewhere} />
 
       <TypeSheet visible={typeSheet !== null} suggested={reading?.suggestedType ?? null} onPick={(picked) => chooseType(picked, typeSheet ?? 'choose')} onClose={() => setTypeSheet(null)} />
       <ChangeTypeDialog
@@ -791,4 +844,5 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   skeletons: { gap: 12 },
+  banner: { paddingHorizontal: space.lg, paddingTop: space.sm },
 });
