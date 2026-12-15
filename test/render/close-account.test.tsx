@@ -130,8 +130,8 @@ describe('Delete: download offer, date message, re-check (AT-PR1-08, 13)', () =>
     // The deletion is not scheduled while the file is made.
     expect(client.requestDeletion).not.toHaveBeenCalled();
     expect(await screen.findByText(en['download.readyTitle'])).toBeTruthy();
-    // TODO(T12): no Download button until T12 hands one in.
-    expect(screen.queryByTestId('delete-ready-download')).toBeNull();
+    // T12: "Your file is ready" offers Download as well as Continue Deleting.
+    expect(screen.getByTestId('delete-ready-download')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('delete-continue'));
     expect(screen.getByTestId('delete-final-body')).toBeTruthy();
     expect(client.requestDeletion).not.toHaveBeenCalled();

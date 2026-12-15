@@ -209,6 +209,7 @@ function RootLayoutContent() {
                   <Stack.Screen name="medicine-reminders" options={{ headerShown: false }} />
                   <Stack.Screen name="reminders-help" options={{ headerShown: false }} />
                   <Stack.Screen name="change-number" options={{ headerShown: false }} />
+                  <Stack.Screen name="download-data" options={{ headerShown: false }} />
                 </Stack>
                 {/* "Record deleted · Undo": the 5 seconds before a delete is sent (Phase 4, D3). */}
                 <PendingDeleteToast />

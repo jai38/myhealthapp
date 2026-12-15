@@ -31,6 +31,8 @@ export type PhoneAuthErrorCode =
   | 'ACTION_TOKEN_EXPIRED'
   | 'ACCOUNT_INACTIVE'
   | 'EXPORT_IN_PROGRESS'
+  | 'EXPORT_NOT_READY'
+  | 'EXPORT_EXPIRED'
   | 'NETWORK'
   | 'SERVER';
 
@@ -76,6 +78,8 @@ const KNOWN: ReadonlySet<string> = new Set<PhoneAuthErrorCode>([
   'ACTION_TOKEN_EXPIRED',
   'ACCOUNT_INACTIVE',
   'EXPORT_IN_PROGRESS',
+  'EXPORT_NOT_READY',
+  'EXPORT_EXPIRED',
 ]);
 
 const RequestCodeSchema = z.object({
@@ -199,7 +203,7 @@ export type AccountClosing = z.infer<typeof ClosingSchema>;
 const PauseSchema = z.object({ startedAt: z.string(), endedAt: z.string() });
 export type AccountPause = z.infer<typeof PauseSchema>;
 
-// api.md "Download my data". Only what the delete flow needs; the Download my data screen (T12) reads the rest.
+// api.md "Download my data": the Export row, the estimate and the signed link.
 const ExportSchema = z.object({
   id: z.string(),
   status: z.enum(['queued', 'building', 'ready', 'failed', 'expired']),
@@ -211,6 +215,13 @@ const ExportSchema = z.object({
   forDeletion: z.boolean().optional(),
 });
 export type DataExport = z.infer<typeof ExportSchema>;
+
+/** `GET /account/export/estimate`: the stored files plus 5%, and how many genetic or restricted records the switch adds. */
+const ExportEstimateSchema = z.object({ sizeBytes: z.number(), includesGeneticCount: z.number().optional() });
+export type ExportEstimate = z.infer<typeof ExportEstimateSchema>;
+
+/** `GET /account/exports/:id/download-url`: a signed GET of at most 900 seconds. Never stored (rule 6). */
+const ExportLinkSchema = z.object({ url: z.string(), expiresInSeconds: z.number().optional() });
 
 const MeSchema = z.object({
   userId: z.string(),
@@ -347,6 +358,15 @@ export const phoneAuthClient = {
       if (e instanceof PhoneAuthError && e.status === 404) return null;
       throw e;
     }
+  },
+  /** Download my data: the estimate shown before Request. */
+  exportEstimate(token: string, doFetch?: Fetch): Promise<ExportEstimate> {
+    return call('/account/export/estimate', { method: 'GET', token }, ExportEstimateSchema, doFetch);
+  },
+  /** A fresh signed link for one Save. 409 EXPORT_NOT_READY, 410 EXPORT_EXPIRED, 404 NOT_FOUND. Ask again every time. */
+  async exportDownloadUrl(token: string, exportId: string, doFetch?: Fetch): Promise<string> {
+    const r = await call(`/account/exports/${encodeURIComponent(exportId)}/download-url`, { method: 'GET', token }, ExportLinkSchema, doFetch);
+    return r.url;
   },
   /** Who the new tokens belong to (verify returns tokens only). */
   me(token: string, doFetch?: Fetch): Promise<Me> {

@@ -8,7 +8,7 @@
 import { z } from 'zod';
 import { authService } from './auth-service';
 import { PhoneAuthError, call } from './phone-auth-client';
-import type { Account, AccountClosing, AccountPause, AiReading, ConsentRecord, DataExport, DeviceInfo, OtpChannel, ProfilePatch, RecoveryCodeInfo, RequestCodeResult, SavedProfile, SignedIn } from './phone-auth-client';
+import type { Account, AccountClosing, AccountPause, AiReading, ConsentRecord, DataExport, DeviceInfo, ExportEstimate, OtpChannel, ProfilePatch, RecoveryCodeInfo, RequestCodeResult, SavedProfile, SignedIn } from './phone-auth-client';
 import { phoneAuthClient } from './phone-auth-client';
 
 type Fetch = typeof fetch;
@@ -146,6 +146,18 @@ export function createAccountSecurityClient(deps: SecurityDeps = defaultDeps) {
     },
     latestExport(): Promise<DataExport | null> {
       return authed((token) => phoneAuthClient.latestExport(token, f));
+    },
+    // ---- Phase 10 T12: Download my data (PR-01 §5.1) ----------------------------------------
+    exportEstimate(): Promise<ExportEstimate> {
+      return authed((token) => phoneAuthClient.exportEstimate(token, f));
+    },
+    /** Request my file. `includeGenetic` is sent exactly as the switch says (off by default, D33). */
+    requestExport(includeGenetic: boolean): Promise<DataExport> {
+      return authed((token) => phoneAuthClient.startExport(token, { includeGenetic }, f));
+    },
+    /** A fresh signed link on every Save. The caller uses it once and drops it: nothing here stores it. */
+    exportDownloadUrl(exportId: string): Promise<string> {
+      return authed((token) => phoneAuthClient.exportDownloadUrl(token, exportId, f));
     },
     /** A02 "show": makes a new code (the old one stops working at once). Shown once. */
     makeRecoveryCode(): Promise<string> {

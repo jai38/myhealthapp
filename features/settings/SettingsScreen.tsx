@@ -14,6 +14,8 @@ export interface SettingsScreenProps {
   onBack: () => void;
   /** Phone sessions: the YOUR DATA and CLOSE ACCOUNT groups. */
   onConsent?: () => void;
+  /** Download my data (T12). */
+  onDownload?: () => void;
   onNotifications?: () => void;
   onUnits?: () => void;
   initialSection?: 'data';
@@ -22,7 +24,7 @@ export interface SettingsScreenProps {
   closeDeps?: Partial<CloseAccountDeps>;
 }
 
-export function SettingsScreen({ onBack, onConsent, onNotifications, onUnits, initialSection, accountClient = accountSecurity, closeDeps }: SettingsScreenProps) {
+export function SettingsScreen({ onBack, onConsent, onDownload, onNotifications, onUnits, initialSection, accountClient = accountSecurity, closeDeps }: SettingsScreenProps) {
   const preferences = usePreferences();
   const { status } = useReminderStatus();
   const namesShown = useShowMedicineNames();
@@ -79,6 +81,7 @@ export function SettingsScreen({ onBack, onConsent, onNotifications, onUnits, in
           onConsent
             ? {
                 onConsent,
+                onDownload,
                 onDeactivate: () => setRequest('deactivate'),
                 onDelete: () => setRequest('delete'),
                 deletionWaiting: waiting

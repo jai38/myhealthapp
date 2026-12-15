@@ -15,6 +15,7 @@ export default function SettingsRoute() {
     <SettingsScreen
       onBack={leave}
       onConsent={phone ? () => router.push('/consent') : undefined}
+      onDownload={phone ? () => router.push('/download-data') : undefined}
       onNotifications={() => router.push('/notifications')}
       onUnits={() => router.push('/units')}
       initialSection={section === 'data' ? 'data' : undefined}
