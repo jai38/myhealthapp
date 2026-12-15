@@ -131,6 +131,7 @@ export interface FakeMedicines {
 export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { nowMs?: number } = {}): FakeMedicines {
   const nowMs = opts.nowMs ?? NOW;
   let counter = 100;
+  const clientIds = new Map<string, { courseId: string; body: unknown; entryId: string; scheduledDate: string | null; scheduledTime: string | null }>();
   let held: (() => void)[] = [];
   const f: FakeMedicines = {
     courses: seed.map((c) => ({ ...c })),
@@ -400,6 +401,15 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
       f.intakeBodies.push({ ...body });
       if (f.holdIntake) await new Promise<void>(() => {});
       if (f.failIntake) throw f.failIntake;
+      // D14: the same clientEntryId again is the first entry (200); with another body it is refused.
+      const { clientEntryId, ...plain } = body;
+      const seen = clientEntryId ? clientIds.get(clientEntryId) : undefined;
+      if (seen) {
+        if (seen.courseId !== id || JSON.stringify(seen.body) !== JSON.stringify(plain)) {
+          throw new ApiError(409, 'IDEMPOTENCY_KEY_REUSED', 'Same id, different body');
+        }
+        return { entry: find(id).history.find((h) => h.id === seen.entryId) as IntakeEntry, dose: doseOf(id, seen.scheduledDate, seen.scheduledTime) };
+      }
       const c = find(id);
       if (c.status !== 'ACTIVE') throw new ApiError(409, c.status === 'PAUSED' ? 'COURSE_PAUSED' : 'COURSE_NOT_ACTIVE', 'Not active');
       // Never in the future (up to 2 minutes of phone clock drift is read as now).
@@ -426,6 +436,7 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
         rangeTo: null,
       };
       c.history.push(entry);
+      if (clientEntryId) clientIds.set(clientEntryId, { courseId: id, body: plain, entryId: entry.id, scheduledDate: entry.scheduledDate, scheduledTime: entry.scheduledTime });
       return { entry, dose: doseOf(id, entry.scheduledDate, entry.scheduledTime) };
     },
     async deleteIntake(entryId) {

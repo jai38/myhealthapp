@@ -138,7 +138,6 @@ export const en = {
   'today.compactNeeds': '{count} to confirm',
   'today.markedTaken': '{name} marked as taken at {time}',
   'today.openMedicine': 'Open medicine',
-  'today.offlineNoMark': 'You are offline. Marking a dose needs a connection.',
   'dose.supplement': 'Supplement',
   // S07 Dose update sheet (04b task 14), copy from the S07 canvas source.
   'today.updateDose': 'Update dose',
@@ -166,7 +165,6 @@ export const en = {
   'doseUpdate.reason.other': 'Other',
   'doseUpdate.footnote': "This only updates your log. It doesn't change your schedule or reminders.",
   'doseUpdate.failed': 'That was not saved, so nothing has changed. Please try again.',
-  'doseUpdate.offline': 'You are offline. Updating a dose needs a connection.',
   'doseUpdate.saved': '{name} updated.',
   // Phase 5 sign-in (S01–S03) and account security (A01–A04), copy from designes/design/screens.md.
   's01.tagline': 'Your Personal Health Companion',
@@ -2164,6 +2162,8 @@ export const en = {
   'edge.unsentLine': '{count} dose updates on this phone weren’t sent. Check Today after you sign in.',
   'edge.notSentYet': 'Not sent yet',
   'edge.updatesWaiting': '{count} updates waiting to send',
+  'edge.updateWaiting': '1 update waiting to send',
+  'edge.refusedOk': 'OK',
   'edge.refusedTitle': 'This dose was updated on another phone',
   'edge.refusedBody': '{name} · {time}. We’re showing what was saved there.',
   'edge.storageFullTitle': 'Your phone is full',

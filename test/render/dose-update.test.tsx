@@ -129,10 +129,10 @@ describe('S07 preview states', () => {
     expect(status(NOT_CONFIRMED)).toHaveTextContent('Not confirmed');
   });
 
-  it('update-offline: Save is off with the reason', async () => {
+  it('update-offline: Save stays on and says it is kept on the phone (D14)', async () => {
     await renderPreview('today', 'update-offline');
     await screen.findByTestId('dose-update');
-    expect(screen.getByTestId('dose-update-offline')).toHaveTextContent(t('doseUpdate.offline'));
-    expect(saveDisabled()).toBe(true);
+    expect(screen.getByTestId('dose-update-offline')).toHaveTextContent(t('edge.offlineSaved'));
+    expect(saveDisabled()).toBe(false);
   });
 });

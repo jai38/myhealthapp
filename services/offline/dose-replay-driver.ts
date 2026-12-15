@@ -4,12 +4,9 @@ import { AppState } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { onApiSuccess } from '../api/client';
 import { authService } from '../auth/auth-service';
-import { medicinesApi } from '../medicines/medicines-service';
 import { toConnectivityStatus } from '../network/connectivity';
-import { createReplayer } from './dose-replay';
-import { doseQueue, startDoseQueueCleanup } from './dose-queue';
-
-export const doseReplayer = createReplayer({ api: () => medicinesApi });
+import { doseReplayer } from './dose-replay';
+import { startDoseQueueCleanup } from './dose-queue';
 
 export function startDoseReplay(): () => void {
   const stopCleanup = startDoseQueueCleanup();
@@ -39,5 +36,3 @@ export function startDoseReplay(): () => void {
     stopAuth();
   };
 }
-
-export { doseQueue };

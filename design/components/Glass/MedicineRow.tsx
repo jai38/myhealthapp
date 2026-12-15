@@ -21,6 +21,8 @@ export interface MedicineRowProps {
   supplement?: boolean;
   /** "Tap to update" under a Not confirmed dose. */
   hint?: string;
+  /** "Not sent yet": this dose's update waits on the phone to be sent (ED-01 §6). Shown with a cloud-off icon, never colour alone. */
+  unsentLabel?: string;
   onPress?: () => void;
   onMore?: () => void;
   testID?: string;
@@ -36,6 +38,7 @@ export function MedicineRow({
   formatTime,
   supplement = false,
   hint,
+  unsentLabel,
   onPress,
   onMore,
   testID,
@@ -70,6 +73,14 @@ export function MedicineRow({
             </View>
           ) : null}
           <DoseChip state={state} formatTime={formatTime} testID={testID && `${testID}-status`} />
+          {unsentLabel ? (
+            <View style={styles.unsent} testID={testID && `${testID}-unsent`}>
+              <Icon name="cloud-offline-outline" size="sm" color={c.text.secondary} />
+              <Text variant="caption" style={{ color: c.text.secondary }}>
+                {unsentLabel}
+              </Text>
+            </View>
+          ) : null}
           {hint ? (
             <Text variant="caption" style={{ color: c.text.tertiary }}>
               {hint}
@@ -97,6 +108,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', minHeight: layout.rowMinHeight },
   main: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingVertical: space.sm },
   words: { flex: 1, gap: space.xs },
+  unsent: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   iconChip: {
     width: 44,
     height: 44,

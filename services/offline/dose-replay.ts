@@ -7,7 +7,7 @@
 // (409 INTAKE_EXISTS, 404, any other 4xx) removes it from the queue and makes it a refused item the person sees:
 // the server's entry wins and nothing is dropped without saying so (ED-01 §6).
 import { ApiError } from '../api/client';
-import type { MedicinesApi } from '../medicines/medicines-service';
+import { medicinesApi, type MedicinesApi } from '../medicines/medicines-service';
 import type { IntakeBody } from '../medicines/medicine-types';
 import { doseQueue, type DoseQueue, type QueuedDose, type RefusedReason } from './dose-queue';
 
@@ -46,6 +46,7 @@ export function createReplayer(deps: { queue?: DoseQueue; api: () => ReplayApi; 
   const queue = deps.queue ?? doseQueue;
   const now = deps.now ?? (() => new Date());
   let running: Promise<ReplayResult> | null = null;
+  const listeners = new Set<(r: ReplayResult) => void>();
 
   const run = async (): Promise<ReplayResult> => {
     const result: ReplayResult = { sent: 0, refused: 0, waiting: false };
@@ -75,11 +76,26 @@ export function createReplayer(deps: { queue?: DoseQueue; api: () => ReplayApi; 
     /** One run at a time: a call while one is running joins it, so nothing is sent twice. */
     replay(): Promise<ReplayResult> {
       if (running) return running;
-      running = run().finally(() => {
-        running = null;
-      });
+      running = run()
+        .then((r) => {
+          // Told only when something left the queue, so a screen reads the server's answer again.
+          if (r.sent + r.refused > 0) listeners.forEach((l) => l(r));
+          return r;
+        })
+        .finally(() => {
+          running = null;
+        });
       return running;
+    },
+    subscribe(listener: (r: ReplayResult) => void): () => void {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
     },
     isRunning: () => running !== null,
   };
 }
+
+export type Replayer = ReturnType<typeof createReplayer>;
+
+/** The app's one replayer, over the real API. */
+export const doseReplayer: Replayer = createReplayer({ api: () => medicinesApi });

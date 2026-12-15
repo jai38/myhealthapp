@@ -53,7 +53,7 @@ function returning(): CourseDetail[] {
   return [A(), B(), C(), D(['09:00'], [entry('tm-d', '09:00', 'taken', '09:05')])];
 }
 
-export const TODAY_STATES_WITH_DOSES = ['returning', 'scheduleBack', 'afterTaken', 'toReview', 'toReview-one', 'toReview-offline', 'uploading', 'offline'];
+export const TODAY_STATES_WITH_DOSES = ['returning', 'scheduleBack', 'afterTaken', 'toReview', 'toReview-one', 'toReview-offline', 'uploading', 'offline', 'offline-queued', 'refused'];
 
 /** The synthetic world for one Today state. */
 export function todayWorld(state: string): CourseDetail[] {

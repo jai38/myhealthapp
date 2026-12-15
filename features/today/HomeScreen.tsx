@@ -20,7 +20,8 @@ import type { Dose, TodayCompact } from '../../services/medicines/medicine-types
 import type { IntakeBody } from '../../services/medicines/medicine-types';
 import { medicineOpenTarget } from '../shell/tabs';
 import { initialProcessingStatus, previewDoseUpdate } from '../dev-preview/previewSeam';
-import { useToday, type TodayApi } from './useToday';
+import { useToday, type TodayApi, type TodayOfflineDeps } from './useToday';
+import { RefusedItem, UnsentLine } from './OfflineParts';
 import {
   allDoses,
   canOpenDoseUpdate,
@@ -49,7 +50,7 @@ import {
   TodayQuickActionsV4,
   TodaySkeleton,
 } from './TodayParts';
-import { hhmmInZone } from '../medicines/medicineFormat';
+import { clock, hhmmInZone } from '../medicines/medicineFormat';
 import { TodayReminderCardView, useTodayReminderCard } from '../notifications/TodayReminderCard';
 import { refreshBell } from '../notificationCentre/useBell';
 import { ScheduleBackCardView, useScheduleBack } from './ScheduleBackCard';
@@ -58,7 +59,12 @@ import type { MedicinesApi } from '../../services/medicines/medicines-service';
 
 const SAVED_NOTICE_MS = 4000;
 
-export default function HomeScreen({ api, now, notifications }: { api?: TodayApi; now?: () => number; notifications?: Pick<NotificationsApi, 'list' | 'dismiss'> } = {}) {
+export default function HomeScreen({
+  api,
+  now,
+  notifications,
+  offlineQueue,
+}: { api?: TodayApi; now?: () => number; notifications?: Pick<NotificationsApi, 'list' | 'dismiss'>; offlineQueue?: TodayOfflineDeps } = {}) {
   const router = useRouter();
   const [expanded, setExpanded] = useState<ReadonlySet<DayPart>>(new Set());
   const [undo, setUndo] = useState<{ entryId: string; before: Dose; message: string } | null>(null);
@@ -82,7 +88,8 @@ export default function HomeScreen({ api, now, notifications }: { api?: TodayApi
     }, [notifications, reloadScheduleBack]),
   );
 
-  const { screenState, today, failed, isOffline, lastUpdatedAt, nowMs, retry, markTaken, undoTaken, saveUpdate } = useToday(api, now);
+  const { screenState, today, failed, isOffline, lastUpdatedAt, nowMs, retry, markTaken, undoTaken, saveUpdate, unsentKeys, unsentCount, refused, dismissRefused } =
+    useToday(api, now, offlineQueue);
   const uploading = initialProcessingStatus();
   const isProcessing = uploading !== null;
 
@@ -103,7 +110,6 @@ export default function HomeScreen({ api, now, notifications }: { api?: TodayApi
   const hero = heroModel(screenState, today);
   const markTakenKeyDose = today ? markTakenDose(today) : null;
   const markTakenKey = markTakenKeyDose ? doseKey(markTakenKeyDose) : null;
-  const offlineReason = isOffline ? t('today.offlineNoMark') : null;
   const listRow: TodayCompact | null = today?.compact.find((c) => c.courseId === listFor) ?? null;
 
   const notices = todayNotices({
@@ -214,6 +220,19 @@ export default function HomeScreen({ api, now, notifications }: { api?: TodayApi
         {showDay && today ? (
           <>
             <TodayHero model={hero} />
+            <UnsentLine count={unsentCount} />
+            {refused.map((r) => {
+              const dose = allDoses(today).find((d) => d.courseId === r.courseId);
+              return (
+                <RefusedItem
+                  key={r.id}
+                  id={r.id}
+                  name={dose?.nameAsWritten || t('today.unknownMedicine')}
+                  time={clock(r.scheduledTime)}
+                  onOk={() => void dismissRefused(r.id)}
+                />
+              );
+            })}
             {scheduleBack.item ? (
               <ScheduleBackCardView
                 busy={scheduleBack.busy}
@@ -237,7 +256,8 @@ export default function HomeScreen({ api, now, notifications }: { api?: TodayApi
                 expanded={expanded.has(group.part)}
                 onToggle={() => toggle(group.part)}
                 markTakenKey={markTakenKey}
-                markTakenDisabledReason={offlineReason}
+                markTakenDisabledReason={null}
+                unsentKeys={unsentKeys}
                 onMarkTaken={(dose) => void onMarkTaken(dose)}
                 onOpen={openRow}
                 onMore={setMenuFor}
@@ -296,7 +316,7 @@ export default function HomeScreen({ api, now, notifications }: { api?: TodayApi
       <BottomSheet visible={listRow !== null} onClose={() => setListFor(null)} title={listRow?.nameAsWritten} testID="today-compact-list">
         <View style={styles.menu}>
           {listRow?.doses.map((dose) => (
-            <DoseRow key={doseKey(dose)} dose={dose} formatTime={formatTime} onOpen={openRow} testID={`today-list-row-${doseKey(dose)}`} />
+            <DoseRow key={doseKey(dose)} dose={dose} formatTime={formatTime} onOpen={openRow} unsent={unsentKeys.has(doseKey(dose))} testID={`today-list-row-${doseKey(dose)}`} />
           ))}
         </View>
       </BottomSheet>

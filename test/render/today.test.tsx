@@ -140,15 +140,15 @@ describe('S06 Today', () => {
     expect(screen.queryByTestId('today-hero')).toBeNull();
   });
 
-  it('offline: cached day, the offline banner and stamp, and Mark as Taken off with a reason', async () => {
+  it('offline: cached day, the offline banner and stamp, and Mark as Taken kept on the phone (D14)', async () => {
     await renderPreview('today', 'offline');
     await hero();
     expect(screen.getByTestId('offline-banner')).toBeTruthy();
     expect(screen.queryByTestId('today-notice-offline')).toBeNull();
     expect(screen.getByTestId('today-last-updated')).toHaveTextContent(/Last updated/);
     await fireEvent.press(screen.getByTestId('today-mark-taken'));
-    expect(screen.queryByTestId('today-undo-toast')).toBeNull();
-    expect(screen.getByTestId('today-mark-taken-reason')).toHaveTextContent(t('today.offlineNoMark'));
+    expect(await screen.findByTestId('today-undo-toast')).toBeTruthy();
+    expect(await screen.findByTestId('today-unsent-line')).toHaveTextContent(t('edge.updateWaiting'));
   });
 
   it('uploading: progress in the notice slot, nothing stacked', async () => {

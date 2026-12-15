@@ -84,6 +84,8 @@ export type RecordInput = DoseKeyParts & {
   status: QueuedStatus;
   actualAt?: string;
   skipReason?: string;
+  /** The id this tap was already sent with, when the connection dropped mid-request: a repeat is then one entry. */
+  clientEntryId?: string;
 };
 
 export interface DoseQueue {
@@ -210,7 +212,7 @@ export function createDoseQueue(deps: {
         if (!session) return null;
         const p = (await mine()) ?? empty(session.userId);
         const entry: QueuedDose = {
-          id: deps.newId(),
+          id: input.clientEntryId ?? deps.newId(),
           kind: 'record',
           courseId: input.courseId,
           scheduledDate: input.scheduledDate,
@@ -322,14 +324,14 @@ export function createDoseQueue(deps: {
   };
 }
 
-function uuid(): string {
+export function newClientEntryId(): string {
   const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
   if (c?.randomUUID) return c.randomUUID();
   const hex = (n: number) => Array.from({ length: n }, () => Math.floor(Math.random() * 16).toString(16)).join('');
   return `${hex(8)}-${hex(4)}-4${hex(3)}-${(8 + Math.floor(Math.random() * 4)).toString(16)}${hex(3)}-${hex(12)}`;
 }
 
-export const doseQueue: DoseQueue = createDoseQueue({ storage: doseQueueStorage, auth: authService, newId: uuid });
+export const doseQueue: DoseQueue = createDoseQueue({ storage: doseQueueStorage, auth: authService, newId: newClientEntryId });
 
 // The wipe clears it (D12) and the sign-in note counts it first (AT-ED-11).
 registerWipeStep({ name: 'dose-queue', run: () => doseQueue.clear() });
