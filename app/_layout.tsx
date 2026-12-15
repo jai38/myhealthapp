@@ -19,6 +19,7 @@ import { AppStatusGate } from '../features/app-status/AppStatusGate';
 import { SigninFlow } from '../features/signin/SigninFlow';
 import { AppLockGate } from '../features/signin/AppLockGate';
 import { initCrashReporting } from '../services/crash/crash-reporting';
+import { AppSwitcherCover, ScreenCaptureGuard } from '../features/security/CaptureProtection';
 import '../services/app-status/registerAppHeaders';
 import '../services/security/default-wipe-steps';
 import { startDoseReplay } from '../services/offline/dose-replay-driver';
@@ -173,6 +174,8 @@ function RootLayoutContent() {
             <ErrorBoundary>
               {/* App lock (Phase 5 A01): off unless the person turned it on. */}
               <AppLockGate>
+                {/* Health screens block screenshots unless Allow screenshots is on (PR-04 Screen B). */}
+                <ScreenCaptureGuard />
                 {/* The "Emergency card" app-icon shortcut opens the card only after app lock (D15, D22). */}
                 <EmergencyShortcut />
                 <Stack
@@ -237,7 +240,11 @@ const styles = StyleSheet.create({
 export default function RootLayout() {
   return (
     <AppearanceThemeProvider>
-      <RootLayoutContent />
+      <View style={styles.appBody}>
+        <RootLayoutContent />
+        {/* Always on, no setting: the app switcher never shows the app's content (PR-04 PR4-OD-7). */}
+        <AppSwitcherCover />
+      </View>
     </AppearanceThemeProvider>
   );
 }

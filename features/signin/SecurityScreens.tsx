@@ -12,6 +12,7 @@ import { radius, size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import { isCompleteRecoveryCode } from './signinModel';
+import { useBlockRecoveryCodeCapture } from '../security/CaptureProtection';
 import { maskMobile } from './phoneNumber';
 import type { Region } from './countries';
 import {
@@ -209,6 +210,8 @@ export function A02Show({
   onContinue: () => void;
 }) {
   const { color: c } = useTheme();
+  // The code is never screenshot, whatever Allow screenshots says (PR-04 AT-PR4-16): Copy Code is the way to save it.
+  useBlockRecoveryCodeCapture();
   return (
     <SigninLayout
       testID="a02-show"
@@ -272,6 +275,8 @@ export function A02Enter({
   onNoCode: () => void;
 }) {
   const { color: c } = useTheme();
+  // What is typed here is the recovery code too: blocked like the screen that shows it.
+  useBlockRecoveryCodeCapture();
   return (
     <SigninLayout
       testID="a02-enter"

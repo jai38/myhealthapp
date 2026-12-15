@@ -40,6 +40,9 @@ export interface PrivacyHomeProps {
   recovery: RecoveryCodeInfo | null;
   devices: readonly SignedInDevice[] | null;
   now: Date;
+  /** The phone's security settings look changed and the person has not said OK yet (PR4-OD-5). */
+  rootedCard?: boolean;
+  onRootedOk?: () => void;
   onBack: () => void;
   onLock: () => void;
   onPhone: () => void;
@@ -58,6 +61,12 @@ export function PrivacyHome(p: PrivacyHomeProps) {
         <View style={styles.stack}>
           <ErrorNote testID="ps-load-failed" body={t('ps.loadFailed')} />
           <LinkButton testID="ps-retry" label={t('ps.tryAgain')} onPress={p.onRetry} />
+        </View>
+      ) : null}
+      {p.rootedCard ? (
+        <View style={styles.stack}>
+          <InfoNote testID="ps-rooted-card" body={t('ps.rootedCard')} />
+          <LinkButton testID="ps-rooted-ok" label={t('ps.rootedOk')} onPress={() => p.onRootedOk?.()} />
         </View>
       ) : null}
       <Card>
@@ -114,6 +123,10 @@ export interface AppLockViewProps {
   /** Lock after (D13): only shown while app lock is on. */
   lockAfter: LockAfter;
   onLockAfter: (choice: LockAfter) => void;
+  /** Allow screenshots: undefined where the phone cannot block them, so the row is not shown (PR4-OD-7). */
+  screenshots?: { allowed: boolean; onToggle: (allow: boolean) => void };
+  /** The grey line that stays after OK on the rooted card. */
+  rootedLine?: boolean;
   onBack: () => void;
   onToggle: (on: boolean) => void;
   onKeepOn: () => void;
@@ -169,10 +182,44 @@ export function AppLockView(p: AppLockViewProps) {
           <LinkButton testID="ps-lock-open-settings" label={t('lock.openSettings')} onPress={p.onOpenSettings} />
         </View>
       ) : null}
+      {p.screenshots ? (
+        <View style={styles.stack} testID="ps-screenshots">
+          <Text variant="overline" accessibilityRole="header" style={{ color: c.text.secondary }}>
+            {t('lock.screenshotsGroup')}
+          </Text>
+          <Card>
+            <View style={styles.switchRow}>
+              <View style={styles.words}>
+                <Text variant="title3" style={{ color: c.text.primary }}>
+                  {t('lock.allowScreenshots')}
+                </Text>
+                <Text variant="caption" style={{ color: c.text.secondary }} testID="ps-screenshots-subtitle">
+                  {p.screenshots.allowed ? t('lock.screenshotsAllowed') : t('lock.screenshotsBlocked')}
+                </Text>
+              </View>
+              <Switch
+                testID="ps-screenshots-switch"
+                accessibilityLabel={t('lock.allowScreenshots')}
+                value={p.screenshots.allowed}
+                onValueChange={p.screenshots.onToggle}
+                trackColor={{ true: c.action.blue, false: c.bg.divider }}
+              />
+            </View>
+          </Card>
+          <Text variant="caption" style={{ color: c.text.secondary }} testID="ps-screenshots-helper">
+            {t('lock.screenshotsHelper')}
+          </Text>
+        </View>
+      ) : null}
       {p.failed ? <ErrorNote testID="ps-lock-failed" body={t('dev.recheckFailed')} /> : null}
       <Text variant="caption" style={{ color: c.text.secondary }}>
         {t('lock.footnote')}
       </Text>
+      {p.rootedLine ? (
+        <Text variant="caption" style={{ color: c.text.secondary }} testID="ps-rooted-line">
+          {t('lock.rootedLine')}
+        </Text>
+      ) : null}
       <ConfirmSheet
         visible={p.confirmOff}
         testID="ps-lock-off-sheet"

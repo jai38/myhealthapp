@@ -12,6 +12,9 @@ import { recoveryCodeOf } from '../../services/auth/account-security-client';
 import { PhoneAuthError } from '../../services/auth/phone-auth-client';
 import type { RecoveryCodeInfo } from '../../services/auth/phone-auth-client';
 import { authService } from '../../services/auth/auth-service';
+import { dismissRootedCard, getRootedState } from '../../services/security/rooted';
+import type { RootedState } from '../../services/security/rooted';
+import { captureBlockable, getAllowScreenshots, setAllowScreenshots } from '../../services/security/screen-capture';
 import { canUseAppLock, getLockAfter, isAppLockOn, lockMethod, setAppLock, setLockAfter, unlockWithDevice, withAyoreniOpenedUi } from '../../services/security/app-lock';
 import type { LockAfter, LockMethod } from '../../services/security/app-lock';
 import { A02Show } from '../signin/SecurityScreens';
@@ -41,6 +44,10 @@ export interface PrivacyDeps {
     canUse: () => Promise<boolean>;
     method: () => Promise<LockMethod>;
   };
+  /** Allow screenshots (per phone). `available` is false where the phone cannot block them, so the row is hidden. */
+  screenshots: { available: () => boolean; allowed: () => Promise<boolean>; set: (allow: boolean) => Promise<void> };
+  /** The rooted-phone card and line (per phone). */
+  rooted: { state: () => Promise<RootedState>; dismiss: () => Promise<void> };
   recheck: (reason: string) => Promise<RecheckResult>;
   writeClipboard: (text: string) => Promise<unknown>;
   phone: () => string | undefined;
@@ -51,6 +58,8 @@ export interface PrivacyDeps {
 const defaultDeps: PrivacyDeps = {
   client: accountSecurity,
   lock: { after: getLockAfter, setAfter: setLockAfter, isOn: isAppLockOn, set: setAppLock, canUse: canUseAppLock, method: lockMethod },
+  screenshots: { available: () => captureBlockable(), allowed: getAllowScreenshots, set: setAllowScreenshots },
+  rooted: { state: getRootedState, dismiss: dismissRootedCard },
   recheck: deviceRecheck,
   writeClipboard: (text) => Clipboard.setStringAsync(text),
   phone: () => authService.getSession()?.phone,
@@ -91,6 +100,8 @@ export function PrivacySecurityFlow({ deps: overrides, onExit, onChangeNumber, o
   const [removedSheet, setRemovedSheet] = useState(false);
   const [lockFailed, setLockFailed] = useState(false);
   const [lockAfter, setLockAfterState] = useState<LockAfter>('now');
+  const [allowShots, setAllowShots] = useState(false);
+  const [rooted, setRooted] = useState<RootedState>('hidden');
   const [makeSheet, setMakeSheet] = useState(false);
   const [note, setNote] = useState<SecurityNote>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -107,15 +118,19 @@ export function PrivacySecurityFlow({ deps: overrides, onExit, onChangeNumber, o
     setLoad('loading');
     const dep = d.current;
     try {
-      const [account, list, on, can, m, after] = await Promise.all([
+      const [account, list, on, can, m, after, shots, rootedNow] = await Promise.all([
         dep.client.account(),
         dep.client.devices(),
         dep.lock.isOn(),
         dep.lock.canUse(),
         dep.lock.method(),
         dep.lock.after().catch((): LockAfter => 'now'),
+        dep.screenshots.allowed().catch(() => false),
+        dep.rooted.state().catch((): RootedState => 'hidden'),
       ]);
       setLockAfterState(after);
+      setAllowShots(shots);
+      setRooted(rootedNow);
       setRecovery(recoveryCodeOf(account));
       setDevices(list);
       setCanLock(can);
@@ -181,6 +196,15 @@ export function PrivacySecurityFlow({ deps: overrides, onExit, onChangeNumber, o
       // Cancelled or failed at either step leaves it on.
       setLockFailed(true);
     }
+  };
+
+  const onToggleScreenshots = (allow: boolean) => {
+    setAllowShots(allow);
+    void d.current.screenshots.set(allow);
+  };
+  const onRootedOk = () => {
+    setRooted('line');
+    void d.current.rooted.dismiss();
   };
 
   // ---- C: recovery code ----
@@ -274,6 +298,8 @@ export function PrivacySecurityFlow({ deps: overrides, onExit, onChangeNumber, o
           recovery={recovery}
           devices={devices}
           now={now}
+          rootedCard={rooted === 'card'}
+          onRootedOk={onRootedOk}
           onBack={onExit}
           onLock={() => setScreen('lock')}
           onPhone={onChangeNumber}
@@ -297,6 +323,8 @@ export function PrivacySecurityFlow({ deps: overrides, onExit, onChangeNumber, o
             setLockAfterState(choice);
             void d.current.lock.setAfter(choice);
           }}
+          screenshots={deps.screenshots.available() ? { allowed: allowShots, onToggle: onToggleScreenshots } : undefined}
+          rootedLine={rooted === 'line'}
           onBack={goHome}
           onToggle={(on) => void onToggleLock(on)}
           onKeepOn={() => setConfirmOff(false)}
