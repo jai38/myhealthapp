@@ -58,6 +58,9 @@ export function CloseAccountFlow({ request, onClose, onDeletionCancelled, deps: 
   const [working, setWorking] = useState(false);
   const [note, setNote] = useState<CloseNote>(null);
   const alive = useRef(true);
+  // PR-01 §5.4, AT-PR1-08: Delete proves it is the person first (Face ID or phone PIN), then offers the download.
+  // Proven once per request; the banner's Continue starts later, so it proves again right before the call.
+  const proven = useRef(false);
 
   useEffect(() => {
     alive.current = true;
@@ -66,13 +69,49 @@ export function CloseAccountFlow({ request, onClose, onDeletionCancelled, deps: 
     };
   }, []);
 
-  // A new request starts its own first step. Delete starts at the download offer; Continue (the banner) goes straight
-  // to the final message, because the person already chose to delete.
+  // A new request starts its own first step. Delete re-checks first (the phone's own prompt), then shows the download
+  // offer; a cancelled re-check closes with nothing sent. Continue (the banner) goes straight to the final message,
+  // because the person already chose to delete.
   useEffect(() => {
     setNote(null);
     setWorking(false);
-    setStep(request === 'delete' ? 'offer' : request === 'continue-delete' ? 'final' : null);
+    proven.current = false;
+    if (request !== 'delete') {
+      setStep(request === 'continue-delete' ? 'final' : null);
+      return;
+    }
+    setStep(null);
+    void (async () => {
+      const r = await d.current.recheck(t('delete.recheckReason'));
+      if (!alive.current) return;
+      if (r === 'ok') {
+        proven.current = true;
+        setStep('offer');
+      } else if (r === 'noLock') {
+        // No screen lock on the phone: say so on the offer; every choice asks again before it does anything.
+        setNote('noLock');
+        setStep('offer');
+      } else {
+        onClose();
+      }
+    })();
+    // onClose is the parent's close callback; a new request is what restarts this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [request]);
+
+  /** For Delete: the re-check, unless this request already passed it. */
+  const ensureProven = useCallback(async (): Promise<boolean> => {
+    if (proven.current) return true;
+    const r = await d.current.recheck(t('delete.recheckReason'));
+    if (!alive.current) return false;
+    if (r === 'ok') {
+      proven.current = true;
+      setNote(null);
+      return true;
+    }
+    setNote(r === 'noLock' ? 'noLock' : 'cancelled');
+    return false;
+  }, []);
 
   // "Preparing your file": ask whether the export is ready, until it is, or the sheet closes.
   useEffect(() => {
@@ -101,10 +140,10 @@ export function CloseAccountFlow({ request, onClose, onDeletionCancelled, deps: 
   }, [step]);
 
   /** The re-check, then the server call, then the wipe. A cancelled or failed re-check changes nothing. */
-  const prove = useCallback(async (reason: string, call: () => Promise<unknown>): Promise<void> => {
+  const prove = useCallback(async (reason: string, call: () => Promise<unknown>, alreadyProven = false): Promise<void> => {
     setNote(null);
     setWorking(true);
-    const r = await d.current.recheck(reason);
+    const r = alreadyProven ? 'ok' : await d.current.recheck(reason);
     if (!alive.current) return;
     if (r !== 'ok') {
       setWorking(false);
@@ -125,9 +164,17 @@ export function CloseAccountFlow({ request, onClose, onDeletionCancelled, deps: 
   }, []);
 
   const deactivate = () => void prove(t('deactivate.recheckReason'), () => d.current.client.deactivate());
-  const deleteAccount = () => void prove(t('delete.recheckReason'), () => d.current.client.requestDeletion());
+  const deleteAccount = () => {
+    // Proven at the start of this Delete: no second prompt. The banner's Continue proves here.
+    if (!proven.current) {
+      void prove(t('delete.recheckReason'), () => d.current.client.requestDeletion());
+      return;
+    }
+    void prove('', () => d.current.client.requestDeletion(), true);
+  };
 
   const startDownload = async () => {
+    if (!(await ensureProven())) return;
     setNote(null);
     setStep('starting');
     try {
@@ -168,8 +215,11 @@ export function CloseAccountFlow({ request, onClose, onDeletionCancelled, deps: 
         onDownload={onDownload}
         onStartDownload={() => void startDownload()}
         onSkip={() => {
-          setNote(null);
-          setStep('final');
+          void (async () => {
+            if (!(await ensureProven())) return;
+            setNote(null);
+            setStep('final');
+          })();
         }}
         onContinueDeleting={() => {
           setNote(null);

@@ -106,14 +106,16 @@ describe('Deactivate: confirm, then re-check, then wipe (AT-PR1-06 line, D2, D12
 });
 
 describe('Delete: download offer, date message, re-check (AT-PR1-08, 13)', () => {
-  it('Skip shows the date message; Delete Account re-checks, deletes, then wipes', async () => {
+  it('re-checks first, then offers the download; Skip shows the date; Delete Account deletes, then wipes (AT-PR1-08)', async () => {
     const { deps, client, order } = closeDeps();
     await render(withTheme('dark', <Host request="delete" deps={deps} />));
-    expect(screen.getByText(en['delete.downloadFirstTitle'])).toBeTruthy();
+    expect(await screen.findByText(en['delete.downloadFirstTitle'])).toBeTruthy();
+    expect(order).toEqual(['recheck']);
     await fireEvent.press(screen.getByTestId('delete-skip'));
-    expect(screen.getByTestId('delete-final-body')).toHaveTextContent(has('Your account will be permanently deleted on 4 Jan 2027.'));
+    expect(await screen.findByTestId('delete-final-body')).toHaveTextContent(has('Your account will be permanently deleted on 4 Jan 2027.'));
     expect(client.requestDeletion).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('delete-account'));
+    // One re-check for the whole Delete, before the offer: none again at the end.
     await waitFor(() => expect(order).toEqual(['recheck', 'requestDeletion', 'wipe']));
     expect(client.startDeletionExport).not.toHaveBeenCalled();
   });
@@ -150,6 +152,16 @@ describe('Delete: download offer, date message, re-check (AT-PR1-08, 13)', () =>
     await render(withTheme('light', <Host request="delete" deps={c.deps} />));
     await fireEvent.press(screen.getByTestId('delete-download'));
     expect(await screen.findByTestId('delete-note')).toHaveTextContent(en['delete.exportFailed']);
+  });
+
+  it('a cancelled re-check at the start closes Delete with nothing offered or sent', async () => {
+    const { deps, client } = closeDeps({}, async () => 'cancelled');
+    const onClose = vi.fn();
+    await render(withTheme('light', <Host request="delete" deps={deps} onClose={onClose} />));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(screen.queryByText(en['delete.downloadFirstTitle'])).toBeNull();
+    expect(client.startDeletionExport).not.toHaveBeenCalled();
+    expect(client.requestDeletion).not.toHaveBeenCalled();
   });
 
   it('a cancelled re-check at the end deletes nothing', async () => {
