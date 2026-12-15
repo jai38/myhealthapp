@@ -84,6 +84,8 @@ export interface ScheduleViewProps {
   onViewDuplicate: (courseId: string) => void;
   /** Phase 7 hook: the reaction warning for a recorded reaction. Always null in this phase. */
   reactionSlot?: React.ReactNode;
+  /** D15: the "Updated on another device" banner and its refresh sheet (Edit Schedule only). */
+  changedSlot?: React.ReactNode;
   howOpen: boolean;
   onOpenHow: () => void;
   onCloseHow: () => void;
@@ -425,6 +427,7 @@ function Page3(p: ScheduleViewProps) {
         )
       ) : null}
 
+      {p.changedSlot ?? null}
       {p.reactionSlot ?? null}
 
       {p.mode === 'edit' ? null : (

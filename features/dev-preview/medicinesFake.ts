@@ -116,6 +116,8 @@ export interface FakeMedicines {
   intakeBodies: IntakeBody[];
   /** Every PATCH /courses/:id/reminders body sent. */
   reminderBodies: object[];
+  /** The If-Match each edit (details, schedule) was sent with (D15). */
+  ifMatches: (string | null | undefined)[];
   /** Every schedule body sent to editSchedule, create or new-course (times and amounts only matter to tests). */
   scheduleBodies: ScheduleInput[];
   /** Make the next calls fail: 'network' (no reply) or an ApiError. */
@@ -139,6 +141,7 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
     intakeBodies: [],
     reminderBodies: [],
     scheduleBodies: [],
+    ifMatches: [],
     failWith: null,
     holdIntake: false,
     failIntake: null,
@@ -310,15 +313,19 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
       f.courses.push(c);
       return view(c);
     },
-    async editDetails(id, body) {
+    async editDetails(id, body, ifMatch) {
       await enter('editDetails', id);
       const c = find(id);
+      f.ifMatches.push(ifMatch);
+      if (ifMatch && ifMatch !== c.updatedAt) throw new ApiError(409, 'CHANGED_ELSEWHERE', 'Changed elsewhere', { updatedAt: c.updatedAt });
       return touch(c, { ...body } as Partial<CourseDetail>);
     },
-    async editSchedule(id, schedule) {
+    async editSchedule(id, schedule, ifMatch) {
       await enter('editSchedule', id);
       f.scheduleBodies.push(JSON.parse(JSON.stringify(schedule)));
       const c = find(id);
+      f.ifMatches.push(ifMatch);
+      if (ifMatch && ifMatch !== c.updatedAt) throw new ApiError(409, 'CHANGED_ELSEWHERE', 'Changed elsewhere', { updatedAt: c.updatedAt });
       if (c.status === 'PAUSED') throw new ApiError(409, 'COURSE_PAUSED', 'Paused');
       if (c.status !== 'ACTIVE') throw new ApiError(409, 'COURSE_NOT_ACTIVE', 'Not active');
       return touch(c, { schedule: scheduleFrom(schedule, (c.schedule?.version ?? 0) + 1), whenNeeded: Boolean(schedule.asNeeded) });

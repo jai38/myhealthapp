@@ -2,6 +2,7 @@
 // Details (D7), Log a Dose (when needed) and Delete. Each commits only on its own button, and a
 // dose is logged only by the explicit "Log Dose" tap (rules 10 and 14). Local field state lives here.
 import React, { useEffect, useState } from 'react';
+import { ChangedElsewhereBanner, RefreshLoseSheet, type ChangedElsewhereState } from '../system/ChangedElsewhere';
 import { StyleSheet, View } from 'react-native';
 import { Dialog } from '../../design/components/Containers/Dialog';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
@@ -39,6 +40,10 @@ export interface DetailSheetsProps {
   /** `actualAt` undefined means "Just now": the server stamps the time. */
   onLog: (actualAt?: string) => void;
   onDelete: () => void;
+  /** D15: Edit Details was refused because the medicine changed on another device. */
+  changedElsewhere?: ChangedElsewhereState;
+  /** Tells the screen whether Edit Details holds unsaved changes (the refresh sheet asks first). */
+  onEditDirty?: (dirty: boolean) => void;
 }
 
 const hour12 = (h: number) => `${((h + 11) % 12) + 1} ${h < 12 ? 'AM' : 'PM'}`;
@@ -75,7 +80,8 @@ export function DetailSheets(p: DetailSheetsProps) {
       {p.sheet === 'pause' ? <PauseSheet {...p} name={name} /> : null}
       {p.sheet === 'stop' ? <StopSheet {...p} name={name} /> : null}
       {p.sheet === 'extend' ? <ExtendSheet {...p} name={name} /> : null}
-      {p.sheet === 'edit' ? <EditSheet {...p} /> : null}
+      {p.sheet === 'edit' ? <EditSheet key={p.course.updatedAt} {...p} /> : null}
+      {p.sheet === 'edit' && p.changedElsewhere ? <RefreshLoseSheet prefix="med-edit" state={p.changedElsewhere} /> : null}
       {p.sheet === 'log' ? <LogSheet {...p} name={name} /> : null}
       <Dialog
         visible={p.sheet === 'complete'}
@@ -184,6 +190,8 @@ function EditSheet(p: DetailSheetsProps) {
   if (notes.trim() !== (c0.notes ?? '')) body.notes = notes.trim() === '' ? null : notes.trim();
   const changed = Object.keys(body).length > 0;
   const valid = name.trim() !== '';
+  const { onEditDirty } = p;
+  useEffect(() => onEditDirty?.(changed), [changed, onEditDirty]);
   return (
     <BottomSheet
       visible
@@ -193,6 +201,7 @@ function EditSheet(p: DetailSheetsProps) {
       testID="med-edit-sheet"
     >
       <View style={styles.body}>
+        {p.changedElsewhere?.changed ? <ChangedElsewhereBanner prefix="med-edit" onRefresh={p.changedElsewhere.onRefresh} /> : null}
         <Text variant="callout" tone="secondary">
           {t('med.edit.body')}
         </Text>
