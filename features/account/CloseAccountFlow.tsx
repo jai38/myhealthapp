@@ -206,7 +206,8 @@ export function CloseAccountFlow({ request, onClose, onDeletionCancelled, deps: 
     if (!file) return;
     setNote(null);
     setWorking(true);
-    const result = await d.current.save(file.id, file.sizeBytes);
+    // `save` reports every outcome itself; a throw (a module that would not load) is a failed Save, never a stuck screen.
+    const result: SaveResult = await d.current.save(file.id, file.sizeBytes).catch(() => ({ kind: 'failed' as const }));
     if (!alive.current) return;
     setWorking(false);
     if (result.kind === 'noSpace') {

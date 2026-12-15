@@ -371,6 +371,16 @@ describe('Delete: "Your file is ready" → Download / Continue Deleting (AT-PR1-
     expect(s.client.requestDeletion).not.toHaveBeenCalled();
   });
 
+  it('a Save that throws is a failed Save, not a screen stuck on working', async () => {
+    const s = closeSetup({ save: async () => { throw new Error('module did not load'); } });
+    await render(withTheme('light', <CloseAccountFlow request="delete" onClose={() => {}} deps={s.deps} />));
+    await fireEvent.press(await screen.findByTestId('delete-download'));
+    await fireEvent.press(await screen.findByTestId('delete-ready-download'));
+    expect(await screen.findByTestId('delete-note')).toHaveTextContent(en['download.saveFailed']);
+    expect(screen.getByTestId('delete-continue')).toBeTruthy();
+    expect(s.client.requestDeletion).not.toHaveBeenCalled();
+  });
+
   it('a Save that finds the phone too full shows Not enough space and keeps Continue Deleting', async () => {
     const s = closeSetup({ save: async () => ({ kind: 'noSpace', neededBytes: 90 * MB }) });
     await render(withTheme('dark', <CloseAccountFlow request="delete" onClose={() => {}} deps={s.deps} />));
