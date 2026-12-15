@@ -56,7 +56,7 @@ jobs:
             adb shell settings put system font_scale ${{ matrix.font_scale }}
             adb install -r app.apk
             adb shell pm grant com.ayoreni.app.dev android.permission.POST_NOTIFICATIONS || true
-            mkdir -p screens && maestro test -e OTP="$OTP" -e OUT="$PWD/screens" --format junit --output report.xml e2e/android/smoke.yaml || (adb exec-out screencap -p > screens/99-failure.png; exit 1)
+            mkdir -p screens && maestro test -e OTP="$OTP" -e OUT="$PWD/screens" --format junit --output report.xml e2e/maestro/smoke.yaml || (adb exec-out screencap -p > screens/99-failure.png; exit 1)
       - name: Publish screenshots
         if: always()
         env:

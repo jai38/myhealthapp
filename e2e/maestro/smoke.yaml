@@ -1,0 +1,105 @@
+# Android device check (dev app on the dev API, synthetic account Asha Test, +91 99999 00001).
+# Signs in, then opens every tab and fails if a screen is still loading or shows Retry.
+# Run by .github/workflows/android-device-check.yml; screenshots land in ~/screens.
+appId: com.ayoreni.app.dev
+env:
+  OTP: ${OTP}
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "s01-number"
+    timeout: 60000
+- takeScreenshot: ${OUT}/01-s01-sign-in
+- tapOn:
+    id: "s01-number"
+- inputText: "9999900001"
+- hideKeyboard
+- tapOn:
+    id: "s01-terms"
+- takeScreenshot: ${OUT}/02-s01-filled
+- tapOn:
+    id: "s01-continue"
+- extendedWaitUntil:
+    visible:
+      id: "s02-step"
+    timeout: 30000
+- takeScreenshot: ${OUT}/03-s02-code
+# The code field is a hidden input that focuses itself; type straight into it.
+- inputText: ${OTP}
+- runFlow:
+    when:
+      visible:
+        id: "s02-verify"
+    commands:
+      - tapOn:
+          id: "s02-verify"
+# Optional prompts after sign-in: app lock offer, notification permission.
+- runFlow:
+    when:
+      visible:
+        id: "a01-not-now"
+    commands:
+      - takeScreenshot: ${OUT}/04-a01-app-lock
+      - tapOn:
+          id: "a01-not-now"
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+# Today: the greeting must appear and stay without a Retry.
+- extendedWaitUntil:
+    visible: "Good .*"
+    timeout: 30000
+- takeScreenshot: ${OUT}/05-today
+- assertNotVisible: "Retry"
+- scroll
+- takeScreenshot: ${OUT}/06-today-scrolled
+# Records: the summary rows must load.
+- tapOn:
+    id: "tab-bar-records"
+- extendedWaitUntil:
+    visible: "Medical Timeline"
+    timeout: 30000
+- takeScreenshot: ${OUT}/07-records
+- assertNotVisible: "Retry"
+- tapOn: "Medical Timeline"
+- extendedWaitUntil:
+    visible: "2026"
+    timeout: 30000
+- takeScreenshot: ${OUT}/08-timeline
+- scroll
+- takeScreenshot: ${OUT}/09-timeline-scrolled
+- back
+# Medications.
+- tapOn:
+    id: "tab-bar-medicines"
+- extendedWaitUntil:
+    visible: "Testmed.*"
+    timeout: 30000
+- takeScreenshot: ${OUT}/10-medications
+- assertNotVisible: "Retry"
+# Profile.
+- tapOn:
+    id: "tab-bar-profile"
+- extendedWaitUntil:
+    visible: "Health Details"
+    timeout: 30000
+- takeScreenshot: ${OUT}/11-profile
+- assertNotVisible: "Retry"
+- scroll
+- takeScreenshot: ${OUT}/12-profile-scrolled
+# Back to Today after a minute of use: still loaded (catches reload loops and throttling).
+- tapOn:
+    id: "tab-bar-today"
+- extendedWaitUntil:
+    visible: "Good .*"
+    timeout: 30000
+- assertNotVisible: "Retry"
+- takeScreenshot: ${OUT}/13-today-again
