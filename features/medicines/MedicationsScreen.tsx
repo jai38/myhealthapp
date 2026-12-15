@@ -8,12 +8,15 @@ import { t } from '../../design/strings';
 import { medicinesApi, type MedicinesApi } from '../../services/medicines/medicines-service';
 import type { Course, CourseList, CourseTab, KindFilter } from '../../services/medicines/medicine-types';
 import { authService } from '../../services/auth/auth-service';
+import { accountSecurity } from '../../services/auth/account-security-client';
+import type { AccountPause } from '../../services/auth/phone-auth-client';
 import { createSessionCache } from '../../services/auth/session-cache';
 import { useConnectivity } from '../../services/network/useConnectivity';
 import { deviceTimeZone } from './medicineFormat';
 import { todayFor } from './medicineModel';
 import { MedicationsView, type AddChoice } from './MedicationsView';
 import { medicineNotice, type MedicineNoticeStore } from './medicineNotice';
+import { pauseLines } from '../account/closeAccountModel';
 
 export interface MedicinesNav {
   openCourse: (id: string) => void;
@@ -50,12 +53,15 @@ export function MedicationsContainer({
   notices = medicineNotice,
   now = () => Date.now(),
   initialTab = 'scheduled',
+  pausesApi = () => accountSecurity.pauses(),
 }: {
   nav: MedicinesNav;
   api?: Pick<MedicinesApi, 'listCourses' | 'deleteCourse'>;
   notices?: MedicineNoticeStore;
   now?: () => number;
   initialTab?: CourseTab;
+  /** GET /account/pauses: the closed pauses, for the "Account paused" line (D5). Display only, never a dose. */
+  pausesApi?: () => Promise<AccountPause[]>;
 }) {
   const offline = useConnectivity().status === 'offline';
   const timeZone = deviceTimeZone();
@@ -69,6 +75,7 @@ export function MedicationsContainer({
   const [notStartedExpanded, setNotStartedExpanded] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [nowMs, setNowMs] = useState(now);
+  const [pauses, setPauses] = useState<AccountPause[]>([]);
   const seq = useRef(0);
   const notice = useNotice(notices);
 
@@ -99,6 +106,19 @@ export function MedicationsContainer({
     setList(null);
     void load();
   }, [load]);
+
+  // The spans the account was paused (D5). A failed read shows no line: it never invents one.
+  useEffect(() => {
+    let alive = true;
+    pausesApi()
+      .then((rows) => alive && setPauses(rows))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+    // Once per opening of the tab; the spans only change when the person comes back from a pause.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Another person signed in, or the session ended: the last person's list must not stay on screen.
   const userRef = useRef<string | null>(authService.getSession()?.userId ?? null);
@@ -161,6 +181,7 @@ export function MedicationsContainer({
         failed={failed}
         offline={offline}
         today={todayFor(nowMs, timeZone)}
+        pauseLines={pauseLines(pauses, nowMs)}
         timeZone={timeZone}
         search={search}
         onOpenSearch={() => setSearch('')}

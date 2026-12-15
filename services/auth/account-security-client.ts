@@ -8,7 +8,7 @@
 import { z } from 'zod';
 import { authService } from './auth-service';
 import { PhoneAuthError, call } from './phone-auth-client';
-import type { Account, AiReading, ConsentRecord, DeviceInfo, OtpChannel, ProfilePatch, RecoveryCodeInfo, RequestCodeResult, SavedProfile, SignedIn } from './phone-auth-client';
+import type { Account, AccountClosing, AccountPause, AiReading, ConsentRecord, DataExport, DeviceInfo, OtpChannel, ProfilePatch, RecoveryCodeInfo, RequestCodeResult, SavedProfile, SignedIn } from './phone-auth-client';
 import { phoneAuthClient } from './phone-auth-client';
 
 type Fetch = typeof fetch;
@@ -123,6 +123,29 @@ export function createAccountSecurityClient(deps: SecurityDeps = defaultDeps) {
     },
     setAiReading(enabled: boolean): Promise<AiReading> {
       return authed((token) => phoneAuthClient.setAiReading(token, enabled, f));
+    },
+    // ---- Phase 10 D2, D3, D5: close the account, and the paused spans ------------------------
+    /** Deactivate. The server signs out every phone and removes the push tokens; the caller wipes this phone. */
+    deactivate(): Promise<void> {
+      return authed((token) => phoneAuthClient.deactivate(token, f));
+    },
+    /** Delete: deactivated now, deleted for good on `purgeAfter`. The caller wipes this phone. */
+    requestDeletion(): Promise<AccountClosing> {
+      return authed((token) => phoneAuthClient.requestDeletion(token, f));
+    },
+    /** Cancel Deletion on the "waiting for your file" banner. */
+    cancelDeletionWaiting(): Promise<void> {
+      return authed((token) => phoneAuthClient.cancelDeletionWaiting(token, f));
+    },
+    pauses(): Promise<AccountPause[]> {
+      return authed((token) => phoneAuthClient.pauses(token, f));
+    },
+    /** "Download your data first?" → Download. Starts a `forDeletion` export; it schedules no deletion. */
+    startDeletionExport(): Promise<DataExport> {
+      return authed((token) => phoneAuthClient.startExport(token, { includeGenetic: false, forDeletion: true }, f));
+    },
+    latestExport(): Promise<DataExport | null> {
+      return authed((token) => phoneAuthClient.latestExport(token, f));
     },
     /** A02 "show": makes a new code (the old one stops working at once). Shown once. */
     makeRecoveryCode(): Promise<string> {

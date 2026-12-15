@@ -37,6 +37,8 @@ export interface MedicationsViewProps {
   offline: boolean;
   today: string;
   timeZone: string;
+  /** "Account paused 1–20 Dec", one line per closed pause (PR-01 §5.5). Shown on Scheduled and History, never as doses. */
+  pauseLines?: readonly string[];
   /** null when search is closed. */
   search: string | null;
   onOpenSearch: () => void;
@@ -135,6 +137,18 @@ export function MedicationsView(p: MedicationsViewProps) {
             <Text variant="callout" style={{ color: c.text.secondary }} testID="med-subtitle">
               {t(SUBTITLE[p.tab])}
             </Text>
+            {p.tab !== 'paused' && (p.pauseLines?.length ?? 0) > 0 ? (
+              <View style={styles.pauses} testID="med-account-paused">
+                {p.pauseLines!.map((line) => (
+                  <View key={line} style={styles.pauseRow}>
+                    <Icon name="calendar-outline" size="sm" color={c.text.secondary} />
+                    <Text variant="caption" style={{ color: c.text.secondary }}>
+                      {line}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
 
             {offlineNone ? (
               <NoteCard testID="med-offline-none" icon="cloud-offline-outline" title={t('med.offlineNone')} action={{ label: t('common.retry'), onPress: p.onRetry, testID: 'med-retry' }} />
@@ -328,6 +342,8 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   page: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.md },
   first: { gap: space.md },
+  pauses: { gap: space.xxs },
+  pauseRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   filterRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   searchButton: { width: size.touchMin, height: size.touchMin, borderRadius: radius.full, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   searchBar: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

@@ -15,6 +15,8 @@ import { ReconsentSheet } from '../consent/ReconsentSheet';
 import { PersonalDetailsView } from '../personal/PersonalDetailsView';
 import type { PersonalForm } from '../personal/personalModel';
 import { HelpView } from '../settings/HelpView';
+import { DeactivateSheet, DeleteSheet, type DeleteSheetProps } from '../account/CloseAccountViews';
+import type { CloseNote } from '../account/CloseAccountViews';
 import type { Preferences } from '../../services/settings/preferences';
 import { BloodGroupSheet, HeightSheet } from '../profile/HealthSheets';
 import { AllergiesView, type AllergiesViewProps } from '../profile/Allergies';
@@ -369,6 +371,46 @@ function help(extra: Partial<React.ComponentProps<typeof HelpView>> = {}) {
   return <HelpView onContactSupport={noop} onReportProblem={noop} onBack={noop} {...extra} />;
 }
 
+// Close account (PR-01 §5.3, §5.4, T10): Settings with its sheet open, or the banner. Fixed synthetic props.
+function closeSettings(extra: { waiting?: { failed: boolean }; sheet?: React.ReactNode } = {}) {
+  return (
+    <>
+      <SettingsView
+        preferences={DEFAULT_PREFS}
+        onHeightUnit={noop}
+        onWeightUnit={noop}
+        onAppearance={noop}
+        onUnits={noop}
+        notifications={{ subtitle: 'Reminders on', tone: 'plain', onOpen: noop }}
+        account={{
+          onConsent: noop,
+          onDeactivate: noop,
+          onDelete: noop,
+          deletionWaiting: extra.waiting ? { busy: false, failed: extra.waiting.failed, onContinue: noop, onCancel: noop } : undefined,
+        }}
+        onBack={noop}
+      />
+      {extra.sheet}
+    </>
+  );
+}
+const deleteProps = (step: DeleteSheetProps['step'], extra: Partial<DeleteSheetProps> = {}): DeleteSheetProps => ({
+  step,
+  working: false,
+  note: null,
+  date: '4 Jan 2027',
+  onStartDownload: noop,
+  onSkip: noop,
+  onContinueDeleting: noop,
+  onCancelDeletion: noop,
+  onDeleteAccount: noop,
+  onClose: noop,
+  ...extra,
+});
+const deleteSheet = (step: DeleteSheetProps['step'], extra: Partial<DeleteSheetProps> = {}) => closeSettings({ sheet: <DeleteSheet {...deleteProps(step, extra)} /> });
+const deactivateSheet = (note: CloseNote = null, working = false) =>
+  closeSettings({ sheet: <DeactivateSheet visible working={working} note={note} onConfirm={noop} onCancel={noop} /> });
+
 export interface ProfileScreenState {
   /** The testID that is on screen when the state has drawn. */
   root: string;
@@ -476,6 +518,24 @@ export const PROFILE_SCREEN_STATES: Record<string, ProfileScreenState> = {
   'st-imperial': { root: 'settings', render: () => settings({ heightUnit: 'in', weightUnit: 'lb', appearance: 'dark' }, { phone: true }) },
   'st-email': { root: 'settings', render: () => settings(DEFAULT_PREFS) },
   'st-data': { root: 'settings', render: () => settings(DEFAULT_PREFS, { phone: true, initialSection: 'data' }) },
+
+  // Close account (PR-01 §5.3, §5.4, Phase 10 T10)
+  'ca-default': { root: 'settings-close-difference', render: () => closeSettings() },
+  'ca-deactivate': { root: 'deactivate-sheet', render: () => deactivateSheet() },
+  'ca-deactivate-working': { root: 'deactivate-sheet', render: () => deactivateSheet(null, true) },
+  'ca-deactivate-cancelled': { root: 'deactivate-sheet', render: () => deactivateSheet('cancelled') },
+  'ca-deactivate-nolock': { root: 'deactivate-sheet', render: () => deactivateSheet('noLock') },
+  'ca-deactivate-failed': { root: 'deactivate-sheet', render: () => deactivateSheet('failed') },
+  'ca-delete-offer': { root: 'delete-sheet', render: () => deleteSheet('offer') },
+  'ca-delete-starting': { root: 'delete-sheet', render: () => deleteSheet('starting') },
+  'ca-delete-offer-failed': { root: 'delete-sheet', render: () => deleteSheet('offer', { note: 'exportFailed' }) },
+  'ca-delete-preparing': { root: 'delete-sheet', render: () => deleteSheet('preparing') },
+  'ca-delete-ready': { root: 'delete-sheet', render: () => deleteSheet('ready') },
+  'ca-delete-final': { root: 'delete-sheet', render: () => deleteSheet('final') },
+  'ca-delete-final-working': { root: 'delete-sheet', render: () => deleteSheet('final', { working: true }) },
+  'ca-delete-final-failed': { root: 'delete-sheet', render: () => deleteSheet('final', { note: 'failed' }) },
+  'ca-waiting': { root: 'settings-deletion-waiting', render: () => closeSettings({ waiting: { failed: false } }) },
+  'ca-waiting-failed': { root: 'settings-deletion-waiting', render: () => closeSettings({ waiting: { failed: true } }) },
 
   // Consent & permissions (PR-01 §5.2, D7)
   'cs-agreed': { root: 'consent', render: () => consent() },

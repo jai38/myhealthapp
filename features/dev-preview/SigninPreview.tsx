@@ -8,6 +8,8 @@ import type { S01Status } from '../signin/S01MobileNumber';
 import { S02Code } from '../signin/S02Code';
 import type { S02Status } from '../signin/S02Code';
 import { S03CreateAccount } from '../signin/S03CreateAccount';
+import { DeletionScheduled, NotMyAccount, ReactivatePrompt, RestorePrompt } from '../signin/ComingBackScreens';
+import type { ComeBackStatus } from '../signin/ComingBackScreens';
 import { A01Locked, A01Offer, A02Enter, A02Show, A03Check, A03Hidden, A04Under18 } from '../signin/SecurityScreens';
 import { SECURITY_PREVIEW_STATES } from './SecurityPreviewStates';
 import { EMPTY_S03 } from '../signin/signinModel';
@@ -87,6 +89,13 @@ function s03(form: S03Form, extra: { showErrors?: boolean; status?: 'idle' | 'sa
   );
 }
 
+const reactivate = (status: ComeBackStatus = 'idle') => (
+  <ReactivatePrompt status={status} onReactivate={noop} onDeleteInstead={noop} onSignInAgain={noop} onBack={noop} />
+);
+const restore = (status: ComeBackStatus = 'idle') => (
+  <RestorePrompt date="4 Jan 2027" status={status} onRestore={noop} onKeepDeletion={noop} onNotMine={noop} onSignInAgain={noop} onBack={noop} />
+);
+
 export const SIGNIN_PREVIEW_STATES: Record<string, () => React.ReactElement> = {
   's01-default': () => s01('idle', '', false),
   's01-ready': () => s01('idle'),
@@ -142,6 +151,17 @@ export const SIGNIN_PREVIEW_STATES: Record<string, () => React.ReactElement> = {
   'a02-wrong': () => <A02Enter value="K7QF-29XD-M4PN-8RWA" onChange={noop} error={t('a02.wrong')} submitting={false} onSubmit={noop} onBack={noop} onNoCode={noop} />,
   'a03-check': () => <A03Check phone={PHONE} hasPasskey={false} hasRecoveryCode onPasskey={noop} onRecoveryCode={noop} onContactSupport={noop} onBack={noop} />,
   'a03-hidden': () => <A03Hidden onContactSupport={noop} onSignOut={noop} />,
+  // Phase 10 D4: coming back to a closed account. No session until a tap.
+  'cb-reactivate': () => reactivate(),
+  'cb-reactivate-working': () => reactivate('working'),
+  'cb-reactivate-failed': () => reactivate('failed'),
+  'cb-reactivate-expired': () => reactivate('expired'),
+  'cb-restore': () => restore(),
+  'cb-restore-working': () => restore('working'),
+  'cb-restore-failed': () => restore('failed'),
+  'cb-restore-gone': () => restore('gone'),
+  'cb-not-mine': () => <NotMyAccount date="4 Jan 2027" onBack={noop} />,
+  'cb-closing': () => <DeletionScheduled date="4 Jan 2027" onDone={noop} />,
 };
 
 export const SIGNIN_PREVIEW_NAMES = [...Object.keys(SIGNIN_PREVIEW_STATES), ...Object.keys(SECURITY_PREVIEW_STATES)];

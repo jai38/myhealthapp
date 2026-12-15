@@ -20,6 +20,7 @@ import { useAccountSummary } from '../profile/useAccountSummary';
 import { useResource } from '../profile/useResource';
 import { GuestProfileCard } from './AccountProfileCard';
 import { SignOutSection } from './AccountSignOutSection';
+import { CloseAccountFlow } from './CloseAccountFlow';
 
 export interface AccountContentProps {
   // Change this to collapse the sign-out confirmation (the modal passes its visibility).
@@ -42,6 +43,8 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
   const [legalModalTab, setLegalModalTab] = useState<'terms' | 'privacy'>('terms');
   const [isConfirmingSignOut, setIsConfirmingSignOut] = useState<boolean>(false);
   const [isSigningOut, setIsSigningOut] = useState<boolean>(false);
+  // "Deactivate instead" on the Sign Out sheet (PR-01 §2): the same confirm and re-check as Settings.
+  const [deactivating, setDeactivating] = useState<boolean>(false);
 
   useEffect(() => {
     const unsubscribe = authService.subscribe((currentSession) => {
@@ -125,6 +128,14 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
               onRequestSignOut={() => setIsConfirmingSignOut(true)}
               onCancelSignOut={() => setIsConfirmingSignOut(false)}
               onConfirmSignOut={handleExecuteSignOut}
+              onDeactivateInstead={
+                phoneSession
+                  ? () => {
+                      setIsConfirmingSignOut(false);
+                      setDeactivating(true);
+                    }
+                  : undefined
+              }
             />
 
             {/* App Version Info */}
@@ -141,6 +152,8 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
           <GuestProfileCard onSignIn={() => setAuthModalVisible(true)} />
         )}
       </ScrollView>
+
+      {phoneSession ? <CloseAccountFlow request={deactivating ? 'deactivate' : null} onClose={() => setDeactivating(false)} /> : null}
 
       {/* Embedded Auth Modal */}
       <AuthModal

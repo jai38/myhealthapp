@@ -41,10 +41,12 @@ export const PREVIEW_STATES = {
     'update-saving',
     'update-failed',
     'update-offline',
+    // PR-01 §5.5: after Reactivate or Restore, the "Your schedule is back" card (reminders off).
+    'scheduleBack',
   ],
   // R-00 Records home. home = Documents, Medical Conditions (with "to review") plus the rows that arrive with later tasks, drawn as dev-only stubs.
   records: ['home', 'homeNoReview', 'firstTime', 'loading', 'loadFailed', 'offline', 'offlineEmpty', 'documentsOnly'],
-  medicines: ['list', 'empty', 'paused', 'history', 'loading', 'loadFailed', 'offline', 'reaction'],
+  medicines: ['list', 'empty', 'paused', 'history', 'loading', 'loadFailed', 'offline', 'reaction', 'accountPaused', 'accountPaused-history'],
   // PR-01: the Profile tab. missing = S04 skipped; unanswered = no answer to the S04 question.
   profile: ['signedIn', 'missing', 'unanswered', 'noneKnown', 'loading', 'loadFailed', 'offline'],
 } as const satisfies Record<PreviewScreen, readonly string[]>;

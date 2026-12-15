@@ -9,7 +9,7 @@ import { t } from '../../design/strings';
 import { authService } from '../../services/auth/auth-service';
 import { getInstallId } from '../../services/auth/install-id';
 import { PhoneAuthError, phoneAuthClient } from '../../services/auth/phone-auth-client';
-import type { OtpChannel, SignedIn } from '../../services/auth/phone-auth-client';
+import type { InactiveOutcome, OtpChannel, SignedIn } from '../../services/auth/phone-auth-client';
 import { currentDevice } from '../../services/auth/device-info';
 import { SUPPORT_EMAIL } from '../../services/config/support';
 import { setAppLock } from '../../services/security/app-lock';
@@ -39,6 +39,9 @@ import type { S02Status } from './S02Code';
 import { S03CreateAccount } from './S03CreateAccount';
 import type { S03Status } from './S03CreateAccount';
 import { A01Offer, A02Enter, A02Show, A03Check, A03Hidden, A04Under18 } from './SecurityScreens';
+import { DeletionScheduled, NotMyAccount, ReactivatePrompt, RestorePrompt } from './ComingBackScreens';
+import type { ComeBackStatus } from './ComingBackScreens';
+import { purgeDateText } from '../account/closeAccountModel';
 import { accountSecurity } from '../../services/auth/account-security-client';
 import type { AccountSecurityClient, SignedInDevice } from '../../services/auth/account-security-client';
 import { SignOutOthers } from '../security/SignOutOthers';
@@ -149,6 +152,8 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
   const [others, setOthers] = useState<SignedInDevice[]>([]);
   const [signedOutIds, setSignedOutIds] = useState<ReadonlySet<string>>(new Set());
   const [confirmingOther, setConfirmingOther] = useState<SignedInDevice | null>(null);
+  // D4: how the last Reactivate, Restore, Delete Instead or Keep Deletion tap went.
+  const [comeBack, setComeBack] = useState<ComeBackStatus>('idle');
 
   // The S02 timer.
   useEffect(() => {
@@ -308,6 +313,13 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
     dispatch({ type: 'SIGNED_IN', isNewUser: r.isNewUser, profileComplete: r.profileComplete, recoveryCodeUsed: r.recoveryCodeUsed, recovered: opts.recovered });
   }, []);
 
+  /** D4: the account is deactivated or waiting for deletion. Shows the prompt; keeps the action token in memory only. */
+  const onInactive = useCallback((r: InactiveOutcome) => {
+    setComeBack('idle');
+    setS02({ kind: 'idle' });
+    dispatch({ type: 'INACTIVE', kind: r.status === 'RESTORE_REQUIRED' ? 'restore' : 'reactivate', actionToken: r.actionToken, purgeAfter: r.purgeAfter });
+  }, []);
+
   const verify = useCallback(
     async (value: string) => {
       const d = depsRef.current;
@@ -322,6 +334,9 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
           await finishSignIn(r);
         } else if (r.status === 'SECOND_FACTOR_REQUIRED') {
           dispatch({ type: 'SECOND_FACTOR', secondFactorToken: r.secondFactorToken, withoutCode: r.withoutCode });
+        } else if (r.status === 'REACTIVATE_REQUIRED' || r.status === 'RESTORE_REQUIRED') {
+          // D4: no session. The person is asked, and nothing comes back without a tap.
+          onInactive(r);
         } else {
           dispatch({ type: 'SUPPORT_REQUIRED' });
         }
@@ -339,7 +354,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
         else setS02({ kind: 'sendFailed' });
       }
     },
-    [state.requestId, finishSignIn],
+    [state.requestId, finishSignIn, onInactive],
   );
 
   const onPaste = async () => {
@@ -405,7 +420,12 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
     setEnterError(null);
     try {
       const r = await d.client.secondFactor(state.secondFactorToken, enterValue);
-      await finishSignIn(r);
+      if (r.status === 'SIGNED_IN') await finishSignIn(r);
+      else {
+        // A new phone on a closed account: the second factor came first (A03), and now the prompt (D4).
+        setEnterValue('');
+        onInactive(r);
+      }
     } catch (e) {
       const err = e instanceof PhoneAuthError ? e : null;
       if (err?.code === 'WRONG_RECOVERY_CODE') {
@@ -459,6 +479,49 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
       if (!(e instanceof PhoneAuthError && e.code === 'NOT_FOUND')) return;
     }
     setSignedOutIds((cur) => new Set(cur).add(target.id));
+  };
+
+  // ---- D4: Reactivate, Restore, Delete Instead, Keep Deletion ----------------------------------------
+
+  /** Maps a failed coming-back call. 410 means the token ran out; a 404 on Restore means the 30 days are over. */
+  const comeBackFailure = (e: unknown, restoring: boolean): ComeBackStatus => {
+    const err = e instanceof PhoneAuthError ? e : null;
+    if (err?.code === 'ACTION_TOKEN_EXPIRED') return 'expired';
+    if (err?.code === 'NOT_FOUND') return restoring ? 'gone' : 'expired';
+    return 'failed';
+  };
+
+  const onComeBack = async (kind: 'reactivate' | 'restore') => {
+    const d = depsRef.current;
+    if (!state.actionToken) return;
+    setComeBack('working');
+    try {
+      const r = kind === 'restore' ? await d.client.restore(state.actionToken) : await d.client.reactivate(state.actionToken);
+      setComeBack('idle');
+      // Signs in this phone. Reminders stay off on the server until the person checks their schedule (D5).
+      await finishSignIn(r);
+    } catch (e) {
+      setComeBack(comeBackFailure(e, kind === 'restore'));
+    }
+  };
+
+  const onCloseInstead = async (kind: 'deleteInstead' | 'keepDeletion') => {
+    const d = depsRef.current;
+    if (!state.actionToken) return;
+    setComeBack('working');
+    try {
+      const r = kind === 'deleteInstead' ? await d.client.deleteInstead(state.actionToken) : await d.client.keepDeletion(state.actionToken);
+      setComeBack('idle');
+      dispatch({ type: 'ACCOUNT_CLOSING', purgeAfter: r.purgeAfter });
+    } catch (e) {
+      setComeBack(comeBackFailure(e, kind === 'keepDeletion'));
+    }
+  };
+
+  const signInAgain = () => {
+    setComeBack('idle');
+    setCode('');
+    dispatch({ type: 'RESTART' });
   };
 
   const onNoCode = () => {
@@ -639,6 +702,32 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
           onNoCode={onNoCode}
         />
       );
+    case 'REACTIVATE':
+      return (
+        <ReactivatePrompt
+          status={comeBack}
+          onReactivate={() => void onComeBack('reactivate')}
+          onDeleteInstead={() => void onCloseInstead('deleteInstead')}
+          onSignInAgain={signInAgain}
+          onBack={signInAgain}
+        />
+      );
+    case 'RESTORE':
+      return (
+        <RestorePrompt
+          date={purgeDateText(state.purgeAfter, deps.now())}
+          status={comeBack}
+          onRestore={() => void onComeBack('restore')}
+          onKeepDeletion={() => void onCloseInstead('keepDeletion')}
+          onNotMine={() => dispatch({ type: 'NOT_MY_ACCOUNT' })}
+          onSignInAgain={signInAgain}
+          onBack={signInAgain}
+        />
+      );
+    case 'NOT_MINE':
+      return <NotMyAccount date={purgeDateText(state.purgeAfter, deps.now())} onBack={() => dispatch({ type: 'BACK' })} />;
+    case 'CLOSING':
+      return <DeletionScheduled date={purgeDateText(state.purgeAfter, deps.now())} onDone={signInAgain} />;
     case 'A03_HIDDEN':
       return (
         <A03Hidden

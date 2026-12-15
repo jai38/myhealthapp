@@ -458,13 +458,16 @@ describe('sign-in preview states', () => {
     const { SigninPreview, SIGNIN_PREVIEW_STATES } = await import('../../features/dev-preview/SigninPreview');
     // The T7 states (Privacy & Security, change number, recover) are checked in security-states.test.tsx.
     const SIGNIN_PREVIEW_NAMES = Object.keys(SIGNIN_PREVIEW_STATES);
-    expect(SIGNIN_PREVIEW_NAMES.length).toBeGreaterThanOrEqual(45);
+    expect(SIGNIN_PREVIEW_NAMES.length).toBeGreaterThanOrEqual(55);
     const rootFor = (state: string) =>
       state.startsWith('s01') ? 's01'
       : state.startsWith('s02') ? 's02'
       : state.startsWith('s03') ? 's03'
       : state === 'a02-copied' ? 'a02-show'
       : state === 'a02-wrong' ? 'a02-enter'
+      : state.startsWith('cb-reactivate') ? 'cb-reactivate'
+      : state.startsWith('cb-restore') ? 'cb-restore'
+      : state === 'cb-not-mine' ? 'cb-not-mine-screen'
       : state;
     for (const theme of ['light', 'dark'] as const) {
       for (const state of SIGNIN_PREVIEW_NAMES) {

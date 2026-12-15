@@ -476,6 +476,16 @@ class AuthService {
     }
   }
 
+  // The account was just closed on the server (Phase 10 D2, D3: Deactivate, Delete, Withdraw and Deactivate). The
+  // server already signed out every phone and removed the push tokens, so there is nothing to tell it. This phone
+  // deletes the person's local data first, including every scheduled reminder (D12, D5), then sign-in opens.
+  // Nothing is restored from here: coming back is Reactivate or Restore at sign-in, each one a tap (D4).
+  async endAccountSession(): Promise<void> {
+    if (!this.currentSession) return;
+    // The wipe's reminders step cancels every scheduled reminder (accountInactive: true keeps none).
+    await this.endSession('signedOut', true);
+  }
+
   // The server rejected the refresh, or there is no refresh token. The phone deletes the person's local data
   // first, then sign-in opens with a plain note (D12, ED-01 §4). A network failure never comes here: only the
   // server refusing the refresh does. Does nothing without a session.
