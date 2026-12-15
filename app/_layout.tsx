@@ -18,6 +18,7 @@ import { PendingDeleteToast } from '../features/recordsLibrary/RecordsContainers
 import { AppStatusGate } from '../features/app-status/AppStatusGate';
 import { SigninFlow } from '../features/signin/SigninFlow';
 import { AppLockGate } from '../features/signin/AppLockGate';
+import { initCrashReporting } from '../services/crash/crash-reporting';
 import '../services/app-status/registerAppHeaders';
 import '../services/security/default-wipe-steps';
 import { startDoseReplay } from '../services/offline/dose-replay-driver';
@@ -29,6 +30,9 @@ import { isPreviewEnabled, isPreviewPath } from '../features/dev-preview/preview
 import { EmergencyShortcut } from '../features/emergency/EmergencyShortcut';
 import { startCardSnapshotCleanup } from '../services/emergency/card-snapshot';
 import { connectReminderServer, registerReminderResponses, startReminders } from '../services/reminders';
+
+// Off unless EXPO_PUBLIC_SENTRY_DSN was set at build time (Phase 11 D1).
+initCrashReporting();
 
 function RootLayoutContent() {
   const { color, name: themeName } = useTheme();
