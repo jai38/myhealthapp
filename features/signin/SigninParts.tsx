@@ -18,20 +18,27 @@ export function SigninLayout({
   children,
   footer,
   testID,
+  scrollTo,
 }: {
   children: React.ReactNode;
   footer?: React.ReactNode;
   testID?: string;
+  /** Scrolls the content to this offset once it is known (Settings opened at Your data). */
+  scrollTo?: number | null;
 }) {
   const { color: c } = useTheme();
   const insets = useSafeAreaInsets();
+  const scroller = React.useRef<{ scrollTo?: (o: { y: number; animated?: boolean }) => void } | null>(null);
+  React.useEffect(() => {
+    if (typeof scrollTo === 'number') scroller.current?.scrollTo?.({ y: scrollTo, animated: false });
+  }, [scrollTo]);
   return (
     <KeyboardAvoidingView
       testID={testID}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={[styles.root, { backgroundColor: c.bg.screen, paddingTop: insets.top }]}
     >
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scroller as never} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>
       {footer ? <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space.lg) + space.sm }]}>{footer}</View> : null}

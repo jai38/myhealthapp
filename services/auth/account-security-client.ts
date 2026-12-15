@@ -8,7 +8,7 @@
 import { z } from 'zod';
 import { authService } from './auth-service';
 import { PhoneAuthError, call } from './phone-auth-client';
-import type { Account, DeviceInfo, OtpChannel, RecoveryCodeInfo, RequestCodeResult, SignedIn } from './phone-auth-client';
+import type { Account, AiReading, ConsentRecord, DeviceInfo, OtpChannel, ProfilePatch, RecoveryCodeInfo, RequestCodeResult, SavedProfile, SignedIn } from './phone-auth-client';
 import { phoneAuthClient } from './phone-auth-client';
 
 type Fetch = typeof fetch;
@@ -108,6 +108,21 @@ export function createAccountSecurityClient(deps: SecurityDeps = defaultDeps) {
     // ---- PR-04: the recovery code and the signed-in phones ---------------------------------
     account(): Promise<Account> {
       return authed((token) => phoneAuthClient.account(token, f));
+    },
+    // ---- Phase 10 D7: personal details and consent ------------------------------------------
+    /** Personal details. `ifMatch` is the `updatedAt` from the last read (D15). No patientProfileId is ever sent. */
+    patchProfile(body: ProfilePatch, ifMatch: string | null): Promise<SavedProfile> {
+      return authed((token) => phoneAuthClient.patchProfile(token, body, ifMatch, f));
+    },
+    grantHealthDataConsent(version: string): Promise<ConsentRecord> {
+      return authed((token) => phoneAuthClient.grantHealthDataConsent(token, version, f));
+    },
+    /** Withdraw and Deactivate: the server records the withdrawal and deactivates the account in one step. */
+    withdrawHealthDataConsent(): Promise<void> {
+      return authed((token) => phoneAuthClient.withdrawHealthDataConsent(token, f));
+    },
+    setAiReading(enabled: boolean): Promise<AiReading> {
+      return authed((token) => phoneAuthClient.setAiReading(token, enabled, f));
     },
     /** A02 "show": makes a new code (the old one stops working at once). Shown once. */
     makeRecoveryCode(): Promise<string> {

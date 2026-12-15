@@ -11,6 +11,9 @@ import type { Implant, ImplantList } from '../../services/profile/implant-servic
 import { HealthDetailsView } from '../profile/HealthDetails';
 import { SettingsView } from '../settings/SettingsView';
 import { ConsentView } from '../settings/ConsentView';
+import { ReconsentSheet } from '../consent/ReconsentSheet';
+import { PersonalDetailsView } from '../personal/PersonalDetailsView';
+import type { PersonalForm } from '../personal/personalModel';
 import { HelpView } from '../settings/HelpView';
 import type { Preferences } from '../../services/settings/preferences';
 import { BloodGroupSheet, HeightSheet } from '../profile/HealthSheets';
@@ -285,21 +288,85 @@ const CONTACT_DRAFT = { name: 'Ravi Test', relationship: 'Brother', phone: '+919
 
 const DEFAULT_PREFS: Preferences = { heightUnit: 'cm', weightUnit: 'kg', appearance: 'system' };
 
-function settings(preferences: Preferences, extra: { onConsent?: () => void } = {}) {
+function settings(preferences: Preferences, extra: { phone?: boolean; initialSection?: 'data' } = {}) {
   return (
     <SettingsView
       preferences={preferences}
       onHeightUnit={noop}
       onWeightUnit={noop}
       onAppearance={noop}
-      onConsent={extra.onConsent}
+      onUnits={noop}
+      notifications={{ subtitle: 'Reminders on', tone: 'plain', onOpen: noop }}
+      account={extra.phone ? { onConsent: noop } : undefined}
+      initialSection={extra.initialSection}
       onBack={noop}
     />
   );
 }
 
-function consent(load: 'loading' | 'ready' | 'failed', agreed: boolean) {
-  return <ConsentView load={load} agreed={agreed} onRetry={noop} onBack={noop} />;
+// Synthetic consent records (Asha Test). The version and date are what the "server" says.
+const CONSENT_NOW = { version: '2026-11-health-data-v1', recordedAt: '2026-12-05T08:30:00.000Z' };
+const CONSENT_OLD = { version: '2026-06-health-data-v1', recordedAt: '2026-06-02T08:30:00.000Z' };
+const TERMS = { version: '2026-11-terms-privacy-v1', recordedAt: '2026-12-05T08:30:00.000Z' };
+const PERMS_OK = { camera: 'granted', notifications: 'granted' } as const;
+
+function consent(extra: Partial<React.ComponentProps<typeof ConsentView>> = {}) {
+  return (
+    <ConsentView
+      load="ready"
+      account={{ healthDataConsent: CONSENT_NOW, termsConsent: TERMS, aiReading: { enabled: true } }}
+      permissions={PERMS_OK}
+      currentVersion="2026-11-health-data-v1"
+      aiWork="idle"
+      withdrawOpen={false}
+      withdrawWork="idle"
+      aiOffOpen={false}
+      agreeWork="idle"
+      onToggleAi={noop}
+      onAskWithdraw={noop}
+      onCancelWithdraw={noop}
+      onConfirmWithdraw={noop}
+      onCancelAiOff={noop}
+      onConfirmAiOff={noop}
+      onAgreeAgain={noop}
+      onOpenSettings={noop}
+      onRetry={noop}
+      onBack={noop}
+      {...extra}
+    />
+  );
+}
+
+const TODAY = { year: 2026, month: 11, day: 6 };
+const SAVED_PERSON: PersonalForm = { fullName: 'Asha Test', dateOfBirth: { year: 1992, month: 3, day: 14 }, gender: 'FEMALE', genderSelfDescription: '', email: 'asha@seed.ayoreni.test' };
+
+function personal(extra: Partial<React.ComponentProps<typeof PersonalDetailsView>> = {}) {
+  return (
+    <PersonalDetailsView
+      load="ready"
+      form={SAVED_PERSON}
+      saved={SAVED_PERSON}
+      onChange={noop}
+      today={TODAY}
+      showErrors={false}
+      work="idle"
+      under18={false}
+      changedElsewhere={false}
+      refreshOpen={false}
+      onSave={noop}
+      onRetry={noop}
+      onBack={noop}
+      onContactSupport={noop}
+      onRefresh={noop}
+      onRefreshConfirm={noop}
+      onKeepEditing={noop}
+      {...extra}
+    />
+  );
+}
+
+function help(extra: Partial<React.ComponentProps<typeof HelpView>> = {}) {
+  return <HelpView onContactSupport={noop} onReportProblem={noop} onBack={noop} {...extra} />;
 }
 
 export interface ProfileScreenState {
@@ -404,19 +471,43 @@ export const PROFILE_SCREEN_STATES: Record<string, ProfileScreenState> = {
   'em-phone-invalid': { root: 'emergency-contact', render: () => contact({ draft: { ...CONTACT_DRAFT, phone: '12345' }, phoneInvalid: true }) },
   'em-save-failed': { root: 'emergency-contact', render: () => contact({ state: { contact: SAVED_CONTACT }, draft: CONTACT_DRAFT, work: 'failed' }) },
   'em-remove': { root: 'em-remove-dialog', render: () => contact({ state: { contact: SAVED_CONTACT }, draft: CONTACT_DRAFT, removeOpen: true }) },
-  // T5 Settings (units and appearance, kept on the phone). Synthetic values only.
-  'st-default': { root: 'settings', render: () => settings(DEFAULT_PREFS, { onConsent: noop }) },
-  'st-imperial': { root: 'settings', render: () => settings({ heightUnit: 'in', weightUnit: 'lb', appearance: 'dark' }, { onConsent: noop }) },
+  // Settings (PR-01 §5). st-email = an email account: no YOUR DATA or CLOSE ACCOUNT.
+  'st-default': { root: 'settings', render: () => settings(DEFAULT_PREFS, { phone: true }) },
+  'st-imperial': { root: 'settings', render: () => settings({ heightUnit: 'in', weightUnit: 'lb', appearance: 'dark' }, { phone: true }) },
   'st-email': { root: 'settings', render: () => settings(DEFAULT_PREFS) },
+  'st-data': { root: 'settings', render: () => settings(DEFAULT_PREFS, { phone: true, initialSection: 'data' }) },
 
-  // T5 Health data consent
-  'cs-agreed': { root: 'consent', render: () => consent('ready', true) },
-  'cs-notfinished': { root: 'consent', render: () => consent('ready', false) },
-  'cs-loading': { root: 'consent', render: () => consent('loading', false) },
-  'cs-failed': { root: 'consent', render: () => consent('failed', false) },
+  // Consent & permissions (PR-01 §5.2, D7)
+  'cs-agreed': { root: 'consent', render: () => consent() },
+  'cs-older': { root: 'consent', render: () => consent({ account: { healthDataConsent: CONSENT_OLD, termsConsent: TERMS, aiReading: { enabled: true } } }) },
+  'cs-none': { root: 'consent', render: () => consent({ account: { aiReading: { enabled: true } } }) },
+  'cs-ai-off': { root: 'consent', render: () => consent({ account: { healthDataConsent: CONSENT_NOW, aiReading: { enabled: false, changedAt: '2026-12-08T08:30:00.000Z' } } }) },
+  'cs-perm-blocked': { root: 'consent', render: () => consent({ permissions: { camera: 'blocked', notifications: 'not_asked' } }) },
+  'cs-withdraw': { root: 'consent-withdraw-sheet', render: () => consent({ withdrawOpen: true }) },
+  'cs-ai-confirm': { root: 'consent-ai-sheet', render: () => consent({ aiOffOpen: true }) },
+  'cs-loading': { root: 'consent', render: () => consent({ load: 'loading', account: null, permissions: null }) },
+  'cs-failed': { root: 'consent', render: () => consent({ load: 'failed', account: null, permissions: null }) },
 
-  // T5 Help & support
-  'hp-default': { root: 'help', render: () => <HelpView onEmail={noop} onBack={noop} /> },
+  // The re-consent sheet (D7)
+  'rc-ask': { root: 'reconsent', render: () => <ReconsentSheet visible declining={false} work="idle" onAgree={noop} onDecline={noop} onRead={noop} onWithdraw={noop} onBackToConsent={noop} /> },
+  'rc-decline': { root: 'reconsent', render: () => <ReconsentSheet visible declining work="idle" onAgree={noop} onDecline={noop} onRead={noop} onWithdraw={noop} onBackToConsent={noop} /> },
+
+  // Personal details (PR-01 §8)
+  'pd-default': { root: 'personal', render: () => personal() },
+  'pd-name-edited': { root: 'personal', render: () => personal({ form: { ...SAVED_PERSON, fullName: 'Asha T Test' } }) },
+  'pd-self': { root: 'personal', render: () => personal({ form: { ...SAVED_PERSON, gender: 'SELF_DESCRIBE', genderSelfDescription: 'Testself' } }) },
+  'pd-errors': { root: 'personal', render: () => personal({ form: { ...SAVED_PERSON, fullName: '', email: 'not-an-email' }, showErrors: true }) },
+  'pd-under18': { root: 'personal', render: () => personal({ form: { ...SAVED_PERSON, dateOfBirth: { year: 2012, month: 1, day: 1 } }, under18: true }) },
+  'pd-changed': { root: 'personal', render: () => personal({ changedElsewhere: true }) },
+  'pd-refresh': { root: 'personal-refresh-sheet', render: () => personal({ changedElsewhere: true, refreshOpen: true }) },
+  'pd-saving': { root: 'personal', render: () => personal({ work: 'saving' }) },
+  'pd-save-failed': { root: 'personal', render: () => personal({ work: 'failed' }) },
+  'pd-loading': { root: 'personal', render: () => personal({ load: 'loading' }) },
+  'pd-load-failed': { root: 'personal', render: () => personal({ load: 'failed' }) },
+
+  // Help & support (PR-01 §6)
+  'hp-default': { root: 'help', render: () => help() },
+  'hp-reference': { root: 'help', render: () => help({ supportReference: 'AYR-7K2Q9M', onCopyReference: noop }) },
 
 };
 

@@ -80,6 +80,7 @@ function thisDocumentDate(reading: Reading | null): string | null {
 export function errorText(error: unknown, fallback = t('reading.error')): string {
   if (error instanceof ApiError) {
     if (error.code === 'READING_IN_PROGRESS') return t('reading.inProgress');
+    if (error.code === 'AI_READING_OFF') return t('reading.offBody');
   }
   return fallback;
 }
@@ -648,6 +649,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
       {stage === 'reading' || stage === 'failed' ? (
         <ReadingView
           phase={stage === 'failed' ? 'failed' : offline ? 'waiting' : 'reading'}
+          readingOff={reading?.failureCode === 'AI_READING_OFF'}
           thumb={thumb}
           isPdf={isPdf}
           saved={saved}

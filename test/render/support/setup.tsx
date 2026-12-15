@@ -100,6 +100,7 @@ vi.mock('expo-file-system/legacy', () => ({
 }));
 vi.mock('expo-image-picker', () => ({
   requestCameraPermissionsAsync: async () => ({ granted: false }),
+  getCameraPermissionsAsync: async () => ({ granted: false, canAskAgain: true, status: 'undetermined' }),
   requestMediaLibraryPermissionsAsync: async () => ({ granted: false }),
   launchCameraAsync: async () => ({ canceled: true, assets: null }),
   launchImageLibraryAsync: async () => ({ canceled: true, assets: null }),

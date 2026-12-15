@@ -6,7 +6,16 @@ import { useShowMedicineNames } from '../../services/reminders';
 import { settingsRowSubtitle } from '../notifications/notificationsModel';
 import { useReminderStatus } from '../notifications/useReminderData';
 
-export function SettingsScreen({ onBack, onConsent, onNotifications, onUnits }: { onBack: () => void; onConsent?: () => void; onNotifications?: () => void; onUnits?: () => void }) {
+export interface SettingsScreenProps {
+  onBack: () => void;
+  /** Phone sessions: the YOUR DATA and CLOSE ACCOUNT groups. */
+  onConsent?: () => void;
+  onNotifications?: () => void;
+  onUnits?: () => void;
+  initialSection?: 'data';
+}
+
+export function SettingsScreen({ onBack, onConsent, onNotifications, onUnits, initialSection }: SettingsScreenProps) {
   const preferences = usePreferences();
   const { status } = useReminderStatus();
   const namesShown = useShowMedicineNames();
@@ -17,9 +26,10 @@ export function SettingsScreen({ onBack, onConsent, onNotifications, onUnits }: 
       onHeightUnit={(heightUnit) => void updatePreferences({ heightUnit })}
       onWeightUnit={(weightUnit) => void updatePreferences({ weightUnit })}
       onAppearance={(appearance) => void updatePreferences({ appearance })}
-      onConsent={onConsent}
       onUnits={onUnits}
       notifications={onNotifications ? { subtitle: row.text, tone: row.tone, onOpen: onNotifications } : undefined}
+      account={onConsent ? { onConsent } : undefined}
+      initialSection={initialSection}
       onBack={onBack}
     />
   );

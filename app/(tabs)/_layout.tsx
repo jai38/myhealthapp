@@ -2,6 +2,7 @@ import React from 'react';
 import { Tabs } from 'expo-router';
 import { t } from '../../design/strings';
 import { TabBarClearanceProvider } from '../../design/components/Navigation/TabBarClearance';
+import { AppReconsentGate } from '../../features/consent/ReconsentGate';
 import { RouterTabBar } from '../../features/shell/RouterTabBar';
 import type { RouterTabBarProps } from '../../features/shell/RouterTabBar';
 import { ScreenHeader } from '../../features/shell/ScreenHeader';
@@ -31,6 +32,7 @@ export default function TabLayout() {
         />
       ))}
     </Tabs>
+    <AppReconsentGate />
     </TabBarClearanceProvider>
   );
 }

@@ -50,7 +50,7 @@ function daysIn(year: number, month: number): number {
 }
 
 /** DD / MM / YYYY on three wheels; nothing after today (S03: no future dates). */
-function DobWheel({
+export function DobWheel({
   value,
   today,
   onChange,

@@ -29,7 +29,7 @@ import { SettingsView } from '../../features/settings/SettingsView';
 import { ConsentScreen } from '../../features/settings/ConsentScreen';
 import { ConsentView } from '../../features/settings/ConsentView';
 import { HelpView } from '../../features/settings/HelpView';
-import { ProfileScreensPreview } from '../../features/dev-preview/ProfileScreensPreview';
+import { PROFILE_SCREEN_STATES, ProfileScreensPreview } from '../../features/dev-preview/ProfileScreensPreview';
 import { renderPreview } from './support/renderPreview';
 
 const noop = () => {};
@@ -79,16 +79,12 @@ describe('Settings: units and appearance stay on the phone (D2)', () => {
     expect(currentPreferences()).toEqual({ heightUnit: 'in', weightUnit: 'lb', appearance: 'dark' });
   });
 
-  it('shows the appearance note: the app stays light for now', async () => {
-    await render(withTheme('light', <SettingsScreen onBack={noop} />));
-    expect(screen.getByText(en['settings.appearanceNote'])).toBeTruthy();
-  });
-
-  it('shows the consent row for phone sessions and opens consent from it', async () => {
+  it('shows YOUR DATA and CLOSE ACCOUNT for phone sessions and opens consent from its row', async () => {
     const onConsent = vi.fn();
-    await render(withTheme('dark', <SettingsView preferences={DEFAULT_PREFERENCES} onHeightUnit={noop} onWeightUnit={noop} onAppearance={noop} onConsent={onConsent} onBack={noop} />));
-    expect(screen.getByText(en['settings.consentRow'])).toBeTruthy();
-    fireEvent.press(screen.getByTestId('settings-row-consent'));
+    await render(withTheme('dark', <SettingsView preferences={DEFAULT_PREFERENCES} onHeightUnit={noop} onWeightUnit={noop} onAppearance={noop} account={{ onConsent }} onBack={noop} />));
+    expect(screen.getByText(en['settings.consentPermissions'])).toBeTruthy();
+    expect(screen.getByText(en['settings.downloadMyData'])).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('settings-row-consent'));
     expect(onConsent).toHaveBeenCalledTimes(1);
   });
 });
@@ -132,63 +128,48 @@ describe('Units chosen in Settings start the S04 and Health Details switches', (
   });
 });
 
-describe('Health data consent', () => {
-  const account = (profileComplete: boolean) => ({ phone: '+919999900001', profileComplete, hasRecoveryCode: false });
+describe('Consent & permissions screen loads the account', () => {
+  const account = (extra: object = {}) => ({ phone: '+919999900001', profileComplete: true, hasRecoveryCode: false, ...extra });
+  const perms = async () => ({ camera: 'granted', notifications: 'blocked' }) as const;
+  const client = (a: object) => ({ account: vi.fn().mockResolvedValue(a), setAiReading: vi.fn(), grantHealthDataConsent: vi.fn(), withdrawHealthDataConsent: vi.fn() }) as never;
 
   for (const theme of THEMES) {
-    it(`says consent was recorded once sign-up is complete, in ${theme}`, async () => {
-      vi.spyOn(accountSecurity, 'account').mockResolvedValue(account(true) as never);
-      await render(withTheme(theme, <ConsentScreen onBack={noop} />));
-      expect(await screen.findByTestId('consent-status')).toHaveTextContent(en['consent.agreed']);
+    it(`shows the version and date exactly as the server gives them, in ${theme}`, async () => {
+      const a = account({ healthDataConsent: { version: '2026-11-health-data-v1', recordedAt: '2026-12-05T08:30:00.000Z' } });
+      await render(withTheme(theme, <ConsentScreen onBack={noop} client={client(a)} readPermissions={perms} />));
+      expect(await screen.findByTestId('consent-health-detail')).toHaveTextContent('Version 2026-11-health-data-v1 · agreed on 5 Dec 2026');
     });
   }
 
-  it('says so when sign-up is not finished', async () => {
-    vi.spyOn(accountSecurity, 'account').mockResolvedValue(account(false) as never);
-    await render(withTheme('light', <ConsentScreen onBack={noop} />));
-    expect(await screen.findByTestId('consent-status')).toHaveTextContent(en['consent.notFinished']);
-  });
-
-  it('shows no version or date: the API does not return them yet', async () => {
-    vi.spyOn(accountSecurity, 'account').mockResolvedValue(account(true) as never);
-    await render(withTheme('light', <ConsentScreen onBack={noop} />));
-    await screen.findByTestId('consent-status');
-    expect(screen.queryByText(/2026-11-health-data/)).toBeNull();
-    expect(screen.queryByText(/agreed on/i)).toBeNull();
-  });
-
   it('a failed load shows the error and Try Again, which loads again', async () => {
-    const load = vi.spyOn(accountSecurity, 'account').mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(account(true) as never);
-    await render(withTheme('dark', <ConsentScreen onBack={noop} />));
+    const c = { account: vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(account()), setAiReading: vi.fn(), grantHealthDataConsent: vi.fn(), withdrawHealthDataConsent: vi.fn() } as never;
+    await render(withTheme('dark', <ConsentScreen onBack={noop} client={c} readPermissions={perms} />));
     expect(await screen.findByTestId('consent-failed')).toBeTruthy();
     await act(async () => {
       fireEvent.press(screen.getByTestId('consent-retry'));
     });
-    expect(await screen.findByTestId('consent-status')).toBeTruthy();
-    expect(load).toHaveBeenCalledTimes(2);
-  });
-
-  it('loading draws before the account answers', async () => {
-    vi.spyOn(accountSecurity, 'account').mockReturnValue(new Promise(() => {}) as never);
-    await render(withTheme('light', <ConsentView load="loading" agreed={false} onRetry={noop} onBack={noop} />));
-    expect(screen.getByTestId('consent-loading')).toBeTruthy();
+    expect(await screen.findByTestId('consent-health')).toBeTruthy();
   });
 });
 
 describe('Help & support', () => {
   it('the support address is in the text, and the mail link is a button', async () => {
     expect(HELP_EMAIL).toBe('support@ayoreni.com');
-    const onEmail = vi.fn();
-    await render(withTheme('light', <HelpView onEmail={onEmail} onBack={noop} />));
+    const onContact = vi.fn();
+    const onReport = vi.fn();
+    await render(withTheme('light', <HelpView onContactSupport={onContact} onReportProblem={onReport} supportReference="AYR-7K2Q9M" onBack={noop} />));
     expect(screen.getByTestId('help-email')).toHaveTextContent('support@ayoreni.com');
-    fireEvent.press(screen.getByTestId('help-email-link'));
-    expect(onEmail).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('help-reference')).toHaveTextContent('Your reference AYR-7K2Q9M');
+    await fireEvent.press(screen.getByTestId('help-contact-support'));
+    await fireEvent.press(screen.getByTestId('help-report-problem'));
+    expect(onContact).toHaveBeenCalledTimes(1);
+    expect(onReport).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('help-soon')).toBeNull();
   });
 
   it('lists the FAQ articles and the three Phase 9 articles, opens one, and Back closes it before it leaves Help (Phase 9 T11/T7, Phase 10 T8)', async () => {
     const onBack = vi.fn();
-    await render(withTheme('light', <HelpView onEmail={noop} onBack={onBack} />));
+    await render(withTheme('light', <HelpView onContactSupport={noop} onReportProblem={noop} onBack={onBack} />));
     expect(HELP_ARTICLES).toHaveLength(12);
     expect(HELP_ARTICLES.slice(-3).map((a) => a.id)).toEqual(['emergency-card', 'medical-conditions', 'medical-timeline']);
     for (const a of HELP_ARTICLES) expect(screen.getByTestId(`help-article-${a.id}`)).toHaveProp('accessibilityLabel', a.title);
@@ -209,19 +190,19 @@ describe('Help & support', () => {
   });
 
   it('draws the articles in dark too', async () => {
-    await render(withTheme('dark', <HelpView onEmail={noop} onBack={noop} initialArticleId="emergency-card" />));
+    await render(withTheme('dark', <HelpView onContactSupport={noop} onReportProblem={noop} onBack={noop} initialArticleId="emergency-card" />));
     expect(screen.getByTestId('help-article')).toBeTruthy();
   });
 
   it('draws in dark too', async () => {
-    await render(withTheme('dark', <HelpView onEmail={noop} onBack={noop} />));
+    await render(withTheme('dark', <HelpView onContactSupport={noop} onReportProblem={noop} onBack={noop} />));
     expect(screen.getByTestId('help-email')).toHaveTextContent('support@ayoreni.com');
   });
 });
 
 describe('Settings, consent and help previews: every state, light and dark', () => {
-  const states = ['st-default', 'st-imperial', 'st-email', 'cs-agreed', 'cs-notfinished', 'cs-loading', 'cs-failed', 'hp-default'];
-  const roots: Record<string, string> = { 'st-default': 'settings', 'st-imperial': 'settings', 'st-email': 'settings', 'cs-agreed': 'consent', 'cs-notfinished': 'consent', 'cs-loading': 'consent', 'cs-failed': 'consent', 'hp-default': 'help' };
+  const states = Object.keys(PROFILE_SCREEN_STATES).filter((k) => /^(st|cs|rc|pd|hp)-/.test(k));
+  const roots = Object.fromEntries(states.map((k) => [k, PROFILE_SCREEN_STATES[k]!.root])) as Record<string, string>;
   for (const theme of THEMES) {
     for (const state of states) {
       it(`${state} draws in ${theme}`, async () => {

@@ -14,6 +14,7 @@ import { measurementUiStrings } from './measurementsUi';
 import { timelineStrings } from './timeline';
 import { labTimelineStrings } from './labsTimeline';
 import { emergencyCardStrings } from './emergencyCard';
+import { personalConsentStrings } from './personalConsent';
 
 export const en = {
   ...medicineStrings,
@@ -27,6 +28,7 @@ export const en = {
   ...timelineStrings,
   ...labTimelineStrings,
   ...emergencyCardStrings,
+  ...personalConsentStrings,
   'brand.name': 'Ayoreni',
   'appStatus.requiredTitle': 'Update required',
   'appStatus.requiredBody': 'This version of Ayoreni is no longer supported. Please update to keep using the app.',

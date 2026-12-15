@@ -91,7 +91,7 @@ describe('Help FAQ articles (Phase 10 T8)', () => {
   for (const theme of THEMES) {
     it(`opens the download FAQ in ${theme} and Back returns to the list`, async () => {
       const onBack = vi.fn();
-      await render(withTheme(theme, <HelpView onEmail={noop} onBack={onBack} />));
+      await render(withTheme(theme, <HelpView onContactSupport={noop} onReportProblem={noop} onBack={onBack} />));
       await fireEvent.press(screen.getByTestId('help-article-faq-how-do-i-download-my-data'));
       expect(screen.getByTestId('help-article')).toBeTruthy();
       expect(screen.getByText('How do I download my data?')).toBeTruthy();

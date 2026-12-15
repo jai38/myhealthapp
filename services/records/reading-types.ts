@@ -71,7 +71,7 @@ export const SectionSchema = z.object({
 });
 export type ReadingSection = z.infer<typeof SectionSchema>;
 
-export const FailureCodeSchema = z.enum(['PROVIDER_ERROR', 'TIMEOUT', 'RATE_LIMIT', 'UNREADABLE_FILE', 'INVALID_OUTPUT']);
+export const FailureCodeSchema = z.enum(['PROVIDER_ERROR', 'TIMEOUT', 'RATE_LIMIT', 'UNREADABLE_FILE', 'INVALID_OUTPUT', 'AI_READING_OFF']);
 
 export const MixedSegmentSchema = z.object({ fromPage: z.number().int(), toPage: z.number().int(), type: DocumentTypeSchema });
 export type MixedSegment = z.infer<typeof MixedSegmentSchema>;

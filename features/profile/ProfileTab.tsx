@@ -3,7 +3,7 @@
 // in plain words in the row's subtitle: no dots, no badges (PR-01 v1.2).
 //
 // Hidden until built, never greyed or "Coming soon" (R-00): Family & caregivers, Connected apps, and Edit on
-// the header (Personal details has no API call in this phase). The ✚ Emergency button (EM-01, Phase 9) opens
+// the header unless a phone session gives it (Personal details, T9). The ✚ Emergency button (EM-01, Phase 9) opens
 // the emergency card, which is shown only inside the app lock gate.
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -31,6 +31,8 @@ export interface ProfileTabViewProps {
   onOpenHealth: () => void;
   onOpenAllergies: () => void;
   onOpenContact: () => void;
+  /** Edit on the header → Personal details (PR-01 §8). Phone sessions only; hidden when not given. */
+  onEdit?: () => void;
   /** The ✚ Emergency button, top right of the header (EM-01). Hidden when not given. */
   onOpenEmergency?: () => void;
   /** The ACCOUNT, HELP & LEGAL and sign-out groups, which other tasks own. */
@@ -60,6 +62,13 @@ export function ProfileTabView(p: ProfileTabViewProps) {
               </Text>
             ) : null}
           </View>
+          {p.onEdit ? (
+            <Pressable testID="profile-edit" accessibilityRole="button" accessibilityLabel={t('profile.header.edit')} onPress={p.onEdit} style={styles.edit}>
+              <Text variant="bodyStrong" style={{ color: c.text.link }}>
+                {t('profile.header.edit')}
+              </Text>
+            </Pressable>
+          ) : null}
           {p.onOpenEmergency ? (
             <Pressable
               testID="profile-emergency"
@@ -99,6 +108,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   avatar: { width: size.tileLg, height: size.tileLg, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
   headerText: { flex: 1, minWidth: 0, gap: space.xxs },
+  edit: { minHeight: size.touchMin, justifyContent: 'center', paddingHorizontal: space.xs },
   emergency: { minHeight: size.touchMin, borderRadius: radius.full, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', gap: space.xs },
   group: { gap: space.sm },
 });
