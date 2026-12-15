@@ -41,10 +41,10 @@ export interface MedicinesApi {
   getCourse(id: string, timeZone: string): Promise<CourseDetail>;
   /** POST /courses (M03). The schedule is required and carries only times the person picked. */
   createCourse(body: CreateCourseBody): Promise<CourseDetail>;
-  /** PATCH /courses/:id (Edit Details, D7). Earlier values are kept by the server. */
-  editDetails(id: string, body: EditDetailsBody): Promise<CourseDetail>;
+  /** PATCH /courses/:id (Edit Details, D7). Earlier values are kept by the server. `ifMatch` is the `updatedAt` of the last read (D15). */
+  editDetails(id: string, body: EditDetailsBody, ifMatch?: string | null): Promise<CourseDetail>;
   /** PUT /courses/:id/schedule: a new version from now. */
-  editSchedule(id: string, schedule: ScheduleInput): Promise<CourseDetail>;
+  editSchedule(id: string, schedule: ScheduleInput, ifMatch?: string | null): Promise<CourseDetail>;
   /** PATCH /courses/:id/reminders (Phase 8): the reminder switch. In place: no new schedule version, times and amounts untouched. */
   setReminders(id: string, body: RemindersBody): Promise<CourseDetail>;
   pause(id: string, reason?: string): Promise<CourseDetail>;
@@ -73,8 +73,8 @@ export function createMedicinesApi(client: ApiClient = api): MedicinesApi {
     listCourses: (tab, kind) => data(client.get(`/courses?tab=${tab}&kind=${kind}`), CourseListSchema),
     getCourse: (id, timeZone) => data(client.get(`/courses/${enc(id)}?timeZone=${enc(timeZone)}`), CourseDetailSchema),
     createCourse: (body) => data(client.post('/courses', body), CourseDetailSchema),
-    editDetails: (id, body) => data(client.patch(`/courses/${enc(id)}`, body), CourseDetailSchema),
-    editSchedule: (id, schedule) => data(client.put(`/courses/${enc(id)}/schedule`, schedule), CourseDetailSchema),
+    editDetails: (id, body, ifMatch) => data(client.patch(`/courses/${enc(id)}`, body, undefined, ifMatch), CourseDetailSchema),
+    editSchedule: (id, schedule, ifMatch) => data(client.put(`/courses/${enc(id)}/schedule`, schedule, undefined, ifMatch), CourseDetailSchema),
     setReminders: (id, body) => data(client.patch(`/courses/${enc(id)}/reminders`, body), CourseDetailSchema),
     pause: (id, reason) => data(client.post(`/courses/${enc(id)}/pause`, reason ? { reason } : undefined), CourseDetailSchema),
     resume: (id) => data(client.post(`/courses/${enc(id)}/resume`), CourseDetailSchema),

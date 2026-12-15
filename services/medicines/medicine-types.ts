@@ -282,4 +282,6 @@ export interface IntakeBody {
   scheduledTime?: string;
   actualAt?: string;
   skipReason?: SkipReason;
+  /** Phase 10 D14: the phone's own UUID for this tap, so a send repeated after a lost reply is one entry. */
+  clientEntryId?: string;
 }

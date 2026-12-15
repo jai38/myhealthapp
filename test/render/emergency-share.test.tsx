@@ -311,7 +311,7 @@ describe.each(THEMES)('Pick from contacts (%s)', (theme) => {
     // The person confirms: relationship is theirs to add, then Save.
     await fireEvent.changeText(id('em-relationship'), 'Brother');
     await press('em-save');
-    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ name: 'Ravi Test', relationship: 'Brother', phone: '+919876501234' }));
+    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ name: 'Ravi Test', relationship: 'Brother', phone: '+919876501234' }, null));
   });
 
   it('closing the picker changes nothing', async () => {

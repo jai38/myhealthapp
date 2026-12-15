@@ -116,6 +116,8 @@ export interface FakeMedicines {
   intakeBodies: IntakeBody[];
   /** Every PATCH /courses/:id/reminders body sent. */
   reminderBodies: object[];
+  /** The If-Match each edit (details, schedule) was sent with (D15). */
+  ifMatches: (string | null | undefined)[];
   /** Every schedule body sent to editSchedule, create or new-course (times and amounts only matter to tests). */
   scheduleBodies: ScheduleInput[];
   /** Make the next calls fail: 'network' (no reply) or an ApiError. */
@@ -131,6 +133,7 @@ export interface FakeMedicines {
 export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { nowMs?: number } = {}): FakeMedicines {
   const nowMs = opts.nowMs ?? NOW;
   let counter = 100;
+  const clientIds = new Map<string, { courseId: string; body: unknown; entryId: string; scheduledDate: string | null; scheduledTime: string | null }>();
   let held: (() => void)[] = [];
   const f: FakeMedicines = {
     courses: seed.map((c) => ({ ...c })),
@@ -138,6 +141,7 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
     intakeBodies: [],
     reminderBodies: [],
     scheduleBodies: [],
+    ifMatches: [],
     failWith: null,
     holdIntake: false,
     failIntake: null,
@@ -309,15 +313,19 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
       f.courses.push(c);
       return view(c);
     },
-    async editDetails(id, body) {
+    async editDetails(id, body, ifMatch) {
       await enter('editDetails', id);
       const c = find(id);
+      f.ifMatches.push(ifMatch);
+      if (ifMatch && ifMatch !== c.updatedAt) throw new ApiError(409, 'CHANGED_ELSEWHERE', 'Changed elsewhere', { updatedAt: c.updatedAt });
       return touch(c, { ...body } as Partial<CourseDetail>);
     },
-    async editSchedule(id, schedule) {
+    async editSchedule(id, schedule, ifMatch) {
       await enter('editSchedule', id);
       f.scheduleBodies.push(JSON.parse(JSON.stringify(schedule)));
       const c = find(id);
+      f.ifMatches.push(ifMatch);
+      if (ifMatch && ifMatch !== c.updatedAt) throw new ApiError(409, 'CHANGED_ELSEWHERE', 'Changed elsewhere', { updatedAt: c.updatedAt });
       if (c.status === 'PAUSED') throw new ApiError(409, 'COURSE_PAUSED', 'Paused');
       if (c.status !== 'ACTIVE') throw new ApiError(409, 'COURSE_NOT_ACTIVE', 'Not active');
       return touch(c, { schedule: scheduleFrom(schedule, (c.schedule?.version ?? 0) + 1), whenNeeded: Boolean(schedule.asNeeded) });
@@ -400,6 +408,15 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
       f.intakeBodies.push({ ...body });
       if (f.holdIntake) await new Promise<void>(() => {});
       if (f.failIntake) throw f.failIntake;
+      // D14: the same clientEntryId again is the first entry (200); with another body it is refused.
+      const { clientEntryId, ...plain } = body;
+      const seen = clientEntryId ? clientIds.get(clientEntryId) : undefined;
+      if (seen) {
+        if (seen.courseId !== id || JSON.stringify(seen.body) !== JSON.stringify(plain)) {
+          throw new ApiError(409, 'IDEMPOTENCY_KEY_REUSED', 'Same id, different body');
+        }
+        return { entry: find(id).history.find((h) => h.id === seen.entryId) as IntakeEntry, dose: doseOf(id, seen.scheduledDate, seen.scheduledTime) };
+      }
       const c = find(id);
       if (c.status !== 'ACTIVE') throw new ApiError(409, c.status === 'PAUSED' ? 'COURSE_PAUSED' : 'COURSE_NOT_ACTIVE', 'Not active');
       // Never in the future (up to 2 minutes of phone clock drift is read as now).
@@ -426,6 +443,7 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
         rangeTo: null,
       };
       c.history.push(entry);
+      if (clientEntryId) clientIds.set(clientEntryId, { courseId: id, body: plain, entryId: entry.id, scheduledDate: entry.scheduledDate, scheduledTime: entry.scheduledTime });
       return { entry, dose: doseOf(id, entry.scheduledDate, entry.scheduledTime) };
     },
     async deleteIntake(entryId) {

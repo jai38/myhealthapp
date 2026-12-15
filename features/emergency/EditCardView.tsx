@@ -40,6 +40,8 @@ export interface EditCardViewProps {
   /** A choice is being saved: the switches wait. */
   saving: boolean;
   saveFailed: boolean;
+  /** D15: the "Updated on another device" banner. */
+  changedSlot?: React.ReactNode;
   /** The medicine the person turned off, waiting for Hide or Cancel. */
   pendingHide: { id: string; name: string } | null;
   onGender: (show: boolean) => void;
@@ -79,6 +81,7 @@ export function EditCardView(p: EditCardViewProps) {
           </View>
         }
       >
+        {p.changedSlot ?? null}
         {p.saveFailed ? <ErrorNote testID="ecard-edit-save-failed" body={t('ecard.edit.saveFailed')} /> : null}
 
         <View style={styles.group}>

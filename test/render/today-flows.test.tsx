@@ -15,6 +15,7 @@ import { todayFake } from '../../features/dev-preview/todayFixtures';
 import { FAKE_NOW_ISO } from '../../features/dev-preview/medicinesFake';
 import { clearTodayCache } from '../../features/today/useToday';
 import HomeScreen from '../../features/today/HomeScreen';
+import { memoryQueue } from './support/memoryQueue';
 
 const NOW = Date.parse(FAKE_NOW_ISO);
 const now = () => NOW;
@@ -39,12 +40,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function mount(state: string, opts: { theme?: 'light' | 'dark'; offline?: boolean; f?: ReturnType<typeof todayFake> } = {}) {
+async function mount(state: string, opts: { theme?: 'light' | 'dark'; offline?: boolean; f?: ReturnType<typeof todayFake>; queue?: ReturnType<typeof memoryQueue> } = {}) {
   const f = opts.f ?? todayFake(state);
   await render(
     <ThemeProvider scheme={opts.theme ?? 'light'}>
       <ConnectivityContext.Provider value={{ status: opts.offline ? 'offline' : 'online', refresh: async () => {}, refreshing: false }}>
-        <HomeScreen api={f.api} now={now} />
+        <HomeScreen api={f.api} now={now} offlineQueue={{ queue: opts.queue ?? memoryQueue() }} />
       </ConnectivityContext.Provider>
     </ThemeProvider>,
   );
@@ -102,7 +103,7 @@ describe('Mark as Taken and Undo', () => {
     await press('today-mark-taken');
     await waitFor(() => expect(screen.getByTestId('today-undo-toast')).toBeTruthy());
     expect(intakeCalls(f)).toHaveLength(1);
-    expect(f.intakeBodies[0]).toEqual({ status: 'taken', scheduledDate: DAY, scheduledTime: '10:00' });
+    expect(f.intakeBodies[0]).toEqual({ status: 'taken', scheduledDate: DAY, scheduledTime: '10:00', clientEntryId: expect.stringMatching(/^[0-9a-f-]{36}$/) });
     expect(screen.getByTestId('today-undo-toast')).toHaveTextContent(txt('Testmed B 20 mg marked as taken at 10:30 AM'));
     expect(status(DUE)).toHaveTextContent(txt('Taken at 10:30 AM'));
     expect(screen.getByTestId('today-hero-headline')).toHaveTextContent(txt('2 of 5 taken'));
@@ -134,12 +135,13 @@ describe('Mark as Taken and Undo', () => {
     expect(screen.queryByTestId('today-undo-toast')).toBeNull();
   });
 
-  it('offline: Mark as Taken is off with the reason and sends nothing', async () => {
+  it('offline: Mark as Taken sends nothing now and is kept as "Not sent yet" (D14)', async () => {
     const f = await mount('returning', { offline: true });
     await settled();
     await press('today-mark-taken');
     expect(intakeCalls(f)).toHaveLength(0);
-    expect(screen.getByTestId('today-mark-taken-reason')).toHaveTextContent(txt(t('today.offlineNoMark')));
+    expect(await screen.findByTestId(`today-row-${DUE}-unsent`)).toHaveTextContent(txt(t('edge.notSentYet')));
+    expect(status(DUE)).toHaveTextContent(/Taken/);
   });
 
   it('only one dose is offered Mark as Taken, even with several Due now', async () => {

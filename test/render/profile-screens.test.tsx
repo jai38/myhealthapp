@@ -215,7 +215,7 @@ describe('Health Details (PR-03)', () => {
     await fireEvent.press(screen.getByTestId('health-height'));
     await fireEvent.changeText(await screen.findByTestId('height-cm'), '168');
     await fireEvent.press(screen.getByTestId('height-sheet-confirm'));
-    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ height: { value: 168, unit: 'cm' } }));
+    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ height: { value: 168, unit: 'cm' } }, null));
     await waitFor(() => expect(screen.queryByTestId('height-sheet')).toBeNull());
   });
 
@@ -226,7 +226,7 @@ describe('Health Details (PR-03)', () => {
     await fireEvent.changeText(screen.getByTestId('height-ft'), '5');
     await fireEvent.changeText(screen.getByTestId('height-in'), '6');
     await fireEvent.press(screen.getByTestId('height-sheet-confirm'));
-    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ height: { value: 66, unit: 'in' } }));
+    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ height: { value: 66, unit: 'in' } }, null));
   });
 
   it('an out-of-range height is refused with a message and nothing is sent', async () => {
@@ -255,7 +255,7 @@ describe('Health Details (PR-03)', () => {
     const { api } = await openDetails();
     await fireEvent.press(screen.getByTestId('health-height'));
     await fireEvent.press(await screen.findByTestId('height-remove'));
-    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ height: null }));
+    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ height: null }, null));
     await cleanup();
     await openDetails({ ...PROFILE, heightCm: null, heightUnit: null, heightValue: null });
     await fireEvent.press(screen.getByTestId('health-height'));
@@ -268,7 +268,7 @@ describe('Health Details (PR-03)', () => {
     await fireEvent.press(screen.getByTestId('health-blood'));
     await fireEvent.press(await screen.findByTestId('blood-UNKNOWN'));
     await fireEvent.press(screen.getByTestId('blood-sheet-confirm'));
-    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ bloodGroup: 'UNKNOWN' }));
+    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ bloodGroup: 'UNKNOWN' }, null));
   });
 
   it('Implants and devices opens its list', async () => {
@@ -443,7 +443,7 @@ describe('Emergency contact', () => {
     await fireEvent.changeText(screen.getByTestId('em-name'), 'Ravi Test');
     await fireEvent.changeText(screen.getByTestId('em-phone'), '98765 40000');
     await fireEvent.press(screen.getByTestId('em-save'));
-    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ name: 'Ravi Test', relationship: null, phone: '98765 40000' }));
+    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ name: 'Ravi Test', relationship: null, phone: '98765 40000' }, null));
     await waitFor(() => expect(onBack).toHaveBeenCalled());
   });
 
@@ -483,5 +483,37 @@ describe('Emergency contact', () => {
 describe('D1: no appointment entry point', () => {
   it('no user-visible string offers an appointment', () => {
     expect(Object.values(en).filter((s) => /appointment/i.test(s))).toEqual([]);
+  });
+});
+
+describe('Health Details: changed on another device (D15, AT-ED-10)', () => {
+  it('sends the last-read updatedAt; a refused save writes nothing, shows the banner, and Refresh asks first when typed', async () => {
+    const { api } = await openDetails({ ...PROFILE, updatedAt: '2026-11-01T04:00:00.000Z' } as HealthProfile);
+    await fireEvent.press(screen.getByTestId('health-height'));
+    await fireEvent.changeText(await screen.findByTestId('height-cm'), '170');
+    api.save.mockRejectedValueOnce(new ApiError(409, 'CHANGED_ELSEWHERE', 'changed'));
+    await fireEvent.press(screen.getByTestId('height-sheet-confirm'));
+    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ height: { value: 170, unit: 'cm' } }, '2026-11-01T04:00:00.000Z'));
+    expect(await screen.findByTestId('health-changed')).toHaveTextContent(new RegExp(t('edge.changedElsewhere')));
+    expect(screen.getByTestId('height-sheet')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('health-refresh'));
+    expect(await screen.findByTestId('health-refresh-sheet')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('health-keep-editing'));
+    expect(screen.getByDisplayValue('170')).toBeTruthy();
+  });
+});
+
+describe('Emergency contact: changed on another device (D15, AT-ED-10)', () => {
+  it('sends the last-read updatedAt; a refused save shows the banner, keeps what was typed, and Refresh asks first', async () => {
+    const start = { name: 'Ravi Test', relationship: 'Brother', phone: '98765 40000', updatedAt: '2026-11-01T04:00:00.000Z' };
+    const { api } = await openContact(start as Parameters<typeof contactApi>[0]);
+    api.save.mockRejectedValueOnce(new ApiError(409, 'CHANGED_ELSEWHERE', 'changed'));
+    await fireEvent.changeText(screen.getByTestId('em-name'), 'Ravi T');
+    await fireEvent.press(screen.getByTestId('em-save'));
+    await waitFor(() => expect(api.save).toHaveBeenCalledWith(expect.anything(), '2026-11-01T04:00:00.000Z'));
+    expect(await screen.findByTestId('em-changed')).toBeTruthy();
+    expect(screen.getByTestId('em-name').props.value).toBe('Ravi T');
+    await fireEvent.press(screen.getByTestId('em-refresh'));
+    expect(await screen.findByTestId('em-refresh-sheet')).toBeTruthy();
   });
 });

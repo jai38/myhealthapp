@@ -16,6 +16,7 @@ import { clock, deviceTimeZone, hhmmInZone, shortDate } from './medicineFormat';
 import { todayFor, type DetailAction } from './medicineModel';
 import { medicineNotice, type MedicineNoticeStore } from './medicineNotice';
 import { DetailSheets, type DetailSheet } from './DetailSheets';
+import { isChangedElsewhere, useChangedElsewhere } from '../system/ChangedElsewhere';
 import { MedicineDetailView, type DetailLoad } from './MedicineDetailView';
 
 export interface DetailNav {
@@ -72,6 +73,7 @@ export function MedicineDetailContainer({
   const [nowMs, setNowMs] = useState(now);
   const seq = useRef(0);
   const busy = useRef(false);
+  const [editDirty, setEditDirty] = useState(false);
 
   const fetchCourse = useCallback(async () => {
     const mine = ++seq.current;
@@ -108,6 +110,9 @@ export function MedicineDetailContainer({
   const today = todayFor(nowMs, timeZone);
   const formatTime = (iso: string) => clock(hhmmInZone(new Date(iso).getTime(), timeZone));
 
+  // D15: Edit Details sends the updatedAt of the last read; a refusal shows the banner and keeps what was typed.
+  const changedElsewhere = useChangedElsewhere({ hasUnsaved: editDirty, reload: () => void fetchCourse() });
+
   /** Runs one change. A 409 means the course moved on: ask again and say so. */
   const run = async (work: () => Promise<{ message: string; undoEntryId?: string } | void>) => {
     if (busy.current) return;
@@ -119,7 +124,9 @@ export function MedicineDetailContainer({
       setSheet(null);
       if (done) setToast(done);
     } catch (e) {
-      if (e instanceof ApiError && e.statusCode === 409) {
+      if (isChangedElsewhere(e)) {
+        changedElsewhere.mark();
+      } else if (e instanceof ApiError && e.statusCode === 409) {
         setSheet(null);
         await fetchCourse();
         setToast({ message: t('med.detail.stateChanged') });
@@ -177,7 +184,8 @@ export function MedicineDetailContainer({
 
   const doEdit = (body: EditDetailsBody) =>
     run(async () => {
-      setCourse(await api.editDetails(course!.id, body));
+      setCourse(await api.editDetails(course!.id, body, course!.updatedAt));
+      changedElsewhere.reset();
       return { message: t('med.detail.edited') };
     });
 
@@ -189,9 +197,12 @@ export function MedicineDetailContainer({
         nowMs,
         working,
         failed,
+        changedElsewhere,
+        onEditDirty: setEditDirty,
         onClose: () => {
           setSheet(null);
           setFailed(false);
+          changedElsewhere.reset();
         },
         onPause: (reason: string) =>
           void run(async () => {

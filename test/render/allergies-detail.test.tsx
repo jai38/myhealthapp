@@ -433,3 +433,22 @@ describe('the match route', () => {
     expect(out[0]!.allergyId).toBe('a1');
   });
 });
+
+describe('Edit allergy: changed on another device (D15, AT-ED-10)', () => {
+  it('a stale save shows the banner and writes nothing; Refresh asks first, since the form was changed', async () => {
+    const server = fakeServer([PEN]);
+    await open(server);
+    await press(await screen.findByTestId(`allergy-${PEN.id}`));
+    await press(await screen.findByTestId('allergy-detail-edit'));
+    await screen.findByTestId('allergy-allergen');
+    server.api.updateAllergy.mockRejectedValueOnce(new ApiError(409, 'CHANGED_ELSEWHERE', 'changed'));
+    await press('allergy-sure-SUSPECTED');
+    await press('allergy-save');
+    expect(await screen.findByTestId('allergy-changed')).toBeTruthy();
+    expect(server.api.updateAllergy).toHaveBeenCalledTimes(1);
+    await press('allergy-refresh');
+    expect(await screen.findByTestId('allergy-refresh-sheet')).toBeTruthy();
+    await press('allergy-keep-editing');
+    expect(screen.queryByTestId('allergy-refresh-sheet')).toBeNull();
+  });
+});

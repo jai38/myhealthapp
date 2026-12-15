@@ -2,6 +2,7 @@
 // reached), keeps the screen on while it is open, and calls the emergency contact. Screen B is Edit Card.
 // Nothing here writes the card anywhere but the person's own secure copy (card-snapshot.ts), and nothing
 // reaches a log or a notification (rule 8, D15). Identity is the token's: no patient id is ever sent.
+import { ChangedElsewhereBanner, isChangedElsewhere, useChangedElsewhere } from '../system/ChangedElsewhere';
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -200,6 +201,7 @@ export function EditCardScreen({ store = emergencyCardStore, sources = defaultEd
   const [implants, setImplants] = useState<ListLoad<Implant>>({ status: 'loading' });
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const changedElsewhere = useChangedElsewhere({ hasUnsaved: false, reload: () => void store.load() });
   const [pendingHide, setPendingHide] = useState<{ id: string; name: string } | null>(null);
   const [correcting, setCorrecting] = useState(false);
   const [correctFailed, setCorrectFailed] = useState(false);
@@ -238,8 +240,10 @@ export function EditCardScreen({ store = emergencyCardStore, sources = defaultEd
     setSaveFailed(false);
     try {
       await store.saveSettings(patch);
-    } catch {
-      if (live.current) setSaveFailed(true);
+    } catch (e) {
+      // D15: the choices changed on another device. Nothing was stored; Refresh loads the newer card.
+      if (isChangedElsewhere(e)) changedElsewhere.mark();
+      else if (live.current) setSaveFailed(true);
     } finally {
       if (live.current) setSaving(false);
     }
@@ -262,6 +266,7 @@ export function EditCardScreen({ store = emergencyCardStore, sources = defaultEd
       implants={implants}
       saving={saving}
       saveFailed={saveFailed}
+      changedSlot={changedElsewhere.changed ? <ChangedElsewhereBanner prefix="ecard" onRefresh={changedElsewhere.onRefresh} /> : undefined}
       pendingHide={pendingHide}
       onGender={(show) => void save({ showGender: show })}
       onNotSure={(include) => void save({ includeNotSureConditions: include })}

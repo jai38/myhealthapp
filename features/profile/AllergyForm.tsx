@@ -147,6 +147,8 @@ export interface AllergyFormViewProps {
   discardOpen: boolean;
   onDiscard: () => void;
   onKeepEditing: () => void;
+  /** D15: the "Updated on another device" banner and its refresh sheet (editing an entry only). */
+  changedSlot?: React.ReactNode;
 }
 
 export function AllergyFormView(p: AllergyFormViewProps) {
@@ -182,6 +184,7 @@ export function AllergyFormView(p: AllergyFormViewProps) {
           </View>
         }
       >
+        {p.changedSlot ?? null}
         <Text variant="caption" style={{ color: c.text.tertiary }} testID="allergy-required-note">
           {t('pr2.form.required')}
         </Text>

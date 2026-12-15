@@ -83,10 +83,10 @@ export function DoseUpdateSheet({
     }));
   };
 
-  const ready = canSave(draft) && buildDoseUpdate(draft, dose, nowMs) !== null && !saving && !offline;
+  const ready = canSave(draft) && buildDoseUpdate(draft, dose, nowMs) !== null && !saving;
   const save = async () => {
     const request = buildDoseUpdate(draft, dose, nowMs);
-    if (!request || offline) return;
+    if (!request) return;
     setSaving(true);
     setFailed(false);
     try {
@@ -199,7 +199,7 @@ export function DoseUpdateSheet({
         ) : null}
         {offline ? (
           <Text variant="callout" style={{ color: c.text.secondary }} testID="dose-update-offline">
-            {t('doseUpdate.offline')}
+            {t('edge.offlineSaved')}
           </Text>
         ) : null}
 

@@ -110,12 +110,16 @@ export type ReadingSummary = z.infer<typeof ReadingSummarySchema>;
 export interface ItemChange {
   item: ReadingItem;
   reading: ReadingSummary;
+  /** Phase 10 D15: the record's updatedAt after the change: the If-Match of the next one. */
+  recordUpdatedAt?: string;
 }
 
 export interface GroupConfirmResult {
   confirmedItemIds: string[];
   skippedItemIds: string[];
   reading: ReadingSummary;
+  /** Phase 10 D15: the record's updatedAt after the confirm. */
+  recordUpdatedAt?: string;
 }
 
 /** A field edit: the person's text, or "not on the document". */

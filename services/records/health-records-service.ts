@@ -114,9 +114,9 @@ export type PageSignedUrl = z.infer<typeof PageSignedUrlSchema>;
 
 /** An item change answers `{ data: item, reading: { verificationStatus, progress } }`. */
 async function itemChange(reply: Promise<unknown>): Promise<ItemChange> {
-  const parsed = z.object({ data: ReadingItemSchema, reading: ReadingSummarySchema }).safeParse(await reply);
+  const parsed = z.object({ data: ReadingItemSchema, reading: ReadingSummarySchema, recordUpdatedAt: z.string().optional() }).safeParse(await reply);
   if (!parsed.success) throw new ApiError(422, 'SCHEMA_VALIDATION_ERROR', 'API response did not match expected schema');
-  return { item: parsed.data.data, reading: parsed.data.reading };
+  return { item: parsed.data.data, reading: parsed.data.reading, ...(parsed.data.recordUpdatedAt ? { recordUpdatedAt: parsed.data.recordUpdatedAt } : {}) };
 }
 
 async function data<S extends z.ZodTypeAny>(reply: Promise<unknown>, schema: S): Promise<z.output<S>> {
@@ -137,7 +137,7 @@ export interface HealthRecordsApi {
   /** GET /records/:id */
   getRecord(id: string): Promise<HealthRecordDetail>;
   /** PATCH /records/:id: the title, trimmed, 1 to 100 characters. */
-  renameRecord(id: string, title: string): Promise<HealthRecordDetail>;
+  renameRecord(id: string, title: string, ifMatch?: string | null): Promise<HealthRecordDetail>;
   /** DELETE /records/:id: a soft delete (D3). There is no restore route. */
   deleteRecord(id: string): Promise<void>;
   /** GET /records/:id/pages/:pageId/signed-url: lasts 15 minutes at most; ask again when it ends. */
@@ -155,21 +155,21 @@ export interface HealthRecordsApi {
   /** POST /records/:id/split: "Save as 2 Records". The original upload stays whole. */
   splitRecord(id: string, segments: SplitSegment[]): Promise<HealthRecordDetail[]>;
   /** PATCH .../items/:itemId. Editing does not confirm. */
-  editItem(id: string, itemId: string, fields: FieldEdits): Promise<ItemChange>;
+  editItem(id: string, itemId: string, fields: FieldEdits, ifMatch?: string | null): Promise<ItemChange>;
   /** POST .../items/:itemId/confirm, with edits applied first. */
-  confirmItem(id: string, itemId: string, fields?: FieldEdits): Promise<ItemChange>;
+  confirmItem(id: string, itemId: string, fields?: FieldEdits, ifMatch?: string | null): Promise<ItemChange>;
   /** POST .../items/:itemId/unable: marks the fields (or only the item) Unable to Verify. */
-  unableItem(id: string, itemId: string, fields?: string[]): Promise<ItemChange>;
+  unableItem(id: string, itemId: string, fields?: string[], ifMatch?: string | null): Promise<ItemChange>;
   /** POST .../items/:itemId/remove: "Remove from this record"; the original is untouched. */
-  removeItem(id: string, itemId: string): Promise<ItemChange>;
+  removeItem(id: string, itemId: string, ifMatch?: string | null): Promise<ItemChange>;
   /** POST .../items/:itemId/restore: Undo of remove. */
-  restoreItem(id: string, itemId: string): Promise<ItemChange>;
+  restoreItem(id: string, itemId: string, ifMatch?: string | null): Promise<ItemChange>;
   /** POST .../items: "Add an item we missed". */
-  addItem(id: string, input: { group: string; kind: string; fields: Record<string, string>; sourcePage?: number; section?: string }): Promise<ItemChange>;
+  addItem(id: string, input: { group: string; kind: string; fields: Record<string, string>; sourcePage?: number; section?: string }, ifMatch?: string | null): Promise<ItemChange>;
   /** POST .../groups/:group/confirm: Confirm Details (and the other confirm-all groups). */
-  confirmGroup(id: string, group: string): Promise<GroupConfirmResult>;
+  confirmGroup(id: string, group: string, ifMatch?: string | null): Promise<GroupConfirmResult>;
   /** POST .../groups/:group/confirm with a decision for an empty section. */
-  decideSection(id: string, group: string, decision: 'none' | 'unable'): Promise<{ group: string; found: string; decision: 'none' | 'unable' | null; reading: { verificationStatus: z.infer<typeof VerificationStatusSchema>; progress: z.infer<typeof ProgressSchema> } }>;
+  decideSection(id: string, group: string, decision: 'none' | 'unable', ifMatch?: string | null): Promise<{ group: string; found: string; decision: 'none' | 'unable' | null; recordUpdatedAt?: string; reading: { verificationStatus: z.infer<typeof VerificationStatusSchema>; progress: z.infer<typeof ProgressSchema> } }>;
   /** POST /records/:id/save: the record commit. Idempotent. */
   saveRecord(id: string, body?: SaveBody): Promise<SaveResult>;
   /** POST /records/:id/not-mine: Sheet M's "Not Mine". Soft-deletes the record. */
@@ -192,7 +192,7 @@ export function createHealthRecordsApi(client: ApiClient = api): HealthRecordsAp
       if (record.verificationStatus === 'verified') void cancelLocalCheckReminder(id);
       return record;
     },
-    renameRecord: (id, title) => data(client.patch(`/records/${encodeURIComponent(id)}`, { title }), HealthRecordDetailSchema),
+    renameRecord: (id, title, ifMatch) => data(client.patch(`/records/${encodeURIComponent(id)}`, { title }, undefined, ifMatch), HealthRecordDetailSchema),
     async deleteRecord(id) {
       await client.delete(`/records/${encodeURIComponent(id)}`);
       void cancelLocalCheckReminder(id);
@@ -210,28 +210,31 @@ export function createHealthRecordsApi(client: ApiClient = api): HealthRecordsAp
       const out = await data(client.post(`/records/${recordPath(id)}/split`, { segments }), z.object({ records: z.array(HealthRecordDetailSchema) }));
       return out.records;
     },
-    editItem: (id, itemId, fields) => itemChange(client.patch(`/records/${recordPath(id)}/reading/items/${encodeURIComponent(itemId)}`, { fields })),
-    confirmItem: (id, itemId, fields) =>
-      itemChange(client.post(`/records/${recordPath(id)}/reading/items/${encodeURIComponent(itemId)}/confirm`, fields && Object.keys(fields).length > 0 ? { fields } : undefined)),
-    unableItem: (id, itemId, fields) =>
-      itemChange(client.post(`/records/${recordPath(id)}/reading/items/${encodeURIComponent(itemId)}/unable`, fields && fields.length > 0 ? { fields } : undefined)),
-    removeItem: (id, itemId) => itemChange(client.post(`/records/${recordPath(id)}/reading/items/${encodeURIComponent(itemId)}/remove`)),
-    restoreItem: (id, itemId) => itemChange(client.post(`/records/${recordPath(id)}/reading/items/${encodeURIComponent(itemId)}/restore`)),
-    addItem: (id, input) => itemChange(client.post(`/records/${recordPath(id)}/reading/items`, input)),
-    async confirmGroup(id, group) {
+    editItem: (id, itemId, fields, ifMatch) => itemChange(client.patch(`/records/${recordPath(id)}/reading/items/${encodeURIComponent(itemId)}`, { fields }, undefined, ifMatch)),
+    confirmItem: (id, itemId, fields, ifMatch) =>
+      itemChange(client.post(`/records/${recordPath(id)}/reading/items/${encodeURIComponent(itemId)}/confirm`, fields && Object.keys(fields).length > 0 ? { fields } : undefined, undefined, ifMatch)),
+    unableItem: (id, itemId, fields, ifMatch) =>
+      itemChange(client.post(`/records/${recordPath(id)}/reading/items/${encodeURIComponent(itemId)}/unable`, fields && fields.length > 0 ? { fields } : undefined, undefined, ifMatch)),
+    removeItem: (id, itemId, ifMatch) => itemChange(client.post(`/records/${recordPath(id)}/reading/items/${encodeURIComponent(itemId)}/remove`, undefined, undefined, ifMatch)),
+    restoreItem: (id, itemId, ifMatch) => itemChange(client.post(`/records/${recordPath(id)}/reading/items/${encodeURIComponent(itemId)}/restore`, undefined, undefined, ifMatch)),
+    addItem: (id, input, ifMatch) => itemChange(client.post(`/records/${recordPath(id)}/reading/items`, input, undefined, ifMatch)),
+    async confirmGroup(id, group, ifMatch) {
       const reply = z
-        .object({ data: z.object({ confirmedItemIds: z.array(z.string()), skippedItemIds: z.array(z.string()) }), reading: ReadingSummarySchema })
-        .safeParse(await client.post(`/records/${recordPath(id)}/reading/groups/${encodeURIComponent(group)}/confirm`));
+        .object({
+          data: z.object({ confirmedItemIds: z.array(z.string()), skippedItemIds: z.array(z.string()), recordUpdatedAt: z.string().optional() }),
+          reading: ReadingSummarySchema,
+        })
+        .safeParse(await client.post(`/records/${recordPath(id)}/reading/groups/${encodeURIComponent(group)}/confirm`, undefined, undefined, ifMatch));
       if (!reply.success) throw new ApiError(422, 'SCHEMA_VALIDATION_ERROR', 'API response did not match expected schema');
       return { ...reply.data.data, reading: reply.data.reading };
     },
-    async decideSection(id, group, decision) {
+    async decideSection(id, group, decision, ifMatch) {
       const reply = z
         .object({
-          data: z.object({ group: z.string(), found: z.string(), decision: z.enum(['none', 'unable']).nullable() }),
+          data: z.object({ group: z.string(), found: z.string(), decision: z.enum(['none', 'unable']).nullable(), recordUpdatedAt: z.string().optional() }),
           reading: ReadingSummarySchema,
         })
-        .safeParse(await client.post(`/records/${recordPath(id)}/reading/groups/${encodeURIComponent(group)}/confirm`, { decision }));
+        .safeParse(await client.post(`/records/${recordPath(id)}/reading/groups/${encodeURIComponent(group)}/confirm`, { decision }, undefined, ifMatch));
       if (!reply.success) throw new ApiError(422, 'SCHEMA_VALIDATION_ERROR', 'API response did not match expected schema');
       return { ...reply.data.data, reading: reply.data.reading };
     },

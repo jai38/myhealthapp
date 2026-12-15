@@ -3,6 +3,14 @@ import { t } from '../../design/strings';
 import { appHeaders } from '../app-status/appHeaders';
 import { ACCOUNT_INACTIVE, gateSignalFor, reportGateSignal, responseCode } from '../app-status/gateSignal';
 
+// Listeners told after any request the server accepted (2xx). The offline dose queue uses this to replay "after each
+// successful request" (D14). Nothing about the request is passed on (rule 8).
+const successListeners = new Set<() => void>();
+export function onApiSuccess(listener: () => void): () => void {
+  successListeners.add(listener);
+  return () => successListeners.delete(listener);
+}
+
 export class ApiError extends Error {
   constructor(
     public readonly statusCode: number,
@@ -27,6 +35,14 @@ export interface ApiClientConfig {
   // On a 401, renews the session. 'retry' sends the request once more with the current token;
   // 'rejected' means the session ended; 'unreachable' means it could not be renewed right now.
   refreshSession?: (failedToken: string | null) => Promise<'retry' | 'rejected' | 'unreachable'>;
+}
+
+/**
+ * Phase 10 D15: the `updatedAt` of the last read, as the optional `If-Match` of a covered edit. Nothing is sent when
+ * there was no read to go by (a null `updatedAt`), so the route behaves as it always did.
+ */
+export function ifMatchHeader(updatedAt: string | null | undefined): { headers?: Record<string, string> } {
+  return updatedAt ? { headers: { 'If-Match': `"${updatedAt}"` } } : {};
 }
 
 export class ApiClient {
@@ -120,6 +136,14 @@ export class ApiClient {
       throw new ApiError(response.status, code, message, errorPayload?.error?.details, errorPayload?.error?.fields);
     }
 
+    successListeners.forEach((l) => {
+      try {
+        l();
+      } catch {
+        // A listener never changes what the caller gets.
+      }
+    });
+
     if (schema) {
       const parsed = schema.safeParse(json);
       if (!parsed.success) {
@@ -140,27 +164,30 @@ export class ApiClient {
     return this.request<T>(endpoint, { method: 'GET', schema });
   }
 
-  post<T>(endpoint: string, body?: unknown, schema?: ZodSchema<T>): Promise<T> {
+  post<T>(endpoint: string, body?: unknown, schema?: ZodSchema<T>, ifMatch?: string | null): Promise<T> {
     return this.request<T>(endpoint, {
       method: 'POST',
       body: body ? JSON.stringify(body) : undefined,
       schema,
+      ...ifMatchHeader(ifMatch),
     });
   }
 
-  put<T>(endpoint: string, body?: unknown, schema?: ZodSchema<T>): Promise<T> {
+  put<T>(endpoint: string, body?: unknown, schema?: ZodSchema<T>, ifMatch?: string | null): Promise<T> {
     return this.request<T>(endpoint, {
       method: 'PUT',
       body: body ? JSON.stringify(body) : undefined,
       schema,
+      ...ifMatchHeader(ifMatch),
     });
   }
 
-  patch<T>(endpoint: string, body?: unknown, schema?: ZodSchema<T>): Promise<T> {
+  patch<T>(endpoint: string, body?: unknown, schema?: ZodSchema<T>, ifMatch?: string | null): Promise<T> {
     return this.request<T>(endpoint, {
       method: 'PATCH',
       body: body ? JSON.stringify(body) : undefined,
       schema,
+      ...ifMatchHeader(ifMatch),
     });
   }
 

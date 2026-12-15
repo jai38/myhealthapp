@@ -23,6 +23,7 @@ import { createBody, draftFromCourse, draftIsDirty, emptyDraft, scheduleInput, t
 import { ScheduleView, type DuplicateCheck, type SchedulePage } from './ScheduleView';
 import { Skeleton } from '../../design/components/Feedback/Skeleton';
 import { View } from 'react-native';
+import { ChangedElsewhereBanner, RefreshLoseSheet, isChangedElsewhere, useChangedElsewhere } from '../system/ChangedElsewhere';
 
 export type ScheduleMode = 'add' | 'edit' | 'new';
 
@@ -101,6 +102,13 @@ export function ScheduleContainer({
   const [duplicate, setDuplicate] = useState<DuplicateCheck>({ kind: 'checking' });
   const busy = useRef(false);
   const [baseName, setBaseName] = useState('');
+  // D15: the updatedAt of the last read of the course, sent as If-Match with Edit Schedule.
+  const updatedAt = useRef<string | null>(null);
+  const baseDraft = useRef<string | null>(null);
+  const changedElsewhere = useChangedElsewhere({
+    hasUnsaved: draft !== null && baseDraft.current !== null && JSON.stringify(draft) !== baseDraft.current,
+    reload: () => void loadCourse(),
+  });
 
   const loadCourse = useCallback(async () => {
     if (mode === 'add' || !courseId) return;
@@ -108,7 +116,11 @@ export function ScheduleContainer({
     try {
       const c = await api.getCourse(courseId, timeZone);
       setBaseName(c.nameAsWritten);
-      setDraft(draftFromCourse(c, today));
+      const fresh = draftFromCourse(c, today);
+      updatedAt.current = c.updatedAt;
+      baseDraft.current = JSON.stringify(fresh);
+      setDraft(fresh);
+      setSaveFailed(null);
     } catch {
       setLoadFailed(true);
     }
@@ -159,7 +171,7 @@ export function ScheduleContainer({
         notices.set({ message: t('med.m03.added', { name: made.nameAsWritten }) });
         nav.leave();
       } else if (mode === 'edit' && courseId) {
-        await api.editSchedule(courseId, scheduleInput(draft, timeZone));
+        await api.editSchedule(courseId, scheduleInput(draft, timeZone), updatedAt.current);
         notices.set({ message: t('med.m03.scheduleSaved', { name: baseName }) });
         nav.leave();
       } else if (courseId) {
@@ -168,7 +180,8 @@ export function ScheduleContainer({
         nav.openCourse(made.id);
       }
     } catch (e) {
-      if (e instanceof ApiError && e.code === 'COURSE_PAUSED') setSaveFailed(t('med.m03.paused409'));
+      if (isChangedElsewhere(e)) changedElsewhere.mark();
+      else if (e instanceof ApiError && e.code === 'COURSE_PAUSED') setSaveFailed(t('med.m03.paused409'));
       else if (e instanceof ApiError && (e.code === 'COURSE_NOT_ACTIVE' || e.code === 'COURSE_NOT_FINISHED')) setSaveFailed(t('med.m03.notActive409'));
       else setSaveFailed(t('med.m03.saveFailed'));
       busy.current = false;
@@ -213,6 +226,14 @@ export function ScheduleContainer({
       duplicate={duplicate}
       onViewDuplicate={nav.viewCourse}
       reactionSlot={<ReactionNotice matches={reactionMatches} onView={(id) => nav.viewReaction?.(id)} />}
+      changedSlot={
+        mode === 'edit' ? (
+          <>
+            {changedElsewhere.changed ? <ChangedElsewhereBanner prefix="med-m03" onRefresh={changedElsewhere.onRefresh} /> : null}
+            <RefreshLoseSheet prefix="med-m03" state={changedElsewhere} />
+          </>
+        ) : undefined
+      }
       howOpen={howOpen}
       onOpenHow={() => setHowOpen(true)}
       onCloseHow={() => setHowOpen(false)}

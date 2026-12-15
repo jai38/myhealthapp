@@ -24,14 +24,15 @@ export interface EmergencyContactInput {
 export interface EmergencyContactApi {
   /** null when none is saved. */
   get(): Promise<EmergencyContact | null>;
-  save(input: EmergencyContactInput): Promise<EmergencyContact>;
+  /** PUT. `ifMatch` is the `updatedAt` of the last read (D15); a contact removed elsewhere is 409 CHANGED_ELSEWHERE. */
+  save(input: EmergencyContactInput, ifMatch?: string | null): Promise<EmergencyContact>;
   remove(): Promise<void>;
 }
 
 export function createEmergencyContactApi(client: ApiClient = api): EmergencyContactApi {
   return {
     get: () => replyData(client.get('/patient/emergency-contact'), EmergencyContactSchema.nullable()),
-    save: (input) => replyData(client.put('/patient/emergency-contact', input), EmergencyContactSchema),
+    save: (input, ifMatch) => replyData(client.put('/patient/emergency-contact', input, undefined, ifMatch), EmergencyContactSchema),
     async remove() {
       await client.delete('/patient/emergency-contact');
     },

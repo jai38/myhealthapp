@@ -924,3 +924,24 @@ describe('every state of Screens A, B, C and D', () => {
     expect(t('con.title')).toBe('Medical Conditions');
   });
 });
+
+describe.each(['light', 'dark'] as const)('Edit Condition: changed on another device (D15, AT-ED-10) (%s)', (theme) => {
+  it('sends the last-read updatedAt; a stale save writes nothing, shows the banner, and Refresh asks first when typed', async () => {
+    const api = fakeConditionsApi(CONDITIONS, { toReview: 0 });
+    await mount(api, {}, { theme });
+    await press(await screen.findByTestId('con-row-con-1').then(() => 'con-row-con-1'));
+    await screen.findByTestId('con-detail-status');
+    await press('con-detail-edit');
+    await screen.findByTestId('con-name');
+    api.changeElsewhere('con-1', { notes: 'Changed on the other phone' });
+    await type('con-notes', 'My own note');
+    await press('con-save');
+    expect(await screen.findByTestId('con-changed')).toHaveTextContent(has(t('edge.changedElsewhere')));
+    expect(api.ifMatches.length).toBe(1);
+    expect(id('con-notes').props.value).toBe('My own note');
+    await press('con-refresh');
+    expect(await screen.findByTestId('con-refresh-sheet')).toBeTruthy();
+    await press('con-keep-editing');
+    expect(id('con-notes').props.value).toBe('My own note');
+  });
+});

@@ -12,6 +12,7 @@ import type { DoseDisplayState } from '../../design/status';
 import type { StringKey } from '../../design/strings';
 import type { Dose, IntakeBody, SkipReason, Today, TodayCompact } from '../../services/medicines/medicine-types';
 import { clock, hhmmInZone } from '../medicines/medicineFormat';
+import type { QueuedDose } from '../../services/offline/dose-queue';
 
 export type DayPart = 'morning' | 'afternoon' | 'evening';
 
@@ -313,4 +314,42 @@ export function todayNotices(input: {
   if (input.uploading) out.push({ id: 'uploading', kind: 'uploading', message: input.uploading });
   if (input.saved) out.push({ id: 'saved', kind: 'saved', message: input.saved });
   return out;
+}
+
+// ---- Offline queue overlay (Phase 10 D14, ED-01 §6) ---------------------------------------------
+
+/** The id the Undo toast carries for an update that is only queued on this phone. */
+export const QUEUED_ENTRY_PREFIX = 'queued:';
+
+const QUEUED_STATUS = { taken: 'TAKEN', skipped: 'SKIPPED', missed: 'MISSED' } as const;
+
+/**
+ * Today as the person left it: the server's day with their own queued taps laid over it, so a dose they marked
+ * while offline shows what they chose, with "Not sent yet". Only an explicit queued tap changes a dose here
+ * (rule 14); an Undo puts the dose back as Upcoming, Due now or Not confirmed, never as Taken or Missed (rule 15).
+ */
+export function applyQueued(today: Today, items: readonly QueuedDose[], nowMs: number): Today {
+  let out = today;
+  for (const item of items) {
+    const dose = allDoses(out).find((d) => doseKey(d) === doseKey(item));
+    if (!dose) continue;
+    if (item.kind === 'record' && item.status) {
+      out = withDose(out, {
+        ...dose,
+        status: QUEUED_STATUS[item.status],
+        entry: { id: `${QUEUED_ENTRY_PREFIX}${item.id}`, status: item.status, actualAt: item.actualAt ?? null, skipReason: (item.skipReason as SkipReason | undefined) ?? null },
+      });
+    } else if (item.kind === 'undo' && dose.entry) {
+      const at = Date.parse(dose.scheduledAt);
+      const until = dose.dueUntil ? Date.parse(dose.dueUntil) : NaN;
+      const status: Dose['status'] = nowMs < at ? 'UPCOMING' : !Number.isNaN(until) && nowMs <= until ? 'DUE_NOW' : 'NOT_CONFIRMED';
+      out = withDose(out, { ...dose, status, entry: null });
+    }
+  }
+  return out;
+}
+
+/** The doses (by doseKey) that have an update waiting to send. */
+export function unsentDoseKeys(items: readonly QueuedDose[]): Set<string> {
+  return new Set(items.map((i) => doseKey(i)));
 }

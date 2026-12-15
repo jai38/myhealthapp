@@ -8,7 +8,7 @@ export interface EmergencyCardApi {
   /** GET /patient/emergency-card: the card from confirmed data, with the person's choices applied. */
   get(): Promise<EmergencyCard>;
   /** PUT /patient/emergency-card/settings: only the changed keys. 404 for an id that is not the person's. */
-  saveSettings(patch: CardSettingsPatch): Promise<EmergencyCard>;
+  saveSettings(patch: CardSettingsPatch, ifMatch?: string | null): Promise<EmergencyCard>;
   /** POST /patient/emergency-card/reviewed ("It's Correct"): no body. */
   markReviewed(): Promise<EmergencyCard>;
 }
@@ -16,7 +16,7 @@ export interface EmergencyCardApi {
 export function createEmergencyCardApi(client: ApiClient = api): EmergencyCardApi {
   return {
     get: () => replyData(client.get('/patient/emergency-card'), EmergencyCardSchema),
-    saveSettings: (patch) => replyData(client.put('/patient/emergency-card/settings', patch), EmergencyCardSchema),
+    saveSettings: (patch, ifMatch) => replyData(client.put('/patient/emergency-card/settings', patch, undefined, ifMatch), EmergencyCardSchema),
     markReviewed: () => replyData(client.post('/patient/emergency-card/reviewed', {}), EmergencyCardSchema),
   };
 }

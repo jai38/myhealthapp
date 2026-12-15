@@ -85,6 +85,8 @@ export interface TodayGroupCardProps {
   onOpen: (dose: Dose) => void;
   onMore: (dose: Dose) => void;
   formatTime: (d: Date) => string;
+  /** Doses (doseKey) with an update waiting to send. */
+  unsentKeys?: ReadonlySet<string>;
 }
 
 /** One dose row: icon, name, dose · time, Supplement tag, status chip with the taken time, "Tap to update". */
@@ -93,12 +95,15 @@ export function DoseRow({
   formatTime,
   onOpen,
   onMore,
+  unsent = false,
   testID,
 }: {
   dose: Dose;
   formatTime: (d: Date) => string;
   onOpen: (dose: Dose) => void;
   onMore?: (dose: Dose) => void;
+  /** This dose has an update waiting to send (D14): "Not sent yet". */
+  unsent?: boolean;
   testID?: string;
 }) {
   return (
@@ -111,6 +116,7 @@ export function DoseRow({
       state={doseState(dose)}
       formatTime={formatTime}
       hint={dose.status === 'NOT_CONFIRMED' && canOpenDoseUpdate(dose) ? t('today.tapToUpdate') : undefined}
+      unsentLabel={unsent ? t('edge.notSentYet') : undefined}
       onPress={() => onOpen(dose)}
       onMore={onMore ? () => onMore(dose) : undefined}
     />
@@ -129,6 +135,7 @@ export function TodayGroupCard({
   onOpen,
   onMore,
   formatTime,
+  unsentKeys,
 }: TodayGroupCardProps) {
   const { color: c } = useTheme();
   const shown = expanded ? doses : doses.slice(0, ROWS_BEFORE_SHOW_ALL);
@@ -141,7 +148,7 @@ export function TodayGroupCard({
       <GlassCard padding={space.md}>
         {shown.map((dose) => (
           <View key={doseKey(dose)}>
-            <DoseRow dose={dose} formatTime={formatTime} onOpen={onOpen} onMore={onMore} />
+            <DoseRow dose={dose} formatTime={formatTime} onOpen={onOpen} onMore={onMore} unsent={unsentKeys?.has(doseKey(dose)) ?? false} />
             {doseKey(dose) === markTakenKey ? (
               <View style={styles.markTaken}>
                 <MarkTakenButton

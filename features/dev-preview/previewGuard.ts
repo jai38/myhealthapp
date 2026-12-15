@@ -25,6 +25,10 @@ export const PREVIEW_STATES = {
     'allDone-uploading',
     'error',
     'offline',
+    // D14: updates made offline wait on the phone: "Not sent yet" on the rows and the Today line.
+    'offline-queued',
+    // ED-01 §6: the server refused two queued updates; its entries stand and the person is told.
+    'refused',
     'uploading',
     'loading',
     // S06 v1.1 Records to Review row.

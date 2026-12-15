@@ -11,7 +11,17 @@ import { medicinesApi, type MedicinesApi } from '../../services/medicines/medici
 import type { Dose, IntakeBody, Today } from '../../services/medicines/medicine-types';
 import { useConnectivity } from '../../services/network/useConnectivity';
 import { deviceTimeZone } from '../medicines/medicineFormat';
-import { markTakenBody, todayScreenState, withDose, type TodayScreenState } from './todayModel';
+import { doseQueue, newClientEntryId, type DoseQueue, type QueuedDose, type RefusedDose } from '../../services/offline/dose-queue';
+import { createReplayer, doseReplayer, type Replayer } from '../../services/offline/dose-replay';
+import {
+  QUEUED_ENTRY_PREFIX,
+  applyQueued,
+  markTakenBody,
+  todayScreenState,
+  unsentDoseKeys,
+  withDose,
+  type TodayScreenState,
+} from './todayModel';
 
 const TICK_MS = 60_000;
 
@@ -34,6 +44,13 @@ export interface UseTodayResult {
   lastUpdatedAt: number | null;
   nowMs: number;
   retry: () => Promise<void>;
+  /** Doses with an update waiting to send (doseKey), shown "Not sent yet" (ED-01 §6). */
+  unsentKeys: ReadonlySet<string>;
+  /** How many dose updates wait to send. */
+  unsentCount: number;
+  /** Updates the server refused on replay, until the person says OK. */
+  refused: RefusedDose[];
+  dismissRefused: (id: string) => Promise<void>;
   /** The explicit Mark as Taken tap: logs now. Returns the entry id for Undo. */
   markTaken: (dose: Dose) => Promise<{ entryId: string; before: Dose }>;
   /** Undo within the toast: deletes that entry, so the dose goes back with no trace of Taken. */
@@ -42,10 +59,30 @@ export interface UseTodayResult {
   saveUpdate: (dose: Dose, body: IntakeBody) => Promise<void>;
 }
 
-export function useToday(api: TodayApi = medicinesApi, now: () => number = () => Date.now()): UseTodayResult {
+export interface TodayOfflineDeps {
+  /** Where unsent dose updates are kept. Defaults to the phone's own queue (D14). */
+  queue?: DoseQueue;
+  replayer?: Replayer;
+}
+
+/** A request that never reached the server (or whose answer never came back): the update is kept on the phone. */
+const lostConnection = (e: unknown) => e instanceof ApiError && e.statusCode === 0;
+
+export function useToday(
+  api: TodayApi = medicinesApi,
+  now: () => number = () => Date.now(),
+  deps: TodayOfflineDeps = {},
+): UseTodayResult {
   const timeZone = useMemo(deviceTimeZone, []);
   const offline = useConnectivity().status === 'offline';
-  const [today, setToday] = useState<Today | null>(() => todayCache.get('today')?.today ?? null);
+  const queue = deps.queue ?? doseQueue;
+  const replayer = useMemo<Replayer>(
+    () => deps.replayer ?? (deps.queue ? createReplayer({ queue: deps.queue, api: () => api as never }) : doseReplayer),
+    [deps.replayer, deps.queue, api],
+  );
+  const [queued, setQueued] = useState<QueuedDose[]>([]);
+  const [refused, setRefused] = useState<RefusedDose[]>([]);
+  const [rawToday, setToday] = useState<Today | null>(() => todayCache.get('today')?.today ?? null);
   const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(() => todayCache.get('today')?.at ?? null);
   const [failed, setFailed] = useState(false);
   const [hasCourses, setHasCourses] = useState<boolean | null>(null);
@@ -123,53 +160,161 @@ export function useToday(api: TodayApi = medicinesApi, now: () => number = () =>
     wasOffline.current = offline;
   }, [offline, load]);
 
+  const offlineRef = useRef(offline);
+  offlineRef.current = offline;
+
+  // The queue: read at start, and again whenever it changes. Another person signing in clears it (queue.syncWithSession).
+  const readQueue = useCallback(async () => {
+    const [q, r] = await Promise.all([queue.list(), queue.refused()]);
+    if (!alive.current) return;
+    setQueued(q);
+    setRefused(r);
+  }, [queue]);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    void readQueue();
+    // Opening Today sends what waits too (single-flight, so the app's own replay and this one never overlap).
+    if (!offlineRef.current) void replayer.replay().catch(() => undefined);
+    const stop = queue.subscribe(() => void readQueue());
+    // D14: after a replay sent or refused something, ask the server for the day again (the server's entry wins).
+    const stopReplay = replayer.subscribe(() => void load());
+    return () => {
+      alive.current = false;
+      stop();
+      stopReplay();
+    };
+  }, [queue, replayer, readQueue, load]);
+
+  // D14: back online, send what waits (the app also does this on reconnect, on foreground and after each request).
+  const wasOfflineForReplay = useRef(offline);
+  useEffect(() => {
+    if (wasOfflineForReplay.current && !offline) void replayer.replay().catch(() => undefined);
+    wasOfflineForReplay.current = offline;
+  }, [offline, replayer]);
+
+  const toastEntryId = (id: string) => `${QUEUED_ENTRY_PREFIX}${id}`;
+
   const markTaken = useCallback(
     async (dose: Dose) => {
       if (busy.current) throw new ApiError(0, 'BUSY', 'Already saving');
       busy.current = true;
+      const tapped = new Date(now());
+      const clientEntryId = newClientEntryId();
       try {
-        const res = await api.recordIntake(dose.courseId, markTakenBody(dose));
-        if (res.dose) setToday((cur) => (cur ? withDose(cur, res.dose as Dose) : cur));
-        else void load();
-        return { entryId: res.entry.id, before: dose };
-      } catch (e) {
-        if (e instanceof ApiError && e.statusCode === 409) void load();
-        throw e;
+        if (!offlineRef.current) {
+          try {
+            const res = await api.recordIntake(dose.courseId, { ...markTakenBody(dose), clientEntryId });
+            if (res.dose) setToday((cur) => (cur ? withDose(cur, res.dose as Dose) : cur));
+            else void load();
+            return { entryId: res.entry.id, before: dose };
+          } catch (e) {
+            if (!lostConnection(e)) {
+              if (e instanceof ApiError && e.statusCode === 409) void load();
+              throw e;
+            }
+          }
+        }
+        // Offline, or the connection dropped mid-request: kept on the phone with the same id, so a send that
+        // already got through is still one entry. The tap time is the entry's actualAt.
+        const kept = await queue.enqueueRecord(
+          { courseId: dose.courseId, scheduledDate: dose.scheduledDate, scheduledTime: dose.scheduledTime, status: 'taken', actualAt: tapped.toISOString(), clientEntryId },
+          tapped,
+        );
+        if (!kept) throw new ApiError(0, 'NETWORK_ERROR', 'Not saved');
+        return { entryId: toastEntryId(kept.id), before: dose };
       } finally {
         busy.current = false;
       }
     },
-    [api, load],
+    [api, load, queue, now],
   );
 
   const undoTaken = useCallback(
     async (entryId: string, before: Dose) => {
       busy.current = true;
       try {
-        await api.deleteIntake(entryId);
-        setToday((cur) => (cur ? withDose(cur, before) : cur));
+        if (entryId.startsWith(QUEUED_ENTRY_PREFIX)) {
+          // Only on this phone: Taken then Undo sends nothing (AT-ED-07). If it was already sent, nothing here can
+          // say which entry it became, so the screen asks the server again and the person is told it was not undone.
+          // Paused: a send of this very entry finishes first, so it is either still here to remove or already sent.
+          const removed = await replayer.whilePaused(() => queue.cancel(before));
+          if (!removed) throw new ApiError(0, 'NOT_QUEUED', 'Already sent');
+          return;
+        }
+        try {
+          if (offlineRef.current) throw new ApiError(0, 'NETWORK_ERROR', 'offline');
+          await api.deleteIntake(entryId);
+          setToday((cur) => (cur ? withDose(cur, before) : cur));
+        } catch (e) {
+          if (!lostConnection(e)) throw e;
+          await queue.enqueueUndo(
+            { courseId: before.courseId, scheduledDate: before.scheduledDate, scheduledTime: before.scheduledTime, entryId },
+            new Date(now()),
+          );
+        }
       } finally {
         busy.current = false;
-        void load();
+        if (!offlineRef.current) void load();
       }
     },
-    [api, load],
+    [api, load, queue, now, replayer],
   );
 
   const saveUpdate = useCallback(
     async (dose: Dose, body: IntakeBody) => {
-      try {
-        const res = await api.recordIntake(dose.courseId, body);
-        if (res.dose) setToday((cur) => (cur ? withDose(cur, res.dose as Dose) : cur));
-        void load();
-      } catch (e) {
-        if (e instanceof ApiError && e.statusCode === 409) void load();
-        throw e;
+      const clientEntryId = newClientEntryId();
+      if (!offlineRef.current) {
+        try {
+          const res = await api.recordIntake(dose.courseId, { ...body, clientEntryId });
+          if (res.dose) setToday((cur) => (cur ? withDose(cur, res.dose as Dose) : cur));
+          void load();
+          return;
+        } catch (e) {
+          if (!lostConnection(e)) {
+            if (e instanceof ApiError && e.statusCode === 409) void load();
+            throw e;
+          }
+        }
       }
+      const kept = await replayer.whilePaused(() => queue.enqueueRecord(
+        {
+          courseId: dose.courseId,
+          scheduledDate: dose.scheduledDate,
+          scheduledTime: dose.scheduledTime,
+          status: body.status,
+          ...(body.actualAt ? { actualAt: body.actualAt } : {}),
+          ...(body.skipReason ? { skipReason: body.skipReason } : {}),
+          clientEntryId,
+        },
+        new Date(now()),
+      ));
+      if (!kept) throw new ApiError(0, 'NETWORK_ERROR', 'Not saved');
     },
-    [api, load],
+    [api, load, queue, now, replayer],
   );
 
+  const dismissRefused = useCallback((id: string) => queue.dismissRefused(id), [queue]);
+
+  // The day with the person's own unsent taps laid over it.
+  const today = useMemo(() => (rawToday ? applyQueued(rawToday, queued, nowMs) : null), [rawToday, queued, nowMs]);
+  const unsentKeys = useMemo(() => unsentDoseKeys(queued), [queued]);
+
   const screenState = todayScreenState({ today, failed, hasCourses });
-  return { screenState, today, failed, isOffline: offline, lastUpdatedAt, nowMs, retry: load, markTaken, undoTaken, saveUpdate };
+  return {
+    screenState,
+    today,
+    failed,
+    isOffline: offline,
+    lastUpdatedAt,
+    nowMs,
+    retry: load,
+    unsentKeys,
+    unsentCount: queued.length,
+    refused,
+    dismissRefused,
+    markTaken,
+    undoTaken,
+    saveUpdate,
+  };
 }

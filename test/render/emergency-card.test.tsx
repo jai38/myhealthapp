@@ -33,6 +33,7 @@ import {
   type FakePerson,
   type FakeState,
 } from '../../features/dev-preview/emergencyFixtures';
+import { ApiError } from '../../services/api/client';
 import { __keepAwakeCount } from './support/expo-keep-awake-count';
 
 const id = (s: string) => screen.getByTestId(s);
@@ -514,5 +515,19 @@ describe('The ✚ Emergency button on the Profile header', () => {
   it('is not drawn where nothing opens (never a dead button)', async () => {
     await render(header());
     expect(maybe('profile-emergency')).toBeNull();
+  });
+});
+
+describe('Edit Card: changed on another device (D15, AT-ED-10)', () => {
+  it.each(['light', 'dark'] as const)('a stale card choice shows the banner and keeps the screen as it was (%s)', async (theme) => {
+    const { api, store } = await mountEdit({ theme });
+    await screen.findByTestId('ecard-edit-row-gender');
+    vi.spyOn(api, 'saveSettings').mockRejectedValueOnce(new ApiError(409, 'CHANGED_ELSEWHERE', 'changed'));
+    await press('ecard-edit-row-gender');
+    await screen.findByTestId('ecard-changed');
+    expect(store.get().card?.settings.showGender).toBe(true);
+    expect(maybe('ecard-edit-save-failed')).toBeNull();
+    await press('ecard-refresh');
+    await waitFor(() => expect(maybe('ecard-changed')).toBeNull());
   });
 });

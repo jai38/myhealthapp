@@ -323,7 +323,10 @@ export function previewScenario(screen: PreviewScreen, state: string): PreviewSc
       case 'error':
         return { ...BASE, apiFails: true };
       case 'offline':
+      case 'offline-queued':
         return { ...BASE, ...withDoses(DUE_NOW_TODAY), offline: true };
+      case 'refused':
+        return { ...BASE, ...withDoses(RETURNING_TODAY) };
       case 'newUserComplete':
         return { ...BASE, healthProfile: PROFILE_COMPLETE };
       case 'newUser':

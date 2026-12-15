@@ -14,6 +14,7 @@ import { ReadingToastHost } from '../measurements/ReadingToastHost';
 import { DetailLayout, LoadFailed, LoadingBlock, NavRow, RowGroup, SectionLabel, StaleNote } from './ProfileParts';
 import { bloodGroupDisplay, heightDisplay, implantsSubtitle, weightDisplay, weightSourceLine } from './profileModel';
 import { useResource } from './useResource';
+import { RefreshLoseSheet, isChangedElsewhere, useChangedElsewhere } from '../system/ChangedElsewhere';
 
 export type HealthSheet = 'height' | 'blood' | null;
 
@@ -130,20 +131,40 @@ export function HealthDetailsScreen({ onBack, onOpenImplants, onOpenWeight, onAd
     setSheet(next);
   };
 
+  // D15: the save carries the updatedAt of the last read. A refusal writes nothing: the sheet stays open with what was
+  // typed and shows the banner; Refresh asks first (what was typed is lost), then loads the newer details.
+  const changedElsewhere = useChangedElsewhere({
+    hasUnsaved: true,
+    reload: () => {
+      setStatus('idle');
+      profile.reload();
+    },
+  });
   const save = async (patch: HealthProfilePatch) => {
     setStatus('saving');
     try {
-      profileStore.set(await profileStore.service.save(patch));
+      profileStore.set(await profileStore.service.save(patch, profile.data?.updatedAt ?? null));
       setSheet(null);
       setStatus('idle');
-    } catch {
-      // The sheet stays open with what was typed, and offers Try Again.
-      setStatus('failed');
+      changedElsewhere.reset();
+    } catch (e) {
+      if (isChangedElsewhere(e)) {
+        changedElsewhere.mark();
+        setStatus('idle');
+      } else {
+        // The sheet stays open with what was typed, and offers Try Again.
+        setStatus('failed');
+      }
     }
   };
 
-  const close = () => open(null);
-  const common = { visible: true, profile: profile.data, status, onSave: save, onClose: close };
+  const close = () => {
+    changedElsewhere.reset();
+    open(null);
+  };
+  const common = { visible: true, profile: profile.data, status, onSave: save, onClose: close, changedElsewhere };
+  // A refresh loads newer details: the sheet starts again from them.
+  const sheetKey = profile.data?.updatedAt ?? 'none';
   return (
     <>
       <HealthDetailsView
@@ -158,8 +179,9 @@ export function HealthDetailsScreen({ onBack, onOpenImplants, onOpenWeight, onAd
         onAddWeight={onAddWeight ?? (() => router.push({ pathname: '/measurements/add', params: { type: 'WEIGHT' } }))}
         onBack={onBack}
       />
-      {sheet === 'height' ? <HeightSheet {...common} /> : null}
-      {sheet === 'blood' ? <BloodGroupSheet {...common} /> : null}
+      {sheet === 'height' ? <HeightSheet key={sheetKey} {...common} /> : null}
+      {sheet === 'blood' ? <BloodGroupSheet key={sheetKey} {...common} /> : null}
+      {sheet !== null ? <RefreshLoseSheet prefix="health" state={changedElsewhere} /> : null}
       <ReadingToastHost />
     </>
   );
