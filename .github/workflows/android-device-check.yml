@@ -54,9 +54,10 @@ jobs:
             adb install -r app.apk
             adb shell pm grant com.ayoreni.app.dev android.permission.POST_NOTIFICATIONS || true
             mkdir -p screens
-            maestro test -e OTP="$OTP" --test-output-dir screens e2e/maestro/smoke.yaml || (adb exec-out screencap -p > screens/99-failure-normal.png; exit 1)
+            adb logcat -c
+            maestro test -e OTP="$OTP" --test-output-dir screens e2e/maestro/smoke.yaml || (adb exec-out screencap -p > screens/99-failure-normal.png; adb logcat -d -s ReactNativeJS:V AndroidRuntime:E ReactNative:E > screens/crash-log.txt; exit 1)
             adb shell settings put system font_scale 1.3
-            maestro test --test-output-dir screens e2e/maestro/large-text.yaml || (adb exec-out screencap -p > screens/99-failure-large.png; exit 1)
+            maestro test --test-output-dir screens e2e/maestro/large-text.yaml || (adb exec-out screencap -p > screens/99-failure-large.png; adb logcat -d -s ReactNativeJS:V AndroidRuntime:E ReactNative:E > screens/crash-log.txt; exit 1)
       - name: Publish screenshots
         if: always()
         env:
@@ -64,7 +65,7 @@ jobs:
         run: |
           name="android-check.zip"
           [ -d screens ] || exit 0
-          find screens -name '*.png' | zip -q -j "$name" -@ || exit 0
+          find screens \( -name '*.png' -o -name '*.txt' \) | zip -q -j "$name" -@ || exit 0
           gh release view android-check --repo ${{ github.repository }} >/dev/null 2>&1 || \
             gh release create android-check --prerelease --title "Android device check screenshots" --notes "Screenshots from the Android device check (synthetic dev data only)." --repo ${{ github.repository }}
           gh release upload android-check "$name" --clobber --repo ${{ github.repository }}
