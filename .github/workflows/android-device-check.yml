@@ -50,7 +50,9 @@ jobs:
           script: |
             adb shell wm size 1080x2400 && adb shell wm density 420
             adb shell settings put system font_scale 1.0
-            sleep 30
+            adb shell settings put global hide_error_dialogs 1
+            adb shell settings put global anr_show_background 0
+            sleep 60
             adb install -r app.apk
             adb shell pm grant com.ayoreni.app.dev android.permission.POST_NOTIFICATIONS || true
             mkdir -p screens
