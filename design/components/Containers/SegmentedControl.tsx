@@ -63,12 +63,19 @@ const SEGMENT_HIT_SLOP = { top: 6, bottom: 6 } as const;
 const styles = StyleSheet.create({
   track: {
     flexDirection: 'row',
-    // v4: a pill track with a pill segment.
-    borderRadius: radius.full,
+    // Large text: segments that no longer fit wrap to a new row instead of cutting words off.
+    flexWrap: 'wrap',
+    // v4: a pill track with a pill segment. The card radius is a pill at one row (44 high) and
+    // stays a rounded box when the segments wrap.
+    borderRadius: radius.card,
     padding: space.xxs,
   },
   segment: {
-    flex: 1,
+    // Sized by its label, then the spare width is shared: a short label ("All") gives room to a
+    // long one ("Supplements"), which equal thirds cut off on a 360-wide phone.
+    flexGrow: 1,
+    flexShrink: 0,
+    flexBasis: 'auto',
     minHeight: 36,
     alignItems: 'center',
     justifyContent: 'center',

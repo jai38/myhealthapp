@@ -79,3 +79,12 @@ export function initials(name: string): string {
 export function tabBarFill(os: string, c: { bg: { tabBar: string; surface: string } }): string {
   return os === 'web' ? c.bg.tabBar : c.bg.surface;
 }
+
+/**
+ * Height of the solid floor drawn under the floating bar on native, from the screen's bottom
+ * edge to the bar's top, so scrolling content never shows in the gap below or beside the bar.
+ * Web draws blur instead and needs no floor (0).
+ */
+export function tabBarFloorHeight(os: string, safeAreaBottom: number): number {
+  return os === 'web' ? 0 : tabBarBottom(safeAreaBottom) + tabBarLayout.height;
+}
