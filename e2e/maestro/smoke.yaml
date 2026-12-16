@@ -63,6 +63,7 @@ env:
     visible:
       id: "tab-bar"
     timeout: 45000
+- runFlow: allow-screenshots.yaml
 - runFlow:
     file: tabs.yaml
     env:
