@@ -5,7 +5,7 @@
 // There are no dose rows and no bills: the server leaves them out, and nothing here adds any (rules 14, 15).
 import React, { useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
 import { Button } from '../../design/components/Actions/Button';
@@ -454,7 +454,7 @@ export function TimelineView(p: TimelineViewProps) {
     for (const row of rows) {
       if (row.kind === 'year') {
         sticky.push(children.length);
-        children.push(<YearHeading key={row.key} row={row} onOpenJump={p.onOpenJump} onLayout={(y) => p.registerAnchor(row.key, y)} />);
+        children.push(<YearHeading key={row.key} row={row} onOpenJump={p.onOpenJump} onLayout={(e) => p.registerAnchor(row.key, e.nativeEvent.layout.y)} />);
       } else if (row.kind === 'month') {
         children.push(
           <Text key={row.key} variant="caption" style={[styles.month, { color: c.text.secondary }]} testID={`tl-month-${row.text}`}>
@@ -538,10 +538,13 @@ export function TimelineView(p: TimelineViewProps) {
   );
 }
 
-function YearHeading({ row, onOpenJump, onLayout }: { row: Extract<Row, { kind: 'year' }>; onOpenJump: () => void; onLayout: (y: number) => void }) {
+// A sticky header. On a phone React Native wraps it, clones it with onLayout: undefined and calls
+// onLayout itself with the wrapper's position; on web the heading's own View reports it. So onLayout
+// is optional here and passed straight through, never called directly (that crashed on Android).
+function YearHeading({ row, onOpenJump, onLayout }: { row: Extract<Row, { kind: 'year' }>; onOpenJump: () => void; onLayout?: (e: LayoutChangeEvent) => void }) {
   const { color: c } = useTheme();
   return (
-    <View style={[styles.year, { backgroundColor: c.bg.screen }]} testID={`tl-year-${row.year}`} onLayout={(e) => onLayout(e.nativeEvent.layout.y)}>
+    <View style={[styles.year, { backgroundColor: c.bg.screen }]} testID={`tl-year-${row.year}`} onLayout={onLayout}>
       <Pressable testID={`tl-year-${row.year}-heading`} accessibilityRole="header" accessibilityLabel={t('tl.yearA11y', { year: row.year })} onPress={onOpenJump} style={styles.yearText}>
         {/* The Pressable above is the one header; the year inside is plain text, so web draws one heading, not two nested. */}
         <Text variant="title2" tabular accessibilityRole="text" style={{ color: c.text.primary }}>
