@@ -1,0 +1,34 @@
+# The app blocks screenshots on health screens until "Allow screenshots" is on (Phase 11 T1).
+# Turn it on so the check's screenshots are not black. The switch tap is optional so this also
+# runs on builds from before the setting existed.
+appId: com.ayoreni.app.dev
+---
+- tapOn:
+    id: "tab-bar-profile"
+- extendedWaitUntil:
+    visible: "Health Details"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Privacy & Security"
+    direction: DOWN
+- tapOn: "Privacy & Security"
+- tapOn:
+    id: "ps-row-lock"
+    optional: true
+- tapOn:
+    id: "ps-screenshots-switch"
+    optional: true
+- back
+# Back again only if still inside Privacy & Security (the tab bar is hidden there).
+- runFlow:
+    when:
+      notVisible:
+        id: "tab-bar"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 15000
+- tapOn:
+    id: "tab-bar-today"

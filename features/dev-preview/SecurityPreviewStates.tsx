@@ -11,6 +11,7 @@ import { CantChange, MoveConfirm, NumberEntry } from '../security/NumberViews';
 import type { NumberStatus } from '../security/NumberViews';
 import { ChangeDone, OtherWays, VerifyCurrent } from '../security/ChangeNumberViews';
 import type { VerifyStatus } from '../security/ChangeNumberViews';
+import { SwitcherCoverView } from '../security/CaptureProtection';
 import { LinkButton } from '../signin/SigninParts';
 import { RecoverCant } from '../security/RecoverViews';
 import { SignOutOthers } from '../security/SignOutOthers';
@@ -67,6 +68,7 @@ function lock(over: Partial<React.ComponentProps<typeof AppLockView>> = {}) {
       failed={false}
       lockAfter="now"
       onLockAfter={noop}
+      screenshots={{ allowed: false, onToggle: noop }}
       onBack={noop}
       onToggle={noop}
       onKeepOn={noop}
@@ -208,12 +210,16 @@ export const SECURITY_PREVIEW_STATES: Record<string, () => React.ReactElement> =
   'ps-home-used': () => home({ recovery: USED }),
   'ps-home-unconfirmed': () => home({ recovery: UNCONFIRMED }),
   'ps-home-lock-off': () => home({ lockOn: false, devices: [IPHONE] }),
+  'ps-home-rooted': () => home({ rootedCard: true, onRootedOk: noop }),
   'ps-home-failed': () => home({ load: 'failed', recovery: null, devices: null }),
   // PR-04 Screen B
   'ps-lock-on': () => lock(),
   'ps-lock-after-1m': () => lock({ lockAfter: '1m' }),
   'ps-lock-after-5m': () => lock({ lockAfter: '5m' }),
   'ps-lock-off': () => lock({ on: false }),
+  'ps-lock-screenshots-allowed': () => lock({ screenshots: { allowed: true, onToggle: noop } }),
+  'ps-lock-no-screenshots-row': () => lock({ screenshots: undefined }),
+  'ps-lock-rooted-line': () => lock({ rootedLine: true }),
   'ps-lock-confirm-off': () => lock({ confirmOff: true }),
   'ps-lock-no-screen-lock': () => lock({ on: false, canLock: false }),
   'ps-lock-removed': () => lock({ on: false, removedSheet: true }),
@@ -234,6 +240,8 @@ export const SECURITY_PREVIEW_STATES: Record<string, () => React.ReactElement> =
   'ps-phones-confirm-all': () => phones({ confirmAll: true }),
   'ps-phones-offline': () => phones({ load: 'failed', devices: [] }),
   'ps-phones-cancelled': () => phones({ note: 'cancelled' }),
+  // App-switcher cover (always on, no setting)
+  'switcher-cover': () => <SwitcherCoverView />,
   // A03 after a new-phone sign-in
   'a03-others': () => <SignOutOthers devices={[PIXEL, WEB]} signedOut={new Set()} confirming={null} now={NOW} onAsk={noop} onConfirm={noop} onCancel={noop} onDone={noop} />,
   'a03-others-signed-out': () => <SignOutOthers devices={[PIXEL, WEB]} signedOut={new Set(['d2'])} confirming={null} now={NOW} onAsk={noop} onConfirm={noop} onCancel={noop} onDone={noop} />,
