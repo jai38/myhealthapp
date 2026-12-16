@@ -377,6 +377,8 @@ describe('new user: S03 → S04 → A01 → A02', () => {
     await fireEvent.press(screen.getByTestId('a01-turn-on'));
     expect(deps.setAppLock).toHaveBeenCalledWith(true);
     expect(await screen.findByTestId('a02-code')).toHaveTextContent('K7QF-29XD-M4PN-8RWC');
+    // Large text: the code wraps instead of being cut off (accessibility pass, Phase 11 T3).
+    expect(screen.getByTestId('a02-code').props.numberOfLines).toBeUndefined();
     expect(screen.getByTestId('a02-continue').props.accessibilityState?.disabled).toBe(true);
     await fireEvent.press(screen.getByTestId('a02-copy'));
     expect(deps.writeClipboard).toHaveBeenCalledWith('K7QF-29XD-M4PN-8RWC');

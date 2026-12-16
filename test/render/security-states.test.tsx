@@ -192,6 +192,9 @@ describe('P01 Change phone number', () => {
     expect(text('cn-dont-have-2')).toBeTruthy();
     expect(screen.queryByTestId('s02-change-number')).toBeNull();
     expect(text('s02-paste')).toBeTruthy();
+    // 36-tall pill: its slop makes the touch target at least 48 (accessibility pass, Phase 11 T3).
+    const slop = screen.getByTestId('s02-paste').props.hitSlop ?? {};
+    expect(36 + (slop.top ?? 0) + (slop.bottom ?? 0)).toBeGreaterThanOrEqual(48);
   });
   it('a wrong code', async () => {
     await show('cn-code-current-wrong');

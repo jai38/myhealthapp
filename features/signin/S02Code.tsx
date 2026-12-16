@@ -216,6 +216,7 @@ export function S02Code({
                 accessibilityRole="button"
                 accessibilityLabel={t('s02.pasteLabel')}
                 onPress={onPaste}
+                hitSlop={PASTE_HIT_SLOP}
                 style={[styles.paste, { backgroundColor: c.bg.glass, borderColor: c.bg.glassHairline }]}
               >
                 <Icon name="clipboard-outline" size="sm" color={c.text.link} />
@@ -289,6 +290,9 @@ export function S02Code({
     </SigninLayout>
   );
 }
+
+// The Paste pill is 36 tall; 6 of slop above and below gives a 48 touch target (accessibility pass, Phase 11 T3).
+const PASTE_HIT_SLOP = { top: 6, bottom: 6 } as const;
 
 const styles = StyleSheet.create({
   heading: { gap: space.xs, alignItems: 'center' },
