@@ -4,7 +4,7 @@
 // unchecked read text appears only in the preview, under its banner, with a "Not checked" tag on each field.
 // There are no dose rows and no bills: the server leaves them out, and nothing here adds any (rules 14, 15).
 import React, { useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
@@ -46,10 +46,19 @@ import {
 
 export type Load = 'loading' | 'ready' | 'failed';
 
+/**
+ * The date column grows with the phone's text size (capped at 1.5x), so a range such as "30 Dec 2025–4 Jan 2026"
+ * takes two lines at large text instead of four (Android device check, 16 Dec).
+ */
+export function dateColWidth(fontScale: number): number {
+  return Math.round(72 * Math.min(Math.max(fontScale || 1, 1), 1.5));
+}
+
 // ---- A row -------------------------------------------------------------------------------------------------
 
 export function EntryRow({ entry, showDate = true, query = '', onOpen, onOpenDay }: { entry: Entry; showDate?: boolean; query?: string; onOpen: () => void; onOpenDay?: (day: string) => void }) {
   const { color: c } = useTheme();
+  const dateWidth = { width: dateColWidth(useWindowDimensions().fontScale) };
   const mark = markOf(entry);
   const dim = mark.kind === 'notChecked';
   const day = dayOf(entry.date);
@@ -64,14 +73,14 @@ export function EntryRow({ entry, showDate = true, query = '', onOpen, onOpenDay
             accessibilityRole="button"
             accessibilityLabel={`${t('tl.day.open')}, ${dateText}`}
             onPress={() => onOpenDay(day)}
-            style={styles.dateCol}
+            style={[styles.dateCol, dateWidth]}
           >
             <Text variant="callout" tabular style={{ color: c.text.link }}>
               {dateText}
             </Text>
           </Pressable>
         ) : (
-          <View style={styles.dateCol} testID={`tl-entry-${entry.id}-date`}>
+          <View style={[styles.dateCol, dateWidth]} testID={`tl-entry-${entry.id}-date`}>
             <Text variant="callout" tabular style={{ color: c.text.secondary }}>
               {dateText}
             </Text>

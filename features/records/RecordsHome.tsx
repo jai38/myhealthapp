@@ -14,7 +14,7 @@ import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { HealthRecord } from '../../services/records/health-records-service';
 import type { RecordsSummary } from '../../services/records/records-summary';
-import { AddRecordPill, HeaderIcon, NoteCard, OfflineLine, RecordRow, RowsCard, TypeTile, recordsStyles } from '../recordsLibrary/RecordsParts';
+import { AddRecordPill, NoteCard, OfflineLine, RecordRow, RowsCard, TypeTile, recordsStyles } from '../recordsLibrary/RecordsParts';
 import { orderedSections, type RecordsHomeNav, type RecordsSection } from './sections';
 
 export interface RecordsHomeProps {
@@ -49,7 +49,19 @@ export function RecordsHome({ summary, failed, offline, nav, onRetry, sections, 
   return (
     <View style={styles.fill} testID="r00">
       <View style={styles.top}>
-        <HeaderIcon testID="r00-search" icon="search" label={t('recordsHome.search')} onPress={() => nav.openDocuments({ search: true })} />
+        {/* A search bar across the row, not a lone icon under the title (Android device check, 16 Dec). */}
+        <Pressable
+          testID="r00-search"
+          accessibilityRole="button"
+          accessibilityLabel={t('recordsHome.search')}
+          onPress={() => nav.openDocuments({ search: true })}
+          style={({ pressed }) => [styles.searchBar, { backgroundColor: c.bg.surface, borderColor: c.bg.glassEdge }, pressed && { opacity: 0.7 }]}
+        >
+          <Icon name="search" size="sm" color={c.text.secondary} />
+          <Text variant="body" numberOfLines={1} style={{ color: c.text.secondary, flexShrink: 1 }}>
+            {t('recordsHome.search')}
+          </Text>
+        </Pressable>
       </View>
       <ScrollView ref={scroll} contentContainerStyle={recordsStyles.page}>
         {offline && summary ? <OfflineLine testID="r00-offline" text={t('recordsHome.offline')} /> : null}
@@ -160,7 +172,8 @@ function SectionRow({ section, summary, onOpen }: { section: RecordsSection; sum
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  top: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: space.lg, paddingTop: space.sm },
+  top: { paddingHorizontal: space.lg, paddingTop: space.sm },
+  searchBar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44, borderRadius: 9999, borderWidth: 1, paddingHorizontal: space.md },
   skeletons: { gap: space.sm },
   first: { gap: space.md, alignItems: 'flex-start' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 68, paddingHorizontal: space.md, paddingVertical: space.md },
