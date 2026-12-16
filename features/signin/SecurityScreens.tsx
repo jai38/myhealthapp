@@ -223,8 +223,9 @@ export function A02Show({
         <Text variant="overline" style={{ color: c.text.secondary }}>
           {t('a02.fieldLabel')}
         </Text>
-        {/* Selectable, so it can be copied by hand too. Never logged or sent anywhere. */}
-        <Text variant="title2" tabular selectable align="center" numberOfLines={1} style={{ color: c.text.primary, letterSpacing: 1 }} testID="a02-code">
+        {/* Selectable, so it can be copied by hand too. Never logged or sent anywhere. No line limit: at large
+            text the code wraps at its dashes instead of being cut off, since people write it down. */}
+        <Text variant="title2" tabular selectable align="center" style={{ color: c.text.primary, letterSpacing: 1 }} testID="a02-code">
           {code ?? '····-····-····-····'}
         </Text>
         <PrimaryButton testID="a02-copy" label={t('a02.copy')} icon="copy-outline" onPress={onCopy} disabled={!code} />

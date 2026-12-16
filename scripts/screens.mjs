@@ -12,6 +12,8 @@
 //   node scripts/screens.mjs --only signin       -> the sign-in screens (S01–S03, A01–A04): states come from
 //                                                   features/dev-preview/SigninPreview.tsx
 //   node scripts/screens.mjs --variants 360,430,360-fs2   -> only these sizes (default: 360, 402, 360-fs2)
+//   node scripts/screens.mjs --check-a11y             -> exit 6 if a control has no screen reader name; also
+//                                                       lists touch targets under 44 points
 //   node scripts/screens.mjs --check-labels           -> exit 5 if a button or tab label spills out of
 //                                                       its button or wraps (04b task 10)
 //
@@ -95,6 +97,7 @@ function parseArgs(argv) {
     else if (argv[i] === '--themes') args.themes = argv[++i].split(',');
     else if (argv[i] === '--variants') args.variants = argv[++i].split(',');
     else if (argv[i] === '--check-labels') args.checkLabels = true;
+    else if (argv[i] === '--check-a11y') args.checkA11y = true;
     else throw new Error(`Unknown argument ${argv[i]}`);
   }
   return args;
@@ -164,7 +167,21 @@ function measure() {
       if (Number.isFinite(lineHeight) && r.height > lineHeight * 1.5) labelWrap.push(describe(el));
     }
   }
+  // Accessibility pass (Phase 11 T3): controls a screen reader cannot name, and touch targets
+  // under 44 points. hitSlop is not drawn on web, so a small target may still be fine on a phone.
+  const unnamed = [];
+  const smallTargets = [];
+  const controls = '[role="button"], [role="tab"], [role="switch"], [role="link"], [role="checkbox"], [role="radio"], input, textarea';
+  for (const el of document.querySelectorAll(controls)) {
+    const r = el.getBoundingClientRect();
+    if (!visible(el, r)) continue;
+    const name = (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.getAttribute('placeholder') || el.innerText || '').trim();
+    if (!name) unnamed.push(describe(el) + ` <${el.getAttribute('role') || el.tagName.toLowerCase()}>`);
+    if (r.width < 43.5 || r.height < 43.5) smallTargets.push(`${describe(el)} ${Math.round(r.width)}x${Math.round(r.height)}`);
+  }
   return {
+    unnamed: unnamed.slice(0, 12),
+    smallTargets: smallTargets.slice(0, 12),
     labelOverflow: labelOverflow.slice(0, 8),
     labelWrap: labelWrap.slice(0, 8),
     pageScrollsHorizontally: document.documentElement.scrollWidth > vw + 1,
@@ -299,6 +316,12 @@ async function main() {
     console.error(`Label does not fit in ${e.file}: ${[...e.labelOverflow, ...e.labelWrap].join('; ')}`);
   }
   if (args.checkLabels && spilled.length > 0) process.exitCode = 5;
+  if (args.checkA11y) {
+    const unnamed = index.filter((e) => e.unnamed?.length > 0);
+    for (const e of unnamed) console.error(`Control with no name in ${e.file}: ${e.unnamed.join('; ')}`);
+    for (const e of index.filter((x) => x.smallTargets?.length > 0)) console.error(`Small target in ${e.file}: ${e.smallTargets.join('; ')}`);
+    if (unnamed.length > 0) process.exitCode = 6;
+  }
   if (outsideRequests.size > 0) {
     console.error(`Refused ${outsideRequests.size} request(s) outside localhost:\n  ${[...outsideRequests].join('\n  ')}`);
   } else {
