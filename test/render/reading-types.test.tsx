@@ -524,14 +524,16 @@ describe.each(THEMES)('Genetic report, restricted (%s)', (theme) => {
     const { api } = await mount('geneticTyped', {}, theme);
     await press('check-details-confirm');
     await waitFor(() => expect(called(api, 'confirmGroup:details')).toBe(true));
+    // Save stays disabled until the confirmed details come back and the "blocked" hint clears. Pressing it
+    // before that is a no-op, which is what made this test flaky on slow CI runners (since P9).
+    await waitFor(() => absent('check-save-blocked'), { timeout: 10000 });
     await press('check-save');
     // The save is asked of the server first; the sheet only opens once it has answered.
-    // 25 s inside the test's 30 s: on a loaded CI runner the save has taken longer than 10 s (flaky since P9).
-    await waitFor(() => expect(called(api, 'saveRecord')).toBe(true), { timeout: 25000 });
-    expect(await screen.findByTestId('kept-restricted-sheet', {}, { timeout: 25000 })).toBeTruthy();
+    await waitFor(() => expect(called(api, 'saveRecord')).toBe(true), { timeout: 10000 });
+    expect(await find('kept-restricted-sheet')).toBeTruthy();
     expect(screen.queryByText(/Test panel|Testgen/)).toBeNull();
     await press('kept-restricted-done');
-    await waitFor(() => absent('kept-restricted-sheet'), { timeout: 25000 });
+    await waitFor(() => absent('kept-restricted-sheet'), { timeout: 10000 });
     expect(id('summary')).toBeTruthy();
     expect(screen.getByText('Restricted record saved')).toBeTruthy();
     expect(screen.getByText('Saved to Records · restricted')).toBeTruthy();
