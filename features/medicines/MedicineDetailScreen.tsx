@@ -18,6 +18,7 @@ import { medicineNotice, type MedicineNoticeStore } from './medicineNotice';
 import { DetailSheets, type DetailSheet } from './DetailSheets';
 import { isChangedElsewhere, useChangedElsewhere } from '../system/ChangedElsewhere';
 import { MedicineDetailView, type DetailLoad } from './MedicineDetailView';
+import { systemNow } from '../../services/time/system-now';
 
 export interface DetailNav {
   back: () => void;
@@ -49,7 +50,7 @@ export function MedicineDetailContainer({
   nav,
   api = medicinesApi,
   notices = medicineNotice,
-  now = () => Date.now(),
+  now = systemNow,
   initialSheet = null,
 }: {
   id: string;

@@ -16,6 +16,11 @@ export interface GlassCardProps {
 
 // v4 glass card: translucent fill, white edge with a hairline (light) or a blue edge and an
 // inset top highlight (dark), soft shadow. Blur behind it on web only, for now.
+// Android draws an elevation shadow under the whole view, so a translucent fill shows it through as a grey box
+// inside the card. There is no blur on Android anyway, so the card uses the solid surface colour there.
+export function glassFill(os: string, c: { bg: { glass: string; surface: string } }): string {
+  return os === 'android' ? c.bg.surface : c.bg.glass;
+}
 export function GlassCard({ children, padding = layout.cardPadding, shape = 'card', style, testID }: GlassCardProps) {
   const { name, color: c, shadow } = useTheme();
   return (
@@ -27,7 +32,7 @@ export function GlassCard({ children, padding = layout.cardPadding, shape = 'car
         {
           padding,
           borderRadius: shape === 'tile' ? radius.tile : radius.card,
-          backgroundColor: c.bg.glass,
+          backgroundColor: glassFill(Platform.OS, c),
           borderColor: name === 'light' ? c.bg.glassHairline : c.bg.glassEdge,
           borderTopColor: name === 'dark' ? darkCardHighlight : c.bg.glassHairline,
         },

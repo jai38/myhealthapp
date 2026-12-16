@@ -24,6 +24,7 @@ import { ScheduleView, type DuplicateCheck, type SchedulePage } from './Schedule
 import { Skeleton } from '../../design/components/Feedback/Skeleton';
 import { View } from 'react-native';
 import { ChangedElsewhereBanner, RefreshLoseSheet, isChangedElsewhere, useChangedElsewhere } from '../system/ChangedElsewhere';
+import { systemNow } from '../../services/time/system-now';
 
 export type ScheduleMode = 'add' | 'edit' | 'new';
 
@@ -64,7 +65,7 @@ export function ScheduleContainer({
   nav,
   api = medicinesApi,
   notices = medicineNotice,
-  now = () => Date.now(),
+  now = systemNow,
   firstName,
   initialPage,
   allergyApi = healthProfileApi,

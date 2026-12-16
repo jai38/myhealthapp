@@ -1,0 +1,10 @@
+# Second pass at large system text on the same sign-in (no new code): relaunch without clearing data.
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- runFlow:
+    file: tabs.yaml
+    env:
+      P: "b-large-"

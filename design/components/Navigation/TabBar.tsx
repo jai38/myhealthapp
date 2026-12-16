@@ -6,7 +6,7 @@ import { Text } from '../Foundations/Text';
 import { size, space } from '../../tokens';
 import { useTheme } from '../../theme';
 import { t } from '../../strings';
-import { tabBarBottom, tabBarLayout, tabs } from './navStyle';
+import { tabBarBottom, tabBarFill, tabBarLayout, tabs } from './navStyle';
 import type { TabKey } from './navStyle';
 
 export interface TabBarProps {
@@ -17,7 +17,8 @@ export interface TabBarProps {
 
 // v4 floating frosted pill: inset 16, 30 above the bottom edge, 68 high, radius 34. It floats
 // over the screen, so each tab's scrolling content adds tabBarClearance() at the bottom.
-// Blur is drawn on web; native shows the translucent fill alone until expo-blur is added.
+// Blur is drawn on web only. Without blur the translucent fill lets the scrolling content show
+// through the bar, so native apps use the solid surface colour until expo-blur is added.
 export function TabBar({ active, onSelect, testID }: TabBarProps) {
   const insets = useSafeAreaInsets();
   const { color: c, shadow } = useTheme();
@@ -30,7 +31,7 @@ export function TabBar({ active, onSelect, testID }: TabBarProps) {
         shadow.card,
         {
           bottom: tabBarBottom(insets.bottom),
-          backgroundColor: c.bg.tabBar,
+          backgroundColor: tabBarFill(Platform.OS, c),
           borderColor: c.bg.glassEdge,
         },
         Platform.OS === 'web' ? ({ backdropFilter: 'blur(24px)' } as object) : null,

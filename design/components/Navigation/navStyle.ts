@@ -73,3 +73,9 @@ export function initials(name: string): string {
   const last = words.length > 1 ? (Array.from(words[words.length - 1])[0] ?? '') : '';
   return (first + last).toUpperCase();
 }
+
+// Native apps draw no blur behind the floating tab bar, so the translucent fill would let the
+// scrolling content show through. Solid there; frosted glass on web, where blur is drawn.
+export function tabBarFill(os: string, c: { bg: { tabBar: string; surface: string } }): string {
+  return os === 'web' ? c.bg.tabBar : c.bg.surface;
+}
