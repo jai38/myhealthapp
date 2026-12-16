@@ -67,7 +67,8 @@ jobs:
         run: |
           name="android-check.zip"
           [ -d screens ] || exit 0
-          find screens \( -name '*.png' -o -name '*.txt' \) | zip -q -j "$name" -@ || exit 0
+          # Keep folders: both passes write files with the same names.
+          find screens \( -name '*.png' -o -name '*.txt' \) | zip -q "$name" -@ || exit 0
           gh release view android-check --repo ${{ github.repository }} >/dev/null 2>&1 || \
             gh release create android-check --prerelease --title "Android device check screenshots" --notes "Screenshots from the Android device check (synthetic dev data only)." --repo ${{ github.repository }}
           gh release upload android-check "$name" --clobber --repo ${{ github.repository }}
