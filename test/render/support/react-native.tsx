@@ -38,8 +38,25 @@ export const RefreshControl = host('RefreshControl');
 export const SafeAreaView = View;
 export const KeyboardAvoidingView = View;
 
-export const ScrollView = React.forwardRef<unknown, AnyProps>(({ refreshControl, ...props }, ref) =>
-  React.createElement('RCTScrollView', { ...props, ref }, refreshControl as React.ReactNode, props.children as React.ReactNode),
+// Sticky headers as React Native draws them on a phone (ScrollViewStickyHeader): each child at a
+// stickyHeaderIndices index is wrapped, cloned with onLayout: undefined, and the wrapper calls the
+// child's own onLayout with the wrapper's layout event. react-native-web never does this, which is
+// how a timeline heading that called its (removed) onLayout crashed on Android only.
+function withStickyHeaders(children: React.ReactNode, sticky: unknown): React.ReactNode {
+  if (!Array.isArray(sticky) || sticky.length === 0) return children;
+  return React.Children.toArray(children).map((child, i) => {
+    if (!sticky.includes(i) || !React.isValidElement(child)) return child;
+    const own = (child.props as { onLayout?: (e: unknown) => void }).onLayout;
+    return React.createElement(
+      'View',
+      { key: `sticky-${child.key ?? i}`, testID: `sticky-header-${i}`, onLayout: (e: unknown) => own?.(e) },
+      React.cloneElement(child as React.ReactElement<{ onLayout?: unknown }>, { onLayout: undefined }),
+    );
+  });
+}
+
+export const ScrollView = React.forwardRef<unknown, AnyProps>(({ refreshControl, stickyHeaderIndices, ...props }, ref) =>
+  React.createElement('RCTScrollView', { ...props, stickyHeaderIndices, ref }, refreshControl as React.ReactNode, withStickyHeaders(props.children as React.ReactNode, stickyHeaderIndices)),
 );
 ScrollView.displayName = 'ScrollView';
 

@@ -3,7 +3,7 @@
 // the largest text. Search and the condition card are T12. Synthetic data only ("Asha Test"); no network.
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, render, screen, waitFor, within as inside } from '@testing-library/react-native';
 import { ThemeProvider } from '../../design/theme';
 import { en, t } from '../../design/strings';
 import { choiceLayout } from '../../design/components/Inputs/choiceStyle';
@@ -436,7 +436,12 @@ describe('filters, the preview and the day view', () => {
     expect(cursors[0]).toBeNull();
     expect(new Set(cursors).size).toBe(cursors.length);
     expect(new Set(ids()).size).toBe(ids().length);
-    await fireEvent(id('tl-year-2013'), 'layout', { nativeEvent: { layout: { y: 4321 } } });
+    // On a phone the sticky wrapper reports the heading's position (the heading itself has no onLayout:
+    // calling it crashed the app on Android). The heading's own layout must be harmless.
+    expect(id('tl-year-2013').props.onLayout).toBeUndefined();
+    const wrapper = screen.getAllByTestId(/^sticky-header-\d+$/).find((w) => inside(w).queryByTestId('tl-year-2013'));
+    expect(wrapper).toBeTruthy();
+    await fireEvent(wrapper!, 'layout', { nativeEvent: { layout: { y: 4321 } } });
     expect(scrolled).toHaveBeenCalledWith(4321);
   });
 
