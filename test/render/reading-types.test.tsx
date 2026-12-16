@@ -524,6 +524,9 @@ describe.each(THEMES)('Genetic report, restricted (%s)', (theme) => {
     const { api } = await mount('geneticTyped', {}, theme);
     await press('check-details-confirm');
     await waitFor(() => expect(called(api, 'confirmGroup:details')).toBe(true));
+    // Save stays disabled until the confirmed details come back and the "blocked" hint clears. Pressing it
+    // before that is a no-op, which is what made this test flaky on slow CI runners (since P9).
+    await waitFor(() => absent('check-save-blocked'), { timeout: 10000 });
     await press('check-save');
     // The save is asked of the server first; the sheet only opens once it has answered.
     await waitFor(() => expect(called(api, 'saveRecord')).toBe(true), { timeout: 10000 });
