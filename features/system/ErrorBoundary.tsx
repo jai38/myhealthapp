@@ -1,6 +1,7 @@
 import React, { Component, ReactNode } from 'react';
 import { GlobalErrorScreen } from './GlobalErrorScreen';
 import { createSupportCode } from './supportCode';
+import { reportCrash } from '../../services/crash/crash-reporting';
 
 interface Props {
   children: ReactNode;
@@ -26,7 +27,9 @@ export class ErrorBoundary extends Component<Props, State> {
     return { hasError: true, supportCode: createSupportCode() };
   }
 
-  componentDidCatch() {
+  componentDidCatch(error: unknown) {
+    // No-op unless crash reporting is on. The scrubber drops the message; only the type and stack go.
+    reportCrash(error);
     // Log the opaque code only. No error message, stack or component data.
     console.error(`ErrorBoundary caught an unhandled error. Support code: ${this.state.supportCode}`);
   }
