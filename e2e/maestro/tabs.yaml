@@ -47,8 +47,9 @@ appId: com.ayoreni.app.dev
 # Back to Today after a minute of use: still loaded (catches reload loops and throttling).
 - tapOn:
     id: "tab-bar-today"
+# Today keeps its scroll position, so the greeting can be off screen: wait for a dose row instead.
 - extendedWaitUntil:
-    visible: "Good .*"
+    visible: "Testmed.*"
     timeout: 30000
 - assertNotVisible: "Retry"
 - takeScreenshot: ${P}13-today-again
