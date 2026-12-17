@@ -6,6 +6,7 @@ import { useLegacyColor } from '../../theme';
 import { textStyles } from '../../typography';
 import { t } from '../../strings';
 import { TextField } from './TextField';
+import { ChipGroup } from './ChipGroup';
 import { fieldLayout, parseDecimal } from './inputStyle';
 
 export interface NumberUnitFieldProps {
@@ -39,6 +40,33 @@ export function NumberUnitField({
   const shownError = error ? error : invalid ? t('input.invalidNumber') : undefined;
   // Lines the unit picker up with the input box, below the caption label.
   const pickerTop = textStyles.caption.lineHeight + space.xs;
+
+  // More than two units do not fit beside the box on a phone: they crushed the box to nothing
+  // (M03 Amount, 11 units). Stack the box over a wrapping chip group instead.
+  if (units.length > STACK_AFTER) {
+    return (
+      <View testID={testID} style={styles.stack}>
+        <TextField
+          label={label}
+          value={value}
+          onChangeText={onChangeText}
+          helper={helper}
+          error={shownError}
+          disabled={disabled}
+          keyboardType="decimal-pad"
+          testID={testID && `${testID}-field`}
+        />
+        <ChipGroup
+          testID={testID && `${testID}-unit`}
+          label={t('input.unit')}
+          options={units.map((u) => ({ value: u, label: u }))}
+          selected={[unit]}
+          onChange={(next) => next[0] && onUnitChange(next[0])}
+          disabled={disabled}
+        />
+      </View>
+    );
+  }
 
   return (
     <View testID={testID} style={styles.row}>
@@ -99,7 +127,13 @@ export function NumberUnitField({
   );
 }
 
+/** Up to this many units sit beside the box; more stack below it. */
+export const STACK_AFTER = 2;
+
 const styles = StyleSheet.create({
+  stack: {
+    gap: space.sm,
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'flex-start',
