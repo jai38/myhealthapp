@@ -12,6 +12,7 @@ import { radius, size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { Course } from '../../services/medicines/medicine-types';
+import { useHeaderTopInset } from '../shell/ScreenHeader';
 
 export const partStyles = StyleSheet.create({
   page: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xxxl, gap: space.lg },
@@ -32,8 +33,9 @@ export function PageHeader({
   testID?: string;
 }) {
   const { color: c } = useTheme();
+  const top = useHeaderTopInset();
   return (
-    <View style={styles.header} testID={testID}>
+    <View style={[styles.header, { paddingTop: top + space.sm }]} testID={testID}>
       <RoundButton testID="med-back" icon="chevron-back" label={t('med.detail.back')} onPress={onBack} />
       <Text variant="title2" accessibilityRole="header" style={[styles.headerTitle, { color: c.text.primary }]} numberOfLines={2}>
         {title}

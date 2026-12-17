@@ -17,11 +17,16 @@ export interface ScreenHeaderProps {
 
 // Shared header for every tab. When the offline banner is showing it already covers
 // the status bar area, so the header drops its own top inset.
-export function ScreenHeader({ title, variant = 'title', testID }: ScreenHeaderProps) {
+/** The status-bar space a screen's own header must leave: none while the offline banner covers it. */
+export function useHeaderTopInset(): number {
   const insets = useSafeAreaInsets();
-  const { color: c } = useTheme();
   const { status } = useConnectivity();
-  const topInset = shouldShowOfflineBanner(status) ? 0 : insets.top;
+  return shouldShowOfflineBanner(status) ? 0 : insets.top;
+}
+
+export function ScreenHeader({ title, variant = 'title', testID }: ScreenHeaderProps) {
+  const { color: c } = useTheme();
+  const topInset = useHeaderTopInset();
   return (
     <View style={{ paddingTop: topInset, backgroundColor: c.bg.screen }}>
       {variant === 'brand' ? <AppHeader testID={testID} right={<TodayBell />} /> : <TopBar title={title} testID={testID} />}

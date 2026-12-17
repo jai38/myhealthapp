@@ -486,6 +486,7 @@ export const en = {
   'input.search': 'Search',
   'input.clearSearch': 'Clear search',
   'input.invalidNumber': 'Enter a number, like 120 or 98.6',
+  'input.unit': 'Unit',
   'input.charCount': '{count} of {max}',
   'input.passwordRulesMet': '{met} of {total} password rules met',
   'input.selected': 'Selected',

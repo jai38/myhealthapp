@@ -13,12 +13,14 @@ import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import { LinkButton } from '../signin/SigninParts';
 import type { Tone } from './securityModel';
+import { useHeaderTopInset } from '../shell/ScreenHeader';
 
 /** Back and the screen's title (PR-04 header). */
 export function PageHeader({ title, onBack, testID }: { title: string; onBack?: () => void; testID?: string }) {
   const { color: c } = useTheme();
+  const top = useHeaderTopInset();
   return (
-    <View style={styles.header}>
+    <View style={[styles.header, { paddingTop: top }]}>
       {onBack ? (
         <Pressable
           testID={testID ? `${testID}-back` : undefined}
