@@ -34,6 +34,29 @@ appId: com.ayoreni.app.dev
     timeout: 30000
 - takeScreenshot: ${P}10-medications
 - assertNotVisible: "Retry"
+# Schedule a medicine (M03): step 1 with the Amount field and its units, then leave without saving.
+- tapOn:
+    id: "med-add"
+- tapOn:
+    id: "med-add-schedule"
+- extendedWaitUntil:
+    visible:
+      id: "med-m03-page1"
+    timeout: 15000
+- takeScreenshot: ${P}10a-schedule
+- scrollUntilVisible:
+    element:
+      id: "med-amount-unit"
+    direction: DOWN
+- takeScreenshot: ${P}10b-schedule-amount
+- tapOn:
+    id: "med-back"
+- tapOn:
+    id: "med-m03-discard-primary"
+    optional: true
+- extendedWaitUntil:
+    visible: "Testmed.*"
+    timeout: 15000
 # Profile.
 - tapOn:
     id: "tab-bar-profile"
