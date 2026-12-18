@@ -11,6 +11,7 @@ import { DocumentsList, type DocumentsListProps } from '../recordsLibrary/Docume
 import { RecordDetail, type RecordDetailProps, type ThumbState } from '../recordsLibrary/RecordDetail';
 import { RecordViewer } from '../recordsLibrary/RecordViewer';
 import { PageUrlCache } from '../recordsLibrary/pageUrls';
+import { ReviewDocument, type ReviewDocumentProps } from '../capture/ReviewDocument';
 import { AddHealthRecord, type AddHealthRecordProps } from '../capture/AddHealthRecord';
 import { EMPTY_SELECTION } from '../capture/captureModel';
 import { t } from '../../design/strings';
@@ -184,6 +185,52 @@ const withReminder = (open = false): FinishReminderApi => ({
 });
 const TRACKED: Record<string, Tracking> = { 'it-med-1': 'tracking', 'it-med-2': 'tracking', 'it-med-3': 'recordOnly', 'it-med-4': 'notTracked' };
 
+// S-RX-02 Review Your Document, over drawn pages (no uri: the page is drawn, so nothing is read from the phone).
+const drawn = (n: number, over: Partial<(typeof THREE_PAGES.pages)[number]> = {}) => ({ ...THREE_PAGES.pages[0]!, key: `p${n}`, uri: '', width: 1200, height: 1600, sizeBytes: 900000, ...over });
+const REVIEW_PAGES = { pages: [drawn(1), drawn(2), drawn(3)] };
+const review = (over: Partial<ReviewDocumentProps> = {}) => (
+  <ReviewDocument
+    name="Asha Test"
+    selection={REVIEW_PAGES}
+    index={0}
+    onIndex={noop}
+    upload={{ kind: 'idle' }}
+    offline={false}
+    editing={false}
+    onRotate={noop}
+    onCrop={noop}
+    onRetake={noop}
+    onAskRemove={noop}
+    onAddPage={noop}
+    removeAsk={false}
+    onConfirmRemove={noop}
+    onCancelRemove={noop}
+    cropOpen={false}
+    canResetCrop={false}
+    onCropDone={noop}
+    onCropReset={noop}
+    onCropCancel={noop}
+    stopAsk={false}
+    onAskStop={noop}
+    onConfirmStop={noop}
+    onKeepUploading={noop}
+    duplicate={null}
+    onViewSaved={noop}
+    onSaveSeparate={noop}
+    onCancelDuplicate={noop}
+    addSheetOpen={false}
+    onCloseAddSheet={noop}
+    onTakePhoto={noop}
+    onChoosePhotos={noop}
+    onContinue={noop}
+    onTryAgain={noop}
+    onCancelWaiting={noop}
+    onBack={noop}
+    {...over}
+  />
+);
+const FLAGGED = { pages: [drawn(1), drawn(2, { sizeBytes: 60000 }), drawn(3)] };
+
 const flowNav = { back: noop, goHome: noop, openRecord: noop, openReview: noop };
 
 /** The real reading flow over the stateful fake: what a person sees on first load of each state. */
@@ -309,6 +356,18 @@ export const LIBRARY_PREVIEW_STATES: Record<string, () => React.ReactElement> = 
   'rec02-viewer': () => <ViewerPreview />,
   'rec02-viewer-pdf': () => <PdfViewerPreview />,
   'rec02-viewer-pdf-failed': () => <PdfViewerPreview failed />,
+  'srx02-ready': () => review(),
+  'srx02-flagged': () => review({ selection: FLAGGED, index: 1 }),
+  'srx02-uploading': () => review({ upload: { kind: 'uploading', done: 1, total: 3 } }),
+  'srx02-stop': () => review({ upload: { kind: 'uploading', done: 1, total: 3 }, stopAsk: true }),
+  'srx02-duplicate': () => review({ duplicate: { recordId: 'rec-old', title: 'Prescription', dated: '12 Oct 2026', pages: '2 pages', saved: '14 Oct 2026' } }),
+  'srx02-remove': () => review({ index: 1, removeAsk: true }),
+  'srx02-pdf': () => review({ selection: { pages: [{ ...drawn(1), mimeType: 'application/pdf', pdfPages: 2, width: undefined, height: undefined }] } }),
+  'srx02-failed': () => review({ upload: { kind: 'failed', rejected: false } }),
+  'srx02-offline': () => review({ offline: true }),
+  'srx02-waiting': () => review({ offline: true, upload: { kind: 'waiting' } }),
+  'srx02-crop': () => review({ cropOpen: true }),
+  'srx02-undo': () => review({ undo: { message: 'Page rotated', onUndo: noop, onDismiss: noop } }),
   'srx01-empty': () => add(),
   'srx01-pages': () => add({ selection: THREE_PAGES }),
   'srx01-ten': () => add({ selection: TEN_PAGES }),
