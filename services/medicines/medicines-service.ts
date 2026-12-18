@@ -23,6 +23,7 @@ import {
   type NewCourseBody,
   type RecordMedicineBody,
   type RemindersBody,
+  type StartCourseBody,
   type ScheduleInput,
 } from './medicine-types';
 
@@ -54,6 +55,12 @@ export interface MedicinesApi {
   extend(id: string, endDate: string): Promise<CourseDetail>;
   /** POST /courses/:id/new-course: a separate course; the earlier one stays as it is. */
   newCourse(id: string, body: NewCourseBody): Promise<CourseDetail>;
+  /**
+   * POST /courses/:id/start (Start Taking): an INACTIVE ("Prescribed, not started") course becomes ACTIVE with its first
+   * schedule. Only this explicit action does it (rule 11). `ifMatch` is the `updatedAt` of the last read (D15). A course
+   * that is no longer INACTIVE answers 409 COURSE_NOT_INACTIVE.
+   */
+  startCourse(id: string, body: StartCourseBody, ifMatch?: string | null): Promise<CourseDetail>;
   deleteCourse(id: string): Promise<void>;
   /** GET /courses/:id/intakes: newest first. */
   listIntakes(id: string, opts?: { limit?: number; before?: string }): Promise<IntakePage>;
@@ -82,6 +89,7 @@ export function createMedicinesApi(client: ApiClient = api): MedicinesApi {
     complete: (id) => data(client.post(`/courses/${enc(id)}/complete`), CourseDetailSchema),
     extend: (id, endDate) => data(client.post(`/courses/${enc(id)}/extend`, { endDate }), CourseDetailSchema),
     newCourse: (id, body) => data(client.post(`/courses/${enc(id)}/new-course`, body), CourseDetailSchema),
+    startCourse: (id, body, ifMatch) => data(client.post(`/courses/${enc(id)}/start`, body, undefined, ifMatch), CourseDetailSchema),
     async deleteCourse(id) {
       await client.delete(`/courses/${enc(id)}`);
     },
@@ -100,7 +108,7 @@ export function createMedicinesApi(client: ApiClient = api): MedicinesApi {
   };
   // Phase 8 T2 (D1): after a course or schedule write succeeds, the reminder engine tops up. Intake writes
   // do not: a dose being recorded changes no reminder.
-  const changing = ['createCourse', 'editDetails', 'editSchedule', 'setReminders', 'pause', 'resume', 'stop', 'complete', 'extend', 'newCourse', 'deleteCourse', 'recordMedicine'] as const;
+  const changing = ['createCourse', 'editDetails', 'editSchedule', 'setReminders', 'pause', 'resume', 'stop', 'complete', 'extend', 'newCourse', 'startCourse', 'deleteCourse', 'recordMedicine'] as const;
   const wrapped: MedicinesApi = { ...raw };
   for (const name of changing) {
     const fn = raw[name] as (...a: unknown[]) => Promise<unknown>;

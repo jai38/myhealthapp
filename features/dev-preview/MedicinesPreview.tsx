@@ -69,6 +69,8 @@ export const MEDICINE_FLOW_STATES = [
   'record-reaction',
   'detail-menu',
   'detail-inactive',
+  'detail-start-question',
+  'schedule-start',
 ] as const;
 
 /** D14: Testmed F takes 1 tablet at 8:00 and ½ tablet at 9:00 PM (amounts as typed). */
@@ -99,7 +101,7 @@ function amountsCourse() {
 function seedFor(state: string): FakeMedicines {
   const seed = fakeSeed();
   if (state === 'schedule-amounts' || state === 'detail-amounts') seed.push(amountsCourse());
-  if (state === 'detail-inactive') seed.push(fakeCourse({ id: 'c9', nameAsWritten: 'Testmed H 500 mg', strength: '500 mg', form: 'Tablet', status: 'INACTIVE', source: 'PRESCRIBED', historySection: 'prescribed_not_started', schedule: null } as never));
+  if (state === 'detail-inactive' || state === 'detail-start-question' || state === 'schedule-start') seed.push(fakeCourse({ id: 'c9', nameAsWritten: 'Testmed H 500 mg', strength: '500 mg', form: 'Tablet', status: 'INACTIVE', source: 'PRESCRIBED', historySection: 'prescribed_not_started', schedule: null } as never));
   if (state === 'empty') return createFakeMedicines([]);
   if (state === 'reaction') seed[0] = { ...seed[0]!, reactionOnRecord: true };
   if (state === 'detail-reaction') seed[0] = { ...seed[0]!, reactionOnRecord: true };
@@ -134,6 +136,7 @@ const DETAIL_COURSE: Record<string, string> = {
   'detail-ended': 'c6',
   'detail-recorded': 'c7',
   'detail-inactive': 'c9',
+  'detail-start-question': 'c9',
 };
 
 const SHEET: Record<string, DetailSheet> = {
@@ -144,6 +147,7 @@ const SHEET: Record<string, DetailSheet> = {
   'detail-edit': 'edit',
   'detail-log': 'log',
   'detail-delete': 'delete',
+  'detail-start-question': 'startQuestion',
 };
 
 export function MedicineFlowPreview({ state }: { state: string }) {
@@ -157,11 +161,11 @@ export function MedicineFlowPreview({ state }: { state: string }) {
   if (state.startsWith('schedule-')) {
     const page = state === 'schedule-2' ? 2 : state === 'schedule-3' ? 3 : 1;
     const reactionName = state === 'schedule-reaction' ? 'Penicillin 250 mg' : state === 'schedule-reaction-side' ? 'Testmetformin 500 mg' : state === 'schedule-no-reaction' ? 'Testmed Z 10 mg' : null;
-    const mode = state === 'schedule-edit' || state === 'schedule-amounts' ? 'edit' : state === 'schedule-new' ? 'new' : 'add';
+    const mode = state === 'schedule-edit' || state === 'schedule-amounts' ? 'edit' : state === 'schedule-new' ? 'new' : state === 'schedule-start' ? 'start' : 'add';
     return (
       <ScheduleContainer
         mode={mode}
-        courseId={mode === 'add' ? undefined : mode === 'new' ? 'c5' : state === 'schedule-amounts' ? AMOUNTS_COURSE : 'c1'}
+        courseId={mode === 'add' ? undefined : mode === 'start' ? 'c9' : mode === 'new' ? 'c5' : state === 'schedule-amounts' ? AMOUNTS_COURSE : 'c1'}
         nav={scheduleNav}
         api={f.api}
         notices={notices}

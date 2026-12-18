@@ -69,6 +69,7 @@ const ACTION_LABEL: Record<DetailAction, StringKey> = {
   complete: 'med.detail.complete',
   extend: 'med.detail.extend',
   newCourse: 'med.detail.newCourse',
+  startTaking: 'med.detail.startTaking',
   recordAnother: 'med.detail.recordAnother',
   scheduleInstead: 'med.detail.scheduleInstead',
   iTookThis: 'med.detail.iTookThis',
@@ -101,7 +102,7 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
   const course = p.course;
   const formatTime = (d: Date) => clock(hhmmInZone(d.getTime(), p.timeZone));
   const ready = p.load === 'ready' && course !== null;
-  const menuActions = course ? detailActions(course).filter((a) => a !== 'logDose') : [];
+  const menuActions = course ? detailActions(course).filter((a) => a !== 'logDose' && a !== 'startTaking') : [];
 
   return (
     <View style={partStyles.fill} testID="med-detail">
@@ -248,6 +249,10 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
           <Text variant="body" style={[styles.talk, { color: c.text.primary, backgroundColor: c.dose.upcoming.bg }]} testID="med-detail-talk">
             {t('med.detail.talkToDoctor')}
           </Text>
+        ) : null}
+
+        {actions.includes('startTaking') ? (
+          <PrimaryButton testID="med-detail-start-taking" label={t('med.detail.startTaking')} onPress={() => q.onAction('startTaking')} disabled={q.busy} />
         ) : null}
 
         {k.status === 'ACTIVE' && k.whenNeeded ? (

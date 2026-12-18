@@ -251,6 +251,17 @@ export interface CourseDetails {
 export type CreateCourseBody = CourseDetails & { schedule: ScheduleInput };
 export type EditDetailsBody = Partial<CourseDetails>;
 export type NewCourseBody = Partial<CourseDetails> & { schedule: ScheduleInput };
+/**
+ * POST /courses/:id/start (Start Taking, from "Prescribed, not started"). Strict on the server: the name and the kind
+ * can't be sent, and neither can a patient id. The schedule is required and its times are never defaulted.
+ */
+export type StartCourseBody = Partial<Omit<CourseDetails, 'kind' | 'nameAsWritten'>> & {
+  schedule: ScheduleInput;
+  takenFor?: string | null;
+  suggestedBy?: string | null;
+  route?: string | null;
+  systemOfMedicine?: string | null;
+};
 
 export type RecordWhen =
   | { type: 'once'; date: string; time: string }

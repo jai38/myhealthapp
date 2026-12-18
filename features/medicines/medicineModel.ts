@@ -252,6 +252,7 @@ export type DetailAction =
   | 'complete'
   | 'extend'
   | 'newCourse'
+  | 'startTaking'
   | 'recordAnother'
   | 'scheduleInstead'
   | 'iTookThis'
@@ -261,7 +262,7 @@ export type DetailAction =
  * The Manage actions for a course by its server status. Only the actions the server accepts are
  * offered (api.md 409 rules). Paused, stopped and finished courses offer no dose actions at all.
  */
-export function detailActions(c: Pick<CourseDetail, 'status' | 'whenNeeded' | 'schedule' | 'source' | 'endedAsPlanned'>): DetailAction[] {
+export function detailActions(c: Pick<CourseDetail, 'status' | 'whenNeeded' | 'schedule' | 'source' | 'endedAsPlanned'> & { reactionOnRecord?: boolean }): DetailAction[] {
   const scheduled = c.schedule !== null && !c.whenNeeded;
   switch (c.status) {
     case 'ACTIVE':
@@ -282,7 +283,9 @@ export function detailActions(c: Pick<CourseDetail, 'status' | 'whenNeeded' | 's
       if (c.source === 'RECORDED') return ['recordAnother', 'scheduleInstead', 'editDetails', 'delete'];
       return [...(scheduled ? (['extend'] as DetailAction[]) : []), 'newCourse', 'editDetails', 'delete'];
     case 'INACTIVE':
-      return ['iTookThis', 'editDetails', 'delete'];
+      // Start Taking is the one explicit action that makes it Active (rule 11). With a reaction on record it is not
+      // offered until the clinical gate decides (M02 §8): the screen says to talk to a doctor or pharmacist instead.
+      return [...(c.reactionOnRecord ? [] : (['startTaking'] as DetailAction[])), 'iTookThis', 'editDetails', 'delete'];
     default: {
       const unhandled: never = c.status;
       return unhandled;

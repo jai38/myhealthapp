@@ -74,7 +74,7 @@ export interface ScheduleViewProps {
   onDraft: (next: ScheduleDraft) => void;
   today: string;
   firstName: string;
-  mode: 'add' | 'edit' | 'new';
+  mode: 'add' | 'edit' | 'new' | 'start';
   /** Edit Schedule keeps the course's details: page 1 is skipped. */
   onPage: (page: SchedulePage) => void;
   onBack: () => void;
@@ -104,7 +104,7 @@ export interface ScheduleViewProps {
 const stepNames = () => [t('med.m03.step.medicine'), t('med.m03.step.schedule'), t('med.m03.step.review')];
 
 export function ScheduleView(p: ScheduleViewProps) {
-  const title = p.mode === 'edit' ? t('med.m03.titleEdit') : p.mode === 'new' ? t('med.m03.titleNew') : p.page === 3 ? t('med.m03.reviewTitle') : t('med.m03.title');
+  const title = p.mode === 'edit' ? t('med.m03.titleEdit') : p.mode === 'start' ? (p.page === 3 ? t('med.m03.reviewStartTitle', { name: p.draft.name.trim() }) : t('med.m03.titleStart')) : p.mode === 'new' ? t('med.m03.titleNew') : p.page === 3 ? t('med.m03.reviewTitle') : t('med.m03.title');
   return (
     <View style={partStyles.fill} testID={`med-m03-page${p.page}`}>
       <PageHeader title={title} onBack={p.onBack} />
@@ -357,7 +357,7 @@ function Page2(p: ScheduleViewProps) {
 function Page2Footer(p: ScheduleViewProps) {
   const missing = missingText(page2Missing(p.draft, p.today, { pastStartAllowed: false }));
   return (
-    <PinnedFooter hintTestID="med-m03-missing" hint={missing} back={p.mode === 'edit' ? undefined : { label: t('med.m03.back'), onPress: () => p.onPage(1), testID: 'med-m03-back' }}>
+    <PinnedFooter hintTestID="med-m03-missing" hint={missing} back={p.mode === 'edit' || p.mode === 'start' ? undefined : { label: t('med.m03.back'), onPress: () => p.onPage(1), testID: 'med-m03-back' }}>
       <PrimaryButton testID="med-m03-next" label={t('med.m03.nextReview')} onPress={() => p.onPage(3)} disabled={missing !== null} />
     </PinnedFooter>
   );
@@ -463,7 +463,7 @@ function Page3(p: ScheduleViewProps) {
             </Text>
           </View>
         </View>
-        {p.mode === 'edit' ? null : row(t('med.m03.sum.amount'), amountText(d), 1, 'amount')}
+        {p.mode === 'edit' || p.mode === 'start' ? null : row(t('med.m03.sum.amount'), amountText(d), 1, 'amount')}
         {row(t('med.m03.sum.often'), howOftenValue(d), 2, 'often')}
         {row(t('med.m03.sum.times'), timesValue(d), 2, 'times')}
         {d.food ? row(t('med.m03.sum.food'), t(`med.m03.food.${d.food}` as StringKey), 2, 'food') : null}
@@ -495,7 +495,7 @@ function Page3(p: ScheduleViewProps) {
       {p.reactionSlot ?? null}
       {p.reactionTick ? <Checkbox testID="med-reaction-tick" label={t('med.m03.reactionTick')} checked={p.reactionTick.checked} onChange={p.reactionTick.onChange} /> : null}
 
-      {p.mode === 'edit' ? null : (
+      {p.mode === 'edit' || p.mode === 'start' ? null : (
         <Accordion testID="med-additional" title={t('med.m03.details')}>
           <View style={styles.gap2}>
             <Text variant="caption" style={{ color: c.text.secondary }}>
@@ -524,13 +524,17 @@ function Page3(p: ScheduleViewProps) {
         <Text variant="caption" style={{ color: c.text.secondary }}>
           {t('med.m03.newNote')}
         </Text>
+      ) : p.mode === 'start' ? (
+        <Text variant="caption" style={{ color: c.text.secondary }} testID="med-start-note">
+          {t('med.m03.startNote')}
+        </Text>
       ) : null}
     </>
   );
 }
 
 function Page3Footer(p: ScheduleViewProps) {
-  const confirmLabel = p.mode === 'edit' ? t('med.m03.confirmEdit') : p.mode === 'new' ? t('med.m03.confirmNew') : t('med.m03.confirm');
+  const confirmLabel = p.mode === 'edit' ? t('med.m03.confirmEdit') : p.mode === 'start' ? t('med.m03.confirmStart') : p.mode === 'new' ? t('med.m03.confirmNew') : t('med.m03.confirm');
   return (
     <PinnedFooter back={{ label: t('med.m03.back'), onPress: () => p.onPage(2), testID: 'med-m03-back' }}>
       <PrimaryButton testID="med-m03-confirm" label={p.saving ? t('med.m03.saving') : confirmLabel} onPress={p.onConfirm} disabled={p.saving || p.offline || (p.reactionTick ? !p.reactionTick.checked : false)} />
