@@ -12,14 +12,13 @@ import { ChipGroup } from '../../design/components/Inputs/ChipGroup';
 import { DateField } from '../../design/components/Inputs/DateField';
 import { MultilineField } from '../../design/components/Inputs/MultilineField';
 import { SelectSheet } from '../../design/components/Inputs/SelectSheet';
-import { Switch } from '../../design/components/Inputs/Switch';
+import { Checkbox } from '../../design/components/Inputs/Checkbox';
 import { TextField } from '../../design/components/Inputs/TextField';
-import { TimeField } from '../../design/components/Inputs/TimeField';
 import { space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t, type StringKey } from '../../design/strings';
 import type { Kind } from '../../services/medicines/medicine-types';
-import { NoteCard, PageHeader, partStyles } from './MedicineParts';
+import { NoteCard, PageHeader, PinnedFooter, partStyles } from './MedicineParts';
 import {
   APPROX_LABELS,
   SUGGESTED_BY,
@@ -32,8 +31,9 @@ import {
   type RecordIssue,
   type SuggestedBy,
 } from './recordModel';
-import { AmountField } from './ScheduleView';
-import { FORMS, unitForForm, type FormKey } from './scheduleModel';
+import { ForLine, TimePickRow } from './ScheduleView';
+import { FORMS, UNITS, amountOk, unitLabel, type FormKey, type UnitKey } from './scheduleModel';
+import { FieldError } from '../signin/SigninParts';
 
 export interface RecordViewProps {
   draft: RecordDraft;
@@ -41,6 +41,7 @@ export interface RecordViewProps {
   issue: RecordIssue;
   /** The name matches a medicine already in the list: information only. */
   sameName: string | null;
+  firstName: string;
   onBack: () => void;
   onSave: () => void;
   saving: boolean;
@@ -49,8 +50,10 @@ export interface RecordViewProps {
   discardOpen: boolean;
   onDiscard: () => void;
   onKeepEditing: () => void;
-  /** Phase 7 hook: the reaction warning for a recorded reaction. Always null in this phase. */
+  /** The reaction card for the typed name (M04 §4.2): shown, never blocks Save. */
   reactionSlot?: React.ReactNode;
+  /** "How you felt" appears only while a reaction is on record for the name (M04-OD-2). */
+  reactionOnRecord?: boolean;
 }
 
 export function RecordView(p: RecordViewProps) {
@@ -60,10 +63,16 @@ export function RecordView(p: RecordViewProps) {
   const missing = recordMissingText(p.issue);
   const count = d.how === 'fewDays' ? fewDaysCount(d) : null;
   const canSave = p.issue === null && !p.saving && !p.offline;
+  const labels = UNITS.map(unitLabel);
+  // The When fields are on screen from the start (board M04). Filling them before choosing How long means "Once".
+  const showOnce = d.how === 'once' || d.how === null;
+  const setOnce = (patch: Partial<RecordDraft>) => set({ ...patch, how: d.how ?? 'once' });
+  const amountTyped = d.amount.trim() !== '';
   return (
     <View style={partStyles.fill} testID="med-m04">
-      <PageHeader title={t('med.m04.title')} onBack={p.onBack} />
-      <ScrollView contentContainerStyle={partStyles.page} keyboardShouldPersistTaps="handled">
+      <PageHeader title={t('med.m04.title')} onBack={p.onBack} leading="close" />
+      <ScrollView style={partStyles.fill} contentContainerStyle={partStyles.page} keyboardShouldPersistTaps="handled">
+        <ForLine firstName={p.firstName} />
         <ChipGroup
           testID="rec-kind"
           variant="button"
@@ -80,13 +89,14 @@ export function RecordView(p: RecordViewProps) {
           label={t('med.f.name')}
           value={d.name}
           onChangeText={(name) => set({ name })}
-          helper={t('med.f.nameHelper')}
+          placeholder={t('med.f.namePlaceholder')}
+          leadingIcon="search"
           maxLength={200}
           autoCapitalize="none"
           autoCorrect={false}
         />
         {p.sameName ? (
-          <Text variant="callout" style={{ color: c.text.secondary }} testID="rec-same-name">
+          <Text variant="callout" style={[styles.info, { color: c.text.secondary, backgroundColor: c.dose.upcoming.bg }]} testID="rec-same-name">
             {t('med.m04.sameName', { name: p.sameName })}
           </Text>
         ) : null}
@@ -94,6 +104,8 @@ export function RecordView(p: RecordViewProps) {
 
         <ChipGroup
           testID="rec-how"
+          variant="button"
+          columns={3}
           label={t('med.m04.howLong')}
           options={[
             { value: 'once', label: t('med.m04.once') },
@@ -104,9 +116,8 @@ export function RecordView(p: RecordViewProps) {
           onChange={(next) => next[0] && set({ how: next[0] as HowLong })}
         />
 
-        {d.how === 'once' ? (
+        {showOnce ? (
           <View style={styles.gap} testID="rec-once">
-            <Switch testID="rec-not-sure" label={t('med.m04.notSureDate')} value={d.notSure} onValueChange={(notSure) => set({ notSure })} />
             {d.notSure ? (
               <>
                 <ChipGroup
@@ -114,10 +125,10 @@ export function RecordView(p: RecordViewProps) {
                   label={t('med.m04.aboutWhen')}
                   options={APPROX_LABELS.map((l) => ({ value: l, label: t(`med.m04.approx.${l}` as StringKey) }))}
                   selected={d.approx ? [d.approx] : []}
-                  onChange={(next) => next[0] && set({ approx: next[0] as ApproxLabel })}
+                  onChange={(next) => next[0] && setOnce({ approx: next[0] as ApproxLabel })}
                 />
                 {d.approx === 'earlier' ? (
-                  <DateField testID="rec-earlier" allowPartial label={t('med.m04.earlierMonth')} helper={t('med.m04.earlierMonthHelper')} value={d.earlierMonth} onChange={(earlierMonth) => set({ earlierMonth })} />
+                  <DateField testID="rec-earlier" allowPartial label={t('med.m04.earlierMonth')} helper={t('med.m04.earlierMonthHelper')} value={d.earlierMonth} onChange={(earlierMonth) => setOnce({ earlierMonth })} />
                 ) : null}
                 <Text variant="caption" style={{ color: c.text.secondary }}>
                   {t('med.m04.approxSaved')}
@@ -125,10 +136,13 @@ export function RecordView(p: RecordViewProps) {
               </>
             ) : (
               <>
-                <DateField testID="rec-date" label={t('med.m04.date')} value={d.date} onChange={(date) => set({ date })} />
-                <TimeField testID="rec-time" label={t('med.m04.time')} value={d.time} onChange={(time) => set({ time })} />
+                <DateField testID="rec-date" label={t('med.m04.when')} value={d.date} onChange={(date) => setOnce({ date })} />
+                <View>
+                  <TimePickRow testID="rec-time" n={0} label={t('med.m04.time')} value={d.time} onChange={(time) => setOnce({ time })} />
+                </View>
               </>
             )}
+            <Checkbox testID="rec-not-sure" label={t('med.m04.notSureDate')} checked={d.notSure} onChange={(notSure) => setOnce({ notSure })} />
           </View>
         ) : null}
 
@@ -155,7 +169,7 @@ export function RecordView(p: RecordViewProps) {
           <View style={styles.gap} testID="rec-longer">
             <DateField testID="rec-from-month" allowPartial label={t('med.m04.fromMonth')} value={d.fromMonth} onChange={(fromMonth) => set({ fromMonth })} />
             <DateField testID="rec-to-month" allowPartial label={t('med.m04.toMonth')} value={d.toMonth} onChange={(toMonth) => set({ toMonth })} />
-            <Switch testID="rec-period-approx" label={t('med.m04.notSureDates')} value={d.periodApprox} onValueChange={(periodApprox) => set({ periodApprox })} />
+            <Checkbox testID="rec-period-approx" label={t('med.m04.notSureDates')} checked={d.periodApprox} onChange={(periodApprox) => set({ periodApprox })} />
           </View>
         ) : null}
 
@@ -163,19 +177,27 @@ export function RecordView(p: RecordViewProps) {
           {t('med.m04.noFuture.note')}
         </Text>
 
-        <TextField testID="rec-strength" label={t('med.f.strength')} value={d.strength} onChangeText={(strength) => set({ strength })} helper={t('med.f.strengthHelper')} maxLength={100} />
-        <SelectSheet
-          testID="rec-form"
-          label={t('med.f.form')}
-          title={t('med.f.formTitle')}
-          placeholder={t('med.f.formPlaceholder')}
-          options={FORMS.map((f) => ({ value: f, label: t(`med.form.${f}` as StringKey) }))}
-          value={d.form}
-          onChange={(form) => set({ form: form as FormKey, unit: unitForForm(form as FormKey) })}
+        <View style={styles.pair}>
+          <View style={styles.half}>
+            <TextField testID="rec-strength" label={t('med.f.strength')} value={d.strength} onChangeText={(strength) => set({ strength })} placeholder={t('med.m04.strengthPlaceholder')} maxLength={100} />
+          </View>
+          <View style={styles.half}>
+            <TextField testID="med-amount" label={t('med.f.amountOptional')} value={d.amount} onChangeText={(amount) => set({ amount })} placeholder={t('med.m04.amountPlaceholder')} maxLength={40} />
+          </View>
+        </View>
+        {/* Nothing is preselected (rule 13): a unit is chosen here, or written in the amount ("1 tablet"). */}
+        <ChipGroup
+          testID="med-amount-unit"
+          columns={3}
+          label={t('input.unit')}
+          options={labels.map((u) => ({ value: u, label: u }))}
+          selected={d.unit ? [unitLabel(d.unit)] : []}
+          allowNone
+          onChange={(next) => set({ unit: (UNITS[labels.indexOf(next[0] ?? '')] as UnitKey | undefined) ?? null })}
         />
-        <AmountField required={false} draft={d} onChange={(amount, unit) => set({ amount, unit })} />
-        <TextField testID="rec-taken-for" label={t('med.m04.takenFor')} value={d.takenFor} onChangeText={(takenFor) => set({ takenFor })} helper={t('med.m04.takenForHelper')} maxLength={200} />
-        <MultilineField testID="rec-felt" label={t('med.m04.felt')} value={d.felt} onChangeText={(felt) => set({ felt })} maxLength={500} />
+        {amountTyped && !amountOk(d) ? <FieldError message={t('med.f.amountInvalid')} /> : null}
+        <TextField testID="rec-taken-for" label={t('med.m04.takenFor')} value={d.takenFor} onChangeText={(takenFor) => set({ takenFor })} placeholder={t('med.m04.takenForHelper')} maxLength={200} />
+        {p.reactionOnRecord ? <MultilineField testID="rec-felt" label={t('med.m04.felt')} value={d.felt} onChangeText={(felt) => set({ felt })} maxLength={500} /> : null}
 
         <Accordion testID="rec-more" title={t('med.m04.moreDetails')}>
           <View style={styles.gap}>
@@ -186,6 +208,15 @@ export function RecordView(p: RecordViewProps) {
               selected={d.suggestedBy ? [d.suggestedBy] : []}
               onChange={(next) => set({ suggestedBy: (next[0] as SuggestedBy | undefined) ?? null })}
             />
+            <SelectSheet
+              testID="rec-form"
+              label={t('med.f.form')}
+              title={t('med.f.formTitle')}
+              placeholder={t('med.f.formPlaceholder')}
+              options={FORMS.map((f) => ({ value: f, label: t(`med.form.${f}` as StringKey) }))}
+              value={d.form}
+              onChange={(form) => set({ form: form as FormKey })}
+            />
             <TextField testID="rec-route" label={t('med.m04.route')} value={d.route} onChangeText={(route) => set({ route })} maxLength={100} />
             <MultilineField testID="rec-notes" label={t('med.f.notes')} value={d.notes} onChangeText={(notes) => set({ notes })} maxLength={1000} />
           </View>
@@ -193,13 +224,10 @@ export function RecordView(p: RecordViewProps) {
 
         {p.offline ? <NoteCard icon="cloud-offline-outline" title={t('med.m04.offline')} testID="rec-offline" /> : null}
         {p.saveFailed ? <NoteCard icon="warning-outline" title={t('med.m04.saveFailed')} tone="caution" testID="rec-failed" /> : null}
-        {missing && recordIsDirty(d) ? (
-          <Text variant="callout" style={{ color: c.text.secondary }} testID="rec-missing" accessibilityLiveRegion="polite">
-            {missing}
-          </Text>
-        ) : null}
-        <PrimaryButton testID="rec-save" label={t('med.m04.save')} onPress={p.onSave} disabled={!canSave} />
       </ScrollView>
+      <PinnedFooter hintTestID="rec-missing" hint={missing && recordIsDirty(d) ? missing : p.issue ? t('med.m04.missing') : null}>
+        <PrimaryButton testID="rec-save" label={t('med.m04.save')} onPress={p.onSave} disabled={!canSave} />
+      </PinnedFooter>
       <Dialog
         visible={p.discardOpen}
         title={t('med.m04.discard.title')}
@@ -218,4 +246,7 @@ export function RecordView(p: RecordViewProps) {
 
 const styles = StyleSheet.create({
   gap: { gap: space.md },
+  pair: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
+  half: { flex: 1 },
+  info: { padding: space.md, borderRadius: 14 },
 });

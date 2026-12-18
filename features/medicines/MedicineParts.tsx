@@ -14,6 +14,7 @@ import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { Course } from '../../services/medicines/medicine-types';
 import { useHeaderTopInset } from '../shell/ScreenHeader';
+import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
 
 export const partStyles = StyleSheet.create({
   page: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xxxl, gap: space.lg },
@@ -21,27 +22,81 @@ export const partStyles = StyleSheet.create({
   dim: { opacity: 0.7 },
 });
 
-/** Back button and a title: the header of M02, M03 and M04. */
+/** The nav bar of M03 and M04: a glass circle (‹ back, or × on the modal M04) and the title centred (boards M03, M04). */
 export function PageHeader({
   title,
   onBack,
-  actions,
+  leading = 'back',
   testID,
 }: {
   title: string;
   onBack: () => void;
-  actions?: React.ReactNode;
+  leading?: 'back' | 'close';
   testID?: string;
 }) {
   const { color: c } = useTheme();
   const top = useHeaderTopInset();
   return (
     <View style={[styles.header, { paddingTop: top + space.sm }]} testID={testID}>
-      <RoundButton testID="med-back" icon="chevron-back" label={t('med.detail.back')} onPress={onBack} />
-      <Text variant="title2" accessibilityRole="header" style={[styles.headerTitle, { color: c.text.primary }]} numberOfLines={2}>
+      <RoundButton testID="med-back" icon={leading === 'close' ? 'close' : 'chevron-back'} label={t(leading === 'close' ? 'med.m04.close' : 'med.detail.back')} onPress={onBack} />
+      <Text variant="title3" accessibilityRole="header" align="center" style={[styles.headerTitle, { color: c.text.primary }]} numberOfLines={2}>
         {title}
       </Text>
-      {actions}
+      <View style={styles.headerSpacer} />
+    </View>
+  );
+}
+
+/** 1 · 2 · 3 with the words under them: done steps show a tick, the current one is solid blue (board M03). */
+export function LabelledSteps({ steps, current, testID }: { steps: string[]; current: number; testID?: string }) {
+  const { color: c } = useTheme();
+  return (
+    <View style={styles.steps} testID={testID} accessibilityRole="progressbar" accessibilityLabel={t('container.stepOf', { n: current + 1, total: steps.length })} accessibilityValue={{ min: 1, max: steps.length, now: current + 1 }}>
+      {steps.map((name, i) => {
+        const done = i < current;
+        const on = i === current;
+        return (
+          <React.Fragment key={name}>
+            {i > 0 ? <View style={[styles.stepLine, { backgroundColor: c.bg.divider }]} /> : null}
+            <View style={styles.step} testID={testID && `${testID}-step-${i}`} accessible accessibilityLabel={`${name}, ${t(done ? 'container.stepDone' : on ? 'container.stepCurrent' : 'container.stepUpcoming')}`}>
+              <View style={[styles.stepDot, { backgroundColor: on ? c.action.blue : c.bg.tintBlue }]}>
+                {done ? (
+                  <Icon name="checkmark" size="sm" color={c.action.blue} />
+                ) : (
+                  <Text variant="chip" style={{ color: on ? c.text.inverse : c.text.secondary }}>
+                    {String(i + 1)}
+                  </Text>
+                )}
+              </View>
+              <Text variant="chip" numberOfLines={1} style={{ color: on || done ? c.text.link : c.text.secondary, fontWeight: on ? '700' : '500' }}>
+                {name}
+              </Text>
+            </View>
+          </React.Fragment>
+        );
+      })}
+    </View>
+  );
+}
+
+/** The pinned bottom of a form: an optional text link, the line that names what is missing, then the full-width button. */
+export function PinnedFooter({ children, hint, hintTestID = 'med-footer-hint', back, testID }: { children: React.ReactNode; hint?: string | null; hintTestID?: string; back?: { label: string; onPress: () => void; testID?: string }; testID?: string }) {
+  const { color: c } = useTheme();
+  return (
+    <View style={[styles.footer, { borderTopColor: c.bg.divider }]} testID={testID}>
+      {back ? (
+        <Pressable testID={back.testID} accessibilityRole="button" accessibilityLabel={back.label} onPress={back.onPress} hitSlop={8} style={styles.footerBack}>
+          <Text variant="bodyStrong" style={{ color: c.text.link }}>
+            {back.label}
+          </Text>
+        </Pressable>
+      ) : null}
+      {hint ? (
+        <Text variant="caption" align="center" style={{ color: c.text.secondary }} testID={hintTestID} accessibilityLiveRegion="polite">
+          {hint}
+        </Text>
+      ) : null}
+      {children}
     </View>
   );
 }
@@ -82,7 +137,7 @@ export function CourseTags({ course, testID }: { course: Pick<Course, 'whenNeede
   );
 }
 
-/** One medicine row on the list: icon chip, name, strength · form, a detail line, tags. The whole row opens M02. No Taken, Skip or Stop here (M01 §9). */
+/** One medicine row on the list (M01 v1.1): icon tile, name, "5 mg · Tablet · Next: 1:00 PM" on one line, the small grey "Supplement · Added by you" tag at the right, no chevron. The whole row opens M02. No Taken, Skip or Stop here (M01 §9). */
 export function CourseRow({
   course,
   detailLine,
@@ -98,32 +153,32 @@ export function CourseRow({
   testID?: string;
 }) {
   const { color: c } = useTheme();
+  const stacked = useFontScale() > STACK_AT_FONT_SCALE;
+  const id = testID ?? `med-row-${course.id}`;
   const supplement = course.kind === 'supplement';
   const meta = [course.strength, course.form].filter((x): x is string => !!x).join(' · ');
-  const a11y = t('med.row.open', { name: course.nameAsWritten, detail: [meta, detailLine, extra].filter(Boolean).join(', ') });
+  const line = [meta, detailLine].filter(Boolean).join(' · ');
+  const a11y = t('med.row.open', { name: course.nameAsWritten, detail: [line, extra].filter(Boolean).join(', ') });
+  const tagText = [supplement ? t('dose.supplement') : null, course.source === 'ADDED_BY_YOU' || course.source === 'RECORDED' ? t('med.addedByYou') : null].filter(Boolean).join(' · ');
+  const tag = tagText ? (
+    <View style={[styles.rowTag, stacked && styles.rowTagStacked, { backgroundColor: c.dose.upcoming.bg }]} testID={`${id}-tag`}>
+      <Text variant="chip" style={{ color: c.dose.upcoming.fg }}>
+        {tagText}
+      </Text>
+    </View>
+  ) : null;
   return (
-    <Pressable
-      testID={testID ?? `med-row-${course.id}`}
-      accessibilityRole="button"
-      accessibilityLabel={a11y}
-      onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && partStyles.dim]}
-    >
+    <Pressable testID={id} accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} style={({ pressed }) => [styles.row, pressed && partStyles.dim]}>
       <View style={[styles.iconChip, { backgroundColor: supplement ? c.bg.tintTeal : c.bg.tintBlue }]}>
         <MedicineIcon form="tablet" supplement={supplement} size="md" color={supplement ? c.text.teal : c.action.blue} />
       </View>
       <View style={styles.words}>
-        <Text variant="title3" style={{ color: c.text.primary }} testID={`${testID ?? `med-row-${course.id}`}-name`}>
+        <Text variant="title3" style={{ color: c.text.primary }} testID={`${id}-name`}>
           {course.nameAsWritten}
         </Text>
-        {meta ? (
-          <Text variant="callout" tabular style={{ color: c.text.secondary }}>
-            {meta}
-          </Text>
-        ) : null}
-        {detailLine ? (
-          <Text variant="callout" tabular style={{ color: c.text.secondary }} testID={`${testID ?? `med-row-${course.id}`}-line`}>
-            {detailLine}
+        {line ? (
+          <Text variant="callout" tabular style={{ color: c.text.secondary }} testID={`${id}-line`}>
+            {line}
           </Text>
         ) : null}
         {extra ? (
@@ -131,9 +186,12 @@ export function CourseRow({
             {extra}
           </Text>
         ) : null}
-        <CourseTags course={course} />
+        {course.reactionOnRecord ? (
+          <IconTag testID={`${id}-reaction`} icon="warning-outline" label={t('med.flag.reaction')} fg={c.dose.notConfirmed.fg} bg={c.dose.notConfirmed.bg} />
+        ) : null}
+        {stacked ? tag : null}
       </View>
-      <Icon name="chevron-forward" size="md" color={c.text.tertiary} />
+      {stacked ? null : tag}
     </Pressable>
   );
 }
@@ -166,35 +224,38 @@ export function NoteCard({
   title: string;
   body?: string;
   action?: { label: string; onPress: () => void; testID?: string };
-  tone?: 'plain' | 'caution';
+  tone?: 'plain' | 'caution' | 'danger' | 'info' | 'success';
   testID?: string;
 }) {
   const { color: c } = useTheme();
-  const fg = tone === 'caution' ? c.dose.notConfirmed.fg : c.text.primary;
+  const palette = tone === 'caution' ? c.dose.notConfirmed : tone === 'danger' ? c.dose.missed : tone === 'info' ? { fg: c.text.link, bg: c.bg.tintBlue } : tone === 'success' ? c.dose.taken : null;
+  const fg = palette ? palette.fg : c.text.primary;
   return (
-    <GlassCard testID={testID} style={[styles.note, tone === 'caution' ? { backgroundColor: c.dose.notConfirmed.bg } : null]}>
-      {icon ? <Icon name={icon} size="md" color={tone === 'caution' ? c.dose.notConfirmed.fg : c.text.secondary} /> : null}
-      <Text variant="bodyStrong" style={{ color: fg }}>
-        {title}
-      </Text>
-      {body ? (
-        <Text variant="callout" style={{ color: tone === 'caution' ? c.dose.notConfirmed.fg : c.text.secondary }}>
-          {body}
+    <GlassCard testID={testID} style={[styles.note, palette ? { backgroundColor: palette.bg } : null]}>
+      {icon ? <Icon name={icon} size="md" color={palette ? palette.fg : c.text.secondary} /> : null}
+      <View style={styles.noteWords}>
+        <Text variant="bodyStrong" style={{ color: fg }}>
+          {title}
         </Text>
-      ) : null}
-      {action ? (
-        <Pressable
-          testID={action.testID}
-          accessibilityRole="button"
-          accessibilityLabel={action.label}
-          onPress={action.onPress}
-          style={({ pressed }) => [styles.noteAction, { backgroundColor: c.bg.tintBlue }, pressed && partStyles.dim]}
-        >
-          <Text variant="bodyStrong" style={{ color: c.text.link }}>
-            {action.label}
+        {body ? (
+          <Text variant="callout" style={{ color: palette ? palette.fg : c.text.secondary }}>
+            {body}
           </Text>
-        </Pressable>
-      ) : null}
+        ) : null}
+        {action ? (
+          <Pressable
+            testID={action.testID}
+            accessibilityRole="button"
+            accessibilityLabel={action.label}
+            onPress={action.onPress}
+            style={({ pressed }) => [styles.noteAction, pressed && partStyles.dim]}
+          >
+            <Text variant="bodyStrong" style={{ color: c.text.link }}>
+              {action.label}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
     </GlassCard>
   );
 }
@@ -264,15 +325,25 @@ export function LabelRow({ label, value, testID }: { label: string; value: strin
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.sm },
   headerTitle: { flex: 1 },
+  headerSpacer: { width: size.touchMin },
+  steps: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: space.sm },
+  step: { alignItems: 'center', gap: 2, minWidth: 64 },
+  stepDot: { width: 24, height: 24, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
+  stepLine: { flex: 1, height: 2, marginTop: 11 },
+  footer: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.lg, gap: space.sm },
+  footerBack: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
   round: { width: size.touchMin, height: size.touchMin, borderRadius: radius.full, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   tag: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.xs, paddingHorizontal: space.sm + space.xxs, paddingVertical: space.xs, borderRadius: radius.full, maxWidth: '100%' },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, padding: space.lg, minHeight: 68 },
-  iconChip: { width: 44, height: 44, borderRadius: radius.iconChip, alignItems: 'center', justifyContent: 'center' },
-  words: { flex: 1, gap: space.xs },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md - 2, minHeight: 68 },
+  rowTag: { alignSelf: 'center', flexShrink: 1, maxWidth: '42%', borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: 2 },
+  rowTagStacked: { alignSelf: 'flex-start', maxWidth: '100%' },
+  iconChip: { width: 40, height: 40, borderRadius: radius.iconChip, alignItems: 'center', justifyContent: 'center' },
+  words: { flex: 1, minWidth: 0, gap: 2 },
   divided: { borderTopWidth: StyleSheet.hairlineWidth },
-  note: { gap: space.sm },
-  noteAction: { alignSelf: 'flex-start', minHeight: size.touchMin, paddingHorizontal: space.lg, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
+  note: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
+  noteWords: { flex: 1, minWidth: 0, gap: space.xs },
+  noteAction: { alignSelf: 'flex-start', minHeight: size.touchMin, justifyContent: 'center' },
   action: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: size.touchMin, paddingVertical: space.sm },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md },
 });

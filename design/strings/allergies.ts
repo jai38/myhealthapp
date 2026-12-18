@@ -142,7 +142,7 @@ export const allergyStrings = {
 
   // ---- Warnings in M03 (information only; never blocks) ----
   'pr2.warn.title': 'A reaction is recorded for this medicine',
-  'pr2.warn.body': 'Ayoreni shows this for your information only. It doesn’t stop you from adding it. Talk to your doctor or pharmacist.',
+  'pr2.warn.body': 'Ayoreni shows this for your information only. Talk to your doctor or pharmacist.',
   'pr2.warn.entry': '{name} · {certainty} · {kind}',
   'pr2.warn.noSafe': 'Ayoreni only compares the name you typed. No recorded reaction never means a medicine is safe.',
   'pr2.warn.sideTitle': 'You recorded a side effect with this name',

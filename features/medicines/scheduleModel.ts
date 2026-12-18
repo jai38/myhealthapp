@@ -53,7 +53,8 @@ export interface ScheduleDraft {
   strength: string;
   form: FormKey | null;
   amount: string;
-  unit: UnitKey;
+  /** Nothing is preselected (rule 13): null until the person picks one, or writes the unit in the amount. */
+  unit: UnitKey | null;
   how: HowOften;
   weekdays: number[];
   intervalDays: number;
@@ -87,7 +88,7 @@ export function emptyDraft(today: string): ScheduleDraft {
     strength: '',
     form: null,
     amount: '',
-    unit: 'tablet',
+    unit: null,
     how: 'daily',
     weekdays: [],
     intervalDays: 2,
@@ -123,6 +124,8 @@ export function draftFromCourse(c: CourseDetail, today: string): ScheduleDraft {
     d.amount = amount[1] as string;
     const unit = UNITS.find((u) => u === amount[2]);
     if (unit) d.unit = unit;
+    // A unit this form doesn't list stays inside the text, as stored.
+    else d.amount = (c.amountPerDose ?? '').trim();
   } else if (c.amountPerDose) {
     d.amount = c.amountPerDose;
   }
@@ -200,7 +203,20 @@ export function amountIsValid(raw: string): boolean {
 }
 
 export function amountText(d: Pick<ScheduleDraft, 'amount' | 'unit'>): string {
-  return `${d.amount.trim()} ${unitLabel(d.unit)}`;
+  return d.unit ? `${d.amount.trim()} ${unitLabel(d.unit)}` : d.amount.trim();
+}
+
+/** A number and then words, as a person writes it with the unit inside: "1 tablet", "5 mL", "½ tab". */
+const AMOUNT_WITH_UNIT = /^(\d+([.,]\d+)?|\d*\s?[½¼¾]|\d+\/\d+)\s*\p{L}[\p{L}\s./-]{0,30}$/u;
+
+/**
+ * Whether the amount can be saved. With a unit chosen, the amount is a number. With none chosen, the amount text must
+ * carry its own unit ("1 tablet"): a bare "1" is never given a guessed unit (rule 13).
+ */
+export function amountOk(d: Pick<ScheduleDraft, 'amount' | 'unit'>): boolean {
+  if (d.unit) return amountIsValid(d.amount);
+  const v = d.amount.trim();
+  return v.length <= 40 && AMOUNT_WITH_UNIT.test(v);
 }
 
 export function unitLabel(u: UnitKey): string {
@@ -262,7 +278,7 @@ export type MissingKey =
 export function page1Missing(d: ScheduleDraft, needsAmount = true): MissingKey {
   if (d.kind === null) return 'kind';
   if (d.name.trim() === '') return 'name';
-  if (needsAmount && !amountIsValid(d.amount)) return 'amount';
+  if (needsAmount && !amountOk(d)) return 'amount';
   return null;
 }
 
@@ -390,7 +406,7 @@ export function createBody(d: ScheduleDraft, timeZone: string): CreateCourseBody
     nameAsWritten: d.name.trim(),
     strength: blankToNull(d.strength),
     form: d.form ? t(`med.form.${d.form}` as StringKey) : null,
-    amountPerDose: d.how === 'whenNeeded' && !amountIsValid(d.amount) ? null : amountText(d),
+    amountPerDose: d.how === 'whenNeeded' && !amountOk(d) ? null : amountText(d),
     foodTiming: d.food,
     instructions: instructions === '' ? null : instructions,
     notes: blankToNull(d.notes),
@@ -407,6 +423,7 @@ export function draftIsDirty(d: ScheduleDraft, today: string): boolean {
     d.strength !== '' ||
     d.form !== null ||
     d.amount !== '' ||
+    d.unit !== null ||
     d.times.some((x) => x !== null) ||
     d.amounts.some((a) => a !== '') ||
     d.food !== null ||

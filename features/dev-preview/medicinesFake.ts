@@ -268,9 +268,18 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
     historyCount: c.history.length,
     takenCount: c.history.filter((h) => h.status === 'taken').length || c.takenCount,
   });
-  const tabOf = (s: CourseStatus): CourseTab => (s === 'ACTIVE' ? 'scheduled' : s === 'PAUSED' ? 'paused' : 'history');
+  // The server sends a when-needed course to History, never Scheduled (M01 v1.1 §3, A-M01-05).
+  const tabOfCourse = (c: CourseDetail): CourseTab => (c.status === 'ACTIVE' && !c.whenNeeded ? 'scheduled' : c.status === 'PAUSED' ? 'paused' : 'history');
   const strip = (c: CourseDetail): Course => {
     const { scheduleVersions: _a, todaysDoses: _b, history: _c, historyCount: _d, earlierDetails: _e, ...course } = view(c);
+    // The preview's clock is 6 Nov 2026, 10:30 IST: the next dose is the first time after that, else the first time tomorrow.
+    const times = course.schedule && !course.schedule.asNeeded && !course.whenNeeded ? course.schedule.times : [];
+    if (course.status === 'ACTIVE' && times.length > 0 && !course.nextDose) {
+      const later = times.find((x) => x > '10:30');
+      const date = later ? '2026-11-06' : '2026-11-07';
+      const time = later ?? (times[0] as string);
+      course.nextDose = { scheduledDate: date, scheduledTime: time, scheduledAt: `${date}T${time}:00+05:30` };
+    }
     return course as Course;
   };
 
@@ -282,11 +291,11 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
     async listCourses(tab, kind: KindFilter) {
       await enter('listCourses', undefined, tab);
       const ofKind = f.courses.filter((c) => kind === 'all' || c.kind === kind);
-      const count = (x: CourseTab) => ofKind.filter((c) => tabOf(c.status) === x).length;
+      const count = (x: CourseTab) => ofKind.filter((c) => tabOfCourse(c) === x).length;
       return {
         tab,
         counts: { scheduled: count('scheduled'), paused: count('paused'), history: count('history') },
-        courses: ofKind.filter((c) => tabOf(c.status) === tab).map((c) => ({ ...strip(c), historySection: tab === 'history' ? ('taken' as const) : undefined })),
+        courses: ofKind.filter((c) => tabOfCourse(c) === tab).map((c) => ({ ...strip(c), historySection: tab === 'history' ? ('taken' as const) : undefined })),
       };
     },
     async getCourse(id) {

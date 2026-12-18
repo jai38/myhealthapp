@@ -29,7 +29,10 @@ export default function TabLayout() {
             header:
               tab.key === 'today'
                 ? () => <ScreenHeader title={t(tab.titleKey)} variant="brand" />
-                : ({ options }) => <ScreenHeader title={String(options.title ?? '')} />,
+                : // M01: the Large Title and its search circle are drawn by the screen, which owns the search.
+                  tab.key === 'medicines'
+                  ? () => null
+                  : ({ options }) => <ScreenHeader title={String(options.title ?? '')} />,
           }}
         />
       ))}

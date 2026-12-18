@@ -65,6 +65,10 @@ export const MEDICINE_FLOW_STATES = [
   'schedule-loading',
   'record-empty',
   'record-offline',
+  'record-once',
+  'record-reaction',
+  'detail-menu',
+  'detail-inactive',
 ] as const;
 
 /** D14: Testmed F takes 1 tablet at 8:00 and ½ tablet at 9:00 PM (amounts as typed). */
@@ -95,6 +99,7 @@ function amountsCourse() {
 function seedFor(state: string): FakeMedicines {
   const seed = fakeSeed();
   if (state === 'schedule-amounts' || state === 'detail-amounts') seed.push(amountsCourse());
+  if (state === 'detail-inactive') seed.push(fakeCourse({ id: 'c9', nameAsWritten: 'Testmed H 500 mg', strength: '500 mg', form: 'Tablet', status: 'INACTIVE', source: 'PRESCRIBED', historySection: 'prescribed_not_started', schedule: null } as never));
   if (state === 'empty') return createFakeMedicines([]);
   if (state === 'reaction') seed[0] = { ...seed[0]!, reactionOnRecord: true };
   if (state === 'detail-reaction') seed[0] = { ...seed[0]!, reactionOnRecord: true };
@@ -128,6 +133,7 @@ const DETAIL_COURSE: Record<string, string> = {
   'detail-stopped': 'c5',
   'detail-ended': 'c6',
   'detail-recorded': 'c7',
+  'detail-inactive': 'c9',
 };
 
 const SHEET: Record<string, DetailSheet> = {
@@ -146,7 +152,7 @@ export function MedicineFlowPreview({ state }: { state: string }) {
   const now = () => Date.parse('2026-11-06T10:30:00+05:30');
   if (state.startsWith('detail-')) {
     const id = state === 'detail-notFound' ? 'missing' : (DETAIL_COURSE[state] ?? (SHEET[state] === 'log' ? 'c3' : 'c1'));
-    return <MedicineDetailContainer id={id} nav={detailNav} api={f.api} notices={notices} now={now} initialSheet={SHEET[state] ?? null} />;
+    return <MedicineDetailContainer id={id} nav={detailNav} api={f.api} notices={notices} now={now} initialSheet={SHEET[state] ?? null} initialMenu={state === 'detail-menu'} />;
   }
   if (state.startsWith('schedule-')) {
     const page = state === 'schedule-2' ? 2 : state === 'schedule-3' ? 3 : 1;
@@ -168,7 +174,12 @@ export function MedicineFlowPreview({ state }: { state: string }) {
       />
     );
   }
-  return <RecordContainer nav={recordNav} api={f.api} notices={notices} now={now} initial={emptyRecord()} />;
+  const withReaction = state === 'record-reaction';
+  const initial =
+    state === 'record-once' || withReaction
+      ? { ...emptyRecord(), kind: 'medicine' as const, name: withReaction ? 'Penicillin 250 mg' : 'Testmed Z 10 mg', how: 'once' as const, strength: '10 mg', amount: '1 tablet', takenFor: 'Sneezing' }
+      : emptyRecord();
+  return <RecordContainer nav={recordNav} api={f.api} notices={notices} now={now} initial={initial} firstName="Asha" allergyApi={previewAllergyApi} allergyDelayMs={0} />;
 }
 
 export { fakeCourse };

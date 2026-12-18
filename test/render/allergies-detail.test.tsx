@@ -344,12 +344,12 @@ describe('M03 asks the server for matches', () => {
     await render(wrap(<ScheduleContainer mode="add" nav={nav} api={f.api} notices={new MedicineNoticeStore()} now={() => NOW.getTime()} firstName="Asha" initialPage={3} initialDraft={await draft('Penicillin 250 mg')} allergyApi={{ matchAllergies }} allergyDelayMs={0} />));
   };
 
-  it('shows the server\'s match, sends only the name, and never blocks Confirm & Add', async () => {
+  it('shows the server\'s match, sends only the name, and holds Confirm & Add until the tick is given', async () => {
     const ask = vi.fn(async () => [{ allergyId: 'alg-1', allergenAsTyped: 'Penicillin', kind: 'ALLERGY' as const, certainty: 'CONFIRMED' as const, howSureAnswered: true, mostSevere: 'SEVERE' as const }]);
     await mount(ask);
     expect(await screen.findByTestId('med-reaction-notice')).toBeTruthy();
     expect(ask).toHaveBeenCalledWith('Penicillin 250 mg');
-    expect(screen.getByTestId('med-m03-confirm').props.accessibilityState?.disabled).toBeFalsy();
+    expect(screen.getByTestId('med-m03-confirm').props.accessibilityState?.disabled).toBe(true);
     await press('med-reaction-view');
     expect(nav.viewReaction).toHaveBeenCalledWith('alg-1');
   });
@@ -366,18 +366,22 @@ describe('M03 asks the server for matches', () => {
   });
 });
 
-describe('M03: the allergy note warns and never blocks (D8)', () => {
+describe('M03: the reaction note and the tick (M03-OD-1 v1.1)', () => {
   for (const scheme of ['light', 'dark'] as const) {
-    it(`${scheme}: an allergy match shows the amber note; Confirm & Add stays enabled, and there is no tick`, async () => {
+    it(`${scheme}: an allergy match shows the amber note and an unticked box; Confirm & Add waits for the tick`, async () => {
       await render(wrap(<MedicineFlowPreview state="schedule-reaction" />, scheme));
       expect(await screen.findByTestId('med-reaction-notice')).toBeTruthy();
-      expect(screen.getByTestId('med-m03-confirm').props.accessibilityState?.disabled).toBeFalsy();
-      expect(screen.queryByRole('checkbox')).toBeNull();
-      expect(screen.queryByTestId('med-reaction-check')).toBeNull();
+      expect(screen.getByTestId('med-reaction-tick')).toBeTruthy();
+      expect(screen.getByTestId('med-m03-confirm').props.accessibilityState?.disabled).toBe(true);
+      await press('med-reaction-tick');
+      await waitFor(() => expect(screen.getByTestId('med-m03-confirm').props.accessibilityState?.disabled).toBeFalsy());
+      await press('med-reaction-tick');
+      await waitFor(() => expect(screen.getByTestId('med-m03-confirm').props.accessibilityState?.disabled).toBe(true));
     });
-    it(`${scheme}: a side-effect-only match informs, and Confirm & Add stays enabled`, async () => {
+    it(`${scheme}: a side-effect-only match informs, with no tick, and Confirm & Add stays enabled`, async () => {
       await render(wrap(<MedicineFlowPreview state="schedule-reaction-side" />, scheme));
       expect(await screen.findByTestId('med-reaction-notice')).toBeTruthy();
+      expect(screen.queryByTestId('med-reaction-tick')).toBeNull();
       expect(screen.getByTestId('med-m03-confirm').props.accessibilityState?.disabled).toBeFalsy();
     });
     it(`${scheme}: no match shows no note`, async () => {
