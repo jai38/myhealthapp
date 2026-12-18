@@ -1672,6 +1672,7 @@ export const en = {
   'reading.check.title.label': 'Title',
   'reading.check.titleEdit': 'Edit title',
   'reading.viewOriginal': 'View Original',
+  'reading.original': 'Original',
   'reading.changeTypeLink': 'Change',
   'reading.progress': '{checked} of {total} items checked',
   'reading.progress.attentionOne': '1 needs attention',

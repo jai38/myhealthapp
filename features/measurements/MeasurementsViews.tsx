@@ -13,6 +13,7 @@ import { t } from '../../design/strings';
 import { ErrorNote, LinkButton } from '../signin/SigninParts';
 import { DetailLayout, EmptyBlock, LoadFailed, LoadingBlock, RowGroup, SectionLabel, StaleNote } from '../profile/ProfileParts';
 import type { History, MeasurementsList, Range, Reading, ReadingType, Units } from '../../services/measurements/measurements-types';
+import { useTabBarClearance } from '../../design/components/Navigation/TabBarClearance';
 import { ReadingChart } from './ReadingChart';
 import { DetailsSheet, ReadingRow, TypeIcon, type DetailsSheetProps } from './MeasurementsParts';
 import { buildChart } from './chartModel';
@@ -38,6 +39,28 @@ const RANGE_LABELS: Record<Range, 'hm.detail.chartRange1M' | 'hm.detail.chartRan
   ALL: 'hm.detail.chartRangeAll',
 };
 
+/** "+ Add Reading", floating at the right above the tab bar (board HM list). */
+function AddReadingPill({ onPress }: { onPress: () => void }) {
+  const { color: c, shadow } = useTheme();
+  const clearance = useTabBarClearance();
+  return (
+    <View style={[styles.pillWrap, { paddingBottom: clearance > 0 ? clearance : space.lg }]} pointerEvents="box-none">
+      <Pressable
+        testID="hm-add"
+        accessibilityRole="button"
+        accessibilityLabel={t('hm.addReading')}
+        onPress={onPress}
+        style={({ pressed }) => [styles.pill, shadow.button ?? null, { backgroundColor: c.action.blue }, pressed && { opacity: 0.85 }]}
+      >
+        <Icon name="add" size="md" color={c.text.inverse} />
+        <Text variant="bodyStrong" style={{ color: c.text.inverse }}>
+          {t('hm.addReading').replace(/^\+\s*/, '')}
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
 // ---- H1 ------------------------------------------------------------------------------------------------------
 
 export interface ListViewProps {
@@ -62,7 +85,7 @@ export function MeasurementsListView(p: ListViewProps) {
       testID="hm-list"
       title={t('hm.title')}
       onBack={p.onBack}
-      action={<LinkButton testID="hm-add" label={t('hm.addReading')} onPress={p.onAdd} />}
+      footer={p.list && p.list.types.length > 0 ? <AddReadingPill onPress={p.onAdd} /> : undefined}
     >
       {p.offline && p.list !== null ? (
         <Text variant="caption" style={{ color: c.text.secondary }} testID="hm-offline">
@@ -101,15 +124,12 @@ export function MeasurementsListView(p: ListViewProps) {
                     })}
                     onPress={() => p.onOpenType(row.type)}
                   >
-                    <GlassCard>
+                    <GlassCard padding={space.md}>
                       <View style={styles.card}>
                         <TypeIcon type={row.type} />
                         <View style={styles.cardText}>
-                          <Text variant="caption" style={{ color: c.text.secondary }}>
+                          <Text variant="bodyStrong" style={{ color: c.text.primary }}>
                             {typeTitle(row.latest)}
-                          </Text>
-                          <Text variant="title3" tabular style={{ color: c.text.primary }} testID={`hm-type-${row.type}-value`}>
-                            {valueText(row.latest)}
                           </Text>
                           <Text variant="caption" style={{ color: c.text.secondary }} testID={`hm-type-${row.type}-meta`}>
                             {[whenText(row.latest, p.now), sourceLine(row.latest, p.now)].join(' · ')}
@@ -118,7 +138,12 @@ export function MeasurementsListView(p: ListViewProps) {
                             {t(row.count === 1 ? 'hm.readingsCount.one' : 'hm.readingsCount.other', { count: row.count })}
                           </Text>
                         </View>
-                        <Icon name="chevron-forward" size="sm" color={c.text.tertiary} />
+                        {/* The value and its unit at the right, as on the board (HM list). */}
+                        <View style={styles.valueCol}>
+                          <Text variant="title3" tabular align="right" style={{ color: c.text.primary }} testID={`hm-type-${row.type}-value`}>
+                            {valueText(row.latest)}
+                          </Text>
+                        </View>
                       </View>
                     </GlassCard>
                   </Pressable>
@@ -295,6 +320,9 @@ const styles = StyleSheet.create({
   cards: { gap: space.md },
   card: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   cardText: { flex: 1, minWidth: 0, gap: 2 },
+  valueCol: { maxWidth: 130, alignItems: 'flex-end' },
+  pillWrap: { alignItems: 'flex-end', paddingHorizontal: space.lg, paddingTop: space.sm },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, paddingHorizontal: space.xl, borderRadius: 9999 },
   chartBlock: { gap: space.sm },
   timing: { gap: space.xs },
   history: { gap: space.md },
