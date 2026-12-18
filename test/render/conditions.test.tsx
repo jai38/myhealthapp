@@ -107,9 +107,9 @@ describe('Screen A: the list', () => {
 
   it('"N to review": the card opens Check what your doctors wrote', async () => {
     const view = await mount(fakeConditionsApi(CONDITIONS, { toReview: 3 }));
-    expect(await screen.findByTestId('con-found-count')).toHaveTextContent(has('Your records mention 3 things to review.'));
+    expect(await screen.findByTestId('con-found-count')).toHaveTextContent(has('Your records mention 3 things. Choose what to keep.'));
     expect(id('con-found-review')).toHaveTextContent(has('Review'));
-    expect(id('con-found')).toHaveProp('accessibilityLabel', 'Your records mention 3 things to review. Review.');
+    expect(id('con-found')).toHaveProp('accessibilityLabel', 'Check what your doctors wrote. Your records mention 3 things. Choose what to keep. Review.');
     await press('con-found');
     expect(view.n.openSuggestions).toHaveBeenCalledTimes(1);
   });

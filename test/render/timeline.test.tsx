@@ -67,7 +67,7 @@ afterEach(() => {
 describe('placing entries by date', () => {
   it('AT-TL-01: a lab report collected 2 Feb sits on 2 Feb in 2026, never on the day it was added', async () => {
     await mount();
-    expect(textOf(id('tl-entry-r_lab-feb-date'))).toContain('2 Feb');
+    expect(textOf(id('tl-entry-r_lab-feb-date'))).toBe('2FEB');
     expect(textOf(id('tl-entry-r_lab-feb-title'))).toContain('Lab report · Lipid profile');
     const o = order();
     expect(o.indexOf('tl-year-2026')).toBeLessThan(o.indexOf('r_lab-feb'));
@@ -137,7 +137,7 @@ describe('placing entries by date', () => {
   it('AT-TL-11: a stopped medicine is one entry on its day; there are no dose rows', async () => {
     await mount();
     expect(textOf(id('tl-entry-c_stop-b-title'))).toContain('Stopped Testmed B 10 mg');
-    expect(textOf(id('tl-entry-c_stop-b-date'))).toContain('1 Dec');
+    expect(textOf(id('tl-entry-c_stop-b-date'))).toBe('1DEC');
     expect(screen.queryByText(/\b(Taken|Missed)\b/)).toBeNull();
     expect(screen.queryAllByTestId(/dose/i)).toHaveLength(0);
   });
@@ -158,9 +158,9 @@ describe('placing entries by date', () => {
   it('AT-TL-16: paused 1 Nov and resumed 10 Nov are both there', async () => {
     await mount();
     expect(textOf(id('tl-entry-c_pause-a-title'))).toContain('Paused Testmed A 500 mg');
-    expect(textOf(id('tl-entry-c_pause-a-date'))).toContain('1 Nov');
+    expect(textOf(id('tl-entry-c_pause-a-date'))).toBe('1NOV');
     expect(textOf(id('tl-entry-c_resume-a-title'))).toContain('Resumed Testmed A 500 mg');
-    expect(textOf(id('tl-entry-c_resume-a-date'))).toContain('10 Nov');
+    expect(textOf(id('tl-entry-c_resume-a-date'))).toBe('10NOV');
   });
 
   it('AT-TL-17: a not-confirmed condition says so', async () => {
@@ -229,12 +229,12 @@ describe('the unchecked marks (v1.3)', () => {
   it('AT-TL-07 and AT-TL-25: an unchecked visit has the dashed outline, a lighter icon and "○ Not checked yet"', async () => {
     await mount();
     expect(textOf(id('tl-entry-r_unchecked-mark'))).toContain('○ Not checked yet');
-    expect(id('tl-entry-r_unchecked-open')).toHaveStyle({ borderStyle: 'dashed' });
+    expect(id('tl-entry-r_unchecked-card')).toHaveStyle({ borderStyle: 'dashed' });
     expect(id('tl-entry-r_unchecked-icon')).toHaveStyle({ opacity: 0.6 });
     expect(id('tl-entry-r_unchecked-title')).toHaveTextContent(/^Visit$/);
     // Not by colour alone: a checked record has none of these.
     expect(maybe('tl-entry-r_visit-dec-mark')).toBeNull();
-    expect(id('tl-entry-r_visit-dec-open')).toHaveStyle({ borderStyle: 'solid' });
+    expect(id('tl-entry-r_visit-dec-card')).toHaveStyle({ borderStyle: 'solid' });
     expect(id('tl-entry-r_visit-dec-icon')).toHaveStyle({ opacity: 1 });
   });
 

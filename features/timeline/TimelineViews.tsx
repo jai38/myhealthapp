@@ -64,88 +64,135 @@ export function EntryRow({ entry, showDate = true, query = '', onOpen, onOpenDay
   const day = dayOf(entry.date);
   const chip = certaintyChip(entry);
   const dateText = rowDateText(entry.date);
+  // R-TL-01 (board RT): the date is a tile inside the card ("7 DEC", or "2019" for a partial date), the type word is a
+  // coloured overline above the title, and the type's icon sits beside the words.
+  const tile = dateTile(dateText);
+  const accent = overlineColor(entry.type, c);
+  const dateBox = (
+    <>
+      <Text variant="title3" tabular style={{ color: showDate && day && onOpenDay ? c.text.link : c.text.primary }}>
+        {tile.top}
+      </Text>
+      {tile.bottom ? (
+        <Text variant="chip" tabular style={{ color: showDate && day && onOpenDay ? c.text.link : c.text.secondary }}>
+          {tile.bottom}
+        </Text>
+      ) : null}
+    </>
+  );
   return (
     <View style={styles.entryWrap} testID={`tl-row-${entry.id}`}>
-      {showDate ? (
-        day && onOpenDay ? (
-          <Pressable
-            testID={`tl-entry-${entry.id}-date`}
-            accessibilityRole="button"
-            accessibilityLabel={`${t('tl.day.open')}, ${dateText}`}
-            onPress={() => onOpenDay(day)}
-            style={[styles.dateCol, dateWidth]}
-          >
-            <Text variant="callout" tabular style={{ color: c.text.link }}>
-              {dateText}
-            </Text>
-          </Pressable>
-        ) : (
-          <View style={[styles.dateCol, dateWidth]} testID={`tl-entry-${entry.id}-date`}>
-            <Text variant="callout" tabular style={{ color: c.text.secondary }}>
-              {dateText}
-            </Text>
-          </View>
-        )
-      ) : null}
-      <Pressable
-        testID={`tl-entry-${entry.id}-open`}
-        accessibilityRole="button"
-        accessibilityLabel={entryLabel(entry)}
-        onPress={onOpen}
-        style={({ pressed }) => [
+      <View
+        testID={`tl-entry-${entry.id}-card`}
+        style={[
           styles.card,
           { backgroundColor: c.bg.glass, borderColor: dim ? c.text.secondary : c.bg.divider, borderStyle: dim ? 'dashed' : 'solid', borderWidth: dim ? 1.5 : StyleSheet.hairlineWidth },
-          pressed && styles.dim,
         ]}
       >
-        <View style={[styles.iconTile, { backgroundColor: c.bg.tintBlue, opacity: dim ? 0.6 : 1 }]} testID={`tl-entry-${entry.id}-icon`}>
-          <Icon name={typeIcon(entry.type)} size="md" color={c.text.link} />
-        </View>
-        <View style={styles.cardText}>
-          <Text variant="caption" style={{ color: c.text.secondary }} testID={`tl-entry-${entry.id}-word`}>
-            {typeWord(entry.type)}
-            {entry.isPrivate ? ` · ${t('tl.private')}` : ''}
-          </Text>
-          <Text variant="bodyStrong" style={{ color: c.text.primary }} testID={`tl-entry-${entry.id}-title`}>
-            {entry.title}
-          </Text>
-          {entry.detail ? (
-            <Text variant="callout" style={{ color: c.text.secondary }} testID={`tl-entry-${entry.id}-detail`}>
-              {entry.detail}
+        {showDate ? (
+          day && onOpenDay ? (
+            <Pressable
+              testID={`tl-entry-${entry.id}-date`}
+              accessibilityRole="button"
+              accessibilityLabel={`${t('tl.day.open')}, ${dateText}`}
+              onPress={() => onOpenDay(day)}
+              style={[styles.dateTile, dateWidth]}
+            >
+              {dateBox}
+            </Pressable>
+          ) : (
+            <View style={[styles.dateTile, dateWidth]} testID={`tl-entry-${entry.id}-date`} accessible accessibilityLabel={dateText}>
+              {dateBox}
+            </View>
+          )
+        ) : null}
+        <Pressable
+          testID={`tl-entry-${entry.id}-open`}
+          accessibilityRole="button"
+          accessibilityLabel={entryLabel(entry)}
+          onPress={onOpen}
+          style={({ pressed }) => [styles.cardMain, pressed && styles.dim]}
+        >
+          <View style={[styles.iconTile, { backgroundColor: c.bg.tintBlue, opacity: dim ? 0.6 : 1 }]} testID={`tl-entry-${entry.id}-icon`}>
+            <Icon name={typeIcon(entry.type)} size="md" color={c.text.link} />
+          </View>
+          <View style={styles.cardText}>
+            <Text variant="chip" style={{ color: accent, textTransform: 'uppercase' }} testID={`tl-entry-${entry.id}-word`}>
+              {typeWord(entry.type)}
+              {entry.isPrivate ? ` · ${t('tl.private')}` : ''}
             </Text>
-          ) : entry.ongoing && entry.date ? (
-            <Text variant="callout" style={{ color: c.text.secondary }} testID={`tl-entry-${entry.id}-detail`}>
-              {t('tl.entry.staySince', { date: dateStringText(entry.date.from, new Date(0)) })}
+            <Text variant="bodyStrong" style={{ color: c.text.primary }} testID={`tl-entry-${entry.id}-title`}>
+              {entry.title}
             </Text>
-          ) : null}
-          {chip ? (
-            <Text variant="chip" style={{ color: c.text.secondary }} testID={`tl-entry-${entry.id}-certainty`}>
-              {chip}
-            </Text>
-          ) : null}
-          {mark.kind !== 'none' ? (
-            <Text variant="chip" style={{ color: c.text.primary }} testID={`tl-entry-${entry.id}-mark`}>
-              {mark.text}
-            </Text>
-          ) : null}
-          {entry.matched?.map((m) => (
-            <Text key={`${m.field}:${m.text}`} variant="caption" style={{ color: c.text.secondary }} testID={`tl-entry-${entry.id}-matched`}>
-              {highlightPieces(m.text, query).map((piece, i) =>
-                piece.bold ? (
-                  <Text key={i} variant="caption" testID={`tl-entry-${entry.id}-bold`} style={{ fontFamily: font.bold, color: c.text.primary }}>
-                    {piece.text}
-                  </Text>
-                ) : (
-                  piece.text
-                ),
-              )}
-            </Text>
-          ))}
-        </View>
-        <Icon name="chevron-forward" size="sm" color={c.text.tertiary} />
-      </Pressable>
+            {entry.detail ? (
+              <Text variant="callout" style={{ color: c.text.secondary }} testID={`tl-entry-${entry.id}-detail`}>
+                {entry.detail}
+              </Text>
+            ) : entry.ongoing && entry.date ? (
+              <Text variant="callout" style={{ color: c.text.secondary }} testID={`tl-entry-${entry.id}-detail`}>
+                {t('tl.entry.staySince', { date: dateStringText(entry.date.from, new Date(0)) })}
+              </Text>
+            ) : null}
+            {chip ? (
+              <Text variant="chip" style={{ color: c.text.secondary }} testID={`tl-entry-${entry.id}-certainty`}>
+                {chip}
+              </Text>
+            ) : null}
+            {mark.kind !== 'none' ? (
+              <Text variant="chip" style={{ color: c.text.primary }} testID={`tl-entry-${entry.id}-mark`}>
+                {mark.text}
+              </Text>
+            ) : null}
+            {entry.matched?.map((m) => (
+              <Text key={`${m.field}:${m.text}`} variant="caption" style={{ color: c.text.secondary }} testID={`tl-entry-${entry.id}-matched`}>
+                {highlightPieces(m.text, query).map((piece, i) =>
+                  piece.bold ? (
+                    <Text key={i} variant="caption" testID={`tl-entry-${entry.id}-bold`} style={{ fontFamily: font.bold, color: c.text.primary }}>
+                      {piece.text}
+                    </Text>
+                  ) : (
+                    piece.text
+                  ),
+                )}
+              </Text>
+            ))}
+          </View>
+          <Icon name="chevron-forward" size="sm" color={c.text.tertiary} />
+        </Pressable>
+      </View>
     </View>
   );
+}
+
+/** "7 DEC" from "7 Dec" (top "7", bottom "DEC"); a partial date such as "2019" or "Dec 2026" stays whole on top. */
+export function dateTile(text: string): { top: string; bottom: string | null } {
+  const m = /^(\d{1,2})\s+([A-Za-z]{3,})$/.exec(text.trim());
+  return m ? { top: m[1]!, bottom: m[2]!.toUpperCase() } : { top: text, bottom: null };
+}
+
+type TlColors = ReturnType<typeof useTheme>['color'];
+/** The coloured type word above the title (board RT): visits blue, medicines amber, tests green, hospital teal. */
+function overlineColor(type: Entry['type'], c: TlColors): string {
+  switch (type) {
+    case 'VISIT':
+    case 'CONDITION':
+      return c.text.link;
+    case 'HOSPITAL_STAY':
+    case 'PROCEDURE':
+      return c.supplement.fg;
+    case 'MEDICINE':
+    case 'MEDICINE_TAKEN':
+    case 'PRESCRIPTION':
+      return c.dose.notConfirmed.fg;
+    case 'LAB_REPORT':
+    case 'SCAN':
+    case 'VACCINATION':
+      return c.dose.taken.fg;
+    case 'REACTION':
+      return c.dose.missed.fg;
+    default:
+      return c.text.secondary;
+  }
 }
 
 // ---- The preview card --------------------------------------------------------------------------------------
@@ -496,7 +543,7 @@ export function TimelineView(p: TimelineViewProps) {
   }
 
   return (
-    <View style={[styles.root, { backgroundColor: c.bg.screen, paddingTop: insets.top }]} testID="tl">
+    <View style={[styles.root, { paddingTop: insets.top }]} testID="tl">
       <ScrollView
         ref={p.scrollRef as React.RefObject<ScrollView>}
         testID="tl-scroll"
@@ -617,8 +664,9 @@ const styles = StyleSheet.create({
   month: { paddingTop: space.sm, paddingBottom: space.xs },
   unknown: { gap: space.xs, paddingTop: space.xl, paddingBottom: space.sm },
   entryWrap: { flexDirection: 'row', alignItems: 'stretch', gap: space.sm, paddingVertical: space.xs },
-  dateCol: { width: 72, minHeight: size.touchMin, paddingTop: space.md, justifyContent: 'flex-start' },
-  card: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.md, borderRadius: radius.tile, padding: space.md, minHeight: size.touchMin + space.md },
+  dateTile: { alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch', paddingLeft: space.md },
+  card: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', borderRadius: radius.tile, minHeight: size.touchMin + space.md },
+  cardMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md },
   iconTile: { width: 40, height: 40, borderRadius: radius.iconChip, alignItems: 'center', justifyContent: 'center' },
   cardText: { flex: 1, minWidth: 0, gap: 2 },
   more: { alignItems: 'center', paddingVertical: space.lg },

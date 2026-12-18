@@ -340,9 +340,9 @@ describe('AT-CON-15 and AT-CON-19: the counts', () => {
     // The server counts wordings, linked or added alike: one number.
     const api = fakeConditionsApi(CONDITIONS, { toReview: 3 });
     await mountConditions(api);
-    expect(await screen.findByTestId('con-found-count')).toHaveTextContent(has('Your records mention 3 things to review.'));
+    expect(await screen.findByTestId('con-found-count')).toHaveTextContent(has('Your records mention 3 things. Choose what to keep.'));
     expect(summaryLine({ current: 3, notSure: 0, past: 0, toReview: 3 })).toBe('3 current · 3 to review');
-    expect(t('con.found.count', { count: 3 })).toBe('Your records mention 3 things to review.');
+    expect(t('con.found.count', { count: 3 })).toBe('Your records mention 3 things. Choose what to keep.');
   });
 });
 

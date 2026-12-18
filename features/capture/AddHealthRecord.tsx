@@ -99,7 +99,7 @@ export function AddHealthRecord(p: AddHealthRecordProps) {
         {p.offline ? <Note testID="srx01-offline" icon="cloud-offline-outline" text={t('srx01.offline')} /> : null}
 
         <View style={styles.gapSm}>
-          <Text variant="title2" style={{ color: c.text.primary }}>
+          <Text variant="title1" style={{ color: c.text.primary }}>
             {t('srx01.introTitle')}
           </Text>
           {!showSelected ? (
