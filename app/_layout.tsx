@@ -223,20 +223,13 @@ function RootLayoutContent() {
                   <Stack.Screen name="health-details" options={{ headerShown: false }} />
                   <Stack.Screen name="allergies" options={{ headerShown: false }} />
                   <Stack.Screen name="implants" options={{ headerShown: false }} />
-                  <Stack.Screen name="conditions/index" options={{ headerShown: false }} />
-                  <Stack.Screen name="conditions/suggestions" options={{ headerShown: false }} />
-                  <Stack.Screen name="measurements/index" options={{ headerShown: false }} />
                   <Stack.Screen name="measurements/add" options={{ headerShown: false, gestureEnabled: false }} />
-                  <Stack.Screen name="measurements/lab" options={{ headerShown: false }} />
-                  <Stack.Screen name="timeline" options={{ headerShown: false }} />
                   <Stack.Screen name="units" options={{ headerShown: false }} />
                   <Stack.Screen name="emergency-contact" options={{ headerShown: false }} />
                   <Stack.Screen name="emergency-card" options={{ headerShown: false }} />
                   <Stack.Screen name="emergency-card-edit" options={{ headerShown: false }} />
                   <Stack.Screen name="emergency-medical-id" options={{ headerShown: false }} />
-                  <Stack.Screen name="documents" options={{ headerShown: false }} />
                   <Stack.Screen name="add-record" options={{ headerShown: false }} />
-                  <Stack.Screen name="records/[id]" options={{ headerShown: false }} />
                   <Stack.Screen name="medicine/[id]" options={{ headerShown: false }} />
                   <Stack.Screen name="medicine/schedule" options={{ headerShown: false, gestureEnabled: false }} />
                   <Stack.Screen name="medicine/record" options={{ headerShown: false, gestureEnabled: false }} />

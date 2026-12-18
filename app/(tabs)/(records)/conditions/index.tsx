@@ -1,6 +1,6 @@
 import React from 'react';
 import { useRouter } from 'expo-router';
-import ConditionsRouteScreen from '../../features/conditions/Conditions';
+import ConditionsRouteScreen from '../../../../features/conditions/Conditions';
 
 // R-CON-01 Medical Conditions, from Records home (Plan v2 Phase 9 T7). Param `id` opens one condition.
 export default function ConditionsRoute() {

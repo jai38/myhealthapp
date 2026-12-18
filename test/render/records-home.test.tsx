@@ -347,7 +347,7 @@ describe('tab-again (R00-OD-5)', () => {
     const { onTabReselect } = await import('../../features/shell/tabReselect');
     const heard = vi.fn();
     const off = onTabReselect('records', heard);
-    const state = { index: 1, routes: [{ key: 'a', name: 'index' }, { key: 'b', name: 'records' }, { key: 'c', name: 'medications' }, { key: 'd', name: 'profile' }] };
+    const state = { index: 1, routes: [{ key: 'a', name: 'index' }, { key: 'b', name: '(records)' }, { key: 'c', name: 'medications' }, { key: 'd', name: 'profile' }] };
     const navigation = { emit: vi.fn(() => ({ defaultPrevented: false })), navigate: vi.fn() };
     await render(
       <ThemeProvider scheme="light">

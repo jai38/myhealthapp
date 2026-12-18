@@ -32,6 +32,9 @@ export default function TabLayout() {
                 : // M01: the Large Title and its search circle are drawn by the screen, which owns the search.
                   tab.key === 'medicines'
                   ? () => null
+                  : // Records: its own stack draws the headers (the root has the Large Title, pushed screens their own).
+                    tab.key === 'records'
+                    ? () => null
                   : ({ options }) => <ScreenHeader title={String(options.title ?? '')} />,
           }}
         />

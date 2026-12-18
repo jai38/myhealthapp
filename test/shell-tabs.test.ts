@@ -45,3 +45,28 @@ describe('notification target', () => {
     expect(target.params).toEqual({ openMedicationId: 'med-1', t: '123' });
   });
 });
+
+describe('Records pushed screens keep the tab bar (D5, B-SHELL-03)', () => {
+  const recordsDir = join(tabsDir, '(records)');
+  const files = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)).map((f) => `${e.name}/${f}`) : [e.name]));
+
+  it('Documents, Record detail, Conditions, Timeline and Measurements live in the Records tab stack', () => {
+    const inside = files(recordsDir).map((f) => f.replace(/\.tsx$/, '')).sort();
+    expect(inside).toEqual(
+      ['_layout', 'conditions/index', 'conditions/suggestions', 'documents', 'measurements/index', 'measurements/lab', 'records', 'records/[id]', 'timeline'].sort(),
+    );
+  });
+
+  it('the paths are unchanged, so deep links and the notification links still land (the group is not in the URL)', () => {
+    // A group name in parentheses is not part of the path: /documents, /records/<id>, /timeline stay as they were.
+    for (const route of ['documents', 'timeline', 'records/[id]', 'conditions/index', 'measurements/index']) {
+      expect(files(recordsDir).map((f) => f.replace(/\.tsx$/, ''))).toContain(route);
+    }
+  });
+
+  it('the screens that stay full screen (forms and flows) are not in it', () => {
+    const inside = files(recordsDir).join(' ');
+    for (const route of ['add-record', 'review', 'reconcile', 'medicine', 'measurements/add']) expect(inside).not.toContain(route);
+  });
+});
