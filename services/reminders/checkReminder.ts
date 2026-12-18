@@ -50,7 +50,7 @@ export type SetCheckReminderResult = 'set' | 'notifications_off' | 'failed';
  * Sets the reminder for one record. Asks for notification permission the first time (like the medicine
  * switches). A refused permission sets nothing and says so, so the screen can warn instead of pretending.
  */
-export async function setCheckReminder(recordId: string, at: Date): Promise<SetCheckReminderResult> {
+export async function setCheckReminder(recordId: string, at: Date, opts: { keepAnyway?: boolean } = {}): Promise<SetCheckReminderResult> {
   const N = getNotifications();
   if (!N || typeof N.scheduleNotificationAsync !== 'function') return 'failed';
   try {
@@ -59,7 +59,17 @@ export async function setCheckReminder(recordId: string, at: Date): Promise<SetC
       await requestReminderPermission();
       status = await getReminderStatus();
     }
-    if (status.permission !== 'granted') return 'notifications_off';
+    if (status.permission !== 'granted') {
+      // "Keep Anyway" (R-DOC-02 §6): the person keeps the reminder although this phone can't ring. Only the server
+      // time is stored, so the in-app feed can show it when it is due.
+      if (!opts.keepAnyway) return 'notifications_off';
+      try {
+        await sink?.put(recordId, at.toISOString());
+      } catch {
+        return 'failed';
+      }
+      return 'set';
+    }
     await ensureSetup();
     await N.cancelScheduledNotificationAsync?.(checkReminderId(recordId));
     const types = N.SchedulableTriggerInputTypes ?? { DATE: 'date' };

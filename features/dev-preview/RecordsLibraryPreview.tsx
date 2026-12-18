@@ -4,8 +4,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ThemeProvider, useTheme } from '../../design/theme';
+import { ThemeProvider } from '../../design/theme';
 import type { ThemeName } from '../../design/tokens';
+import { NO_FACETS } from '../recordsLibrary/recordsModel';
 import { DocumentsList, type DocumentsListProps } from '../recordsLibrary/DocumentsList';
 import { RecordDetail, type RecordDetailProps, type ThumbState } from '../recordsLibrary/RecordDetail';
 import { RecordViewer } from '../recordsLibrary/RecordViewer';
@@ -21,13 +22,17 @@ import { TypeSheet } from '../reading/ReadingViews';
 import { ConnectivityContext } from '../../services/network/useConnectivity';
 import { RECORDS_BY_STATUS, fakeReadingApi, type FakeOptions, type ReadingScenario } from './readingFixtures';
 import { applyPreviewFontScale } from './previewFontScale';
-import { DETAIL_IMAGES, DETAIL_ONE_PAGE, DETAIL_PDF, ONE_PDF, RECORDS, RECORDS_UNREAD, TEN_PAGES, THREE_PAGES, fixtureHealthRecordsApi } from './recordsFixtures';
+import { RemindSheet } from '../notifications/RemindSheet';
+import type { FinishReminderApi } from '../notifications/FinishReminder';
+import type { Tracking } from '../recordsLibrary/recordDetailModel';
+import type { Reading } from '../../services/records/reading-types';
+import { RECORDS_BOARD, DETAIL_IMAGES, DETAIL_ONE_PAGE, DETAIL_PDF, ONE_PDF, RECORDS, RECORDS_UNREAD, TEN_PAGES, THREE_PAGES, fixtureHealthRecordsApi } from './recordsFixtures';
 
 const noop = () => {};
 
 function Frame({ children }: { children: React.ReactNode }) {
-  const { color: c } = useTheme();
-  return <SafeAreaView style={[styles.fill, { backgroundColor: c.bg.screen }]}>{children}</SafeAreaView>;
+  // Transparent: the mesh behind the preview shows, as in the app (A-SH-02).
+  return <SafeAreaView style={styles.fill}>{children}</SafeAreaView>;
 }
 
 const list = (over: Partial<DocumentsListProps> = {}) => (
@@ -136,6 +141,49 @@ const add = (over: Partial<AddHealthRecordProps> = {}) => (
   />
 );
 
+// R-DOC-02 on the board's data (D5): a saved prescription with its reading, so What you checked, the medicines and
+// History draw from the real model. The record is Partially Verified; `over` changes it.
+function BoardDetail({ over = {}, props = () => ({}), scenario = 'prescription', reading: patchReading }: { over?: Partial<HealthRecordDetail>; props?: (reading: Reading | null) => Partial<RecordDetailProps>; scenario?: ReadingScenario; reading?: (r: Reading) => Reading }) {
+  const api = useMemo(() => fakeReadingApi(scenario, { saved: true }), [scenario]);
+  const [reading, setReading] = useState<Reading | null | undefined>(undefined);
+  useEffect(() => {
+    void api.getReading('rec-new').then((r) => setReading(r && patchReading ? patchReading(r) : r));
+  }, [api, patchReading]);
+  if (reading === undefined) return null;
+  const record: HealthRecordDetail = {
+    ...DETAIL_ONE_PAGE,
+    id: 'rec-new',
+    pages: [DETAIL_ONE_PAGE.pages[0]!, { ...DETAIL_ONE_PAGE.pages[0]!, id: 'page-2', position: 2 }],
+    titleIsDefault: true,
+    saved: true,
+    savedAt: '2026-11-22T09:00:00Z',
+    typeConfirmed: true,
+    documentType: TYPE_OF[scenario] ?? 'prescription',
+    provider: 'Dr. Rao',
+    documentDate: '2026-11-22',
+    readingStatus: 'read',
+    verificationStatus: 'partially_verified',
+    progress: { total: 4, checked: 3, needAttention: 1 },
+    ...over,
+  };
+  return detail(record, { reading, onContinue: noop, onReviewMedicines: noop, ...props(reading) });
+}
+const TYPE_OF: Partial<Record<ReadingScenario, HealthRecordDetail['documentType']>> = { prescription: 'prescription', lab: 'laboratory_report', geneticTyped: 'genetic_report', consultation: 'consultation', hospital: 'hospitalization', bill: 'medical_bill', vaccination: 'vaccination', imaging: 'imaging_report', other: 'other_document' };
+/** The board's partial record: the first medicines checked, the last one not. */
+const checkFirst = (n: number) => (r: Reading): Reading => ({ ...r, items: r.items.map((i) => (/^it-(med|test)-\d+$/.test(i.id) && Number(i.id.split('-')[2]) <= n ? { ...i, state: 'confirmed' as const } : i)) });
+const noReminder = () => ({ at: null, nowMs: Date.parse('2026-11-23T10:00:00'), openSheet: noop, setQuick: noop, remove: noop, sheet: null });
+const withReminder = (open = false): FinishReminderApi => ({
+  at: new Date('2026-11-27T09:00:00'),
+  nowMs: Date.parse('2026-11-23T10:00:00'),
+  openSheet: noop,
+  setQuick: noop,
+  remove: noop,
+  sheet: open ? (
+    <RemindSheet visible nowMs={Date.parse('2026-11-23T10:00:00')} onSet={noop} onKeepAnyway={noop} onOpenSettings={noop} onDont={noop} onClose={noop} />
+  ) : null,
+});
+const TRACKED: Record<string, Tracking> = { 'it-med-1': 'tracking', 'it-med-2': 'tracking', 'it-med-3': 'recordOnly', 'it-med-4': 'notTracked' };
+
 const flowNav = { back: noop, goHome: noop, openRecord: noop, openReview: noop };
 
 /** The real reading flow over the stateful fake: what a person sees on first load of each state. */
@@ -166,6 +214,13 @@ const LOOK_ALIKE = { recordId: 'rec-old', title: 'Asha Test prescription', docum
 
 export const LIBRARY_PREVIEW_STATES: Record<string, () => React.ReactElement> = {
   'rdoc-grouped': () => list(),
+  'rdoc-board': () => list({ records: RECORDS_BOARD, onFilter: noop, onFacets: noop, onContinue: noop }),
+  'rdoc-board-pending': () => list({ records: RECORDS_BOARD, filter: 'pending', onFilter: noop, onFacets: noop, onContinue: noop }),
+  'rdoc-board-filtered': () => list({ records: RECORDS_BOARD, onFilter: noop, onFacets: noop, facets: { ...NO_FACETS, types: ['prescription', 'laboratory_report'] }, onContinue: noop }),
+  'rdoc-board-filtered-none': () => list({ records: RECORDS_BOARD, onFilter: noop, onFacets: noop, facets: { ...NO_FACETS, types: ['vaccination'], date: 'month' }, onContinue: noop }),
+  'rdoc-filter-sheet': () => list({ records: RECORDS_BOARD, onFilter: noop, onFacets: noop, onContinue: noop, openFilterSheet: true }),
+  'rdoc-board-offline': () => list({ records: RECORDS_BOARD, offline: true, filter: 'pending', onFilter: noop, onFacets: noop, onContinue: noop }),
+  'rdoc-board-restricted': () => list({ records: RECORDS_BOARD.filter((r) => r.documentDate === null || r.id === 'b-mri'), onFilter: noop, onFacets: noop }),
   'rdoc-date-unknown': () => list({ records: RECORDS_UNREAD }),
   'rdoc-loading': () => list({ records: null }),
   'rdoc-empty': () => list({ records: [] }),
@@ -180,6 +235,22 @@ export const LIBRARY_PREVIEW_STATES: Record<string, () => React.ReactElement> = 
   'rdoc-pending-empty': () => list({ records: RECORDS_BY_STATUS.filter((r) => r.verificationStatus === 'verified'), filter: 'pending', onFilter: noop }),
   'rdoc-pending-offline': () => list({ records: RECORDS_BY_STATUS, filter: 'pending', offline: true, onFilter: noop, onContinue: noop }),
   'rdoc-verified-empty': () => list({ records: RECORDS_BY_STATUS.filter((r) => r.verificationStatus !== 'verified'), filter: 'verified', onFilter: noop }),
+  'rec02-board-partial': () => <BoardDetail reading={checkFirst(2)} props={() => ({ reminder: noReminder(), tracking: TRACKED })} />,
+  'rec02-board-reminder-set': () => <BoardDetail props={() => ({ reminder: withReminder(), tracking: TRACKED })} />,
+  'rec02-board-verified': () => <BoardDetail reading={checkFirst(9)} over={{ verificationStatus: 'verified', progress: { total: 4, checked: 4, needAttention: 0 } }} props={() => ({ tracking: TRACKED, linked: [{ id: 'b-bill', title: 'Bill · Wellness Pharmacy', meta: '22 Nov 2026 · ₹1,284' }] })} />,
+  'rec02-board-remind-sheet': () => <BoardDetail props={() => ({ reminder: withReminder(true), tracking: TRACKED })} />,
+  'rec02-board-menu': () => <BoardDetail props={() => ({ reminder: noReminder(), menuOpen: true })} />,
+  'rec02-board-type-pick': () => <BoardDetail props={() => ({ reminder: noReminder(), typePickOpen: true })} />,
+  'rec02-board-type-confirm': () => <BoardDetail props={() => ({ reminder: noReminder(), typeConfirm: 'laboratory_report' })} />,
+  'rec02-board-delete': () => <BoardDetail props={() => ({ reminder: noReminder(), tracking: TRACKED, deleteOpen: true, linked: [{ id: 'a', title: 'Bill', meta: '' }, { id: 'b', title: 'Bill', meta: '' }] })} />,
+  'rec02-board-share': () => <BoardDetail props={() => ({ reminder: noReminder(), originalMode: 'share' })} />,
+  'rec02-board-affected': () => (
+    <BoardDetail
+      props={() => ({ reminder: noReminder(), tracking: TRACKED })}
+      reading={(r) => ({ ...r, items: r.items.map((i) => (i.id === 'it-med-1' ? { ...i, state: 'needs_check' as const, fields: i.fields.map((f) => (f.key === 'frequency' ? { ...f, history: [{ value: 'once a day', source: 'read', changedAt: '2026-11-24T08:00:00Z' }] } : f)) } : i)) })}
+    />
+  ),
+  'rec02-board-restricted': () => <BoardDetail scenario="geneticTyped" over={{ isRestricted: true, verificationStatus: 'verified', documentDate: '2026-10-12', progress: { total: 1, checked: 1, needAttention: 0 }, savedAt: '2026-10-12T09:00:00Z' }} props={() => ({})} />,
   'rec02-unverified': () => detail({ ...DETAIL_ONE_PAGE, saved: true, typeConfirmed: true, documentType: 'prescription', verificationStatus: 'unverified' }, { onContinue: noop }),
   'rec02-partial': () => detail({ ...DETAIL_ONE_PAGE, saved: true, typeConfirmed: true, documentType: 'prescription', verificationStatus: 'partially_verified', progress: { total: 4, checked: 3, needAttention: 1 } }, { onContinue: noop }),
   'rec02-verified': () => detail({ ...DETAIL_ONE_PAGE, saved: true, typeConfirmed: true, documentType: 'prescription', verificationStatus: 'verified' }, { onContinue: noop }),

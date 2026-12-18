@@ -119,3 +119,17 @@ export const page = (i: number, over: Partial<CapturedPage> = {}): CapturedPage 
 export const THREE_PAGES: Selection = { pages: [page(1), page(2), page(3)] };
 export const TEN_PAGES: Selection = { pages: Array.from({ length: 10 }, (_, i) => page(i + 1)) };
 export const ONE_PDF: Selection = { pages: [page(1, { source: 'file', mimeType: 'application/pdf', assetId: null, pdfPages: 4, name: 'Prescription-12-Oct.pdf', sizeBytes: 1468006 })] };
+
+// R-DOC-01 board data (D5): titles from type and source, the document's own date, every status. Synthetic.
+const boardBase = { ...base, saved: true, typeConfirmed: true, readingStatus: 'read', titleIsDefault: true, fileType: 'IMAGES', createdAt: '2026-11-23T09:30:00Z', updatedAt: '2026-11-23T09:30:00Z' } as const;
+export const RECORDS_BOARD: HealthRecord[] = [
+  { ...boardBase, id: 'b-rx', title: 'Health record · 23 Nov 2026', documentType: 'prescription', provider: 'Dr. Rao', documentDate: '2026-11-22', verificationStatus: 'partially_verified', progress: { total: 4, checked: 3, needAttention: 1 }, pageCount: 2 },
+  { ...boardBase, id: 'b-lab', title: 'Health record · 21 Nov 2026', documentType: 'laboratory_report', provider: 'City Diagnostics', documentDate: '2026-11-20', verificationStatus: 'unverified', pageCount: 3 },
+  { ...boardBase, id: 'b-cert', title: 'Medical certificate', titleIsDefault: false, documentType: 'other_document', provider: 'Dr. Meera Iyer', documentDate: '2026-11-20', verificationStatus: 'verified', pageCount: 1 },
+  { ...boardBase, id: 'b-vax', title: 'Health record · 12 Nov 2026', documentType: 'vaccination', provider: 'City Clinic', documentDate: '2026-11-10', verificationStatus: 'verified', pageCount: 1 },
+  { ...boardBase, id: 'b-bill', title: 'Health record · 8 Nov 2026', documentType: 'medical_bill', provider: 'Apollo Hospital', documentDate: '2026-11-07', verificationStatus: 'verified', pageCount: 2 },
+  { ...boardBase, id: 'b-stay', title: 'Health record · 8 Nov 2026', documentType: 'hospitalization', provider: 'Apollo Hospital', documentDate: '2026-11-03', verificationStatus: 'partially_verified', progress: { total: 9, checked: 7, needAttention: 2 }, pageCount: 4, fileType: 'PDF' },
+  { ...boardBase, id: 'b-mri', title: 'Health record · 30 Oct 2026', documentType: 'imaging_report', provider: 'Scan Centre', documentDate: '2026-10-28', verificationStatus: 'verified', pageCount: 2 },
+  { ...boardBase, id: 'b-restricted', title: 'Restricted record', documentType: 'genetic_report', isRestricted: true, provider: null, documentDate: null, verificationStatus: 'verified', progress: null, pageCount: 1 },
+  { ...base, id: 'b-new', title: 'Health record · 10 Dec 2026', titleIsDefault: true, documentDate: null, fileType: 'IMAGES', pageCount: 3, createdAt: '2026-12-10T09:30:00Z', readingStatus: 'reading' },
+];

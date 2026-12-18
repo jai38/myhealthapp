@@ -2,7 +2,7 @@
 // "Date unknown" last, search by title and the "Not read yet" status on every row. A view: the
 // container owns the data. Waits for reading (Phase 5): the All / Pending / Verified filter,
 // type filters, Verify actions and restricted records.
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Skeleton } from '../../design/components/Feedback/Skeleton';
 import { EmptyState } from '../../design/components/Feedback/EmptyState';
@@ -13,7 +13,10 @@ import { size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { HealthRecord } from '../../services/records/health-records-service';
-import { addedGroup, filterByStatus, filterByTitle, groupRecords, type DocumentsFilter } from './recordsModel';
+import { Icon } from '../../design/components/Foundations/Icon';
+import { isPending } from '../reading/readingModel';
+import { DocumentsFilterSheet } from './DocumentsFilterSheet';
+import { NO_FACETS, addedGroup, applyFacets, dateFacetLabel, facetCount, filterByStatus, filterByTitle, groupRecords, hasFacets, providerChoices, recordTitle, typeShortName, type DocumentsFacets, type DocumentsFilter } from './recordsModel';
 import { AddRecordPill, HeaderIcon, NoteCard, OfflineLine, RecordRow, RowsCard, ScreenHeader, recordsStyles } from './RecordsParts';
 
 export interface DocumentsListProps {
@@ -39,6 +42,11 @@ export interface DocumentsListProps {
   onOpenSearch: () => void;
   onSearchChange: (q: string) => void;
   onCloseSearch: () => void;
+  /** The Filter Documents choices (R-DOC-01 §6). Kept by the container while the person stays in Records. */
+  facets?: DocumentsFacets;
+  onFacets?: (facets: DocumentsFacets) => void;
+  /** Preview only: start with the Filter Documents sheet open. */
+  openFilterSheet?: boolean;
   /** 'added': one list, newest added first ("See All Documents" on Records home). Default: by document month. */
   sort?: 'added';
   /** Changes when the Records tab is tapped again: back to the top. */
@@ -50,9 +58,16 @@ export function DocumentsList(p: DocumentsListProps) {
   const searching = p.search !== null;
   const q = p.search?.trim() ?? '';
   const filter = p.filter ?? 'all';
+  const facets = p.facets ?? NO_FACETS;
+  const [sheetOpen, setSheetOpen] = useState(p.openFilterSheet ?? false);
   const byStatus = p.records ? filterByStatus(p.records, filter) : null;
-  const shown = byStatus ? (searching ? filterByTitle(byStatus, q) : byStatus) : null;
-  const groups = shown ? (p.sort === 'added' ? addedGroup(shown) : groupRecords(shown)) : [];
+  const byFacets = byStatus ? applyFacets(byStatus, facets) : null;
+  const shown = byFacets ? (searching ? filterByTitle(byFacets, q) : byFacets) : null;
+  const asAdded = p.sort === 'added' || facets.sort === 'added';
+  const groups = shown ? (asAdded ? addedGroup(shown) : groupRecords(shown)) : [];
+  // The unique pending count, whatever the other filters are (R-DOC-01 §3.2, RX-VER-09).
+  const pendingCount = p.records ? p.records.filter(isPending).length : 0;
+  const filtering = hasFacets(facets);
   const scroll = useRef<ScrollView>(null);
   useEffect(() => {
     if (p.scrollToTopKey) scroll.current?.scrollTo?.({ y: 0, animated: true });
@@ -83,7 +98,22 @@ export function DocumentsList(p: DocumentsListProps) {
         <ScreenHeader
           title={t('documents.title')}
           onBack={p.onBack}
-          actions={p.records && p.records.length > 0 ? <HeaderIcon testID="rdoc-search" icon="search" label={t('documents.search')} onPress={p.onOpenSearch} /> : undefined}
+          actions={
+            p.records && p.records.length > 0 ? (
+              <View style={styles.actions}>
+                <HeaderIcon testID="rdoc-search" icon="search" label={t('documents.search')} onPress={p.onOpenSearch} />
+                {p.onFacets ? (
+                  <HeaderIcon
+                    testID="rdoc-filter-open"
+                    icon="funnel-outline"
+                    label={filtering ? t('documents.filterIconActive', { count: facetCount(facets) }) : t('documents.filterIcon')}
+                    onPress={() => setSheetOpen(true)}
+                    badge={filtering ? facetCount(facets) : undefined}
+                  />
+                ) : null}
+              </View>
+            ) : undefined
+          }
         />
       )}
 
@@ -93,14 +123,28 @@ export function DocumentsList(p: DocumentsListProps) {
             testID="rdoc-filter"
             options={[
               { value: 'all', label: t('documents.filterAll') },
-              { value: 'pending', label: t('documents.filterPending') },
+              { value: 'pending', label: t('documents.filterPending'), badge: pendingCount },
               { value: 'verified', label: t('documents.filterVerified') },
             ]}
             value={filter}
             onChange={p.onFilter}
           />
         ) : null}
-        {p.offline && p.records ? <OfflineLine testID="rdoc-offline" text={filter === 'pending' ? t('documents.pendingMayBeOld') : t('documents.offlineSaved')} /> : null}
+        {p.offline && p.records ? <OfflineLine testID="rdoc-offline" text={t('documents.pendingMayBeOld')} /> : null}
+        {!searching && filtering && p.onFacets ? (
+          <View style={styles.activeRow} testID="rdoc-active-filters">
+            {facets.types.map((type) => (
+              <ActiveChip key={type} testID={`rdoc-active-${type}`} label={typeShortName(type)} onRemove={() => p.onFacets?.({ ...facets, types: facets.types.filter((x) => x !== type) })} />
+            ))}
+            {facets.date !== 'any' ? <ActiveChip testID="rdoc-active-date" label={dateFacetLabel(facets.date)} onRemove={() => p.onFacets?.({ ...facets, date: 'any' })} /> : null}
+            {facets.provider ? <ActiveChip testID="rdoc-active-provider" label={facets.provider} onRemove={() => p.onFacets?.({ ...facets, provider: null })} /> : null}
+            <Pressable testID="rdoc-active-reset" accessibilityRole="button" accessibilityLabel={t('documents.filter.resetAll')} onPress={() => p.onFacets?.({ ...NO_FACETS, sort: facets.sort })} style={styles.resetLink}>
+              <Text variant="callout" style={{ color: c.text.link }}>
+                {t('documents.filter.resetAll')}
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
         {filter === 'pending' && shown && shown.length > 0 && !searching ? (
           <Text variant="callout" style={{ color: c.text.secondary }} testID="rdoc-pending-note" accessibilityLiveRegion="polite">
             {shown.length === 1 ? t('documents.pendingNoteOne') : t('documents.pendingNote', { count: shown.length })}
@@ -140,6 +184,13 @@ export function DocumentsList(p: DocumentsListProps) {
             body={t('documents.emptyBody')}
             action={{ label: t('records.addHealthRecord'), onPress: p.onAdd }}
           />
+        ) : !searching && filtering && shown.length === 0 ? (
+          <NoteCard
+            testID="rdoc-filter-empty"
+            icon="funnel-outline"
+            title={t('documents.filter.noMatch')}
+            action={{ label: t('documents.filter.resetFilters'), onPress: () => p.onFacets?.({ ...NO_FACETS, sort: facets.sort }), testID: 'rdoc-filter-empty-reset' }}
+          />
         ) : !searching && filter !== 'all' && shown.length === 0 ? (
           <EmptyState
             testID={filter === 'pending' ? 'rdoc-pending-empty' : 'rdoc-verified-empty'}
@@ -171,12 +222,48 @@ export function DocumentsList(p: DocumentsListProps) {
       </ScrollView>
 
       {!searching && p.records && p.records.length > 0 ? <AddRecordPill onPress={p.onAdd} /> : null}
+      {p.onFacets && p.records ? (
+        <DocumentsFilterSheet
+          visible={sheetOpen}
+          facets={facets}
+          providers={providerChoices(p.records)}
+          countFor={(f) => (byStatus ? applyFacets(byStatus, f).length : 0)}
+          onApply={(next) => {
+            setSheetOpen(false);
+            p.onFacets?.(next);
+          }}
+          onClose={() => setSheetOpen(false)}
+        />
+      ) : null}
     </View>
+  );
+}
+
+function ActiveChip({ label, onRemove, testID }: { label: string; onRemove: () => void; testID?: string }) {
+  const { color: c } = useTheme();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={t('documents.filter.remove', { name: label })}
+      onPress={onRemove}
+      hitSlop={6}
+      style={[styles.activeChip, { backgroundColor: c.action.blue }]}
+    >
+      <Text variant="chip" style={{ color: c.text.inverse }}>
+        {label}
+      </Text>
+      <Icon name="close" size="sm" color={c.text.inverse} />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  actions: { flexDirection: 'row', gap: space.sm },
+  activeRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
+  activeChip: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.md, minHeight: 32, borderRadius: 16 },
+  resetLink: { minHeight: 32, justifyContent: 'center', paddingHorizontal: space.xs },
   skeletons: { gap: space.sm },
   searchBar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.sm },
   searchField: { flex: 1, minWidth: 0 },

@@ -12,7 +12,7 @@ export default function RecordRoute() {
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/documents'));
   return (
     <RecordsFrame>
-      <RecordDetailScreen id={id} nav={{ back: leave, openReview: recordsNav.openReview, openReconcile: recordsNav.openReconcile }} onDeleted={leave} />
+      <RecordDetailScreen id={id} nav={{ back: leave, openReview: recordsNav.openReview, openReconcile: recordsNav.openReconcile, openRecord: recordsNav.openRecord }} onDeleted={leave} />
     </RecordsFrame>
   );
 }

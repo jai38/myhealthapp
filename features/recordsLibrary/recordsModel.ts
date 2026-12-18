@@ -10,7 +10,9 @@
 import { t } from '../../design/strings';
 import type { StringKey } from '../../design/strings';
 import type { HealthRecord } from '../../services/records/health-records-service';
-import { recordStatus, recordStatusWords } from '../reading/readingModel';
+import { formatDocumentDate, recordStatus, recordStatusWords } from '../reading/readingModel';
+import type { DocumentType } from '../../services/records/reading-types';
+import type { IconName } from '../../design/components/Foundations/iconNames';
 import { TYPE_META } from '../reading/typeRegistry';
 
 const k = (key: string) => t(key as StringKey);
@@ -106,9 +108,47 @@ export function rowDetail(record: HealthRecord): string {
   return pages === '' ? type : `${type} · ${pages}`;
 }
 
+/** The short type name used in titles: "Prescription", "Lab Report", "Hospital stay", "Bill". */
+export const typeShortName = (type: DocumentType) => k(`rtype.short.${type}`);
+
+type TitleFields = Pick<HealthRecord, 'title' | 'titleIsDefault' | 'isRestricted' | 'documentType' | 'typeConfirmed'> & { provider?: string | null };
+
+/**
+ * The title a row or header shows (R-DOC-01 §4, R-DOC-02 §3.1): type and source, "Prescription · Dr. Rao".
+ * The upload date is never a title: until the type is confirmed the title is plain "Health record". A title the
+ * person typed is theirs and shown as it is. A restricted record names nothing (R-DOC-01 §5).
+ */
+export function recordTitle(record: TitleFields): string {
+  if (record.isRestricted) return t('rstatus.restricted');
+  if (!record.titleIsDefault) return record.title;
+  if (record.typeConfirmed && record.documentType) {
+    const type = typeShortName(record.documentType);
+    return record.provider ? `${type} · ${record.provider}` : type;
+  }
+  return t('records.untitledRecord');
+}
+
+/** The document's own date as written, or "Date unknown". Never the upload date (AT-R01-12). */
+export function recordDateText(record: Pick<HealthRecord, 'documentDate'>): string {
+  return formatDocumentDate(record.documentDate) ?? t('records.dateUnknown');
+}
+
+/** Line 2 of a row: "22 Nov 2026 · 3 pages". A restricted record shows its date only (R-DOC-01 §5). */
+export function rowLine2(record: HealthRecord): string {
+  const date = recordDateText(record);
+  if (record.isRestricted || record.pageCount < 1) return date;
+  return `${date} · ${pagesText(record)}`;
+}
+
+/** One icon per type, as the S-RX-03 type picker has it; a lock for a restricted record. */
+export function recordTypeIcon(record: Pick<HealthRecord, 'documentType' | 'typeConfirmed' | 'isRestricted' | 'fileType'>): IconName {
+  if (record.isRestricted) return 'lock-closed-outline';
+  if (record.typeConfirmed && record.documentType) return TYPE_META[record.documentType].icon;
+  return record.fileType === 'PDF' ? 'document-text-outline' : 'images-outline';
+}
+
 export function rowA11y(record: HealthRecord): string {
-  // A row with nothing to say between the title and the status (a summary row with no type) skips the gap.
-  return t('documents.rowA11y', { title: record.title, detail: rowDetail(record), status: recordStatusWords(recordStatus(record)) }).replace('. . ', '. ');
+  return t('documents.rowA11y', { title: recordTitle(record), detail: rowLine2(record), status: recordStatusWords(recordStatus(record)) });
 }
 
 export type DocumentsFilter = 'all' | 'pending' | 'verified';
@@ -134,4 +174,67 @@ export function checkTitle(raw: string): TitleCheck {
   if (title.length === 0) return { ok: false, message: t('record.renameEmpty') };
   if (title.length > MAX_TITLE_LENGTH) return { ok: false, message: t('record.renameTooLong') };
   return { ok: true, title };
+}
+
+// ---- Filter Documents (R-DOC-01 §6, RX-VER-10) -----------------------------------------------------------
+
+export type DateFacet = 'any' | 'month' | 'last3' | 'year';
+export type SortFacet = 'date' | 'added';
+
+export interface DocumentsFacets {
+  /** None selected means all nine. Types combine as alternatives. */
+  types: DocumentType[];
+  date: DateFacet;
+  /** A doctor, lab or hospital from the person's own saved records; null means any. */
+  provider: string | null;
+  sort: SortFacet;
+}
+
+export const NO_FACETS: DocumentsFacets = { types: [], date: 'any', provider: null, sort: 'date' };
+
+/** The number on the filter icon: each chosen type, date and provider. Sort is not a filter. */
+export function facetCount(f: DocumentsFacets): number {
+  return f.types.length + (f.date !== 'any' ? 1 : 0) + (f.provider ? 1 : 0);
+}
+
+export const hasFacets = (f: DocumentsFacets) => facetCount(f) > 0;
+
+const monthsBack = (now: Date, n: number) => {
+  const d = new Date(now.getFullYear(), now.getMonth() - n, now.getDate());
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+function inDateFacet(documentDate: string | null, facet: DateFacet, now: Date): boolean {
+  if (facet === 'any') return true;
+  const p = parseYmd(documentDate);
+  if (!p) return false; // an undated record never matches a date filter
+  const ymd = `${p.y}-${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`;
+  if (facet === 'month') return p.y === now.getFullYear() && p.m === now.getMonth() + 1;
+  if (facet === 'year') return p.y === now.getFullYear();
+  return ymd >= monthsBack(now, 3);
+}
+
+/** Facets intersect with each other and with the primary filter; types are alternatives (RX-VER-10). */
+export function applyFacets(records: HealthRecord[], f: DocumentsFacets, now: Date = new Date()): HealthRecord[] {
+  if (!hasFacets(f)) return records;
+  return records.filter((r) => {
+    if (f.types.length > 0) {
+      // A restricted row names no type in the list, so only "Genetic" finds it (VER-AC-10.5).
+      const hit = r.isRestricted ? f.types.includes('genetic_report') : r.typeConfirmed && !!r.documentType && f.types.includes(r.documentType);
+      if (!hit) return false;
+    }
+    if (f.provider && (r.isRestricted || r.provider !== f.provider)) return false;
+    return inDateFacet(r.documentDate, f.date, now);
+  });
+}
+
+/** Providers that appear on saved, unrestricted records. Shown only when there are at least two (§6.3). */
+export function providerChoices(records: HealthRecord[]): string[] {
+  const seen = new Set<string>();
+  for (const r of records) if (r.saved && !r.isRestricted && r.provider) seen.add(r.provider);
+  return seen.size >= 2 ? [...seen].sort((a, b) => a.localeCompare(b)) : [];
+}
+
+export function dateFacetLabel(d: DateFacet): string {
+  return t(d === 'month' ? 'documents.filter.thisMonth' : d === 'last3' ? 'documents.filter.last3' : d === 'year' ? 'documents.filter.thisYear' : 'documents.filter.anyTime');
 }

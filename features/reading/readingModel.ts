@@ -353,7 +353,8 @@ export function recordStatusWords(view: RecordStatusView): string {
     case 'reading':
       return t('rstatus.reading');
     case 'notRead':
-      return t('documents.notRead');
+      // ST-01 §3 has no "Not read yet": a record not yet typed or saved is plain Unverified.
+      return t('rstatus.unverified');
     case 'verified':
       return t('rstatus.verified');
     case 'partial':

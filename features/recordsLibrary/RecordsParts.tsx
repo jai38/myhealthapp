@@ -9,22 +9,9 @@ import { radius, size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { HealthRecord } from '../../services/records/health-records-service';
-import { pagesText, rowA11y, rowDetail } from './recordsModel';
+import { GlassCircleButton } from '../../design/components/Actions/GlassCircleButton';
+import { recordTitle, recordTypeIcon, rowA11y, rowLine2 } from './recordsModel';
 import { recordStatus, recordStatusWords, rowAction, showsReadingMarker, type RecordStatusView } from '../reading/readingModel';
-
-/** "Not read yet" (D2): an icon and the words, never colour alone. */
-export function NotReadChip({ testID }: { testID?: string }) {
-  const { color: c } = useTheme();
-  const tone = c.dose.upcoming;
-  return (
-    <View style={[styles.chip, { backgroundColor: tone.bg }]} testID={testID}>
-      <Icon name="time-outline" size="sm" color={tone.fg} />
-      <Text variant="chip" style={{ color: tone.fg }}>
-        {t('documents.notRead')}
-      </Text>
-    </View>
-  );
-}
 
 const STATUS_ICON: Record<RecordStatusView['kind'], IconName> = {
   reading: 'time-outline',
@@ -38,10 +25,11 @@ const STATUS_ICON: Record<RecordStatusView['kind'], IconName> = {
  * A document's status (ST-01 §3): an icon and the words, never colour alone. Verified is green,
  * Partially Verified amber, everything else grey-blue. The server's status is shown as it is.
  */
-export function RecordStatusChip({ view, testID }: { view: RecordStatusView; testID?: string }) {
+export function RecordStatusChip({ view, testID, suffix }: { view: RecordStatusView; testID?: string; /** "Not checked yet", after an Unverified word (R-DOC-01 §4). */ suffix?: string }) {
   const { color: c } = useTheme();
   const tone = view.kind === 'verified' ? c.dose.taken : view.kind === 'partial' ? c.dose.notConfirmed : c.dose.upcoming;
-  const label = recordStatusWords(view);
+  const words = recordStatusWords(view);
+  const label = suffix ? `${words} · ${suffix}` : words;
   return (
     <View style={[styles.chip, { backgroundColor: tone.bg }]} testID={testID} accessible accessibilityLabel={label}>
       <Icon name={STATUS_ICON[view.kind]} size="sm" color={tone.fg} />
@@ -75,7 +63,11 @@ export function TypeTile({ icon }: { icon: IconName }) {
   );
 }
 
-/** R-DOC-01 row: the title, its type and pages, the status and its markers. The whole row opens the record. */
+/**
+ * R-DOC-01 row (§4): the type's icon, the title ("Prescription · Dr. Rao"), the document's own date and
+ * pages, the status chip, and a small Verify Record / Continue Verification pill at the right on a pending
+ * row. The whole row opens the record. No chevron, as on the board.
+ */
 export function RecordRow({
   record,
   onOpen,
@@ -91,9 +83,11 @@ export function RecordRow({
   const { color: c } = useTheme();
   const id = testID ?? `doc-row-${record.id}`;
   const status = recordStatus(record);
-  const action = rowAction(record);
+  // A restricted row has date and status word only (R-DOC-01 §5): no action on it.
+  const action = record.isRestricted ? null : rowAction(record);
+  const chipView = status;
   return (
-    <View>
+    <View style={styles.rowWrap}>
       <Pressable
         testID={id}
         accessibilityRole="button"
@@ -101,27 +95,20 @@ export function RecordRow({
         onPress={() => onOpen(record)}
         style={({ pressed }) => [styles.row, pressed && styles.dim]}
       >
-        <TypeTile icon={record.isRestricted ? 'lock-closed-outline' : record.fileType === 'PDF' ? 'document-text-outline' : 'images-outline'} />
+        <TypeTile icon={recordTypeIcon(record)} />
         <View style={styles.words}>
           <Text variant="bodyStrong" style={{ color: c.text.primary }} testID={`${id}-title`}>
-            {record.title}
+            {recordTitle(record)}
           </Text>
           <Text variant="caption" tabular style={{ color: c.text.secondary }} testID={`${id}-detail`}>
-            {rowDetail(record)}
+            {rowLine2(record)}
           </Text>
           <View style={styles.statusLine}>
-            <RecordStatusChip view={status} testID={`${id}-status`} />
-            {record.isRestricted ? <MarkerChip testID={`${id}-restricted`} icon="lock-closed-outline" label={t('rstatus.restricted')} /> : null}
+            <RecordStatusChip view={chipView} testID={`${id}-status`} suffix={status.kind === 'unverified' && record.saved ? t('rstatus.unverifiedNote') : undefined} />
             {showsReadingMarker(record) ? <MarkerChip testID={`${id}-reading`} icon="time-outline" label={t('rstatus.reading')} /> : null}
             {!record.saved && record.typeConfirmed ? <MarkerChip testID={`${id}-unsaved`} icon="document-attach-outline" label={t('rstatus.notSaved')} /> : null}
-            {status.kind === 'unverified' && record.saved ? (
-              <Text variant="caption" style={{ color: c.text.secondary }} testID={`${id}-note`}>
-                {t('rstatus.unverifiedNote')}
-              </Text>
-            ) : null}
           </View>
         </View>
-        <Icon name="chevron-forward" size="md" color={c.text.tertiary} />
       </Pressable>
       {action && onContinue ? (
         <Pressable
@@ -129,9 +116,10 @@ export function RecordRow({
           accessibilityRole="button"
           accessibilityLabel={action === 'continue' ? t('rstatus.continue') : t('rstatus.verify')}
           onPress={() => onContinue(record)}
-          style={({ pressed }) => [styles.rowAction, { backgroundColor: c.bg.tintBlue }, pressed && styles.dim]}
+          hitSlop={8}
+          style={({ pressed }) => [styles.pill, { backgroundColor: c.bg.tintBlue }, pressed && styles.dim]}
         >
-          <Text variant="bodyStrong" style={{ color: c.text.link }}>
+          <Text variant="chip" align="center" style={{ color: c.text.link }}>
             {action === 'continue' ? t('rstatus.continue') : t('rstatus.verify')}
           </Text>
         </Pressable>
@@ -160,26 +148,51 @@ export function ScreenHeader({
   onBack,
   actions,
   large = false,
+  center = false,
+  titleIcon,
 }: {
   title: string;
   onBack?: () => void;
   actions?: React.ReactNode;
   large?: boolean;
+  /** R-DOC-02 §3.1: the title sits in the middle, after a small type icon. */
+  center?: boolean;
+  titleIcon?: IconName;
 }) {
   const { color: c } = useTheme();
   return (
     <View style={styles.header}>
       {onBack ? <HeaderIcon testID="records-back" icon="chevron-back" label={t('common.back')} onPress={onBack} /> : null}
-      <Text variant={large ? 'display' : 'title2'} accessibilityRole="header" style={[styles.headerTitle, { color: c.text.primary }]}>
-        {title}
-      </Text>
-      {actions}
+      <View style={[styles.titleWrap, center && styles.titleCenter]}>
+        {titleIcon ? (
+          <View style={[styles.titleIcon, { backgroundColor: c.bg.tintBlue }]}>
+            <Icon name={titleIcon} size="sm" color={c.action.blue} />
+          </View>
+        ) : null}
+        <Text variant={large ? 'display' : center ? 'title3' : 'title1'} numberOfLines={center ? 1 : 2} accessibilityRole="header" style={[styles.headerTitle, { color: c.text.primary }]}>
+          {title}
+        </Text>
+      </View>
+      {center && !actions ? <View style={styles.circleSpacer} /> : actions}
     </View>
   );
 }
 
 export function HeaderIcon({ icon, label, onPress, testID, badge, onViewer = false }: { icon: IconName; label: string; onPress: () => void; testID?: string; badge?: number; /** Drawn on the viewer's dark backdrop (bg.viewer). */ onViewer?: boolean }) {
   const { color: c } = useTheme();
+  if (!onViewer) {
+    return (
+      <GlassCircleButton testID={testID} icon={icon} accessibilityLabel={label} onPress={onPress}>
+        {badge ? (
+          <View style={[styles.badge, { backgroundColor: c.action.blue }]}>
+            <Text variant="chip" tabular style={{ color: c.text.inverse }}>
+              {badge}
+            </Text>
+          </View>
+        ) : null}
+      </GlassCircleButton>
+    );
+  }
   return (
     <Pressable
       testID={testID}
@@ -187,16 +200,9 @@ export function HeaderIcon({ icon, label, onPress, testID, badge, onViewer = fal
       accessibilityLabel={label}
       onPress={onPress}
       hitSlop={6}
-      style={({ pressed }) => [styles.iconButton, onViewer ? { backgroundColor: 'rgba(255,255,255,0.12)', borderColor: 'rgba(255,255,255,0.2)' } : { backgroundColor: c.bg.glass, borderColor: c.bg.glassEdge }, pressed && styles.dim]}
+      style={({ pressed }) => [styles.iconButton, { backgroundColor: 'rgba(255,255,255,0.12)', borderColor: 'rgba(255,255,255,0.2)' }, pressed && styles.dim]}
     >
-      <Icon name={icon} size="md" color={onViewer ? c.text.onViewer : c.text.primary} />
-      {badge ? (
-        <View style={[styles.badge, { backgroundColor: c.action.blue }]}>
-          <Text variant="chip" tabular style={{ color: c.text.inverse }}>
-            {badge}
-          </Text>
-        </View>
-      ) : null}
+      <Icon name={icon} size="md" color={c.text.onViewer} />
     </Pressable>
   );
 }
@@ -285,12 +291,17 @@ const styles = StyleSheet.create({
   statusLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, marginTop: space.xxs },
   chip: { flexDirection: 'row', alignItems: 'center', gap: space.xxs, paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.full },
   tile: { width: 40, height: 40, borderRadius: radius.iconChip, alignItems: 'center', justifyContent: 'center' },
-  rowAction: { alignSelf: 'flex-start', minHeight: size.touchMin, justifyContent: 'center', paddingHorizontal: space.lg, borderRadius: radius.full, marginLeft: space.md + 40 + space.md, marginBottom: space.md },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 68, paddingHorizontal: space.md, paddingVertical: space.md },
+  rowWrap: { flexDirection: 'row', alignItems: 'center', paddingRight: space.md },
+  row: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 68, paddingLeft: space.md, paddingRight: space.sm, paddingVertical: space.md },
+  pill: { maxWidth: 112, minHeight: 32, justifyContent: 'center', paddingHorizontal: space.md, paddingVertical: space.xs, borderRadius: radius.full },
+  titleWrap: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  titleCenter: { justifyContent: 'center' },
+  titleIcon: { width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  circleSpacer: { width: 44 },
   words: { flex: 1, gap: 2 },
   divided: { borderTopWidth: StyleSheet.hairlineWidth * 2 },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: size.touchMin, paddingHorizontal: space.lg, paddingTop: space.sm },
-  headerTitle: { flex: 1 },
+  headerTitle: { flexShrink: 1 },
   iconButton: { width: size.touchMin, height: size.touchMin, borderRadius: radius.full, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: 0, right: 0, minWidth: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   addPill: {

@@ -137,7 +137,12 @@ type UiIcon =
   // Phase v2-11 D3: the Today section icons (Morning, Afternoon, Evening).
   | 'sunny-outline'
   | 'partly-sunny-outline'
-  | 'moon-outline';
+  | 'moon-outline'
+  // Phase v2-11 D5: Record detail's menu and the Review Your Document tools.
+  | 'download-outline'
+  | 'swap-horizontal-outline'
+  | 'crop-outline'
+  | 'camera-reverse-outline';
 
 export type IconName = StatusIcon | UiIcon;
 

@@ -528,7 +528,9 @@ describe('Documents, record detail and Today', () => {
     expect(await find('rec02-unlock-failed')).toBeTruthy();
     await fireEvent.press(id('rec02-unlock'));
     await waitFor(() => absent('rec02-locked'));
-    expect(id('rec02-original')).toBeTruthy();
+    // After the device confirms: the minimal view, with no thumbnails until View Original (R-DOC-02 §9).
+    expect(id('rec02-restricted')).toBeTruthy();
+    absent('rec02-original');
     vi.doUnmock('../../services/security/app-lock');
   });
 

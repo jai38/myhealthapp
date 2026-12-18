@@ -24,10 +24,12 @@ export interface BottomSheetProps {
    * The Android back gesture still calls `onClose`.
    */
   dismissable?: boolean;
+  /** Pinned under the scrolling body (Filter Documents: Reset and Show N Records). */
+  footer?: React.ReactNode;
   testID?: string;
 }
 
-export function BottomSheet({ visible, onClose, title, children, confirm, dismissable = true, testID }: BottomSheetProps) {
+export function BottomSheet({ visible, onClose, title, children, confirm, dismissable = true, footer, testID }: BottomSheetProps) {
   const reduceMotion = useReduceMotion();
   const { color: c } = useTheme();
   const { height } = useWindowDimensions();
@@ -107,6 +109,7 @@ export function BottomSheet({ visible, onClose, title, children, confirm, dismis
           <ScrollView bounces={false} style={styles.body}>
             {children}
           </ScrollView>
+          {footer}
         </View>
       </View>
     </Modal>

@@ -13,6 +13,7 @@ import { measurementStrings } from './measurements';
 import { measurementUiStrings } from './measurementsUi';
 import { timelineStrings } from './timeline';
 import { labTimelineStrings } from './labsTimeline';
+import { recordsDesignStrings } from './recordsDesign';
 import { emergencyCardStrings } from './emergencyCard';
 import { personalConsentStrings } from './personalConsent';
 import { closeAccountStrings } from './closeAccount';
@@ -29,6 +30,7 @@ export const en = {
   ...measurementUiStrings,
   ...timelineStrings,
   ...labTimelineStrings,
+  ...recordsDesignStrings,
   ...emergencyCardStrings,
   ...personalConsentStrings,
   ...closeAccountStrings,
@@ -1572,9 +1574,9 @@ export const en = {
   'documents.pendingNote': '{count} records to check. You can finish them any time.',
   'documents.pendingEmptyTitle': 'Nothing to check',
   'documents.pendingEmptyBody': 'Your saved records are all verified.',
-  'documents.verifiedEmptyTitle': 'Nothing verified yet',
-  'documents.verifiedEmptyBody': 'Records you finish checking will show here.',
-  'documents.pendingMayBeOld': 'You’re offline · the pending count may not be up to date.',
+  'documents.verifiedEmptyTitle': 'No verified records yet',
+  'documents.verifiedEmptyBody': 'Records you check fully appear here.',
+  'documents.pendingMayBeOld': 'You’re offline · showing records saved on this phone. Pending count may not be up to date.',
 
   'record.status.verifiedBody': 'You checked what Ayoreni read against the original.',
   'record.status.partialBody': '{done} of {total} items checked. You can finish the rest any time.',

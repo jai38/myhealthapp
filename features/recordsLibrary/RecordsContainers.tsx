@@ -13,12 +13,18 @@ import { unlockWithDevice } from '../../services/security/app-lock';
 import { useConnectivity } from '../../services/network/useConnectivity';
 import { healthRecordsApi, type HealthRecord, type HealthRecordDetail, type HealthRecordsApi } from '../../services/records/health-records-service';
 import { DocumentsList } from './DocumentsList';
-import { RecordReminder } from '../notifications/RecordReminder';
+import { useFinishReminder } from '../notifications/FinishReminder';
+import { KeepRestrictedSheet } from '../reading/ReadingSheets';
+import { RECONCILE_TYPES } from '../reconcile/entryModel';
+import { reconcileApi, type ReconcileApi } from '../../services/reconcile/reconcile-service';
+import { deviceOriginalDeps, runOriginal, type OriginalDeps } from '../../services/records/original-file';
+import type { DocumentType, Reading } from '../../services/records/reading-types';
+import { trackingMap, type Tracking } from './recordDetailModel';
 import { RecordDetail, type DetailLoad, type ThumbState } from './RecordDetail';
 import { RecordViewer } from './RecordViewer';
 import { PageUrlCache } from './pageUrls';
 import { pendingDelete, type PendingDeleteStore } from './pendingDelete';
-import { checkTitle, type DocumentsFilter } from './recordsModel';
+import { NO_FACETS, checkTitle, type DocumentsFacets, type DocumentsFilter } from './recordsModel';
 import { pdfViewRange } from './viewerMath';
 import { RecordVitals, checkedVitals, type VitalItem } from './RecordVitals';
 import type { FromRecordApi } from '../../services/measurements/lab-service';
@@ -82,11 +88,14 @@ export function DocumentsScreen({
   const [search, setSearch] = useState<string | null>(initialSearch ? '' : null);
   const [filter, setFilter] = useState<DocumentsFilter>(initialFilter);
   const [sort, setSort] = useState<'added' | undefined>(initialSort);
+  // Filter Documents: kept while the person stays in Records, gone when the app closes (R01-OD-2).
+  const [facets, setFacets] = useState<DocumentsFacets>(NO_FACETS);
   useEffect(() => {
     if (!resetKey) return;
     setFilter('all');
     setSearch(null);
     setSort(undefined);
+    setFacets(NO_FACETS);
   }, [resetKey]);
   const seq = useRef(0);
   const pending = usePendingDelete(store);
@@ -142,6 +151,8 @@ export function DocumentsScreen({
       onContinue={nav.openReview ? (record) => nav.openReview?.(record.id) : undefined}
       filter={filter}
       onFilter={setFilter}
+      facets={facets}
+      onFacets={setFacets}
       onAdd={nav.addRecord}
       search={search}
       onOpenSearch={() => setSearch('')}
@@ -160,10 +171,16 @@ export function RecordDetailScreen({
   store = pendingDelete,
   onDeleted,
   vitalsApi,
+  reconcile = reconcileApi,
+  originalDeps = deviceOriginalDeps,
 }: {
   id: string;
-  nav: Pick<RecordsNav, 'back'> & Partial<Pick<RecordsNav, 'openReview' | 'openReconcile'>>;
+  nav: Pick<RecordsNav, 'back'> & Partial<Pick<RecordsNav, 'openReview' | 'openReconcile' | 'openRecord'>>;
   api?: HealthRecordsApi;
+  /** S-RX-04's answer, for each medicine's tracking word. Tests pass a fake. */
+  reconcile?: Pick<ReconcileApi, 'get'>;
+  /** The phone's file and share pieces for Share Original and Save to Files. Tests pass fakes. */
+  originalDeps?: OriginalDeps;
   store?: PendingDeleteStore;
   /** After a delete is confirmed: the route leaves this screen; the Undo toast shows elsewhere. */
   onDeleted: () => void;
@@ -184,6 +201,19 @@ export function RecordDetailScreen({
   const [unlocked, setUnlocked] = useState(false);
   const [unlockFailed, setUnlockFailed] = useState(false);
   const [vitals, setVitals] = useState<VitalItem[]>([]);
+  const [reading, setReading] = useState<Reading | null>(null);
+  const [tracking, setTracking] = useState<Record<string, Tracking> | null>(null);
+  const [typePickOpen, setTypePickOpen] = useState(false);
+  const [typeConfirm, setTypeConfirm] = useState<DocumentType | null>(null);
+  const [keepAsk, setKeepAsk] = useState<DocumentType | null>(null);
+  const [removeRestriction, setRemoveRestriction] = useState(false);
+  const [typeBusy, setTypeBusy] = useState(false);
+  const [typeError, setTypeError] = useState(false);
+  const [originalMode, setOriginalMode] = useState<'share' | 'save' | null>(null);
+  const [originalBusy, setOriginalBusy] = useState(false);
+  const [originalError, setOriginalError] = useState<string | null>(null);
+  const offline = useConnectivity().status === 'offline';
+  const reminder = useFinishReminder({ recordId: id, serverAt: record?.checkReminderAt });
   const cache = useMemo(() => new PageUrlCache(api, id), [api, id]);
   const retried = useRef<Set<string>>(new Set());
 
@@ -235,6 +265,42 @@ export function RecordDetailScreen({
       live = false;
     };
   }, [api, record, isConsultation]);
+  // The saved reading tells What you checked, the medicines and History. Only for a saved record that is open
+  // (a restricted record stays locked until the device confirms; nothing is read before).
+  const canRead = !!record && record.saved && record.typeConfirmed && !locked;
+  const readingKey = record ? `${record.id}|${record.updatedAt}|${record.documentType ?? ''}` : '';
+  useEffect(() => {
+    if (!record || !canRead) {
+      setReading(null);
+      setTracking(null);
+      return;
+    }
+    let live = true;
+    api
+      .getReading(record.id)
+      .then(async (rd) => {
+        if (!live) return;
+        setReading(rd);
+        if (rd && record.documentType && RECONCILE_TYPES.includes(record.documentType) && !record.isRestricted) {
+          try {
+            const rec = await reconcile.get(record.id);
+            if (live) setTracking(trackingMap(rd, rec));
+          } catch {
+            if (live) setTracking(null);
+          }
+        } else if (live) setTracking(null);
+      })
+      .catch(() => {
+        if (live) {
+          setReading(null);
+          setTracking(null);
+        }
+      });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, reconcile, readingKey, canRead]);
   const unlock = useCallback(() => {
     setUnlockFailed(false);
     void unlockWithDevice(t('record.unlockPrompt')).then((ok) => {
@@ -250,7 +316,8 @@ export function RecordDetailScreen({
       unlock();
     }
   }, [record?.id, record?.isRestricted, unlocked, unlock]);
-  const pageIds = record?.fileType === 'IMAGES' && !locked ? record.pages.map((p) => p.id).join(',') : '';
+  // A restricted record shows no thumbnails until the person taps View Original (R-DOC-02 §9).
+  const pageIds = record?.fileType === 'IMAGES' && !locked && !record.isRestricted ? record.pages.map((p) => p.id).join(',') : '';
   useEffect(() => {
     if (pageIds) for (const pageId of pageIds.split(',')) loadThumb(pageId, false);
   }, [pageIds, loadThumb]);
@@ -287,6 +354,46 @@ export function RecordDetailScreen({
       .finally(() => setRenaming(false));
   };
 
+  // Change Type (R-DOC-02 §5): pick, confirm, then the new type's 3C on the same original. Nothing is re-uploaded.
+  const pickType = (next: DocumentType) => {
+    setTypePickOpen(false);
+    if (!record || next === record.documentType) return;
+    setTypeError(false);
+    if (record.isRestricted && record.documentType === 'genetic_report' && next !== 'genetic_report') {
+      setKeepAsk(next);
+      return;
+    }
+    setRemoveRestriction(false);
+    setTypeConfirm(next);
+  };
+  const confirmType = () => {
+    if (!typeConfirm || typeBusy) return;
+    setTypeBusy(true);
+    setTypeError(false);
+    api
+      .confirmType(id, typeConfirm, removeRestriction ? { removeRestriction: true } : undefined)
+      .then(() => {
+        setTypeConfirm(null);
+        // Fresh record and reading, then the new type's check screen.
+        void fetchRecord();
+        nav.openReview?.(id);
+      })
+      .catch(() => setTypeError(true))
+      .finally(() => setTypeBusy(false));
+  };
+
+  const confirmOriginal = () => {
+    if (!record || !originalMode || originalBusy) return;
+    setOriginalBusy(true);
+    setOriginalError(null);
+    void runOriginal(originalMode, record, api, originalDeps)
+      .then((result) => {
+        if (result === 'done' || result === 'cancelled') setOriginalMode(null);
+        else setOriginalError(t(result === 'unavailable' ? 'rec02.share.unavailable' : 'rec02.share.failed'));
+      })
+      .finally(() => setOriginalBusy(false));
+  };
+
   return (
     <>
       <RecordDetail
@@ -310,7 +417,39 @@ export function RecordDetailScreen({
         locked={locked}
         unlockFailed={unlockFailed}
         onUnlock={unlock}
-        reminderSlot={record ? <RecordReminder recordId={id} serverAt={record.checkReminderAt} /> : undefined}
+        reminder={record ? reminder : undefined}
+        reading={reading}
+        tracking={tracking}
+        offline={offline}
+        onOpenEarlierCopy={record?.previousVersionId && nav.openRecord ? () => nav.openRecord?.(record.previousVersionId!) : undefined}
+        onViewOriginal={() => (record?.fileType === 'PDF' ? openPdf() : setViewerIndex(0))}
+        typePickOpen={typePickOpen}
+        onAskChangeType={() => {
+          setMenuOpen(false);
+          setTypePickOpen(true);
+        }}
+        onCloseTypePick={() => setTypePickOpen(false)}
+        onPickType={pickType}
+        typeConfirm={typeConfirm}
+        typeBusy={typeBusy}
+        typeError={typeError}
+        onConfirmType={confirmType}
+        onCancelType={() => setTypeConfirm(null)}
+        originalMode={originalMode}
+        originalBusy={originalBusy}
+        originalError={originalError}
+        onAskShare={() => {
+          setMenuOpen(false);
+          setOriginalError(null);
+          setOriginalMode('share');
+        }}
+        onAskSave={() => {
+          setMenuOpen(false);
+          setOriginalError(null);
+          setOriginalMode('save');
+        }}
+        onConfirmOriginal={confirmOriginal}
+        onCancelOriginal={() => setOriginalMode(null)}
         vitalsSlot={vitals.length > 0 && !locked ? <RecordVitals vitals={vitals} api={vitalsApi} /> : undefined}
         onContinue={nav.openReview ? () => nav.openReview?.(id) : undefined}
         onReviewMedicines={nav.openReconcile ? () => nav.openReconcile?.(id) : undefined}
@@ -345,6 +484,22 @@ export function RecordDetailScreen({
           store.start(id);
           onDeleted();
         }}
+      />
+      <KeepRestrictedSheet
+        visible={keepAsk !== null}
+        onKeep={() => {
+          const next = keepAsk;
+          setKeepAsk(null);
+          setRemoveRestriction(false);
+          if (next) setTypeConfirm(next);
+        }}
+        onRemove={() => {
+          const next = keepAsk;
+          setKeepAsk(null);
+          setRemoveRestriction(true);
+          if (next) setTypeConfirm(next);
+        }}
+        onCancel={() => setKeepAsk(null)}
       />
       {record && record.fileType === 'IMAGES' && !locked ? (
         <RecordViewer visible={viewerIndex !== null} pages={record.pages} startIndex={viewerIndex ?? 0} cache={cache} onClose={() => setViewerIndex(null)} />
