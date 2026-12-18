@@ -275,12 +275,18 @@ describe('S02', () => {
     await waitFor(() => expect(client.verify).toHaveBeenCalledWith('req-1', '123456', expect.objectContaining({ installId: expect.any(String) })));
   });
 
-  it('a wrong code says how many attempts are left and clears the boxes', async () => {
+  it('a wrong code says how many attempts are left, keeps the typed digits and needs an edit before Verify (A-S02-01)', async () => {
     const { deps } = makeDeps({ verify: vi.fn(async () => { throw new PhoneAuthError('WRONG_CODE', 400, { attemptsLeft: 2 }); }) });
     await toS02(deps);
     await fireEvent.changeText(screen.getByTestId('s02-code'), '000000');
     await fireEvent.press(screen.getByTestId('s02-verify'));
     expect(await screen.findByTestId('s02-wrong')).toHaveTextContent(/2 attempts left/);
+    // The digits stay in the boxes, the same refused code can't be sent again, and an edit clears the message.
+    expect(screen.getByTestId('s02-box-0')).toHaveTextContent('0');
+    expect(screen.getByTestId('s02-box-5')).toHaveTextContent('0');
+    expect(screen.getByTestId('s02-verify').props.accessibilityState?.disabled).toBe(true);
+    await fireEvent.changeText(screen.getByTestId('s02-code'), '00000');
+    await waitFor(() => expect(screen.queryByTestId('s02-wrong')).toBeNull());
   });
 
   it('"no WhatsApp on this number" arrives late and offers Use Another Number', async () => {
@@ -338,9 +344,9 @@ describe('S03 consent record', () => {
     await fireEvent.press(screen.getByTestId('s03-dob'));
     await fireEvent.press(screen.getByTestId('s03-dob-sheet-confirm'));
     await fireEvent.press(screen.getByTestId('s03-gender-FEMALE'));
-    // Consent unticked: nothing is sent.
+    // Consent unticked: Continue is off (A-S03-02), and nothing is sent.
+    expect(screen.getByTestId('s03-continue').props.accessibilityState?.disabled).toBe(true);
     await fireEvent.press(screen.getByTestId('s03-continue'));
-    expect(screen.getByTestId('s03-consent-error')).toBeTruthy();
     expect(client.saveAccount).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('s03-consent'));
     await fireEvent.press(screen.getByTestId('s03-continue'));
@@ -359,10 +365,12 @@ describe('new user: S03 → S04 → A01 → A02', () => {
     await screen.findByTestId('s03', {}, { timeout: 3000 });
     expect(auth.signInWithPhone).toHaveBeenCalledWith(expect.objectContaining({ onboarding: 'pending', profileComplete: false, userId: 'u1' }));
 
-    // Continue with nothing filled shows the errors and sends nothing.
+    // Nothing filled: Continue is off and sends nothing; leaving the empty name shows its message.
+    expect(screen.getByTestId('s03-continue').props.accessibilityState?.disabled).toBe(true);
     await fireEvent.press(screen.getByTestId('s03-continue'));
-    expect(screen.getByTestId('s03-name-error')).toHaveTextContent('Please enter your full name.');
     expect(client.saveAccount).not.toHaveBeenCalled();
+    await fireEvent(screen.getByTestId('s03-name'), 'blur');
+    expect(screen.getByTestId('s03-name-error')).toHaveTextContent('Please enter your full name.');
 
     await fireEvent.changeText(screen.getByTestId('s03-name'), 'Asha Test');
     await fireEvent.press(screen.getByTestId('s03-dob'));
@@ -478,5 +486,69 @@ describe('sign-in preview states', () => {
         await cleanup();
       }
     }
+  });
+});
+
+describe('D2: sign-in and onboarding back on the design', () => {
+  it('S01: the illustration, the placeholder with no label, and Terms and Privacy as links to the legal documents (A-S01-01..03)', async () => {
+    const { deps } = makeDeps();
+    await render(<SigninFlow deps={deps} />);
+    // Decorative: drawn, but hidden from screen readers.
+    expect(screen.getByTestId('s01-illustration', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByTestId('s01-illustration')).toBeNull();
+    expect(screen.getByTestId('s01-number').props.placeholder).toBe('Mobile number');
+    expect(screen.queryByText('Mobile number', { exact: true })).toBeNull();
+    await fireEvent.press(screen.getByTestId('s01-terms-link'));
+    expect(await screen.findByTestId('legal-document')).toBeTruthy();
+    expect(screen.getByText('Terms of Use', { exact: false })).toBeTruthy();
+    await cleanup();
+    await render(<SigninFlow deps={deps} />);
+    await fireEvent.press(screen.getByTestId('s01-privacy-link'));
+    expect(await screen.findByTestId('legal-document')).toBeTruthy();
+  });
+
+  it('S01: tapping the links does not tick the Terms box', async () => {
+    const { deps } = makeDeps();
+    await render(<SigninFlow deps={deps} />);
+    expect(screen.getByTestId('s01-terms').props.accessibilityState?.checked).toBe(false);
+  });
+
+  it('S02: the cool-down is a calm line, not an alert-styled error card (A-S02-02)', async () => {
+    const { SigninPreview } = await import('../../features/dev-preview/SigninPreview');
+    await render(<SigninPreview state="s02-cooldown" theme="light" />);
+    expect(screen.getByTestId('s02-cooldown')).toHaveTextContent('Too many attempts. Try again in 9:40.');
+    expect(screen.queryByTestId('s02-locked')).toBeNull();
+    expect(screen.getByTestId('s02-verify').props.accessibilityState?.disabled).toBe(true);
+    expect(screen.getByTestId('s02-contact-support')).toBeTruthy();
+  });
+
+  it('S03: a step bar, labels with placeholders, Continue off until valid, and the consent link (A-S03-*)', async () => {
+    const { SigninPreview } = await import('../../features/dev-preview/SigninPreview');
+    await render(<SigninPreview state="s03-default" theme="light" />);
+    expect(screen.getByTestId('s03-step').props.accessibilityLabel).toBe('Step 1 of 2');
+    expect(screen.getByTestId('s03-name').props.placeholder).toBe('Enter your full name');
+    expect(screen.getByTestId('s03-email').props.placeholder).toBe('name@example.com');
+    expect(screen.getByTestId('s03-continue').props.accessibilityState?.disabled).toBe(true);
+    await fireEvent.press(screen.getByTestId('s03-learn-more'));
+    expect(await screen.findByTestId('legal-document')).toBeTruthy();
+    await cleanup();
+    await render(<SigninPreview state="s03-filled" theme="light" />);
+    expect(screen.getByTestId('s03-continue').props.accessibilityState?.disabled).toBe(false);
+  });
+
+  it('A01 to A03 and P01: the gradient icon tile, left aligned, with the board steps and quiet links', async () => {
+    const { SigninPreview } = await import('../../features/dev-preview/SigninPreview');
+    for (const state of ['a01-offer', 'a02-show', 'a03-check', 'a03-hidden', 's02-default']) {
+      await render(<SigninPreview state={state} theme="light" />);
+      expect(screen.getByTestId('hero-icon', { includeHiddenElements: true }), state).toBeTruthy();
+      await cleanup();
+    }
+    await render(<SigninPreview state="a03-hidden" theme="light" />);
+    expect(screen.getByText('Tell us the number and your name')).toBeTruthy();
+    expect(screen.getByText('Our team checks your details')).toBeTruthy();
+    await cleanup();
+    await render(<SigninPreview state="a02-show" theme="light" />);
+    expect(screen.getByTestId('a02-copy')).toBeTruthy();
+    expect(screen.getByTestId('a02-copy').props.accessibilityLabel).toBe('Copy Code');
   });
 });

@@ -19,7 +19,7 @@ import { t } from '../../design/strings';
 import type { Dose, TodayCompact } from '../../services/medicines/medicine-types';
 import type { IntakeBody } from '../../services/medicines/medicine-types';
 import { medicineOpenTarget } from '../shell/tabs';
-import { initialProcessingStatus, previewDoseUpdate } from '../dev-preview/previewSeam';
+import { initialProcessingStatus, previewDoseUpdate, previewGetStarted } from '../dev-preview/previewSeam';
 import { useToday, type TodayApi, type TodayOfflineDeps } from './useToday';
 import { RefusedItem, UnsentLine } from './OfflineParts';
 import {
@@ -71,7 +71,7 @@ export default function HomeScreen({
   const [menuFor, setMenuFor] = useState<Dose | null>(null);
   const [updating, setUpdating] = useState<Dose | null>(null);
   const [listFor, setListFor] = useState<string | null>(null);
-  const [getStartedOpen, setGetStartedOpen] = useState(false);
+  const [getStartedOpen, setGetStartedOpen] = useState(previewGetStarted());
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const health = useHealthProfile();
   const toReview = useRecordsToReview();
@@ -205,8 +205,6 @@ export default function HomeScreen({
 
         {screenState === 'loading' ? <TodaySkeleton /> : null}
 
-        {welcome ? <ReviewRow count={toReview} offline={isOffline} onPress={openReviewList} /> : null}
-
         {welcome ? (
           <WelcomeToday
             firstName={firstName(session?.fullName)}
@@ -214,6 +212,9 @@ export default function HomeScreen({
             onOpenProfileCard={openProfileCard}
             onGetStarted={() => setGetStartedOpen(true)}
             onUpload={openUpload}
+            onAddMedication={openManualAdd}
+            onAddReading={openAddReading}
+            reviewRow={<ReviewRow count={toReview} offline={isOffline} onPress={openReviewList} />}
           />
         ) : null}
 
@@ -336,6 +337,14 @@ export default function HomeScreen({
         onRecord={() => {
           setGetStartedOpen(false);
           openUpload();
+        }}
+        onMedication={() => {
+          setGetStartedOpen(false);
+          openManualAdd();
+        }}
+        onReading={() => {
+          setGetStartedOpen(false);
+          openAddReading();
         }}
       />
       <ReadingToastHost />

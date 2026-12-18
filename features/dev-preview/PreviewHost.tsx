@@ -113,6 +113,7 @@ export function PreviewHost({ screen, state, fontScale, theme = 'light' }: Previ
         {
           processingStatus: scenario.uploading ? t('prescription.uploading') : null,
           doseUpdate: scenario.doseUpdate,
+          getStarted: scenario.getStarted,
         },
         __DEV__,
       );

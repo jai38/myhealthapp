@@ -342,7 +342,8 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
         }
       } catch (e) {
         const err = e instanceof PhoneAuthError ? e : null;
-        setCode('');
+        // A wrong code stays in the boxes, outlined red, so the person can see which digit to fix (A-S02-01).
+        if (err?.code !== 'WRONG_CODE') setCode('');
         if (err?.code === 'WRONG_CODE') setS02({ kind: 'wrong', attemptsLeft: err.details.attemptsLeft ?? 0 });
         else if (err?.code === 'CODE_EXPIRED') setS02({ kind: 'expired' });
         else if (err?.code === 'LOCKED' && (err.details.retryAfterSeconds ?? 0) > 0) {

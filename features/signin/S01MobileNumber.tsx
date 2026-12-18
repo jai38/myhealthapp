@@ -13,7 +13,10 @@ import { CountryPicker } from './CountryPicker';
 import { countryName, countryShortName, dialCode } from './countries';
 import type { Region } from './countries';
 import { formatNational } from './phoneNumber';
-import { BrandBlock, CheckRow, ErrorNote, Field, InfoNote, Lead, SigninLayout } from './SigninParts';
+import { BrandBlock, CheckRow, ErrorNote, Field, InfoNote, InlineLink, Lead, SigninLayout } from './SigninParts';
+import { S01Illustration, useKeyboardOpen } from './S01Illustration';
+import { LegalPrivacySheet } from '../legal/LegalPrivacyView';
+import type { LegalDocumentId } from '../legal/LegalPrivacyView';
 
 export type S01Status = 'idle' | 'sending' | 'invalid' | 'noInternet' | 'rateLimited' | 'unavailable' | 'countryUnsupported' | 'noWhatsapp' | 'failed';
 
@@ -37,6 +40,8 @@ export interface S01Props {
   pickerOpen?: boolean;
   onPickerOpenChange?: (open: boolean) => void;
   pickerQuery?: string;
+  /** Open the Terms or the Privacy Policy at once (the dev preview shows the sheet). */
+  legalDoc?: LegalDocumentId | null;
   /** The "You've been signed out" note (ED-01 §4), at the top. */
   notice?: React.ReactNode;
 }
@@ -56,10 +61,13 @@ export function S01MobileNumber({
   pickerOpen,
   onPickerOpenChange,
   pickerQuery,
+  legalDoc,
   notice,
 }: S01Props) {
   const { color: c } = useTheme();
   const [localOpen, setLocalOpen] = useState(false);
+  const [legal, setLegal] = useState<LegalDocumentId | null>(legalDoc ?? null);
+  const keyboardOpen = useKeyboardOpen();
   const open = pickerOpen ?? localOpen;
   const setOpen = onPickerOpenChange ?? setLocalOpen;
   const sending = status === 'sending';
@@ -88,7 +96,8 @@ export function S01MobileNumber({
       footer={footer}
     >
       {notice}
-      <BrandBlock tagline={t('s01.tagline')} />
+      <BrandBlock tagline={t('s01.tagline')} compact={keyboardOpen} />
+      {keyboardOpen ? null : <S01Illustration />}
       <View style={styles.heading}>
         <Text variant="display" align="center" style={{ color: c.text.primary }}>
           {t('s01.title')}
@@ -108,6 +117,7 @@ export function S01MobileNumber({
         <Field
           testID="s01-number"
           label={t('s01.numberLabel')}
+          hideLabel
           value={formatNational(region, phone)}
           onChangeText={onPhoneChange}
           placeholder={t('s01.numberPlaceholder')}
@@ -162,8 +172,12 @@ export function S01MobileNumber({
             <InfoNote testID="s01-country-unsupported" body={t('s01.countryUnsupported')} />
           </View>
         ) : null}
-        <CheckRow testID="s01-terms" checked={termsAccepted} onToggle={onToggleTerms} label={t('s01.terms')} />
+        <CheckRow testID="s01-terms" checked={termsAccepted} onToggle={onToggleTerms} label={t('s01.terms')}>
+          {t('s01.termsLead')} <InlineLink testID="s01-terms-link" label={t('s01.termsLink')} onPress={() => setLegal('terms-of-use')} /> {t('s01.termsAnd')}{' '}
+          <InlineLink testID="s01-privacy-link" label={t('s01.privacyLink')} onPress={() => setLegal('privacy-policy')} />.
+        </CheckRow>
       </GlassCard>
+      <LegalPrivacySheet visible={legal !== null} initialDocumentId={legal ?? undefined} onClose={() => setLegal(null)} />
       <CountryPicker
         visible={open}
         selected={region}

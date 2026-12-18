@@ -7,6 +7,8 @@ import type { KeyboardTypeOptions, TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LogoMark } from '../../design/assets/LogoMark';
 import { Icon } from '../../design/components/Foundations/Icon';
+import { GlassCircleButton } from '../../design/components/Actions/GlassCircleButton';
+import { GradientFill } from '../../design/components/Glass/GradientFill';
 import type { IconName } from '../../design/components/Foundations/iconNames';
 import { Text } from '../../design/components/Foundations/Text';
 import { radius, size, space } from '../../design/tokens';
@@ -48,15 +50,15 @@ export function SigninLayout({
 }
 
 /** The large logo and wordmark (S01). */
-export function BrandBlock({ tagline }: { tagline?: string }) {
+export function BrandBlock({ tagline, compact = false }: { tagline?: string; compact?: boolean }) {
   const { color: c } = useTheme();
   return (
     <View style={styles.brand} accessible accessibilityRole="header" accessibilityLabel={t('brand.name')}>
-      <LogoMark size={66} />
+      <LogoMark size={compact ? 40 : 66} />
       <Text variant="wordmark" style={{ color: c.text.primary, marginTop: space.xs }}>
         {t('brand.name').toUpperCase()}
       </Text>
-      {tagline ? (
+      {tagline && !compact ? (
         <Text variant="caption" style={{ color: c.text.secondary }}>
           {tagline}
         </Text>
@@ -65,48 +67,79 @@ export function BrandBlock({ tagline }: { tagline?: string }) {
   );
 }
 
-/** A back button and the small logo lockup (S02, A02 enter, A04). */
-export function BackBar({ onBack, testID }: { onBack?: () => void; testID?: string }) {
+/** A glass back circle and the small logo lockup (S02, A02 enter, A04, P01). */
+export function BackBar({ onBack, testID, title }: { onBack?: () => void; testID?: string; title?: string }) {
   const { color: c } = useTheme();
   return (
     <View style={styles.backBar}>
       {onBack ? (
-        <Pressable
-          testID={testID}
-          accessibilityRole="button"
-          accessibilityLabel={t('s02.back')}
-          onPress={onBack}
-          style={[styles.backButton, { backgroundColor: c.bg.glass, borderColor: c.bg.glassHairline }]}
-        >
-          <Icon name="chevron-back" size="md" color={c.text.primary} />
-        </Pressable>
+        <GlassCircleButton testID={testID} icon="chevron-back" accessibilityLabel={t('s02.back')} onPress={onBack} />
       ) : (
         <View style={styles.backButton} />
       )}
-      <View style={styles.lockup}>
-        <LogoMark size={22} />
-        <Text variant="wordmark" style={{ color: c.text.primary, fontSize: 13 }}>
-          {t('brand.name').toUpperCase()}
+      {title ? (
+        <Text variant="bodyStrong" accessibilityRole="header" style={{ color: c.text.primary }} testID={testID && `${testID}-title`}>
+          {title}
         </Text>
-      </View>
+      ) : (
+        <View style={styles.lockup}>
+          <LogoMark size={22} />
+          <Text variant="wordmark" style={{ color: c.text.primary, fontSize: 13 }}>
+            {t('brand.name').toUpperCase()}
+          </Text>
+        </View>
+      )}
       <View style={styles.backButton} />
     </View>
   );
 }
 
-/** A round gradient-tinted icon tile at the top of A01–A04 and S02. */
-export function HeroIcon({ name, tone = 'blue' }: { name: IconName; tone?: 'blue' | 'teal' | 'error' }) {
+/** "STEP 2 OF 3 · NEW NUMBER": blue capitals above the title (P01, S02 inside Change number). */
+export function StepLabel({ children, testID }: { children: string; testID?: string }) {
   const { color: c } = useTheme();
-  const fg = tone === 'teal' ? c.text.teal : tone === 'error' ? c.text.error : c.action.blue;
-  const bg = tone === 'teal' ? c.bg.tintTeal : tone === 'error' ? c.dose.missed.bg : c.bg.tintBlue;
   return (
-    <View style={[styles.heroIcon, { backgroundColor: bg }]}>
-      <Icon name={name} size="lg" color={fg} />
+    <Text variant="overline" style={{ color: c.text.link, textTransform: 'uppercase' }} testID={testID}>
+      {children}
+    </Text>
+  );
+}
+
+/** "Step 1 of 2": a gradient bar with the filled part, and the words at the right (S03; S04 draws its own two segments). */
+export function StepBar({ step, of, testID }: { step: number; of: number; testID?: string }) {
+  const { color: c } = useTheme();
+  const label = t('s03.stepOf', { step: String(step), of: String(of) });
+  return (
+    <View style={styles.stepBar} testID={testID} accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: of, now: step }}>
+      <View style={[styles.stepTrack, { backgroundColor: c.bg.divider }]}>
+        <View style={{ width: `${Math.round((step / of) * 100)}%`, height: '100%', overflow: 'hidden', borderRadius: radius.full }}>
+          <GradientFill direction="diagonal" stops={[{ offset: 0, color: c.action.primaryFrom }, { offset: 1, color: c.brand.teal }]} />
+        </View>
+      </View>
+      <Text variant="caption" style={{ color: c.text.secondary }}>
+        {label}
+      </Text>
     </View>
   );
 }
 
-export function Title({ children, align = 'center' }: { children: React.ReactNode; align?: 'center' | 'left' }) {
+/** The solid gradient 56 pt icon tile with a white glyph, at the left above the title (S02, A01–A03, P01). */
+export function HeroIcon({ name, tone = 'blue' }: { name: IconName; tone?: 'blue' | 'teal' | 'error' }) {
+  const { color: c } = useTheme();
+  const stops =
+    tone === 'teal'
+      ? [{ offset: 0, color: c.brand.teal }, { offset: 1, color: c.action.primaryTo }]
+      : tone === 'error'
+        ? [{ offset: 0, color: c.text.error }, { offset: 1, color: c.text.error }]
+        : [{ offset: 0, color: c.action.primaryFrom }, { offset: 1, color: c.action.primaryTo }];
+  return (
+    <View style={styles.heroIcon} testID="hero-icon" accessible={false} importantForAccessibility="no-hide-descendants">
+      <GradientFill direction="diagonal" stops={stops} />
+      <Icon name={name} size="lg" color="#FFFFFF" />
+    </View>
+  );
+}
+
+export function Title({ children, align = 'left' }: { children: React.ReactNode; align?: 'center' | 'left' }) {
   const { color: c } = useTheme();
   return (
     <Text variant="title1" align={align} style={{ color: c.text.primary }}>
@@ -115,7 +148,7 @@ export function Title({ children, align = 'center' }: { children: React.ReactNod
   );
 }
 
-export function Lead({ children, align = 'center' }: { children: React.ReactNode; align?: 'center' | 'left' }) {
+export function Lead({ children, align = 'left' }: { children: React.ReactNode; align?: 'center' | 'left' }) {
   const { color: c } = useTheme();
   return (
     <Text variant="body" align={align} style={{ color: c.text.secondary }}>
@@ -126,20 +159,52 @@ export function Lead({ children, align = 'center' }: { children: React.ReactNode
 
 export interface FieldProps extends Omit<TextInputProps, 'style'> {
   label: string;
+  /** Said at the right of the label ("Optional"). */
+  labelHint?: string;
+  /** The board's S01 field has no label above it: the label stays as the screen reader name. */
+  hideLabel?: boolean;
   error?: string | null;
   leading?: React.ReactNode;
   keyboardType?: KeyboardTypeOptions;
   testID?: string;
 }
 
+/** A field label: 15 pt semibold, dark, with an optional hint at the right (the board's "Optional"). */
+export function FieldLabel({ label, hint }: { label: string; hint?: string }) {
+  const { color: c } = useTheme();
+  return (
+    <View style={styles.labelRow}>
+      <Text variant="bodyStrong" style={{ color: c.text.primary, fontSize: 15 }}>
+        {label}
+      </Text>
+      {hint ? (
+        <Text variant="caption" style={{ color: c.text.secondary }}>
+          {hint}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** The board's field error: a warning triangle and a red line. */
+export function FieldError({ message, testID }: { message: string; testID?: string }) {
+  const { color: c } = useTheme();
+  return (
+    <View style={styles.errorRow} accessibilityRole="alert">
+      <Icon name="warning-outline" size="sm" color={c.text.error} />
+      <Text variant="caption" style={{ color: c.text.error, flexShrink: 1 }} testID={testID}>
+        {message}
+      </Text>
+    </View>
+  );
+}
+
 /** A labelled input, 52 high, radius 16; red border and message on an error. */
-export function Field({ label, error, leading, testID, ...input }: FieldProps) {
+export function Field({ label, labelHint, hideLabel, error, leading, testID, ...input }: FieldProps) {
   const { color: c } = useTheme();
   return (
     <View style={styles.fieldWrap}>
-      <Text variant="caption" style={{ color: c.text.secondary, fontFamily: undefined }}>
-        {label}
-      </Text>
+      {hideLabel ? null : <FieldLabel label={label} hint={labelHint} />}
       <View style={styles.fieldRow}>
         {leading}
         <TextInput
@@ -158,12 +223,7 @@ export function Field({ label, error, leading, testID, ...input }: FieldProps) {
         />
       </View>
       {error ? (
-        <View style={styles.errorRow} accessibilityRole="alert">
-          <Icon name="alert-circle-outline" size="sm" color={c.text.error} />
-          <Text variant="caption" style={{ color: c.text.error }} testID={testID && `${testID}-error`}>
-            {error}
-          </Text>
-        </View>
+        <FieldError message={error} testID={testID && `${testID}-error`} />
       ) : null}
     </View>
   );
@@ -174,11 +234,17 @@ export function CheckRow({
   checked,
   onToggle,
   label,
+  children,
+  large = false,
   testID,
 }: {
+  large?: boolean;
   checked: boolean;
   onToggle: () => void;
+  /** The plain sentence: the screen reader name. */
   label: string;
+  /** The sentence as drawn, when it holds links (S01 Terms and Privacy, S03 "Learn how we use it"). */
+  children?: React.ReactNode;
   testID?: string;
 }) {
   const { color: c } = useTheme();
@@ -199,10 +265,27 @@ export function CheckRow({
       >
         {checked ? <Icon name="checkmark" size="sm" color={c.text.inverse} /> : null}
       </View>
-      <Text variant="caption" style={[styles.checkText, { color: c.text.secondary }]}>
-        {label}
+      <Text variant={large ? 'body' : 'caption'} style={[styles.checkText, { color: large ? c.text.primary : c.text.secondary }]}>
+        {children ?? label}
       </Text>
     </Pressable>
+  );
+}
+
+/** A word or two inside a sentence that opens a document: action blue, tappable (A-S01-02). Nested in a Text. */
+export function InlineLink({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) {
+  const { color: c } = useTheme();
+  return (
+    <Text
+      testID={testID}
+      accessibilityRole="link"
+      accessibilityLabel={label}
+      onPress={onPress}
+      variant="caption"
+      style={{ color: c.text.link, fontWeight: '600' }}
+    >
+      {label}
+    </Text>
   );
 }
 
@@ -260,11 +343,11 @@ export function CautionNote({ body, testID }: { body: string; testID?: string })
 }
 
 /** A text button (Change number, Not Now, I don't have my code). */
-export function LinkButton({ label, onPress, testID, tone = 'link' }: { label: string; onPress: () => void; testID?: string; tone?: 'link' | 'secondary' | 'danger' }) {
+export function LinkButton({ label, onPress, testID, tone = 'link', align = 'center', small = false }: { label: string; onPress: () => void; testID?: string; tone?: 'link' | 'secondary' | 'danger'; align?: 'center' | 'left'; small?: boolean }) {
   const { color: c } = useTheme();
   return (
-    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.link}>
-      <Text variant="bodyStrong" style={{ color: tone === 'link' ? c.text.link : tone === 'danger' ? c.text.error : c.text.secondary }}>
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.link, align === 'left' && styles.linkLeft]}>
+      <Text variant={small ? 'caption' : 'bodyStrong'} style={{ color: tone === 'link' ? c.text.link : tone === 'danger' ? c.text.error : c.text.secondary }}>
         {label}
       </Text>
     </Pressable>
@@ -272,7 +355,7 @@ export function LinkButton({ label, onPress, testID, tone = 'link' }: { label: s
 }
 
 /** A full-size (48 pt) pill button for the two ways to get a code again (S02 v1.2). */
-export function PillButton({ label, onPress, testID, disabled = false }: { label: string; onPress: () => void; testID?: string; disabled?: boolean }) {
+export function PillButton({ label, onPress, testID, disabled = false, icon, fit = false, grow = false }: { label: string; onPress: () => void; testID?: string; disabled?: boolean; icon?: IconName; /** Hugs its label instead of filling the row (A02 Copy Code). */ fit?: boolean; /** Shares a row with another pill. */ grow?: boolean }) {
   const { color: c } = useTheme();
   return (
     <Pressable
@@ -282,9 +365,10 @@ export function PillButton({ label, onPress, testID, disabled = false }: { label
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={[styles.pill, { backgroundColor: c.bg.tintBlue, opacity: disabled ? 0.6 : 1 }]}
+      style={[styles.pill, fit ? styles.pillFit : grow ? styles.pillGrow : styles.pillFill, { backgroundColor: c.bg.tintBlue, opacity: disabled ? 0.6 : 1 }]}
     >
-      <Text variant="bodyStrong" align="center" style={{ color: c.text.link }}>
+      {icon ? <Icon name={icon} size="sm" color={c.text.link} /> : null}
+      <Text variant="bodyStrong" align="center" style={{ color: c.text.link, flexShrink: 1 }}>
         {label}
       </Text>
     </Pressable>
@@ -293,14 +377,20 @@ export function PillButton({ label, onPress, testID, disabled = false }: { label
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  pill: { alignSelf: 'stretch', minHeight: size.touchMin, borderRadius: radius.full, paddingHorizontal: space.lg, paddingVertical: space.sm, alignItems: 'center', justifyContent: 'center' },
+  pill: { minHeight: size.touchMin, borderRadius: radius.full, paddingHorizontal: space.lg, paddingVertical: space.sm, flexDirection: 'row', gap: space.xs, alignItems: 'center', justifyContent: 'center' },
+  pillFill: { alignSelf: 'stretch' },
+  pillGrow: { flex: 1 },
+  pillFit: { alignSelf: 'center' },
   content: { flexGrow: 1, paddingHorizontal: 20, paddingTop: space.sm, paddingBottom: space.xl, gap: space.lg },
   footer: { paddingHorizontal: 20, paddingTop: space.sm, gap: space.sm },
   brand: { alignItems: 'center', gap: 2, marginTop: space.md },
   backBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
   backButton: { width: 44, height: 44, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
   lockup: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  heroIcon: { alignSelf: 'center', width: 72, height: 72, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginTop: space.md },
+  heroIcon: { alignSelf: 'flex-start', width: 56, height: 56, borderRadius: 18, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginTop: space.sm },
+  labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  stepBar: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 28 },
+  stepTrack: { flex: 1, height: 5, borderRadius: radius.full, overflow: 'hidden' },
   fieldWrap: { gap: space.xs, alignSelf: 'stretch' },
   fieldRow: { flexDirection: 'row', gap: space.sm, alignSelf: 'stretch' },
   // minWidth 0: on web an input otherwise keeps its default width and runs past the card.
@@ -312,4 +402,5 @@ const styles = StyleSheet.create({
   note: { flexDirection: 'row', gap: space.sm, padding: space.md, borderRadius: 14, alignItems: 'flex-start' },
   noteWords: { flex: 1, gap: 2 },
   link: { minHeight: size.touchMin, alignItems: 'center', justifyContent: 'center' },
+  linkLeft: { alignItems: 'flex-start', alignSelf: 'flex-start' },
 });

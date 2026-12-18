@@ -9,7 +9,7 @@ import { Text } from '../../design/components/Foundations/Text';
 import { radius, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
-import { BackBar, ErrorNote, HeroIcon, InfoNote, Lead, LinkButton, SigninLayout, Title } from '../signin/SigninParts';
+import { BackBar, ErrorNote, HeroIcon, InfoNote, Lead, PillButton, SigninLayout, StepLabel, Title } from '../signin/SigninParts';
 
 export type VerifyStatus = 'idle' | 'sending' | 'failed' | 'noInternet' | 'rateLimited' | 'unavailable';
 
@@ -40,21 +40,25 @@ export function VerifyCurrent({
       testID="cn-verify"
       footer={<PrimaryButton testID="cn-send" label={sending ? t('cn.sending') : t('cn.send')} onPress={onSend} disabled={sending} />}
     >
-      <BackBar onBack={onBack} testID="cn-verify-back" />
-      <HeroIcon name="chatbubble-ellipses-outline" />
+      <BackBar onBack={onBack} testID="cn-verify-back" title={t('cn.headerTitle')} />
       <View style={styles.center}>
-        <Text variant="caption" style={{ color: c.text.secondary }} testID="cn-step">
-          {t('cn.step1')}
-        </Text>
+        <StepLabel testID="cn-step">{t('cn.step1')}</StepLabel>
         <Title>{t('cn.verifyTitle')}</Title>
         <Lead>{t('cn.verifyLead')}</Lead>
       </View>
-      <View style={[styles.pill, { backgroundColor: c.bg.tintBlue }]}>
-        <Text variant="chip" tabular style={{ color: c.text.link }} testID="cn-masked">
-          {masked}
-        </Text>
+      <GlassCard padding={0}>
+        <View style={styles.numberRow} accessible accessibilityLabel={`${t('cn.yourNumber')} ${masked}`}>
+          <Text variant="body" style={{ color: c.text.secondary }}>
+            {t('cn.yourNumber')}
+          </Text>
+          <Text variant="bodyStrong" tabular style={{ color: c.text.primary }} testID="cn-masked">
+            {masked}
+          </Text>
+        </View>
+      </GlassCard>
+      <View style={styles.dontHave}>
+        <PillButton fit testID="cn-dont-have" label={t('cn.dontHave')} onPress={onDontHave} />
       </View>
-      <LinkButton testID="cn-dont-have" label={t('cn.dontHave')} onPress={onDontHave} />
       {noLockTip ? <InfoNote testID="cn-no-lock-tip" body={t('cn.noScreenLockTip')} /> : null}
       {expired ? <InfoNote testID="cn-expired" body={t('cn.expired')} /> : null}
       {status === 'failed' ? <ErrorNote testID="cn-failed" body={t('cn.failed')} /> : null}
@@ -70,12 +74,9 @@ export function OtherWays({ onRecovery, onBack }: { onRecovery: () => void; onBa
   const { color: c } = useTheme();
   return (
     <SigninLayout testID="cn-other">
-      <BackBar onBack={onBack} testID="cn-other-back" />
-      <HeroIcon name="shield-checkmark" />
+      <BackBar onBack={onBack} testID="cn-other-back" title={t('cn.headerTitle')} />
       <View style={styles.center}>
-        <Text variant="caption" style={{ color: c.text.secondary }}>
-          {t('cn.step1')}
-        </Text>
+        <StepLabel>{t('cn.step1')}</StepLabel>
         <Title>{t('cn.otherTitle')}</Title>
         <Lead>{t('cn.otherLead')}</Lead>
       </View>
@@ -115,8 +116,9 @@ export function ChangeDone({ phone, onDone }: { phone: string; onDone: () => voi
 }
 
 const styles = StyleSheet.create({
-  center: { gap: space.xs, alignItems: 'center' },
-  pill: { alignSelf: 'center', borderRadius: radius.full, paddingHorizontal: space.md, paddingVertical: space.xs },
+  center: { gap: space.xs },
+  numberRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space.lg, minHeight: 56 },
+  dontHave: { alignSelf: 'flex-start' },
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   optionIcon: { width: 40, height: 40, borderRadius: radius.iconChip, alignItems: 'center', justifyContent: 'center' },
   words: { flex: 1, gap: 2 },

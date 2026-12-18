@@ -9,6 +9,8 @@ export interface PreviewSeam {
    * answer already chosen (as the patient would have tapped it). Nothing is saved until Save.
    */
   doseUpdate?: { doseId: string; draft: Partial<PreviewDoseDraft> } | null;
+  /** S05: open the Get Started sheet at once. */
+  getStarted?: boolean;
 }
 
 /** The S07 answer, as plain data (see features/today/doseUpdate.ts). */
@@ -28,6 +30,11 @@ export function setPreviewSeam(seam: PreviewSeam | null, isDev: boolean): void {
 
 export function initialProcessingStatus(): string | null {
   return current?.processingStatus ?? null;
+}
+
+/** True when the preview opens S05's Get Started sheet (always false in a release build). */
+export function previewGetStarted(): boolean {
+  return current?.getStarted === true;
 }
 
 /** The S07 sheet the preview opens, or null (always null in a release build). */

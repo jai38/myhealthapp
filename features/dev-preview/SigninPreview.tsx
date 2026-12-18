@@ -36,7 +36,7 @@ function s01(
   status: S01Status,
   phone = PHONE,
   terms = true,
-  extra: { region?: Region; smsOffered?: boolean; sendingBy?: 'WHATSAPP' | 'SMS'; pickerOpen?: boolean; pickerQuery?: string } = {},
+  extra: { region?: Region; smsOffered?: boolean; sendingBy?: 'WHATSAPP' | 'SMS'; pickerOpen?: boolean; pickerQuery?: string; legalDoc?: 'terms-of-use' | 'privacy-policy' } = {},
 ) {
   return (
     <S01MobileNumber
@@ -54,6 +54,7 @@ function s01(
       onPickerOpenChange={noop}
       onContinue={noop}
       onSendSms={noop}
+      legalDoc={extra.legalDoc}
     />
   );
 }
@@ -106,6 +107,9 @@ export const SIGNIN_PREVIEW_STATES: Record<string, () => React.ReactElement> = {
   's01-no-internet': () => s01('noInternet'),
   's01-rate-limited': () => s01('rateLimited'),
   // S01 v1.2: country picker (COMMON, ALL COUNTRIES, a search), another country, its error, SMS backup.
+  // A-S01-02: the Terms and Privacy words open the legal documents.
+  's01-terms': () => s01('idle', PHONE, true, { legalDoc: 'terms-of-use' }),
+  's01-privacy': () => s01('idle', PHONE, true, { legalDoc: 'privacy-policy' }),
   's01-picker': () => s01('idle', PHONE, true, { pickerOpen: true }),
   's01-picker-search': () => s01('idle', PHONE, true, { pickerOpen: true, pickerQuery: 'uk' }),
   's01-intl': () => s01('idle', UK_PHONE, true, { region: 'GB' }),
@@ -116,7 +120,8 @@ export const SIGNIN_PREVIEW_STATES: Record<string, () => React.ReactElement> = {
   's02-filled': () => s02({ kind: 'idle' }, '123456'),
   's02-verifying': () => s02({ kind: 'verifying' }, '123456'),
   's02-verified': () => s02({ kind: 'verified' }, '123456'),
-  's02-wrong': () => s02({ kind: 'wrong', attemptsLeft: 2 }),
+  // A-S02-01: the typed digits stay, outlined red, with the line right under the boxes.
+  's02-wrong': () => s02({ kind: 'wrong', attemptsLeft: 2 }, '482918'),
   's02-resend': () => s02({ kind: 'idle' }, '', 0),
   's02-expired': () => s02({ kind: 'expired' }, '', 0),
   's02-locked': () => s02({ kind: 'locked' }, '', 0),
