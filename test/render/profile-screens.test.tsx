@@ -145,7 +145,7 @@ describe('Profile tab (PR-01)', () => {
     expect(screen.queryByText(/coming soon/i)).toBeNull();
     expect(screen.queryByTestId('profile-edit')).toBeNull();
     expect(screen.getByText(t('profile.signOut'))).toBeTruthy();
-    expect(screen.getByTestId('profile-row-privacy-policy')).toBeTruthy();
+    expect(screen.getByTestId('profile-row-legal')).toBeTruthy();
   });
 
   it('S04 skipped: "not added" in words, no card, no dots', async () => {

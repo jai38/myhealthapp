@@ -3,14 +3,15 @@
 // Nothing here shows health data. Colour is never the only signal: every note has an icon and words.
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { PrimaryButton } from '../../design/components/Glass';
+import { GlassCard, PrimaryButton } from '../../design/components/Glass';
+import { Icon } from '../../design/components/Foundations/Icon';
 import { Switch } from '../../design/components/Inputs/Switch';
 import { Text } from '../../design/components/Foundations/Text';
 import { space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import { DetailLayout } from '../profile/ProfileParts';
-import { ErrorNote, InfoNote, LinkButton } from '../signin/SigninParts';
+import { ErrorNote, HeroIcon, InfoNote, LinkButton } from '../signin/SigninParts';
 import { NotEnoughSpaceNote } from '../system/NotEnoughSpaceNote';
 import { estimateLine, geneticHelp, readyUntil, type DownloadView } from './downloadDataModel';
 
@@ -51,7 +52,14 @@ export function DownloadDataView(p: DownloadDataViewProps) {
   const requestLabel = p.view === 'expired' ? t('download.requestNew') : p.view === 'failed' ? t('download.tryAgain') : t('download.requestButton');
   const until = p.view === 'ready' ? readyUntil(p.expiresAt) : null;
   return (
-    <DetailLayout title={t('download.title')} onBack={p.onBack} testID="download-data">
+    <DetailLayout
+      title={t('download.title')}
+      lead={form ? t('download.lead') : undefined}
+      onBack={p.onBack}
+      testID="download-data"
+      hero={<HeroIcon name="download-outline" />}
+      footer={form ? <PrimaryButton testID="download-request" icon="finger-print" label={requestLabel} onPress={p.onRequest} disabled={busy} /> : undefined}
+    >
       <View style={styles.stack}>
         {p.view === 'loading' ? (
           <Text variant="body" style={{ color: c.text.secondary }} testID="download-loading">
@@ -71,15 +79,42 @@ export function DownloadDataView(p: DownloadDataViewProps) {
 
         {form ? (
           <>
-            <Text variant="body" style={{ color: c.text.secondary }} testID="download-lead">
-              {t('download.lead')}
-            </Text>
-            <Text variant="bodyStrong" style={{ color: c.text.primary }} testID="download-estimate">
-              {estimateLine(p.estimateBytes)}
-            </Text>
-            <Switch testID="download-genetic" label={t('download.genetic')} helper={geneticHelp(p.geneticCount)} value={p.includeGenetic} onValueChange={p.onGenetic} disabled={busy} />
+            <GlassCard padding={0} testID="download-includes" style={styles.card}>
+              {[
+                { title: t('download.includeOriginals'), body: t('download.includeOriginalsBody') },
+                { title: t('download.includeData'), body: t('download.includeDataBody') },
+                { title: t('download.includeSummary') },
+              ].map((row, i) => (
+                <View key={i} style={[styles.tick, { borderBottomColor: c.bg.divider }]}>
+                  <Icon name="checkmark" size="sm" color={c.action.blue} />
+                  <View style={styles.words}>
+                    <Text variant="body" style={{ color: c.text.primary }}>
+                      {row.title}
+                    </Text>
+                    {row.body ? (
+                      <Text variant="caption" style={{ color: c.text.secondary }}>
+                        {row.body}
+                      </Text>
+                    ) : null}
+                  </View>
+                </View>
+              ))}
+              <View style={styles.switchWrap}>
+                <Switch testID="download-genetic" label={t('download.genetic')} helper={geneticHelp(p.geneticCount)} value={p.includeGenetic} onValueChange={p.onGenetic} disabled={busy} />
+              </View>
+            </GlassCard>
+            <View style={[styles.estimate, { backgroundColor: c.bg.tintBlue }]}>
+              <Icon name="download-outline" size="sm" color={c.action.blue} />
+              <View style={styles.words}>
+                <Text variant="bodyStrong" style={{ color: c.text.primary }} testID="download-estimate">
+                  {estimateLine(p.estimateBytes)}
+                </Text>
+                <Text variant="caption" style={{ color: c.text.link }}>
+                  {t('download.estimateNote')}
+                </Text>
+              </View>
+            </View>
             <Note note={p.note} bytes={p.noSpaceBytes} />
-            <PrimaryButton testID="download-request" label={requestLabel} onPress={p.onRequest} disabled={busy} />
           </>
         ) : null}
 
@@ -123,4 +158,11 @@ function Note({ note, bytes }: { note: DownloadNote; bytes?: number }) {
   return <ErrorNote testID="download-note" body={t(NOTE_KEY[note])} />;
 }
 
-const styles = StyleSheet.create({ stack: { gap: space.md } });
+const styles = StyleSheet.create({
+  stack: { gap: space.md },
+  card: { overflow: 'hidden' },
+  tick: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, borderBottomWidth: StyleSheet.hairlineWidth },
+  words: { flex: 1, gap: 2 },
+  switchWrap: { paddingHorizontal: space.lg, paddingVertical: space.md },
+  estimate: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, padding: space.md, borderRadius: 16 },
+});

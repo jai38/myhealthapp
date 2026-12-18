@@ -72,35 +72,32 @@ export function CloseAccountFlow({ request, onClose, onDeletionCancelled, deps: 
     };
   }, []);
 
-  // A new request starts its own first step. Delete re-checks first (the phone's own prompt), then shows the download
-  // offer; a cancelled re-check closes with nothing sent. Continue (the banner) goes straight to the final message,
-  // because the person already chose to delete.
+  // A new request starts its own first step. Delete opens its full screen first and asks nothing: the phone's own prompt
+  // (Face ID or PIN) comes when the person presses Continue (PR-04: choose, then prove), then the download offer. Continue
+  // (the banner) goes straight to the final message, because the person already chose to delete.
   useEffect(() => {
     setNote(null);
     setWorking(false);
     proven.current = false;
-    if (request !== 'delete') {
-      setStep(request === 'continue-delete' ? 'final' : null);
-      return;
-    }
-    setStep(null);
-    void (async () => {
-      const r = await d.current.recheck(t('delete.recheckReason'));
-      if (!alive.current) return;
-      if (r === 'ok') {
-        proven.current = true;
-        setStep('offer');
-      } else if (r === 'noLock') {
-        // No screen lock on the phone: say so on the offer; every choice asks again before it does anything.
-        setNote('noLock');
-        setStep('offer');
-      } else {
-        onClose();
-      }
-    })();
-    // onClose is the parent's close callback; a new request is what restarts this.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    setStep(request === 'delete' ? 'intro' : request === 'continue-delete' ? 'final' : null);
   }, [request]);
+
+  /** "Continue" on the Delete screen: the re-check, then the download offer. Cancelled: stay here, nothing sent. */
+  const introContinue = async () => {
+    setNote(null);
+    const r = await d.current.recheck(t('delete.recheckReason'));
+    if (!alive.current) return;
+    if (r === 'ok') {
+      proven.current = true;
+      setStep('offer');
+    } else if (r === 'noLock') {
+      // No screen lock on the phone: say so on the offer; every choice asks again before it does anything.
+      setNote('noLock');
+      setStep('offer');
+    } else {
+      setNote('cancelled');
+    }
+  };
 
   /** For Delete: the re-check, unless this request already passed it. */
   const ensureProven = useCallback(async (): Promise<boolean> => {
@@ -243,6 +240,7 @@ export function CloseAccountFlow({ request, onClose, onDeletionCancelled, deps: 
         date={deletionDatePreview(deps.now())}
         onDownload={() => void downloadFile()}
         spaceBytes={spaceBytes}
+        onIntroContinue={() => void introContinue()}
         onStartDownload={() => void startDownload()}
         onSkip={() => {
           void (async () => {

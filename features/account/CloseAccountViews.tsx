@@ -2,15 +2,19 @@
 // ready, the final date message) and the "Deletion waiting for your file" banner. Views only: the container in
 // CloseAccountFlow.tsx owns the state and the calls. Nothing here shows health data.
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Modal, StyleSheet, View } from 'react-native';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
-import { PrimaryButton } from '../../design/components/Glass';
+import { Button } from '../../design/components/Actions/Button';
+import { GlassCard, PrimaryButton } from '../../design/components/Glass';
+import { GlassCircleButton } from '../../design/components/Actions/GlassCircleButton';
+import { MeshBackground } from '../../design/components/Foundations/MeshBackground';
+import type { IconName } from '../../design/components/Foundations/iconNames';
 import { Text } from '../../design/components/Foundations/Text';
 import { Icon } from '../../design/components/Foundations/Icon';
 import { space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
-import { ErrorNote, InfoNote, LinkButton } from '../signin/SigninParts';
+import { ErrorNote, HeroIcon, InfoNote, LinkButton, SigninLayout } from '../signin/SigninParts';
 import { NotEnoughSpaceNote } from '../system/NotEnoughSpaceNote';
 
 /** What went wrong, in the person's words. Nothing changed in any of these. */
@@ -37,6 +41,57 @@ function Note({ note, failedKey, testID, spaceBytes }: { note: CloseNote; failed
   return <ErrorNote testID={testID} body={t(key)} />;
 }
 
+// ---- Full-screen shell -----------------------------------------------------------------------------------
+
+/** The designed full screens (PF deactivate, PF delete): the mesh, a back circle, a hero tile, the title and a pinned footer. */
+function FullScreen({ visible, onBack, icon, tone, title, lead, footer, testID, children }: { visible: boolean; onBack: () => void; icon: IconName; tone: 'blue' | 'error'; title: string; lead: string; footer: React.ReactNode; testID: string; children: React.ReactNode }) {
+  const { color: c } = useTheme();
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onBack}>
+      <View style={[styles.fill, { backgroundColor: c.bg.screen }]}>
+        <MeshBackground />
+        <SigninLayout testID={testID} footer={footer}>
+          <GlassCircleButton testID={`${testID}-back`} icon="chevron-back" accessibilityLabel={t('common.back')} onPress={onBack} />
+          <View style={styles.head}>
+            <HeroIcon name={icon} tone={tone} />
+            <Text variant="title1" accessibilityRole="header" style={{ color: c.text.primary }}>
+              {title}
+            </Text>
+            <Text variant="body" style={{ color: c.text.secondary }}>
+              {lead}
+            </Text>
+          </View>
+          {children}
+        </SigninLayout>
+      </View>
+    </Modal>
+  );
+}
+
+/** A tick, a line and (optionally) a smaller second line, in a card. */
+function TickRows({ rows, testID }: { rows: { title: string; body?: string }[]; testID: string }) {
+  const { color: c } = useTheme();
+  return (
+    <GlassCard padding={0} testID={testID} style={styles.card}>
+      {rows.map((row, i) => (
+        <View key={i} style={[styles.tickRow, i > 0 && { borderTopColor: c.bg.divider, borderTopWidth: StyleSheet.hairlineWidth }]}>
+          <Icon name="checkmark" size="sm" color={c.action.blue} />
+          <View style={styles.words}>
+            <Text variant="body" style={{ color: c.text.primary }}>
+              {row.title}
+            </Text>
+            {row.body ? (
+              <Text variant="caption" style={{ color: c.text.secondary }}>
+                {row.body}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+      ))}
+    </GlassCard>
+  );
+}
+
 // ---- Deactivate (§5.3) --------------------------------------------------------------------------------
 
 export interface DeactivateSheetProps {
@@ -47,27 +102,58 @@ export interface DeactivateSheetProps {
   onCancel: () => void;
 }
 
-/** "Deactivate your account?" The action is the blue button and Cancel is the quiet link (not red: nothing is lost). */
+/** PF deactivate: a full screen. "Deactivate Account" (with the lock glyph) is the main button and Cancel the quiet link
+ * under it. Not red: nothing is lost. Pressing it asks the phone's own prompt, then sends (confirm first, then Face ID). */
 export function DeactivateSheet(p: DeactivateSheetProps) {
   const { color: c } = useTheme();
   return (
-    <BottomSheet visible={p.visible} onClose={p.working ? () => {} : p.onCancel} title={t('deactivate.confirmTitle')} testID="deactivate-sheet">
-      <View style={styles.stack}>
-        <Text variant="body" style={{ color: c.text.secondary }} testID="deactivate-body">
-          {t('deactivate.confirmBody')}
-        </Text>
-        <Note note={p.note} failedKey="deactivate.failed" testID="deactivate-note" />
-        <PrimaryButton testID="deactivate-confirm" label={p.working ? t('deactivate.working') : t('deactivate.action')} onPress={p.onConfirm} disabled={p.working} />
-        <LinkButton testID="deactivate-cancel" label={t('common.cancel')} onPress={p.onCancel} tone="secondary" />
+    <FullScreen
+      visible={p.visible}
+      onBack={p.working ? () => {} : p.onCancel}
+      icon="time-outline"
+      tone="blue"
+      title={t('deactivate.confirmTitle')}
+      lead={t('deactivate.lead')}
+      testID="deactivate-sheet"
+      footer={
+        <View style={styles.stack}>
+          <PrimaryButton testID="deactivate-confirm" icon="finger-print" label={p.working ? t('deactivate.working') : t('deactivate.screenAction')} onPress={p.onConfirm} disabled={p.working} />
+          <LinkButton testID="deactivate-cancel" label={t('common.cancel')} onPress={p.onCancel} />
+        </View>
+      }
+    >
+      <View style={styles.tiles}>
+        <View style={[styles.tile, { backgroundColor: c.bg.glass, borderColor: c.bg.glassHairline }]}>
+          <Text variant="bodyStrong" style={{ color: c.text.primary }}>
+            {t('deactivate.tileSignOut')}
+          </Text>
+          <Text variant="caption" style={{ color: c.text.secondary }}>
+            {t('deactivate.tileSignOutBody')}
+          </Text>
+        </View>
+        <View style={[styles.tile, { backgroundColor: c.bg.tintBlue, borderColor: 'transparent' }]}>
+          <Text variant="bodyStrong" style={{ color: c.text.primary }}>
+            {t('deactivate.tileDeactivate')}
+          </Text>
+          <Text variant="caption" style={{ color: c.text.secondary }}>
+            {t('deactivate.tileDeactivateBody')}
+          </Text>
+        </View>
       </View>
-    </BottomSheet>
+      <TickRows
+        testID="deactivate-effects"
+        rows={[{ title: t('deactivate.effect1') }, { title: t('deactivate.effect2') }, { title: t('deactivate.effect3') }, { title: t('deactivate.effect4') }]}
+      />
+      <Note note={p.note} failedKey="deactivate.failed" testID="deactivate-note" />
+    </FullScreen>
   );
 }
 
 // ---- Delete (§5.4) -------------------------------------------------------------------------------------
 
-/** offer = "Download your data first?"; starting = the export request is in flight; preparing and ready follow it. */
-export type DeleteStep = 'offer' | 'starting' | 'preparing' | 'ready' | 'final';
+/** intro = the full "Delete your account" screen; offer = "Download your data first?"; starting = the export request is
+ * in flight; preparing and ready follow it. */
+export type DeleteStep = 'intro' | 'offer' | 'starting' | 'preparing' | 'ready' | 'final';
 
 export interface DeleteSheetProps {
   /** null = closed. */
@@ -80,6 +166,8 @@ export interface DeleteSheetProps {
   onDownload?: () => void;
   /** The file's size, for "Not enough space" after a Save that found the phone too full. */
   spaceBytes?: number;
+  /** "Continue" on the intro: asks the phone's own prompt, then shows the download offer. */
+  onIntroContinue: () => void;
   onStartDownload: () => void;
   onSkip: () => void;
   onContinueDeleting: () => void;
@@ -91,6 +179,38 @@ export interface DeleteSheetProps {
 export function DeleteSheet(p: DeleteSheetProps) {
   const { color: c } = useTheme();
   if (p.step === null) return null;
+  if (p.step === 'intro') {
+    return (
+      <FullScreen
+        visible
+        onBack={p.onClose}
+        icon="trash-outline"
+        tone="error"
+        title={t('delete.title')}
+        lead={t('delete.lead')}
+        testID="delete-intro"
+        footer={
+          <View style={styles.stack}>
+            <Button testID="delete-intro-continue" icon="finger-print" variant="danger" fullWidth label={t('delete.continue')} onPress={p.onIntroContinue} disabled={p.working} />
+            <LinkButton testID="delete-intro-cancel" label={t('common.cancel')} onPress={p.onClose} />
+          </View>
+        }
+      >
+        <TickRows
+          testID="delete-steps"
+          rows={[
+            { title: t('delete.step1'), body: t('delete.step1Body') },
+            { title: t('delete.step2', { date: p.date }), body: t('delete.step2Body') },
+            { title: t('delete.step3'), body: t('delete.step3Body', { date: p.date }) },
+          ]}
+        />
+        <Text variant="caption" style={{ color: c.text.secondary }} testID="delete-after-note">
+          {t('delete.afterNote', { date: p.date })}
+        </Text>
+        <Note note={p.note} failedKey="delete.failed" testID="delete-note" />
+      </FullScreen>
+    );
+  }
   const title =
     p.step === 'offer' || p.step === 'starting'
       ? t('delete.downloadFirstTitle')
@@ -147,8 +267,9 @@ export function DeleteSheet(p: DeleteSheetProps) {
               </Text>
             </View>
             <Note note={p.note} failedKey="delete.failed" testID="delete-note" />
-            <PrimaryButton testID="delete-cancel" label={t('common.cancel')} onPress={p.onClose} disabled={p.working} />
-            <LinkButton testID="delete-account" label={p.working ? t('delete.working') : t('delete.action')} onPress={p.onDeleteAccount} tone="danger" />
+            {/* PF delfinal: the red button is the action (it still asks the phone's prompt first); Cancel is the quiet link. */}
+            <Button testID="delete-account" variant="danger" fullWidth label={p.working ? t('delete.working') : t('delete.action')} onPress={p.onDeleteAccount} disabled={p.working} />
+            <LinkButton testID="delete-cancel" label={t('common.cancel')} onPress={p.onClose} />
           </>
         ) : null}
       </View>
@@ -191,6 +312,12 @@ export function WaitingBanner(p: WaitingBannerProps) {
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  head: { gap: space.sm, marginTop: space.md },
+  tiles: { flexDirection: 'row', gap: space.sm },
+  tile: { flex: 1, gap: space.xxs, padding: space.md, borderRadius: 16, borderWidth: 1 },
+  card: { overflow: 'hidden' },
+  tickRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md },
   stack: { gap: space.md, paddingBottom: space.lg },
   final: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
   words: { flex: 1, gap: 2 },

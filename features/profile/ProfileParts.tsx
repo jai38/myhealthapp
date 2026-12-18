@@ -22,6 +22,7 @@ export function DetailLayout({
   testID,
   action,
   scrollTo,
+  hero,
 }: {
   title: string;
   lead?: string;
@@ -33,6 +34,8 @@ export function DetailLayout({
   action?: React.ReactNode;
   /** Scrolls to this offset (Settings opened at Your data). */
   scrollTo?: number | null;
+  /** A hero tile above the title (Download my data). */
+  hero?: React.ReactNode;
 }) {
   const { color: c } = useTheme();
   return (
@@ -53,6 +56,7 @@ export function DetailLayout({
         )}
         {action ? <View style={styles.topAction}>{action}</View> : null}
       </View>
+      {hero}
       <View style={styles.heading}>
         <Text variant="title1" accessibilityRole="header" style={{ color: c.text.primary }}>
           {title}

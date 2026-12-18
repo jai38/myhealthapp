@@ -30,6 +30,7 @@ import RecordsScreen from '../records/RecordsScreen';
 import { documentsSection } from '../records/sections';
 import { PREVIEW_SECTIONS } from './recordsHomePreview';
 import { MedicinesTabPreview } from './MedicinesPreview';
+import { ProfileHeader } from '../profile/ProfileHeader';
 import ProfileScreen from '../account/ProfileScreen';
 import { frozenNowMs, PREVIEW_SESSION, previewScenario } from './fixtures';
 import { blocked, installPreviewApi } from './previewApi';
@@ -176,7 +177,7 @@ export function PreviewHost({ screen, state, fontScale, theme = 'light' }: Previ
           testID={`preview-${screen}-${state}`}
         >
           <ConnectivityBanner />
-          {screen === 'medicines' ? null : <ScreenHeader title={t(titleKey)} variant={screen === 'today' ? 'brand' : 'title'} />}
+          {screen === 'medicines' ? null : screen === 'profile' ? <ProfileHeader /> : <ScreenHeader title={t(titleKey)} variant={screen === 'today' ? 'brand' : 'title'} />}
           <View style={styles.body}>
             <ScreenFor screen={screen} state={state} />
           </View>

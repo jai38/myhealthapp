@@ -1,6 +1,6 @@
 import React from 'react';
 import { useRouter } from 'expo-router';
-import { EmergencyContactScreen } from '../features/profile/EmergencyContact';
+import { EmergencyContactScreen } from '../../../features/profile/EmergencyContact';
 
 // Emergency contact, from the Profile tab.
 export default function EmergencyContactRoute() {

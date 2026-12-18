@@ -33,7 +33,7 @@ export default function TabLayout() {
                   tab.key === 'medicines'
                   ? () => null
                   : // Records: its own stack draws the headers (the root has the Large Title, pushed screens their own).
-                    tab.key === 'records'
+                    tab.key === 'records' || tab.key === 'profile'
                     ? () => null
                   : ({ options }) => <ScreenHeader title={String(options.title ?? '')} />,
           }}

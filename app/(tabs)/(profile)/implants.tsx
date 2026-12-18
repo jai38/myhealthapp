@@ -1,6 +1,6 @@
 import React from 'react';
 import { useRouter } from 'expo-router';
-import { ImplantsScreen } from '../features/profile/Implants';
+import { ImplantsScreen } from '../../../features/profile/Implants';
 
 // PR-03 Implants and devices, from Health Details.
 export default function ImplantsRoute() {

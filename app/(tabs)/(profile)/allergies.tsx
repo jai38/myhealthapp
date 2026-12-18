@@ -1,6 +1,6 @@
 import React from 'react';
 import { useRouter } from 'expo-router';
-import AllergiesRouteScreen from '../features/profile/Allergies';
+import AllergiesRouteScreen from '../../../features/profile/Allergies';
 
 // PR-02 Allergies & Reactions, from the Profile tab, and View Reaction from a medicine (param: id).
 export default function AllergiesRoute() {

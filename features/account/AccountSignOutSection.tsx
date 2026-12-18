@@ -29,7 +29,14 @@ export function SignOutSection({
 }: SignOutSectionProps) {
   const { color: c } = useTheme();
   if (!isConfirmingSignOut) {
-    return <Button testID="profile-sign-out" label={t('profile.signOut')} variant="secondary" onPress={onRequestSignOut} fullWidth />;
+    // PR-01 §2: a plain text button in the action blue, not red and not a filled pill.
+    return (
+      <Pressable testID="profile-sign-out" accessibilityRole="button" accessibilityLabel={t('profile.signOut')} onPress={onRequestSignOut} hitSlop={8} style={styles.link}>
+        <Text variant="bodyStrong" style={{ color: c.text.link }}>
+          {t('profile.signOut')}
+        </Text>
+      </Pressable>
+    );
   }
   return (
     <GlassCard testID="profile-sign-out-confirm" style={styles.confirm}>
@@ -64,6 +71,7 @@ export function SignOutSection({
 }
 
 const styles = StyleSheet.create({
+  link: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: space.lg },
   confirm: { gap: space.sm },
   instead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs },
   buttons: { flexDirection: 'row', gap: space.sm },

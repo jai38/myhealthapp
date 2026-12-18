@@ -4,7 +4,7 @@
 // account calls.
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, within, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ThemeProvider } from '../../design/theme';
 import type { ThemeName } from '../../design/tokens';
@@ -59,29 +59,27 @@ describe('Settings: units and appearance stay on the phone (D2)', () => {
     });
   }
 
-  it('saves each choice on the phone and keeps it after a reload', async () => {
+  it('Appearance is a row with its value; the choice is saved on the phone and kept after a reload', async () => {
     await render(withTheme('light', <SettingsScreen onBack={noop} />));
+    expect(screen.getByTestId('settings-appearance-row-value')).toHaveTextContent(en['settings.appearanceSamePhone']);
+    // The height and weight switches moved out of Settings (weight to Units, height to the Health Details sheet).
+    expect(screen.queryByText(en['pr3.unitFtIn'])).toBeNull();
+    await fireEvent.press(screen.getByTestId('settings-appearance-row'));
     await act(async () => {
-      fireEvent.press(screen.getByText(en['pr3.unitFtIn']));
+      fireEvent.press(await screen.findByTestId('settings-appearance-dark'));
     });
-    await act(async () => {
-      fireEvent.press(screen.getByText(en['s04.unit.lb']));
-    });
-    await act(async () => {
-      fireEvent.press(screen.getByText(en['settings.appearance.dark']));
-    });
-    await waitFor(() => expect(currentPreferences()).toEqual({ heightUnit: 'in', weightUnit: 'lb', appearance: 'dark' }));
+    await waitFor(() => expect(currentPreferences()).toEqual({ ...DEFAULT_PREFERENCES, appearance: 'dark' }));
 
     // Written to the phone's storage only, and read back the same way.
     const stored = await AsyncStorage.getItem(PREFERENCES_KEY);
-    expect(parsePreferences(stored)).toEqual({ heightUnit: 'in', weightUnit: 'lb', appearance: 'dark' });
+    expect(parsePreferences(stored)).toEqual({ ...DEFAULT_PREFERENCES, appearance: 'dark' });
     await loadPreferences();
-    expect(currentPreferences()).toEqual({ heightUnit: 'in', weightUnit: 'lb', appearance: 'dark' });
+    expect(currentPreferences()).toEqual({ ...DEFAULT_PREFERENCES, appearance: 'dark' });
   });
 
   it('shows YOUR DATA and CLOSE ACCOUNT for phone sessions and opens consent from its row', async () => {
     const onConsent = vi.fn();
-    await render(withTheme('dark', <SettingsView preferences={DEFAULT_PREFERENCES} onHeightUnit={noop} onWeightUnit={noop} onAppearance={noop} account={{ onConsent }} onBack={noop} />));
+    await render(withTheme('dark', <SettingsView preferences={DEFAULT_PREFERENCES} onAppearance={noop} account={{ onConsent }} onBack={noop} />));
     expect(screen.getByText(en['settings.consentPermissions'])).toBeTruthy();
     expect(screen.getByText(en['settings.downloadMyData'])).toBeTruthy();
     await fireEvent.press(screen.getByTestId('settings-row-consent'));
@@ -215,12 +213,17 @@ describe('Settings, consent and help previews: every state, light and dark', () 
 
 // Last: renderPreview resets the module registry, which must not affect the tests above.
 describe('Profile tab: the new rows and the Legal rows', () => {
-  it('lists Settings and Help & support, and the Privacy Policy and Terms rows still open', async () => {
+  it('lists Settings and Help & support, one Legal & privacy row (no Privacy Policy or Terms rows), and a Sign Out link', async () => {
     await renderPreview('profile', 'signedIn');
     expect(await screen.findByTestId('profile-row-settings')).toBeTruthy();
+    expect(screen.getByTestId('profile-row-settings-subtitle')).toHaveTextContent(en['pr1.settingsSubtitle']);
     expect(screen.getByTestId('profile-row-help')).toBeTruthy();
     expect(screen.getByText(en['pr1.helpRow'])).toBeTruthy();
-    fireEvent.press(screen.getByTestId('profile-row-privacy-policy'));
-    expect(await screen.findByTestId('legal-document')).toBeTruthy();
+    expect(screen.getByText(en['pr1.legalRow'])).toBeTruthy();
+    expect(screen.queryByTestId('profile-row-privacy-policy')).toBeNull();
+    expect(screen.queryByTestId('profile-row-terms')).toBeNull();
+    // Privacy & Security and Settings are one card under ACCOUNT.
+    const group = within(screen.getByTestId('profile-account-group'));
+    expect(group.getByTestId('profile-row-settings')).toBeTruthy();
   });
 });

@@ -21,7 +21,7 @@ const ROUTE_NAMES: Record<TabKey, { routeName: string; href: string }> = {
   // Timeline and Measurements keep the tab bar under them.
   records: { routeName: '(records)', href: '/records' },
   medicines: { routeName: 'medications', href: '/medications' },
-  profile: { routeName: 'profile', href: '/profile' },
+  profile: { routeName: '(profile)', href: '/profile' },
 };
 
 // Order and icons come from the design-system tab list, so the two cannot drift.
