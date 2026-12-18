@@ -2,6 +2,7 @@
 // from every §6 state, plus the AT-PR5 tests a render test can show. Synthetic data only. Nothing here may call
 // an intake route: the fake medicines API logs every call and the tests check it.
 import React from 'react';
+import { Pressable, Text } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -16,7 +17,7 @@ import {
   ReminderHelpContainer,
   type NotificationsNav,
 } from '../../features/notifications/NotificationsScreen';
-import { RecordReminder } from '../../features/notifications/RecordReminder';
+import { ReminderLine, useFinishReminder } from '../../features/notifications/FinishReminder';
 import { TodayReminderCardView, useTodayReminderCard } from '../../features/notifications/TodayReminderCard';
 import { MedicineDetailContainer } from '../../features/medicines/MedicineDetailScreen';
 import { MedicineNoticeStore } from '../../features/medicines/medicineNotice';
@@ -449,39 +450,90 @@ describe('M02 reminder switch (D5, D6)', () => {
   });
 });
 
-describe('record-checking reminder (D13)', () => {
-  it('opt-in is off by default with the 9:00 AM helper; turning it on sets a generic notification and shows the line', async () => {
-    const put = vi.fn(async () => undefined);
+// The one-time sheet (RX-VER-14, D5). The harness is the screen's own wiring: a Remind Me button, the reminder line and the sheet.
+function ReminderHarness({ recordId, serverAt, now }: { recordId: string; serverAt?: string | null; now?: () => number }) {
+  const r = useFinishReminder({ recordId, serverAt, now });
+  return (
+    <>
+      <Pressable testID="remind-open" onPress={r.openSheet}>
+        <Text>Remind Me</Text>
+      </Pressable>
+      <ReminderLine reminder={r} />
+      {r.sheet}
+    </>
+  );
+}
+
+describe('record-checking reminder (D13, one-time sheet)', () => {
+  const NOW_MS = new Date(2026, 10, 6, 10, 30).getTime();
+
+  it('is off by default; the sheet offers Tomorrow, In 3 days, In 1 week, Choose a date and Don\'t Remind Me; Set Reminder schedules one generic notification', async () => {
+    const put = vi.fn(async (_id: string, _at: string): Promise<void> => undefined);
     setCheckReminderSink({ put, remove: vi.fn(async () => undefined) });
-    await render(wrap('light', <RecordReminder recordId="rec-1" now={() => new Date(2026, 10, 6, 10, 30).getTime()} />));
-    const sw = await screen.findByTestId('rec-reminder-switch');
-    expect(sw.props.value).toBe(false);
-    expect(screen.getByTestId('rec-reminder-switch-detail')).toHaveTextContent(/9:00 AM/);
-    await fireEvent(sw, 'valueChange', true);
+    await render(wrap('light', <ReminderHarness recordId="rec-1" now={() => NOW_MS} />));
+    expect(screen.queryByTestId('rec-reminder-line')).toBeNull();
+    await fireEvent.press(screen.getByTestId('remind-open'));
+    for (const choice of ['tomorrow', 'in3', 'week', 'date']) expect(await screen.findByTestId(`remind-${choice}`)).toBeTruthy();
+    expect(screen.getByTestId('remind-dont')).toBeTruthy();
+    expect(screen.getByTestId('remind-time')).toHaveTextContent('9:00 AM');
+    await fireEvent.press(screen.getByTestId('remind-in3'));
+    await fireEvent.press(screen.getByTestId('remind-set'));
     await screen.findByTestId('rec-reminder-line');
-    expect(screen.getByTestId('rec-reminder-line')).toHaveTextContent(/Reminder set for 9:00 AM/);
+    // 6 Nov + 3 days, 9:00 AM.
+    expect(screen.getByTestId('rec-reminder-line')).toHaveTextContent(/Reminder · .*9 Nov, 9:00 AM/);
     expect(put).toHaveBeenCalledTimes(1);
+    expect(new Date(put.mock.calls[0]![1]).getTime()).toBe(new Date(2026, 10, 9, 9, 0).getTime());
     const req = n.store.get('ayo-chk-rec-1')!;
     expect(req.content.title).toBe('You have a record to finish checking');
-    // Remove puts it back to the opt-in.
+    // Remove: nothing is left on the phone.
     await fireEvent.press(screen.getByTestId('rec-reminder-remove'));
-    await screen.findByTestId('rec-reminder-switch');
+    await waitFor(() => expect(screen.queryByTestId('rec-reminder-line')).toBeNull());
     expect(n.store.size).toBe(0);
+  });
+
+  it('Change replaces the reminder: still one', async () => {
+    await render(wrap('light', <ReminderHarness recordId="rec-4" now={() => NOW_MS} />));
+    await fireEvent.press(screen.getByTestId('remind-open'));
+    await fireEvent.press(await screen.findByTestId('remind-week'));
+    await fireEvent.press(screen.getByTestId('remind-set'));
+    await screen.findByTestId('rec-reminder-line');
+    await fireEvent.press(screen.getByTestId('rec-reminder-change'));
+    await fireEvent.press(await screen.findByTestId('remind-tomorrow'));
+    await fireEvent.press(screen.getByTestId('remind-set'));
+    await waitFor(() => expect(screen.getByTestId('rec-reminder-line')).toHaveTextContent(/7 Nov, 9:00 AM/));
+    expect(n.store.size).toBe(1);
+  });
+
+  it('Don\'t Remind Me sets nothing', async () => {
+    await render(wrap('light', <ReminderHarness recordId="rec-5" now={() => NOW_MS} />));
+    await fireEvent.press(screen.getByTestId('remind-open'));
+    await fireEvent.press(await screen.findByTestId('remind-dont'));
+    expect(n.store.size).toBe(0);
+    expect(screen.queryByTestId('rec-reminder-line')).toBeNull();
   });
 
   it('restores a reminder the server holds for this record', async () => {
     const at = new Date(Date.now() + 86_400_000).toISOString();
-    await render(wrap('dark', <RecordReminder recordId="rec-2" serverAt={at} />));
+    await render(wrap('dark', <ReminderHarness recordId="rec-2" serverAt={at} />));
     await screen.findByTestId('rec-reminder-line');
     expect(n.store.has('ayo-chk-rec-2')).toBe(true);
   });
 
-  it('warns when notifications are off, and sets nothing', async () => {
+  it('notifications off: says so with Open Settings; Keep Anyway keeps only the server time and schedules nothing on the phone', async () => {
     n.mod.getPermissionsAsync.mockImplementation(async () => ({ status: 'denied', canAskAgain: false }));
-    await render(wrap('light', <RecordReminder recordId="rec-3" />));
-    await fireEvent(await screen.findByTestId('rec-reminder-switch'), 'valueChange', true);
-    await screen.findByTestId('rec-reminder-off');
+    const put = vi.fn(async () => undefined);
+    setCheckReminderSink({ put, remove: vi.fn(async () => undefined) });
+    await render(wrap('light', <ReminderHarness recordId="rec-3" now={() => NOW_MS} />));
+    await fireEvent.press(screen.getByTestId('remind-open'));
+    await fireEvent.press(await screen.findByTestId('remind-set'));
+    expect(await screen.findByTestId('remind-off')).toHaveTextContent(/Notifications are off for Ayoreni, so this reminder can’t be delivered\./);
     expect(n.store.size).toBe(0);
-    expect(screen.getByTestId('rec-reminder-switch').props.value).toBe(false);
+    expect(put).not.toHaveBeenCalled();
+    expect(screen.getByTestId('remind-open-settings')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('remind-keep'));
+    await screen.findByTestId('rec-reminder-line');
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(n.store.size).toBe(0);
   });
 });
+

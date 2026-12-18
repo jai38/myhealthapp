@@ -79,6 +79,7 @@ export function Frame({
   title,
   onBack,
   saved,
+  right,
   sub,
   children,
   footer,
@@ -89,6 +90,8 @@ export function Frame({
   /** Kept for callers: Back is the one way out of the header (the board has no ✕). */
   onClose?: () => void;
   saved?: string;
+  /** Replaces the Saved pill at the right of the header (the summary's Done). */
+  right?: React.ReactNode;
   sub?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
@@ -102,7 +105,7 @@ export function Frame({
         <Text variant="title3" numberOfLines={1} accessibilityRole="header" style={[styles.headerTitle, { color: c.text.primary }]}>
           {title}
         </Text>
-        {saved ? <SavedPill text={saved} short testID="rx4-saved" /> : <View style={styles.headerSpacer} />}
+        {right ?? (saved ? <SavedPill text={saved} short testID="rx4-saved" /> : <View style={styles.headerSpacer} />)}
       </View>
       <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
         {sub ? (

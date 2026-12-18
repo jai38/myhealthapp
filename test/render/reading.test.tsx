@@ -338,7 +338,8 @@ describe('Save (D1, D6, D8, D10)', () => {
     expect(await find('summary')).toBeTruthy();
     expect(id('summary-headline')).toBeTruthy();
     // D13: the optional checking reminder is offered, off by default; saving sets none.
-    expect(screen.getByTestId('rec-reminder-switch').props.value).toBe(false);
+    expect(screen.getByTestId('rec-reminder-tomorrow')).toBeTruthy();
+    expect(screen.queryByTestId('rec-reminder-line')).toBeNull();
     expect(api.calls.every((c) => !/remind|schedule|course|dose/i.test(c))).toBe(true);
     await press('summary-done');
     expect(n.goHome).toHaveBeenCalled();

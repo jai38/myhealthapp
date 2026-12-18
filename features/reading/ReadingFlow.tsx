@@ -31,7 +31,7 @@ import { ItemSheet, type CropSource } from './ItemSheet';
 import { ChangeTypeDialog, DuplicateSheet, KeptRestrictedSheet, KeepRestrictedSheet, LeaveSheet, MismatchSheet, PendingSheet, ReadAgainDialog } from './ReadingSheets';
 import { ConfirmTypeView, ReadingView, TypeSheet } from './ReadingViews';
 import { SummaryView } from './SummaryView';
-import { RecordReminder } from '../notifications/RecordReminder';
+import { ReminderChips, useFinishReminder } from '../notifications/FinishReminder';
 import { reconcileEntry } from '../reconcile/entryModel';
 import {
   activeItems,
@@ -85,6 +85,12 @@ export function errorText(error: unknown, fallback = t('reading.error')): string
     if (error.code === 'AI_READING_OFF') return t('reading.offBody');
   }
   return fallback;
+}
+
+/** S-RX-05 (board R05 partial): "Remind me to finish checking" with one-tap chips, then the reminder line. */
+function SummaryReminder({ recordId }: { recordId: string }) {
+  const reminder = useFinishReminder({ recordId });
+  return <ReminderChips reminder={reminder} testID="rec-reminder" />;
 }
 
 export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 3000, split }: ReadingFlowProps) {
@@ -673,7 +679,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
           model={summary.model}
           detailsFailed={summary.detailsFailed}
           onDone={nav.goHome}
-          reminderSlot={<RecordReminder recordId={id} />}
+          reminderSlot={<SummaryReminder recordId={id} />}
           onViewRecord={() => nav.openRecord(id)}
           onReview={nav.openReconcile && summary.model.review ? () => nav.openReconcile?.(id, summary.model.review === 'followups' ? 'tests' : undefined) : undefined}
           onFinish={() => {

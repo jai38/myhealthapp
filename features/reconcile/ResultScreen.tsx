@@ -65,7 +65,14 @@ export function ResultScreen(p: ResultScreenProps) {
   const headline = failed ? t('rx4.r.partial', { what: p.what }) : conflicts ? t('rx4.r.reopen', { what: p.what }) : p.what;
   return (
     <Frame
-      title={t('rx4.title')}
+      title={t('summary.title')}
+      right={
+        <Pressable testID="rx4-result-done" accessibilityRole="button" accessibilityLabel={t('rx4.done')} onPress={p.onDone} style={({ pressed }) => [styles.done, pressed && styles.dim]}>
+          <Text variant="bodyStrong" style={{ color: c.text.link }}>
+            {t('rx4.done')}
+          </Text>
+        </Pressable>
+      }
       testID="rx4-result"
       footer={
         <>
@@ -75,18 +82,11 @@ export function ResultScreen(p: ResultScreenProps) {
         </>
       }
     >
-      <View style={styles.top}>
-        <Pressable testID="rx4-result-done" accessibilityRole="button" accessibilityLabel={t('rx4.done')} onPress={p.onDone} style={({ pressed }) => [styles.done, pressed && styles.dim]}>
-          <Text variant="bodyStrong" style={{ color: c.text.link }}>
-            {t('rx4.done')}
-          </Text>
-        </Pressable>
-      </View>
       <View style={styles.result}>
         <View style={[styles.icon, { backgroundColor: tone.bg }]}>
           <Icon name={attention ? 'time-outline' : 'checkmark-circle'} size="lg" color={tone.fg} />
         </View>
-        <Text variant="title1" align="center" style={{ color: c.text.primary }} testID="rx4-result-headline">
+        <Text variant="title1" style={[rxStyles.flex, { color: c.text.primary }]} testID="rx4-result-headline">
           {headline}
         </Text>
       </View>
@@ -154,9 +154,8 @@ export function ResultScreen(p: ResultScreenProps) {
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', justifyContent: 'flex-end' },
   done: { minHeight: size.touchMin, justifyContent: 'center', paddingHorizontal: space.sm },
-  result: { alignItems: 'center', gap: space.sm },
-  icon: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
+  result: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  icon: { width: 56, height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   dim: { opacity: 0.7 },
 });
