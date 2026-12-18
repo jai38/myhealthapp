@@ -3,10 +3,13 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon, Text } from '../Foundations';
 import { radius, space } from '../../tokens';
 import { useTheme } from '../../theme';
-import { choiceCheckIcon, choiceColors, choiceLayout } from './choiceStyle';
+import { buttonChipMinHeight, chipColors, choiceCheckIcon, choiceLayout } from './choiceStyle';
+import type { ChipVariant } from './choiceStyle';
 
 export interface ChipGroupProps {
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; /** Draws an icon before the label in the chip's colour (Medicine, Supplement). */ icon?: (color: string) => React.ReactNode }[];
+  /** 'button': 48 pt outlined option buttons that share the row (A-SH-08). Default 'chip'. */
+  variant?: ChipVariant;
   selected: string[];
   onChange: (next: string[]) => void;
   multi?: boolean;
@@ -22,6 +25,7 @@ export function ChipGroup({
   selected,
   onChange,
   multi = false,
+  variant = 'chip',
   allowNone = false,
   disabled = false,
   label,
@@ -46,7 +50,8 @@ export function ChipGroup({
       <View style={styles.wrap}>
         {options.map((option) => {
           const isSelected = selected.includes(option.value);
-          const c = choiceColors({ selected: isSelected, disabled, theme: theme.color });
+          const c = chipColors({ selected: isSelected, disabled, variant, theme: theme.color });
+          const asButton = variant === 'button';
           return (
             <Pressable
               key={option.value}
@@ -57,9 +62,9 @@ export function ChipGroup({
               disabled={disabled}
               hitSlop={choiceLayout.hitSlop}
               onPress={() => pick(option.value, isSelected)}
-              style={[styles.chip, { backgroundColor: c.bg }]}
+              style={[styles.chip, asButton ? styles.button : null, { backgroundColor: c.bg, borderColor: c.border, borderWidth: c.borderWidth }]}
             >
-              {isSelected ? <Icon name={choiceCheckIcon} size="sm" color={c.icon} /> : null}
+              {option.icon ? option.icon(c.icon) : isSelected && !asButton ? <Icon name={choiceCheckIcon} size="sm" color={c.icon} /> : null}
               <Text variant="callout" style={[styles.label, { color: c.fg }]}>
                 {option.label}
               </Text>
@@ -87,6 +92,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     maxWidth: '100%',
   },
+  button: { flexGrow: 1, flexBasis: 0, justifyContent: 'center', minHeight: buttonChipMinHeight },
   // A long label wraps inside its chip instead of running past the screen edge.
   label: { flexShrink: 1 },
 });

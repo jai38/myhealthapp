@@ -5,7 +5,7 @@ import { space } from '../../tokens';
 import { RefreshScroll } from './RefreshScroll';
 import { WaveHeader } from './WaveHeader';
 import { useTabBarClearance } from '../Navigation/TabBarClearance';
-import { useTheme } from '../../theme';
+import { MeshBackground } from './MeshBackground';
 
 export interface ScreenProps {
   children?: React.ReactNode;
@@ -16,10 +16,21 @@ export interface ScreenProps {
   wave?: boolean;
   /** Floats over the screen, outside the scroll: toasts. */
   overlay?: React.ReactNode;
+  /**
+   * Pad the status bar here. Off by default: a screen with a header (the tab header, a page header)
+   * pads the inset itself, and padding it twice left a blank band on Android (A-SH-01). Turn it on
+   * only for a screen with no header of its own.
+   */
+  safeTop?: boolean;
+  /**
+   * Draw the Calm Glass mesh here. Off by default: the navigators draw it behind every screen
+   * (see MeshSurface), so a screen inside one must not draw it a second time.
+   */
+  mesh?: boolean;
   testID?: string;
 }
 
-// The outer View paints the white background, so the wave can sit behind the safe area.
+// The screen's mesh, solid colour and wave sit behind the safe area.
 export function Screen({
   children,
   scroll = true,
@@ -27,10 +38,11 @@ export function Screen({
   header,
   wave = false,
   overlay,
+  safeTop = false,
+  mesh = false,
   testID,
 }: ScreenProps) {
   const clearance = useTabBarClearance();
-  const { color: c } = useTheme();
   const contentStyle = [styles.content, clearance > 0 ? { paddingBottom: clearance } : null];
   // The wave sits inside the scrolling content, so it scrolls away with the
   // header instead of staying pinned behind the page.
@@ -58,14 +70,20 @@ export function Screen({
     );
 
   return (
-    <View testID={testID} style={[styles.root, { backgroundColor: c.bg.screen }]}>
-      <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
+    <View testID={testID} style={styles.root}>
+      {mesh ? <MeshBackground /> : null}
+      <SafeAreaView edges={screenEdges(safeTop)} style={styles.safeArea}>
         {header ? <View style={styles.gutter}>{header}</View> : null}
         {body}
       </SafeAreaView>
       {overlay}
     </View>
   );
+}
+
+/** The safe-area edges a Screen pads: never the top unless asked (A-SH-01). */
+export function screenEdges(safeTop: boolean): ('top' | 'left' | 'right')[] {
+  return safeTop ? ['top', 'left', 'right'] : ['left', 'right'];
 }
 
 const styles = StyleSheet.create({

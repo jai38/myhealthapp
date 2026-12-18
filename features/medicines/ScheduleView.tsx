@@ -5,6 +5,7 @@
 // warning for a recorded reaction is Phase 7; `reactionSlot` is its hook and is empty here.
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { MedicineIcon } from '../../design/components/Foundations/MedicineIcon';
 import { Button } from '../../design/components/Actions/Button';
 import { Accordion } from '../../design/components/Containers/Accordion';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
@@ -169,9 +170,10 @@ function Page1(p: ScheduleViewProps) {
       <ChipGroup
         testID="med-kind"
         label={t('med.f.kind')}
+        variant="button"
         options={[
-          { value: 'medicine', label: t('med.f.medicine') },
-          { value: 'supplement', label: t('med.f.supplement') },
+          { value: 'medicine', label: t('med.f.medicine'), icon: (color) => <MedicineIcon form="tablet" size="sm" color={color} /> },
+          { value: 'supplement', label: t('med.f.supplement'), icon: (color) => <MedicineIcon form="tablet" supplement size="sm" color={color} /> },
         ]}
         selected={d.kind ? [d.kind] : []}
         onChange={(next) => next[0] && set({ kind: next[0] as Kind })}

@@ -1,6 +1,7 @@
 // M04 Record a Medicine Taken: one screen. A past dose is recorded as the person says it: exact or
 // approximate, never in the future, never a time they did not give. It makes no schedule and no
 // reminder. `reactionSlot` is the Phase 7 hook for the reaction warning; it is empty here.
+import { MedicineIcon } from '../../design/components/Foundations/MedicineIcon';
 import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Accordion } from '../../design/components/Containers/Accordion';
@@ -65,10 +66,11 @@ export function RecordView(p: RecordViewProps) {
       <ScrollView contentContainerStyle={partStyles.page} keyboardShouldPersistTaps="handled">
         <ChipGroup
           testID="rec-kind"
+          variant="button"
           label={t('med.f.kind')}
           options={[
-            { value: 'medicine', label: t('med.f.medicine') },
-            { value: 'supplement', label: t('med.f.supplement') },
+            { value: 'medicine', label: t('med.f.medicine'), icon: (color) => <MedicineIcon form="tablet" size="sm" color={color} /> },
+            { value: 'supplement', label: t('med.f.supplement'), icon: (color) => <MedicineIcon form="tablet" supplement size="sm" color={color} /> },
           ]}
           selected={d.kind ? [d.kind] : []}
           onChange={(next) => next[0] && set({ kind: next[0] as Kind })}

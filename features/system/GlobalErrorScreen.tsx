@@ -29,7 +29,7 @@ export const GlobalErrorScreen: React.FC<GlobalErrorScreenProps> = ({
   const { title, body } = getGlobalErrorCopy(variant, message);
 
   return (
-    <Screen testID="global-error">
+    <Screen testID="global-error" safeTop mesh>
       <View style={styles.center}>
         <ErrorState
           title={title}

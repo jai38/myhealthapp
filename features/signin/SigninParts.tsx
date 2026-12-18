@@ -37,7 +37,7 @@ export function SigninLayout({
     <KeyboardAvoidingView
       testID={testID}
       behavior={keyboardBehavior(Platform.OS)}
-      style={[styles.root, { backgroundColor: c.bg.screen, paddingTop: insets.top }]}
+      style={[styles.root, { paddingTop: insets.top }]}
     >
       <ScrollView ref={scroller as never} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {children}

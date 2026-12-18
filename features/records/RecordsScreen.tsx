@@ -24,13 +24,12 @@ export interface RecordsScreenProps {
 }
 
 export default function RecordsScreen({ sections = RECORDS_SECTIONS, api = recordsSummaryApi }: RecordsScreenProps) {
-  const { color: c } = useTheme();
   const nav = useRecordsNav();
   const [topKey, setTopKey] = useState(0);
   useEffect(() => onTabReselect('records', () => setTopKey((k) => k + 1)), []);
 
   return (
-    <View style={[styles.root, { backgroundColor: c.bg.screen }]}>
+    <View style={styles.root}>
       {showsRecordsHome(sections) ? (
         <RecordsHomeScreen sections={sections} api={api} scrollToTopKey={topKey} />
       ) : (

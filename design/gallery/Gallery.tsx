@@ -29,7 +29,7 @@ export function Gallery() {
   }
 
   return (
-    <Screen testID="gallery">
+    <Screen testID="gallery" safeTop mesh>
       <View style={{ paddingTop: space.lg, gap: space.sm }}>
         <Logo variant="full" />
         <Text variant="display">Component gallery</Text>

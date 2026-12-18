@@ -24,9 +24,8 @@ import { RecordVitals, checkedVitals, type VitalItem } from './RecordVitals';
 import type { FromRecordApi } from '../../services/measurements/lab-service';
 
 export function RecordsFrame({ children, edges = ['top'] }: { children: React.ReactNode; edges?: ('top' | 'bottom')[] }) {
-  const { color: c } = useTheme();
   return (
-    <SafeAreaView edges={edges} style={[styles.fill, { backgroundColor: c.bg.screen }]}>
+    <SafeAreaView edges={edges} style={styles.fill}>
       {children}
     </SafeAreaView>
   );
