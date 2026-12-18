@@ -59,3 +59,40 @@ export function choiceColors({
 // The visible box can be 36 high. hitSlop adds 6 on each side, so the touch target
 // is still 48. Every Pressable that uses this layout must pass hitSlop.
 export const choiceLayout = { minHeight: 36, minWidth: 48, hitSlop: 6 } as const;
+
+export type ChipVariant = 'chip' | 'button';
+
+export interface ChipColors extends ChoiceColors {
+  borderWidth: number;
+}
+
+/**
+ * Selectable chips and option buttons as the boards draw them (A-SH-08, A-BC): outlined, never borderless grey.
+ * 'chip' (small pills: Food timing, Unit): a grey outline; the chosen one is solid blue with a check.
+ * 'button' (48 pt option buttons: Medicine / Supplement): a grey outline; the chosen one has a blue outline and a
+ * blue-tint fill with blue text. Selection is also shown by the check or the filled shape, never colour alone.
+ */
+export function chipColors({
+  selected,
+  disabled,
+  variant,
+  theme,
+}: {
+  selected: boolean;
+  disabled: boolean;
+  variant: ChipVariant;
+  theme: ThemeColors;
+}): ChipColors {
+  if (disabled) {
+    return { fg: theme.text.secondary, bg: theme.dose.upcoming.bg, border: 'transparent', icon: theme.text.secondary, borderWidth: 1 };
+  }
+  if (!selected) {
+    return { fg: theme.text.primary, bg: 'transparent', border: theme.text.tertiary, icon: theme.text.secondary, borderWidth: 1 };
+  }
+  if (variant === 'button') {
+    return { fg: theme.text.link, bg: theme.bg.tintBlue, border: theme.action.blue, icon: theme.text.link, borderWidth: 2 };
+  }
+  return { fg: theme.text.inverse, bg: theme.action.primaryTo, border: theme.action.primaryTo, icon: theme.text.inverse, borderWidth: 1 };
+}
+
+export const buttonChipMinHeight = 48;

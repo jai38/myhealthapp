@@ -56,7 +56,7 @@ export function MedicineRow({
         style={({ pressed }) => [styles.main, pressed && styles.pressed]}
       >
         <View style={[styles.iconChip, { backgroundColor: supplement ? c.bg.tintTeal : c.bg.tintBlue }]}>
-          <MedicineIcon form={form} size="md" color={supplement ? c.text.teal : c.action.blue} />
+          <MedicineIcon form={form} supplement={supplement} size="md" color={supplement ? c.text.teal : c.action.blue} />
         </View>
         <View style={styles.words}>
           <Text variant="title3" style={{ color: c.text.primary }}>

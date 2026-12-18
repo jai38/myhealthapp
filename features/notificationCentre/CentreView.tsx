@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../../design/components/Actions/Button';
-import { IconButton } from '../../design/components/Actions/IconButton';
+import { GlassCircleButton } from '../../design/components/Actions/GlassCircleButton';
 import { UndoToast } from '../../design/components/Actions/UndoToast';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
 import { Dialog } from '../../design/components/Containers/Dialog';
@@ -161,13 +161,13 @@ export function CentreView(p: CentreViewProps) {
   };
 
   return (
-    <View testID="nb-screen" style={[styles.root, { backgroundColor: c.bg.screen, paddingTop: insets.top }]}>
+    <View testID="nb-screen" style={[styles.root, { paddingTop: insets.top }]}>
       <View style={styles.bar}>
-        <IconButton icon="chevron-back" accessibilityLabel={t('common.back')} onPress={p.onBack} testID="nb-back" />
-        <Text variant="title3" accessibilityRole="header" style={[styles.barTitle, { color: c.text.primary }]} testID="nb-title">
+        <GlassCircleButton icon="chevron-back" accessibilityLabel={t('common.back')} onPress={p.onBack} testID="nb-back" />
+        <Text variant="title1" accessibilityRole="header" style={[styles.barTitle, { color: c.text.primary }]} testID="nb-title">
           {t('nb.title')}
         </Text>
-        <IconButton icon="settings-outline" accessibilityLabel={t('nb.settings')} onPress={p.onSettings} testID="nb-settings" />
+        <GlassCircleButton icon="settings-outline" accessibilityLabel={t('nb.settings')} onPress={p.onSettings} testID="nb-settings" />
       </View>
 
       <RefreshScroll testID="nb-scroll" onRefresh={p.onRefresh} contentContainerStyle={styles.content}>
@@ -256,8 +256,8 @@ export function CentreView(p: CentreViewProps) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.sm, minHeight: 56 },
-  barTitle: { flex: 1, textAlign: 'center' },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, minHeight: 56 },
+  barTitle: { flex: 1 },
   content: { paddingHorizontal: space.lg, paddingBottom: space.xxxl, gap: space.lg },
   group: { gap: space.sm },
   groupHead: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.md },

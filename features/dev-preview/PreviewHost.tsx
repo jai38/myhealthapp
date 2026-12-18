@@ -171,7 +171,7 @@ export function PreviewHost({ screen, state, fontScale, theme = 'light' }: Previ
       <TabBarClearanceProvider>
       <ConnectivityContext.Provider value={connectivity}>
         <View
-          style={[styles.root, { backgroundColor: themes[theme].color.bg.screen }]}
+          style={styles.root}
           testID={`preview-${screen}-${state}`}
         >
           <ConnectivityBanner />

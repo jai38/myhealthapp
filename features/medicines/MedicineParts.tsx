@@ -2,6 +2,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { GlassCard } from '../../design/components/Glass';
+import { GlassCircleButton } from '../../design/components/Actions/GlassCircleButton';
 import { Icon } from '../../design/components/Foundations/Icon';
 import type { IconName } from '../../design/components/Foundations/iconNames';
 import { MedicineIcon } from '../../design/components/Foundations/MedicineIcon';
@@ -46,19 +47,7 @@ export function PageHeader({
 }
 
 export function RoundButton({ icon, label, onPress, testID }: { icon: IconName; label: string; onPress: () => void; testID?: string }) {
-  const { color: c } = useTheme();
-  return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      hitSlop={6}
-      style={({ pressed }) => [styles.round, { backgroundColor: c.bg.glass, borderColor: c.bg.glassEdge }, pressed && partStyles.dim]}
-    >
-      <Icon name={icon} size="md" color={c.text.primary} />
-    </Pressable>
-  );
+  return <GlassCircleButton testID={testID} icon={icon} accessibilityLabel={label} onPress={onPress} />;
 }
 
 /** A line of caption text with an icon: a label or flag under a name. */
@@ -121,7 +110,7 @@ export function CourseRow({
       style={({ pressed }) => [styles.row, pressed && partStyles.dim]}
     >
       <View style={[styles.iconChip, { backgroundColor: supplement ? c.bg.tintTeal : c.bg.tintBlue }]}>
-        <MedicineIcon form={supplement ? 'liquid' : 'tablet'} size="md" color={supplement ? c.text.teal : c.action.blue} />
+        <MedicineIcon form="tablet" supplement={supplement} size="md" color={supplement ? c.text.teal : c.action.blue} />
       </View>
       <View style={styles.words}>
         <Text variant="title3" style={{ color: c.text.primary }} testID={`${testID ?? `med-row-${course.id}`}-name`}>

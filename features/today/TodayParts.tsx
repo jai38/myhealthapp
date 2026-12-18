@@ -198,7 +198,7 @@ export function CompactRow({ row, onOpen }: { row: TodayCompact; onOpen: (row: T
       style={({ pressed }) => [styles.compact, pressed && { opacity: 0.7 }]}
     >
       <View style={[styles.compactIcon, { backgroundColor: row.kind === 'supplement' ? c.bg.tintTeal : c.bg.tintBlue }]}>
-        <MedicineIcon form="tablet" size="md" color={row.kind === 'supplement' ? c.text.teal : c.action.blue} />
+        <MedicineIcon form="tablet" supplement={row.kind === 'supplement'} size="md" color={row.kind === 'supplement' ? c.text.teal : c.action.blue} />
       </View>
       <View style={styles.compactWords}>
         <Text variant="title3" style={{ color: c.text.primary }}>

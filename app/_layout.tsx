@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Stack, router, usePathname } from 'expo-router';
+import { Stack, router, usePathname, useGlobalSearchParams } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useTheme } from '../design/theme';
 import { AppearanceThemeProvider } from '../features/system/AppearanceTheme';
 import { useAppFonts } from '../design/fonts';
+import { MeshBackground, meshSchemeFor } from '../design/components/Foundations/MeshBackground';
+import { ThemeProvider } from '../design/theme';
+
 import { authService, UserSession, SessionEndReason } from '../services/auth/auth-service';
 import { SignedOutNote } from '../features/auth/SignedOutNote';
 import { AuthScreen } from '../features/auth/AuthScreen';
@@ -27,13 +30,38 @@ import { isPhoneSignInEnabled } from '../services/config/phoneSignIn';
 import { loadPreferences } from '../services/settings/preferences';
 import { useAppStatus } from '../features/app-status/useAppStatus';
 import { isGalleryEnabled, isGalleryPath } from '../design/gallery/galleryGuard';
-import { isPreviewEnabled, isPreviewPath } from '../features/dev-preview/previewGuard';
+import { isPreviewEnabled, isPreviewPath, parsePreviewTheme } from '../features/dev-preview/previewGuard';
 import { EmergencyShortcut } from '../features/emergency/EmergencyShortcut';
 import { startCardSnapshotCleanup } from '../services/emergency/card-snapshot';
 import { connectReminderServer, registerReminderResponses, startReminders } from '../services/reminders';
 
 // Off unless EXPO_PUBLIC_SENTRY_DSN was set at build time (Phase 11 D1).
 initCrashReporting();
+
+// Every screen in a navigator sits on the Calm Glass mesh (A-SH-02). It is drawn per screen, not once behind the
+// stack, so a pushed screen never shows the one under it through its own transition. Screens draw nothing opaque
+// of their own over it.
+const meshLayout = ({ route, children }: { route: { name: string }; children: React.ReactElement }) => (
+  <View style={styles.appBody}>
+    <ThemeProvider scheme={meshSchemeFor(route.name)}>
+      <MeshBackground />
+    </ThemeProvider>
+    {children}
+  </View>
+);
+// The dev preview pins its theme with ?theme=, inside each screen, so the mesh behind it follows the same switch.
+const previewMeshLayout = ({ children }: { children: React.ReactElement }) => <PreviewMesh>{children}</PreviewMesh>;
+function PreviewMesh({ children }: { children: React.ReactElement }) {
+  const params = useGlobalSearchParams<{ theme?: string }>();
+  return (
+    <View style={styles.appBody}>
+      <ThemeProvider scheme={parsePreviewTheme(params.theme)}>
+        <MeshBackground />
+      </ThemeProvider>
+      {children}
+    </View>
+  );
+}
 
 function RootLayoutContent() {
   const { color, name: themeName } = useTheme();
@@ -118,7 +146,7 @@ function RootLayoutContent() {
     return (
       <SafeAreaProvider>
         <StatusBar style={statusStyle} />
-        <Stack screenOptions={{ headerShown: false }} />
+        <Stack screenOptions={{ headerShown: false }} screenLayout={previewMeshLayout} />
       </SafeAreaProvider>
     );
   }
@@ -145,7 +173,9 @@ function RootLayoutContent() {
         <AppStatusGate state={appStatus} emergency={emergency}>
           <ConnectivityProvider>
             <ConnectivityBanner />
+            {/* The sign-in screens sit on the mesh too (A-SH-02). */}
             <View style={styles.appBody}>
+              <MeshBackground />
               <ErrorBoundary>
                 {phoneSignIn ? (
                   <SigninFlow
@@ -179,6 +209,7 @@ function RootLayoutContent() {
                 {/* The "Emergency card" app-icon shortcut opens the card only after app lock (D15, D22). */}
                 <EmergencyShortcut />
                 <Stack
+                  screenLayout={meshLayout}
                   screenOptions={{
                     headerStyle: { backgroundColor: color.bg.surface },
                     headerTintColor: color.text.primary,

@@ -1,8 +1,9 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { IconButton } from '../Actions/IconButton';
+import { GlassCircleButton } from '../Actions/GlassCircleButton';
 import { Text } from '../Foundations/Text';
-import { font, radius, size, space } from '../../tokens';
+import { glassCircleSize } from '../Actions/GlassCircleButton';
+import { font, radius, space } from '../../tokens';
 import { useTheme } from '../../theme';
 import { badgeText, bellLabel } from './navStyle';
 
@@ -22,7 +23,7 @@ export function NotificationBell({ count, updatesDot = false, onPress, testID }:
   const dot = badge === null && updatesDot;
   return (
     <View style={styles.wrap}>
-      <IconButton
+      <GlassCircleButton
         icon="notifications-outline"
         accessibilityLabel={bellLabel(count, dot)}
         onPress={onPress}
@@ -59,13 +60,13 @@ export function NotificationBell({ count, updatesDot = false, onPress, testID }:
 
 const styles = StyleSheet.create({
   wrap: {
-    width: size.touchMin,
-    height: size.touchMin,
+    width: glassCircleSize,
+    height: glassCircleSize,
   },
   badge: {
     position: 'absolute',
-    top: space.xxs,
-    right: space.xxs,
+    top: -space.xxs,
+    right: -space.xxs,
     minWidth: 18,
     height: 18,
     paddingHorizontal: space.xxs,

@@ -2,6 +2,7 @@ import React from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "../Foundations/Icon";
+import { MedicineIcon } from "../Foundations/MedicineIcon";
 import { Text } from "../Foundations/Text";
 import { size, space } from "../../tokens";
 import { useTheme } from "../../theme";
@@ -11,6 +12,7 @@ import {
   tabBarFill,
   tabBarFloorHeight,
   tabBarLayout,
+  pillTab,
   tabs,
 } from "./navStyle";
 import type { TabKey } from "./navStyle";
@@ -76,11 +78,15 @@ export function TabBar({ active, onSelect, testID }: TabBarProps) {
                   selected ? { backgroundColor: c.bg.tintBlue } : null,
                 ]}
               >
-                <Icon
-                  name={selected ? tab.activeIcon : tab.icon}
-                  size="md"
-                  color={fg}
-                />
+                {tab.key === pillTab ? (
+                  <MedicineIcon form="tablet" size="md" color={fg} testID={testID && `${testID}-${tab.key}-icon`} />
+                ) : (
+                  <Icon
+                    name={selected ? tab.activeIcon : tab.icon}
+                    size="md"
+                    color={fg}
+                  />
+                )}
               </View>
               {/* The tab style caps system text at TAB_LABEL_MAX_SCALE (typography.ts). */}
               <Text variant="tab" style={{ color: fg }} numberOfLines={1}>

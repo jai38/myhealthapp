@@ -6,8 +6,9 @@ import type { TextTone, ToneName } from '../../tokens';
 // Medicine forms use monochrome shape glyphs (Material Community Icons), never
 // colored pill pictures. Rendered by MedicineIcon, not Icon.
 export const medicineFormIcon = {
-  tablet: 'minus-circle-outline',
-  capsule: 'pill',
+  // The design's tilted pill (S06, M01, M02, S07, NB boards). It was a minus in a circle, which reads as "remove".
+  tablet: 'pill',
+  capsule: 'pill-multiple',
   liquid: 'bottle-tonic-outline',
   injection: 'needle',
   inhaler: 'spray',
@@ -15,6 +16,14 @@ export const medicineFormIcon = {
   topical: 'lotion-outline',
   other: 'medical-bag',
 } as const;
+
+/** Supplements draw the teal water drop (A-SH-03), whatever the form. */
+export const supplementIcon = 'water-outline' as const;
+
+/** The glyph for a medicine or a supplement. */
+export function medicineGlyph(form: keyof typeof medicineFormIcon, supplement = false): string {
+  return supplement ? supplementIcon : medicineFormIcon[form];
+}
 
 export type MedicineForm = keyof typeof medicineFormIcon;
 

@@ -7,6 +7,9 @@ import type { StringKey } from '../../strings';
 // Four tabs (04b task 9). Health Plan is not a tab until its phase (18); its route stays, unlinked.
 export type TabKey = 'today' | 'records' | 'medicines' | 'profile';
 
+/** Tabs whose icon is the design's pill, drawn by MedicineIcon. */
+export const pillTab: TabKey = 'medicines';
+
 export const tabs: { key: TabKey; labelKey: StringKey; icon: IconName; activeIcon: IconName }[] = [
   { key: 'today', labelKey: 'nav.today', icon: 'home-outline', activeIcon: 'home' },
   {
@@ -15,12 +18,14 @@ export const tabs: { key: TabKey; labelKey: StringKey; icon: IconName; activeIco
     icon: 'document-text-outline',
     activeIcon: 'document-text',
   },
+  // The Medications tab draws the design's tilted pill (MedicineIcon), not an Ionicons glyph; these two names
+  // are the fallback for anything that renders tabs with Icon alone.
   { key: 'medicines', labelKey: 'nav.medicines', icon: 'medkit-outline', activeIcon: 'medkit' },
   {
     key: 'profile',
     labelKey: 'nav.profile',
-    icon: 'person-circle-outline',
-    activeIcon: 'person-circle',
+    icon: 'person-outline',
+    activeIcon: 'person',
   },
 ];
 

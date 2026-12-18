@@ -3,6 +3,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { GlassCard } from '../../design/components/Glass';
+import { GlassCircleButton } from '../../design/components/Actions/GlassCircleButton';
 import { Icon } from '../../design/components/Foundations/Icon';
 import type { IconName } from '../../design/components/Foundations/iconNames';
 import { Text } from '../../design/components/Foundations/Text';
@@ -22,22 +23,16 @@ export function PageHeader({ title, onBack, testID }: { title: string; onBack?: 
   return (
     <View style={[styles.header, { paddingTop: top }]}>
       {onBack ? (
-        <Pressable
+        <GlassCircleButton
           testID={testID ? `${testID}-back` : undefined}
-          accessibilityRole="button"
+          icon="chevron-back"
           accessibilityLabel={t('s02.back')}
           onPress={onBack}
-          style={[styles.back, { backgroundColor: c.bg.glass, borderColor: c.bg.glassHairline }]}
-        >
-          <Icon name="chevron-back" size="md" color={c.text.primary} />
-        </Pressable>
-      ) : (
-        <View style={styles.back} />
-      )}
-      <Text variant="title2" accessibilityRole="header" style={[styles.headerTitle, { color: c.text.primary }]}>
+        />
+      ) : null}
+      <Text variant="title1" accessibilityRole="header" numberOfLines={2} style={[styles.headerTitle, { color: c.text.primary }]}>
         {title}
       </Text>
-      <View style={styles.back} />
     </View>
   );
 }
@@ -151,9 +146,9 @@ export function ConfirmSheet({
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, gap: space.sm },
+  header: { flexDirection: 'row', alignItems: 'center', minHeight: 48, gap: space.md },
   back: { width: 44, height: 44, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
-  headerTitle: { flex: 1, textAlign: 'center' },
+  headerTitle: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: size.touchMin, paddingVertical: space.sm },
   rowIcon: { width: 40, height: 40, borderRadius: radius.iconChip, alignItems: 'center', justifyContent: 'center' },
   rowWords: { flex: 1, gap: 2 },

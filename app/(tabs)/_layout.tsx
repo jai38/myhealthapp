@@ -14,6 +14,8 @@ export default function TabLayout() {
     <Tabs
       tabBar={(props) => <RouterTabBar {...(props as unknown as RouterTabBarProps)} />}
       screenOptions={{
+        // The mesh is drawn behind the whole tab stack screen; the scene and header leave it showing.
+        sceneStyle: { backgroundColor: 'transparent' },
         header: ({ options }) => <ScreenHeader title={String(options.title ?? '')} />,
       }}
     >
