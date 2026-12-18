@@ -9,6 +9,8 @@ describe('countries', () => {
     expect(COUNTRIES).toHaveLength(32);
     expect(new Set(COUNTRIES.map((c) => c.dial)).size).toBe(32);
     expect(commonCountries()[0]!.region).toBe('IN');
+    // The board's COMMON list, in its order (A-S01-04).
+    expect(commonCountries().map((c) => c.region)).toEqual(['IN', 'GB', 'DE', 'FR', 'ES', 'IT']);
     expect(allCountriesAtoZ()[0]!.region).toBe('AT');
   });
   it('search finds everyday names and codes with or without the plus (AT-S12-14)', () => {

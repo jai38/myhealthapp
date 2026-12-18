@@ -101,20 +101,24 @@ describe('S06 Today', () => {
     expect(screen.getByTestId('s05-greeting')).toHaveTextContent(/Welcome, Asha 👋/);
     expect(screen.getByTestId('s05-hero')).toBeTruthy();
     expect(await screen.findByTestId('profile-card')).toHaveTextContent(/5\/8/);
-    // Only the live action (Upload Record) is offered; medicines aren't live yet.
+    // Quick Actions: Upload Record, Add Medication (M03) and Add Reading (HM-01). Appointment is unbuilt, so hidden.
     expect(screen.getByTestId('s05-quick-actions')).toBeTruthy();
     expect(screen.getByTestId('s05-upload')).toBeTruthy();
-    expect(screen.queryByTestId('s05-add-medication')).toBeNull();
+    expect(screen.getByTestId('s05-add-medication')).toBeTruthy();
+    expect(screen.getByTestId('s05-add-reading')).toBeTruthy();
+    expect(screen.queryByText(/Appointment/)).toBeNull();
     expect(screen.getByTestId('s05-get-started')).toBeTruthy();
     expect(screen.queryByTestId('today-new-user')).toBeNull();
     expect(screen.queryByTestId('today-hero')).toBeNull();
   });
 
-  it('new user: Get Started offers only Health Record', async () => {
+  it('new user: Get Started offers Health Record, Medication or Supplement, and Reading', async () => {
     await renderPreview('today', 'newUser');
     await fireEvent.press(await screen.findByTestId('s05-get-started'));
     expect(screen.getByTestId('s05-sheet-record')).toBeTruthy();
-    expect(screen.queryByTestId('s05-sheet-medication')).toBeNull();
+    expect(screen.getByTestId('s05-sheet-medication')).toBeTruthy();
+    expect(screen.getByTestId('s05-sheet-reading')).toBeTruthy();
+    expect(screen.queryByText(/Appointment/)).toBeNull();
   });
 
   it('new user with a complete profile: the completion card is gone', async () => {

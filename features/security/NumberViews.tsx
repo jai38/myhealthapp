@@ -14,7 +14,7 @@ import { CountryPicker } from '../signin/CountryPicker';
 import { countryName, countryShortName, dialCode } from '../signin/countries';
 import type { Region } from '../signin/countries';
 import { formatNational } from '../signin/phoneNumber';
-import { BackBar, ErrorNote, Field, HeroIcon, InfoNote, Lead, LinkButton, SigninLayout, Title } from '../signin/SigninParts';
+import { BackBar, CautionNote, ErrorNote, Field, HeroIcon, InfoNote, Lead, LinkButton, SigninLayout, StepLabel, Title } from '../signin/SigninParts';
 
 export type NumberStatus =
   | 'idle'
@@ -31,6 +31,8 @@ export type NumberStatus =
 
 export interface NumberEntryProps {
   stepLabel?: string;
+  /** The nav bar title beside the back circle (P01: "Change phone number"). */
+  headerTitle?: string;
   title: string;
   lead: string;
   sameNumberText: string;
@@ -66,13 +68,9 @@ export function NumberEntry(p: NumberEntryProps) {
     );
   return (
     <SigninLayout testID={p.testID} footer={footer}>
-      <BackBar onBack={p.onBack} testID={`${p.testID}-back`} />
+      <BackBar onBack={p.onBack} testID={`${p.testID}-back`} title={p.headerTitle} />
       <View style={styles.heading}>
-        {p.stepLabel ? (
-          <Text variant="caption" style={{ color: c.text.secondary }} testID={`${p.testID}-step`}>
-            {p.stepLabel}
-          </Text>
-        ) : null}
+        {p.stepLabel ? <StepLabel testID={`${p.testID}-step`}>{p.stepLabel}</StepLabel> : null}
         <Title align="left">{p.title}</Title>
         <Lead align="left">{p.lead}</Lead>
       </View>
@@ -80,6 +78,7 @@ export function NumberEntry(p: NumberEntryProps) {
         <Field
           testID={`${p.testID}-number`}
           label={t('s01.numberLabel')}
+          hideLabel
           value={formatNational(p.region, p.phone)}
           onChangeText={p.onPhoneChange}
           placeholder={t('s01.numberPlaceholder')}
@@ -150,9 +149,13 @@ export function NumberEntry(p: NumberEntryProps) {
 
 export interface MoveConfirmProps {
   stepLabel?: string;
+  /** The nav bar title beside the back circle (P01: "Change phone number"). */
+  headerTitle?: string;
   title: string;
   body: string;
   note: string;
+  /** P01: the From / To card, and an amber note in place of the sentence and the blue note. */
+  fromTo?: { from: string; to: string };
   mainLabel: string;
   busyLabel: string;
   busy: boolean;
@@ -173,24 +176,41 @@ export function MoveConfirm(p: MoveConfirmProps) {
       footer={
         <>
           <PrimaryButton testID={`${p.testID}-main`} label={p.busy ? p.busyLabel : p.mainLabel} onPress={p.onMain} disabled={p.busy} />
-          <LinkButton testID={`${p.testID}-cancel`} label={t('cn.cancel')} onPress={p.onCancel} tone="secondary" />
+          <LinkButton testID={`${p.testID}-cancel`} label={t('cn.cancel')} onPress={p.onCancel} />
         </>
       }
     >
-      <HeroIcon name="shield-checkmark" />
-      <View style={styles.center}>
-        {p.stepLabel ? (
-          <Text variant="caption" style={{ color: c.text.secondary }}>
-            {p.stepLabel}
-          </Text>
-        ) : null}
+      {p.headerTitle ? <BackBar onBack={p.onCancel} testID={`${p.testID}-back`} title={p.headerTitle} /> : <HeroIcon name="shield-checkmark-outline" />}
+      <View style={styles.heading}>
+        {p.stepLabel ? <StepLabel testID={`${p.testID}-step`}>{p.stepLabel}</StepLabel> : null}
         <Title>{p.title}</Title>
-        <Lead>{p.body}</Lead>
+        {p.fromTo ? null : <Lead>{p.body}</Lead>}
       </View>
-      <InfoNote testID={`${p.testID}-note`} body={p.note} />
+      {p.fromTo ? (
+        <GlassCard padding={0} testID={`${p.testID}-from-to`}>
+          <FromToRow label={t('cn.from')} value={p.fromTo.from} />
+          <View style={[styles.rule, { backgroundColor: c.bg.divider }]} />
+          <FromToRow label={t('cn.to')} value={p.fromTo.to} />
+        </GlassCard>
+      ) : null}
+      {p.fromTo ? <CautionNote testID={`${p.testID}-note`} body={`${t('cn.confirmOthers')} ${p.note}`} /> : <InfoNote testID={`${p.testID}-note`} body={p.note} />}
       {p.error ? <ErrorNote testID={`${p.testID}-error`} body={p.error} /> : null}
       <Toast testID={`${p.testID}-toast`} message={p.toast ?? ''} visible={p.toast !== null} onHide={p.onHideToast} />
     </SigninLayout>
+  );
+}
+
+function FromToRow({ label, value }: { label: string; value: string }) {
+  const { color: c } = useTheme();
+  return (
+    <View style={styles.fromTo} accessible accessibilityLabel={`${label} ${value}`}>
+      <Text variant="body" style={{ color: c.text.secondary }}>
+        {label}
+      </Text>
+      <Text variant="bodyStrong" tabular style={{ color: c.text.primary }}>
+        {value}
+      </Text>
+    </View>
   );
 }
 
@@ -203,11 +223,11 @@ export function CantChange({ onSupport, onBack, supportLine }: { onSupport: () =
       footer={
         <>
           <PrimaryButton testID="cn-cant-support" label={t('cn.contactSupport')} icon="mail-outline" onPress={onSupport} />
-          <LinkButton testID="cn-cant-back" label={t('cn.backToProfile')} onPress={onBack} tone="secondary" />
+          <LinkButton testID="cn-cant-back" label={t('cn.backToProfile')} onPress={onBack} />
         </>
       }
     >
-      <HeroIcon name="lock-closed" />
+      <HeroIcon name="lock-closed-outline" />
       <View style={styles.center}>
         <Title>{t('cn.cantTitle')}</Title>
         <Lead>{t('cn.cantBody')}</Lead>
@@ -222,7 +242,9 @@ export function CantChange({ onSupport, onBack, supportLine }: { onSupport: () =
 
 const styles = StyleSheet.create({
   heading: { gap: space.xs },
-  center: { gap: space.xs, alignItems: 'center' },
+  center: { gap: space.xs },
+  fromTo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space.lg, minHeight: 52 },
+  rule: { height: StyleSheet.hairlineWidth * 2 },
   cc: { minWidth: 84, height: 52, borderRadius: radius.input, borderWidth: 1.5, paddingHorizontal: space.sm, flexDirection: 'row', gap: space.xs, alignItems: 'center', justifyContent: 'center' },
   note: { marginTop: space.md },
 });

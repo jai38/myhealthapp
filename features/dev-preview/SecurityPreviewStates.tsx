@@ -263,8 +263,8 @@ export const SECURITY_PREVIEW_STATES: Record<string, () => React.ReactElement> =
   'cn-new-country': () => entry('cn', 'countryUnsupported'),
   'cn-code-new': () => codePage('new'),
   'cn-code-new-locked': () => codePage('new', { kind: 'locked' }),
-  'cn-confirm': () => <MoveConfirm testID="cn-confirm" stepLabel={t('cn.step3')} title={t('cn.confirmTitle')} body={t('cn.confirmBody', { phone: '+91 98••• ••210' })} note={t('cn.confirmNote')} mainLabel={t('cn.change')} busyLabel={t('cn.changing')} busy={false} error={null} toast={null} onMain={noop} onCancel={noop} onHideToast={noop} />,
-  'cn-confirm-cancelled': () => <MoveConfirm testID="cn-confirm" stepLabel={t('cn.step3')} title={t('cn.confirmTitle')} body={t('cn.confirmBody', { phone: '+91 98••• ••210' })} note={t('cn.confirmNote')} mainLabel={t('cn.change')} busyLabel={t('cn.changing')} busy={false} error={null} toast={t('cn.cancelToast')} onMain={noop} onCancel={noop} onHideToast={noop} />,
+  'cn-confirm': () => <MoveConfirm testID="cn-confirm" headerTitle={t('cn.headerTitle')} fromTo={{ from: '+91 ••••• •3210', to: '+91 98••• ••210' }} stepLabel={t('cn.step3')} title={t('cn.confirmTitle')} body={t('cn.confirmBody', { phone: '+91 98••• ••210' })} note={t('cn.confirmNote')} mainLabel={t('cn.change')} busyLabel={t('cn.changing')} busy={false} error={null} toast={null} onMain={noop} onCancel={noop} onHideToast={noop} />,
+  'cn-confirm-cancelled': () => <MoveConfirm testID="cn-confirm" headerTitle={t('cn.headerTitle')} fromTo={{ from: '+91 ••••• •3210', to: '+91 98••• ••210' }} stepLabel={t('cn.step3')} title={t('cn.confirmTitle')} body={t('cn.confirmBody', { phone: '+91 98••• ••210' })} note={t('cn.confirmNote')} mainLabel={t('cn.change')} busyLabel={t('cn.changing')} busy={false} error={null} toast={t('cn.cancelToast')} onMain={noop} onCancel={noop} onHideToast={noop} />,
   'cn-done': () => <ChangeDone phone="+91 98765 43210" onDone={noop} />,
   // P02 recover your account
   'rec-code': () => enterRecovery('rec'),

@@ -15,6 +15,8 @@ export interface ChipGroupProps {
   multi?: boolean;
   // Single mode only: lets tapping the selected chip clear the choice.
   allowNone?: boolean;
+  /** 'button' variant: how many buttons share a row before wrapping (default: all in one row). */
+  columns?: number;
   disabled?: boolean;
   label?: string;
   testID?: string;
@@ -27,6 +29,7 @@ export function ChipGroup({
   multi = false,
   variant = 'chip',
   allowNone = false,
+  columns,
   disabled = false,
   label,
   testID,
@@ -62,7 +65,7 @@ export function ChipGroup({
               disabled={disabled}
               hitSlop={choiceLayout.hitSlop}
               onPress={() => pick(option.value, isSelected)}
-              style={[styles.chip, asButton ? styles.button : null, { backgroundColor: c.bg, borderColor: c.border, borderWidth: c.borderWidth }]}
+              style={[styles.chip, asButton ? styles.button : null, asButton && columns ? { flexBasis: `${Math.floor(100 / columns) - 3}%` as `${number}%` } : null, { backgroundColor: c.bg, borderColor: c.border, borderWidth: c.borderWidth }]}
             >
               {option.icon ? option.icon(c.icon) : isSelected && !asButton ? <Icon name={choiceCheckIcon} size="sm" color={c.icon} /> : null}
               <Text variant="callout" style={[styles.label, { color: c.fg }]}>

@@ -31,7 +31,7 @@ function Row({ country, selected, onSelect, idPrefix = 'country' }: { country: C
       accessibilityLabel={`${countryName(country.region)}, ${dialCode(country.region)}`}
       accessibilityState={{ selected }}
       onPress={() => onSelect(country.region)}
-      style={styles.row}
+      style={[styles.row, { borderBottomColor: c.bg.divider }]}
     >
       <Text variant="body" style={[styles.name, { color: c.text.primary }]}>
         {countryName(country.region)}
@@ -94,7 +94,7 @@ export function CountryPicker({ visible, selected, onSelect, onClose, initialQue
 
 const styles = StyleSheet.create({
   body: { paddingHorizontal: 20, paddingBottom: space.xl, gap: space.xs },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: size.touchMin },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: size.touchMin, borderBottomWidth: StyleSheet.hairlineWidth },
   name: { flex: 1 },
   tick: { width: 24, alignItems: 'center' },
 });

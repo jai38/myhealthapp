@@ -192,6 +192,7 @@ export interface PreviewScenario {
   implants: ImplantList;
   /** S07: open the Dose update sheet for this dose with this answer chosen. */
   doseUpdate: PreviewSeam['doseUpdate'];
+  getStarted?: boolean;
   /** What the fake `GET /records?pending=true` returns: Records to Review on Today (S06 v1.1). */
   reviewRecords: HealthRecord[];
   /** The conditions counts in the fake `GET /records/summary` (Plan v2 Phase 9 T7). Counts only, never a name. */
@@ -284,6 +285,8 @@ export function previewScenario(screen: PreviewScreen, state: string): PreviewSc
         return { ...BASE, ...withDoses(RETURNING_TODAY), reviewRecords: REVIEW_RECORDS.slice(0, 1) };
       case 'toReview-offline':
         return { ...BASE, ...withDoses(RETURNING_TODAY), reviewRecords: REVIEW_RECORDS.slice(0, 2), offline: true };
+      case 'getStarted':
+        return { ...BASE, getStarted: true };
       case 'toReview-newUser':
         return { ...BASE, reviewRecords: REVIEW_RECORDS.slice(0, 1) };
       case 'uploading':

@@ -249,8 +249,9 @@ describe('P01 Change phone number', () => {
   });
   it('C3: confirm says nothing changes until Change Number; Cancel shows the toast text', async () => {
     await show('cn-confirm');
-    expect(text('cn-confirm-note')).toHaveTextContent('Nothing changes until you tap Change Number.');
-    expect(screen.getByText('Change your number to +91 98••• ••210? Other phones will be signed out.')).toBeTruthy();
+    // A-P01-01: a From / To card and an amber note, in place of the one sentence and the blue note.
+    expect(text('cn-confirm-note')).toHaveTextContent('Other phones will be signed out. Nothing changes until you tap Change Number.');
+    expect(text('cn-confirm-from-to')).toHaveTextContent('From+91 ••••• •3210To+91 98••• ••210');
     expect(text('cn-confirm-main')).toHaveProp('accessibilityLabel', 'Change Number');
     await screen.unmount();
     await show('cn-confirm-cancelled');

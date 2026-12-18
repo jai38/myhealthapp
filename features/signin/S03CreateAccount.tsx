@@ -11,11 +11,12 @@ import { radius, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { StringKey } from '../../design/strings';
-import { validateS03 } from './signinModel';
+import { canContinueS03, validateS03 } from './signinModel';
 import { maskMobile } from './phoneNumber';
 import type { Region } from './countries';
 import type { Gender, S03Field, S03Form } from './signinModel';
-import { CheckRow, ErrorNote, Field, Lead, SigninLayout, Title } from './SigninParts';
+import { CheckRow, ErrorNote, Field, FieldError, FieldLabel, InlineLink, Lead, SigninLayout, StepBar, Title } from './SigninParts';
+import { LegalPrivacySheet } from '../legal/LegalPrivacyView';
 
 export type S03Status = 'idle' | 'saving' | 'saveFailed';
 
@@ -71,7 +72,7 @@ export function DobWheel({
   return (
     <View style={styles.wheel}>
       <WheelColumn items={days} selected={value.day} label={t('s03.day')} render={pad2} onSelect={(day) => set({ ...value, day })} testID="s03-dob-day" />
-      <WheelColumn items={months} selected={value.month} label={t('s03.month')} render={pad2} onSelect={(month) => set({ ...value, month })} testID="s03-dob-month" />
+      <WheelColumn items={months} selected={value.month} label={t('s03.month')} render={(m: number) => t(`s03.month.${m}` as StringKey)} onSelect={(month) => set({ ...value, month })} testID="s03-dob-month" />
       <WheelColumn items={years} selected={value.year} label={t('s03.year')} render={String} onSelect={(year) => set({ ...value, year })} testID="s03-dob-year" />
     </View>
   );
@@ -82,8 +83,16 @@ export function S03CreateAccount({ region = 'IN', phone, form, onChange, showErr
   const [localDobOpen, setLocalDobOpen] = useState(false);
   const open = dobOpen ?? localDobOpen;
   const setOpen = onDobOpenChange ?? setLocalDobOpen;
+  const [legalOpen, setLegalOpen] = useState(false);
+  const [touched, setTouched] = useState<Partial<Record<S03Field, boolean>>>({});
+  const touch = (f: S03Field) => setTouched((cur) => (cur[f] ? cur : { ...cur, [f]: true }));
   const [draftDob, setDraftDob] = useState(form.dateOfBirth ?? { year: today.year - 30, month: 1, day: 1 });
-  const errors: Partial<Record<S03Field, StringKey>> = showErrors ? validateS03(form, today) : {};
+  // Continue is off until the form is valid. A field's message appears once it has been touched (name and email when
+  // the person leaves them, date of birth after the wheel), or for everything after a Continue (showErrors).
+  const allErrors = validateS03(form, today);
+  const errors: Partial<Record<S03Field, StringKey>> = {};
+  for (const f of Object.keys(allErrors) as S03Field[]) if (showErrors || touched[f]) errors[f] = allErrors[f];
+  const valid = canContinueS03(form, today);
   const err = (f: S03Field) => (errors[f] ? t(errors[f]!) : null);
   const saving = status === 'saving';
   const dob = form.dateOfBirth;
@@ -96,22 +105,26 @@ export function S03CreateAccount({ region = 'IN', phone, form, onChange, showErr
           testID="s03-continue"
           label={saving ? t('s03.saving') : t('s03.continue')}
           onPress={onContinue}
-          disabled={saving}
+          disabled={saving || !valid}
         />
       }
     >
-      <Text variant="overline" style={{ color: c.text.link, marginTop: space.md }}>
-        {t('s03.step')}
-      </Text>
+      <StepBar step={1} of={2} testID="s03-step" />
       <View style={styles.heading}>
         <Title align="left">{t('s03.title')}</Title>
         <Lead align="left">{t('s03.lead')}</Lead>
       </View>
-      <View style={[styles.pill, { backgroundColor: c.dose.taken.bg }]} testID="s03-phone">
-        <Icon name="checkmark-circle" size="sm" color={c.dose.taken.fg} />
-        <Text variant="chip" tabular style={{ color: c.dose.taken.fg }}>
-          {`${maskMobile(region, phone)} · ${t('s03.verified')}`}
+      <View style={[styles.pill, { backgroundColor: c.bg.glass, borderColor: c.bg.glassHairline }]} testID="s03-phone" accessible accessibilityLabel={`${maskMobile(region, phone)}, ${t('s03.verified')}`}>
+        <Icon name="phone-portrait-outline" size="sm" color={c.text.primary} />
+        <Text variant="chip" tabular style={{ color: c.text.primary }}>
+          {maskMobile(region, phone)}
         </Text>
+        <View style={[styles.verifiedChip, { backgroundColor: c.dose.taken.bg }]}>
+          <Icon name="checkmark" size="sm" color={c.dose.taken.fg} />
+          <Text variant="chip" style={{ color: c.dose.taken.fg }}>
+            {t('s03.verified')}
+          </Text>
+        </View>
       </View>
 
       <GlassCard style={styles.form}>
@@ -119,6 +132,8 @@ export function S03CreateAccount({ region = 'IN', phone, form, onChange, showErr
           testID="s03-name"
           label={t('s03.fullName')}
           value={form.fullName}
+          placeholder={t('s03.namePlaceholder')}
+          onBlur={() => touch('fullName')}
           onChangeText={(fullName) => onChange({ ...form, fullName })}
           autoComplete="name"
           textContentType="name"
@@ -127,9 +142,7 @@ export function S03CreateAccount({ region = 'IN', phone, form, onChange, showErr
         />
 
         <View style={styles.group}>
-          <Text variant="caption" style={{ color: c.text.secondary }}>
-            {t('s03.dob')}
-          </Text>
+          <FieldLabel label={t('s03.dob')} />
           <Pressable
             testID="s03-dob"
             accessibilityRole="button"
@@ -147,26 +160,22 @@ export function S03CreateAccount({ region = 'IN', phone, form, onChange, showErr
             <Icon name="calendar-outline" size="md" color={c.text.secondary} />
           </Pressable>
           {err('dateOfBirth') ? (
-            <Text variant="caption" style={{ color: c.text.error }} testID="s03-dob-error">
-              {err('dateOfBirth')}
-            </Text>
+            <FieldError message={err('dateOfBirth')!} testID="s03-dob-error" />
           ) : null}
         </View>
 
         <View style={styles.group}>
-          <Text variant="caption" style={{ color: c.text.secondary }}>
-            {t('s03.gender')}
-          </Text>
+          <FieldLabel label={t('s03.gender')} />
           <ChipGroup
             testID="s03-gender"
+            variant="button"
+            columns={2}
             options={GENDERS.map((g) => ({ value: g.value, label: t(g.label) }))}
             selected={form.gender ? [form.gender] : []}
             onChange={(next) => onChange({ ...form, gender: (next[0] as Gender | undefined) ?? null })}
           />
           {err('gender') ? (
-            <Text variant="caption" style={{ color: c.text.error }} testID="s03-gender-error">
-              {err('gender')}
-            </Text>
+            <FieldError message={err('gender')!} testID="s03-gender-error" />
           ) : null}
           {form.gender === 'SELF_DESCRIBE' ? (
             <Field
@@ -182,6 +191,9 @@ export function S03CreateAccount({ region = 'IN', phone, form, onChange, showErr
         <Field
           testID="s03-email"
           label={t('s03.email')}
+          labelHint={t('s03.optional')}
+          placeholder={t('s03.emailPlaceholder')}
+          onBlur={() => touch('email')}
           value={form.email}
           onChangeText={(email) => onChange({ ...form, email })}
           keyboardType="email-address"
@@ -198,16 +210,17 @@ export function S03CreateAccount({ region = 'IN', phone, form, onChange, showErr
           checked={form.healthDataConsent}
           onToggle={() => onChange({ ...form, healthDataConsent: !form.healthDataConsent })}
           label={t('s03.consent')}
-        />
+        >
+          {t('s03.consent')} <InlineLink testID="s03-learn-more" label={t('s03.learnMore')} onPress={() => setLegalOpen(true)} />
+        </CheckRow>
         {err('healthDataConsent') ? (
-          <Text variant="caption" style={{ color: c.text.error }} testID="s03-consent-error">
-            {err('healthDataConsent')}
-          </Text>
+          <FieldError message={err('healthDataConsent')!} testID="s03-consent-error" />
         ) : null}
       </View>
 
       {status === 'saveFailed' ? <ErrorNote testID="s03-save-failed" body={t('s03.saveFailed')} /> : null}
 
+      <LegalPrivacySheet visible={legalOpen} initialDocumentId="health-data-consent" onClose={() => setLegalOpen(false)} />
       <BottomSheet
         visible={open}
         onClose={() => setOpen(false)}
@@ -216,6 +229,7 @@ export function S03CreateAccount({ region = 'IN', phone, form, onChange, showErr
           label: t('s03.dobDone'),
           onPress: () => {
             onChange({ ...form, dateOfBirth: draftDob });
+            touch('dateOfBirth');
             setOpen(false);
           },
         }}
@@ -229,7 +243,8 @@ export function S03CreateAccount({ region = 'IN', phone, form, onChange, showErr
 
 const styles = StyleSheet.create({
   heading: { gap: space.xs },
-  pill: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: space.xs, borderRadius: radius.full, paddingHorizontal: space.md, paddingVertical: space.xs },
+  pill: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: space.sm, borderRadius: radius.full, borderWidth: 1, paddingHorizontal: space.md, paddingVertical: space.xs },
+  verifiedChip: { flexDirection: 'row', alignItems: 'center', gap: 2, borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: 2 },
   form: { gap: space.lg },
   group: { gap: space.sm },
   dob: { height: 52, borderRadius: radius.input, borderWidth: 1.5, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

@@ -13,7 +13,7 @@ import { CODE_LENGTH, formatCountdown, formatWait } from './signinModel';
 import { formatInternational } from './phoneNumber';
 import type { Region } from './countries';
 import type { OtpChannel } from '../../services/auth/phone-auth-client';
-import { BackBar, ErrorNote, HeroIcon, InfoNote, Lead, LinkButton, PillButton, SigninLayout, Title } from './SigninParts';
+import { BackBar, ErrorNote, FieldError, HeroIcon, InfoNote, Lead, LinkButton, PillButton, SigninLayout, StepLabel, Title } from './SigninParts';
 
 export type S02Status =
   | { kind: 'idle' }
@@ -106,7 +106,7 @@ export function S02Code({
       : t('s02.sentTo', { phone: full });
 
   const footerLink = copy?.footerLink ? (
-    <LinkButton testID={copy.footerLink.testID} label={copy.footerLink.label} onPress={copy.footerLink.onPress} />
+    <LinkButton testID={copy.footerLink.testID} label={copy.footerLink.label} onPress={copy.footerLink.onPress} small />
   ) : null;
   const buttons = noWhatsapp ? (
     offerSms ? (
@@ -122,7 +122,7 @@ export function S02Code({
       testID="s02-verify"
       label={status.kind === 'verifying' ? t('s02.verifying') : (copy?.verifyLabel ?? t('s02.verify'))}
       onPress={onVerify}
-      disabled={code.length !== CODE_LENGTH || busy || status.kind === 'expired' || status.kind === 'locked' || cooldown}
+      disabled={code.length !== CODE_LENGTH || busy || wrong || status.kind === 'expired' || status.kind === 'locked' || cooldown}
     />
   );
 
@@ -136,17 +136,15 @@ export function S02Code({
   return (
     <SigninLayout testID="s02" footer={footer}>
       <BackBar onBack={onBack} testID="s02-back" />
-      <HeroIcon name="chatbubble-ellipses-outline" />
+      <HeroIcon name="phone-portrait-outline" />
       <View style={styles.heading}>
         {copy?.stepLabel ? (
-          <Text variant="caption" style={{ color: c.text.secondary }} testID="s02-step">
-            {copy.stepLabel}
-          </Text>
+          <StepLabel testID="s02-step">{copy.stepLabel}</StepLabel>
         ) : null}
         <Title>{copy?.title ?? t('s02.title')}</Title>
-        <Lead>{copy?.subtitle ?? subtitle}</Lead>
+        <Lead>{boldPart(copy?.subtitle ?? subtitle, full, c.text.primary)}</Lead>
         {copy?.changeNumberLabel === null ? null : (
-          <LinkButton testID="s02-change-number" label={copy?.changeNumberLabel ?? t('s02.changeNumber')} onPress={onChangeNumber} />
+          <LinkButton testID="s02-change-number" align="left" label={copy?.changeNumberLabel ?? t('s02.changeNumber')} onPress={onChangeNumber} />
         )}
       </View>
 
@@ -204,7 +202,7 @@ export function S02Code({
                 {t('s02.didntGet')}
               </Text>
             ) : canResend ? (
-              <LinkButton testID="s02-resend" label={channel === 'SMS' ? t('s02.resendSms') : t('s02.resend')} onPress={() => onResend(channel)} />
+              <LinkButton testID="s02-resend" align="left" label={channel === 'SMS' ? t('s02.resendSms') : t('s02.resend')} onPress={() => onResend(channel)} />
             ) : (
               <Text variant="caption" tabular style={{ color: c.text.secondary }} testID="s02-timer">
                 {busy || cooldown ? '' : t(channel === 'SMS' ? 's02.resendSmsIn' : 's02.resendIn', { time: formatCountdown(resendSecondsLeft) })}
@@ -228,19 +226,19 @@ export function S02Code({
           </View>
 
           {copy?.belowCodeLink ? (
-            <LinkButton testID={copy.belowCodeLink.testID} label={copy.belowCodeLink.label} onPress={copy.belowCodeLink.onPress} />
+            <LinkButton testID={copy.belowCodeLink.testID} align="left" label={copy.belowCodeLink.label} onPress={copy.belowCodeLink.onPress} />
           ) : null}
           {canResend && offerSms ? (
             <View style={styles.pills} testID="s02-choices">
               {channel === 'SMS' ? (
                 <>
-                  <PillButton testID="s02-resend-sms" label={t('s02.resendSms')} onPress={() => onResend('SMS')} />
-                  <PillButton testID="s02-try-whatsapp" label={t('s02.tryWhatsapp')} onPress={() => onResend('WHATSAPP')} />
+                  <PillButton grow testID="s02-resend-sms" label={t('s02.resendSms')} onPress={() => onResend('SMS')} />
+                  <PillButton grow testID="s02-try-whatsapp" label={t('s02.tryWhatsapp')} onPress={() => onResend('WHATSAPP')} />
                 </>
               ) : (
                 <>
-                  <PillButton testID="s02-resend-whatsapp" label={t('s02.resendWhatsapp')} onPress={() => onResend('WHATSAPP')} />
-                  <PillButton testID="s02-get-sms" label={t('s02.getBySms')} onPress={() => onResend('SMS')} />
+                  <PillButton grow testID="s02-resend-whatsapp" label={t('s02.resendWhatsapp')} onPress={() => onResend('WHATSAPP')} />
+                  <PillButton grow testID="s02-get-sms" label={t('s02.getBySms')} onPress={() => onResend('SMS')} />
                 </>
               )}
             </View>
@@ -260,25 +258,31 @@ export function S02Code({
             </View>
           ) : null}
           {wrong ? (
-            <ErrorNote
+            <FieldError
               testID="s02-wrong"
-              body={status.attemptsLeft === 1 ? t('s02.wrongOne') : t('s02.wrongMany', { count: String(status.attemptsLeft) })}
+              message={status.attemptsLeft === 1 ? t('s02.wrongOne') : t('s02.wrongMany', { count: String(status.attemptsLeft) })}
             />
           ) : null}
           {status.kind === 'expired' ? (
             <View style={styles.stack}>
               <ErrorNote testID="s02-expired" body={t('s02.expired')} />
-              {canResend ? null : <LinkButton testID="s02-send-new" label={t('s02.sendNew')} onPress={() => onResend(channel)} />}
+              {canResend ? null : <LinkButton testID="s02-send-new" align="left" label={t('s02.sendNew')} onPress={() => onResend(channel)} />}
             </View>
           ) : null}
           {status.kind === 'cooldown' ? (
             <View style={styles.stack}>
-              <ErrorNote testID="s02-cooldown" body={t('s02.cooldown', { time: formatWait(status.secondsLeft) })} />
+              {/* Not an error: a calm grey line with a clock (S02 v1.2 "cooldown"). */}
+              <View style={styles.cooldown} accessibilityRole="alert">
+                <Icon name="time-outline" size="sm" color={c.text.secondary} />
+                <Text variant="caption" style={{ color: c.text.secondary, flexShrink: 1 }} testID="s02-cooldown">
+                  {t('s02.cooldown', { time: formatWait(status.secondsLeft) })}
+                </Text>
+              </View>
               <View style={styles.supportRow}>
                 <Text variant="caption" style={{ color: c.text.secondary }}>
                   {t('s02.stillNoCode')}
                 </Text>
-                <LinkButton testID="s02-contact-support" label={t('s02.contactSupport')} onPress={() => onContactSupport?.()} />
+                <LinkButton testID="s02-contact-support" align="left" small label={t('s02.contactSupport')} onPress={() => onContactSupport?.()} />
               </View>
             </View>
           ) : null}
@@ -291,12 +295,28 @@ export function S02Code({
   );
 }
 
+/** The text with `part` in bold (the phone number on the subtitle). */
+function boldPart(text: string, part: string, color: string): React.ReactNode {
+  const at = part ? text.indexOf(part) : -1;
+  if (at < 0) return text;
+  return (
+    <>
+      {text.slice(0, at)}
+      <Text variant="bodyStrong" style={{ color }}>
+        {part}
+      </Text>
+      {text.slice(at + part.length)}
+    </>
+  );
+}
+
 // The Paste pill is 36 tall; 6 of slop above and below gives a 48 touch target (accessibility pass, Phase 11 T3).
 const PASTE_HIT_SLOP = { top: 6, bottom: 6 } as const;
 
 const styles = StyleSheet.create({
-  heading: { gap: space.xs, alignItems: 'center' },
-  boxes: { flexDirection: 'row', justifyContent: 'center', gap: space.sm, position: 'relative' },
+  heading: { gap: space.xs },
+  cooldown: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  boxes: { flexDirection: 'row', justifyContent: 'flex-start', gap: space.sm, position: 'relative' },
   box: { flex: 1, maxWidth: 48, minWidth: 36, height: 58, borderRadius: radius.input, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   gap: { marginLeft: space.sm },
   hiddenInput: { position: 'absolute', opacity: 0, width: 1, height: 1, left: 0, top: 0 },
@@ -304,6 +324,6 @@ const styles = StyleSheet.create({
   paste: { flexDirection: 'row', alignItems: 'center', gap: space.xs, borderWidth: 1, borderRadius: radius.full, paddingHorizontal: space.md, minHeight: 36 },
   verified: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
   stack: { gap: space.xs },
-  pills: { gap: space.sm },
+  pills: { flexDirection: 'row', gap: space.sm },
   supportRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs },
 });

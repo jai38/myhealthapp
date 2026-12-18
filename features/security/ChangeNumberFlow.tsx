@@ -423,6 +423,7 @@ export function ChangeNumberFlow({ deps: overrides, onExit }: ChangeNumberFlowPr
       return (
         <NumberEntry
           testID="cn-new"
+          headerTitle={t('cn.headerTitle')}
           stepLabel={t('cn.step2')}
           title={t('cn.newTitle')}
           lead={t('cn.newLead')}
@@ -482,6 +483,8 @@ export function ChangeNumberFlow({ deps: overrides, onExit }: ChangeNumberFlowPr
       return (
         <MoveConfirm
           testID="cn-confirm"
+          headerTitle={t('cn.headerTitle')}
+          fromTo={{ from: maskedCurrent, to: newPhone ? maskNewNumber(newPhone.region, newPhone.national) : '' }}
           stepLabel={t('cn.step3')}
           title={t('cn.confirmTitle')}
           body={t('cn.confirmBody', { phone: newPhone ? maskNewNumber(newPhone.region, newPhone.national) : '' })}

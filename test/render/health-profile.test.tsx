@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { HealthProfileFlow } from '../../features/healthProfile/HealthProfileFlow';
 import { GetStartedSheet, WelcomeToday } from '../../features/today/WelcomeToday';
+import { ReviewRow } from '../../features/today/ReviewRow';
 import { profileCard } from '../../features/healthProfile/healthProfileModel';
 import { createHealthProfileStore, type HealthProfileApi } from '../../services/profile/health-profile-service';
 import type { Allergy, HealthProfile, ProfileItem } from '../../services/profile/health-profile-types';
@@ -66,7 +67,10 @@ describe('S04 in sign-up', () => {
   it('sends height in inches as typed, with its unit (the server converts), and blood group', async () => {
     const { api, onDone } = await open('onboarding');
     await fireEvent.press(screen.getByTestId('s04-height-unit-in'));
-    await fireEvent.changeText(screen.getByTestId('s04-height'), '64');
+    // ft/in: two small fields; the form and the request keep total inches, so 5 ft 4 in is 64 in (S04 v1.1).
+    expect(screen.queryByTestId('s04-height')).toBeNull();
+    await fireEvent.changeText(screen.getByTestId('s04-height-ft'), '5');
+    await fireEvent.changeText(screen.getByTestId('s04-height-in'), '4');
     await fireEvent.press(screen.getByTestId('s04-blood-B_POS'));
     await fireEvent.press(screen.getByTestId('s04-continue'));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
@@ -197,7 +201,8 @@ describe('S04 from the S05 card and from Profile', () => {
       allergyStatus: 'HAS_ALLERGIES',
       allergies: [{ id: 'x1', allergenAsTyped: 'Testnut', severity: 'SEVERE' }],
     });
-    expect(screen.getByTestId('s04-height').props.value).toBe('64');
+    expect(screen.getByTestId('s04-height-ft').props.value).toBe('5');
+    expect(screen.getByTestId('s04-height-in').props.value).toBe('4');
     expect(screen.getByTestId('s04-allergy-x1')).toHaveTextContent(/Testnut.*Severe/);
   });
 
@@ -226,10 +231,10 @@ describe('S05 Welcome (Phase 3)', () => {
     await render(<WelcomeToday firstName="Asha" profileCard={card(FIVE)} onOpenProfileCard={vi.fn()} />);
     expect(screen.queryByTestId('s05-quick-actions')).toBeNull();
     expect(screen.queryByTestId('s05-upload')).toBeNull();
+    expect(screen.queryByTestId('s05-add-reading')).toBeNull();
     expect(screen.queryByTestId('s05-add-medication')).toBeNull();
     expect(screen.queryByTestId('s05-get-started')).toBeNull();
     expect(screen.queryByText(/Appointment/)).toBeNull();
-    expect(screen.queryByText(/Reading/)).toBeNull();
     expect(screen.queryByLabelText('Search')).toBeNull();
     expect(screen.queryByLabelText('Notifications')).toBeNull();
   });
@@ -253,19 +258,37 @@ describe('S05 Welcome (Phase 3)', () => {
 
   it('Quick Actions and Get Started come back only when their phases pass handlers', async () => {
     const onGetStarted = vi.fn();
-    await render(<WelcomeToday firstName="Asha" profileCard={null} onOpenProfileCard={vi.fn()} onGetStarted={onGetStarted} onUpload={vi.fn()} onAddMedication={vi.fn()} />);
+    await render(<WelcomeToday firstName="Asha" profileCard={null} onOpenProfileCard={vi.fn()} onGetStarted={onGetStarted} onUpload={vi.fn()} onAddMedication={vi.fn()} onAddReading={vi.fn()} />);
     expect(screen.getByTestId('s05-upload')).toBeTruthy();
     expect(screen.getByTestId('s05-add-medication')).toBeTruthy();
+    expect(screen.getByTestId('s05-add-reading')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('s05-get-started'));
     expect(onGetStarted).toHaveBeenCalled();
     expect(screen.queryByText(/Appointment/)).toBeNull();
   });
 
+  it('the Records to Review row sits under the hero and above Quick Actions (S05 v1.1)', async () => {
+    await render(
+      <WelcomeToday
+        firstName="Asha"
+        profileCard={null}
+        onOpenProfileCard={vi.fn()}
+        onUpload={vi.fn()}
+        reviewRow={<ReviewRow count={1} onPress={vi.fn()} />}
+      />,
+    );
+    const at = (id: string) => JSON.stringify(screen.toJSON()).indexOf(`"testID":"${id}"`);
+    expect(at('s05-hero')).toBeGreaterThan(-1);
+    expect(at('today-review-row')).toBeGreaterThan(at('s05-hero'));
+    expect(at('s05-quick-actions')).toBeGreaterThan(at('today-review-row'));
+  });
+
   it('the Get Started sheet lists only what is live, with Maybe Later', async () => {
     const onClose = vi.fn();
-    await render(<GetStartedSheet visible onClose={onClose} onMedication={vi.fn()} />);
+    await render(<GetStartedSheet visible onClose={onClose} onMedication={vi.fn()} onReading={vi.fn()} />);
     expect(screen.queryByTestId('s05-sheet-record')).toBeNull();
     expect(screen.getByTestId('s05-sheet-medication')).toBeTruthy();
+    expect(screen.getByTestId('s05-sheet-reading')).toBeTruthy();
     expect(screen.queryByText(/Appointment/)).toBeNull();
     await fireEvent.press(screen.getByTestId('s05-sheet-later'));
     expect(onClose).toHaveBeenCalled();

@@ -4,7 +4,7 @@
 // The new recovery code (R5) and the app lock offer (A01) follow in the sign-in flow once the
 // move has signed this phone in. The recovery code and numbers never reach a log (rule 8).
 import React, { useCallback, useRef, useState } from 'react';
-import { Linking } from 'react-native';
+import { Linking, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { t } from '../../design/strings';
 import { accountSecurity } from '../../services/auth/account-security-client';
@@ -21,7 +21,7 @@ import { DEFAULT_REGION } from '../signin/countries';
 import type { Region } from '../signin/countries';
 import { fieldDigits, formatInternational, parseMobile } from '../signin/phoneNumber';
 import { CODE_LENGTH, codeFromPaste, formatRecoveryCode } from '../signin/signinModel';
-import { LinkButton } from '../signin/SigninParts';
+import { PillButton } from '../signin/SigninParts';
 import { MoveConfirm, NumberEntry } from './NumberViews';
 import type { NumberStatus } from './NumberViews';
 import { RecoverCant } from './RecoverViews';
@@ -235,7 +235,7 @@ export function RecoverFlow({ oldPhone, onBack, onCreateNew, onMoved, deps: over
           onBack={onBack}
           onNoCode={() => setStep('cant')}
           onPaste={() => void d.current.readClipboard().then((text) => setValue(formatRecoveryCode(text)))}
-          extra={noMatch ? <LinkButton testID="rec-support" label={t('rec.contactSupport')} onPress={() => d.current.openSupport()} /> : null}
+          extra={noMatch ? <View style={{ alignSelf: 'flex-start' }}><PillButton fit testID="rec-support" label={t('rec.contactSupport')} onPress={() => d.current.openSupport()} /></View> : null}
           copy={{ title: t('rec.title'), lead: t('rec.lead'), noCodeLabel: t('rec.noCode'), submitLabel: t('rec.verify') }}
         />
       );

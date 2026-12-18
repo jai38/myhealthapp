@@ -19,6 +19,7 @@ import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
 import { t } from '../../design/strings';
 import type { ProfileCardModel } from '../healthProfile/healthProfileModel';
 import { LinkButton } from '../signin/SigninParts';
+import { HeroArt } from '../signin/S01Illustration';
 
 export interface WelcomeTodayProps {
   firstName: string | null;
@@ -28,6 +29,10 @@ export interface WelcomeTodayProps {
   onGetStarted?: () => void;
   onUpload?: () => void;
   onAddMedication?: () => void;
+  /** HM-01 Add Reading. */
+  onAddReading?: () => void;
+  /** The Records to Review row, drawn under the hero (S05 v1.1). */
+  reviewRow?: React.ReactNode;
   uploadDisabled?: boolean;
 }
 
@@ -38,6 +43,8 @@ export function WelcomeToday({
   onGetStarted,
   onUpload,
   onAddMedication,
+  onAddReading,
+  reviewRow,
   uploadDisabled = false,
 }: WelcomeTodayProps) {
   const { color: c } = useTheme();
@@ -56,17 +63,29 @@ export function WelcomeToday({
 
       <WelcomeHero onGetStarted={onGetStarted} />
 
-      {onUpload || onAddMedication ? (
+      {reviewRow}
+
+      {onUpload || onAddMedication || onAddReading ? (
         <View style={styles.section} testID="s05-quick-actions">
           <Text variant="title3" accessibilityRole="header" style={{ color: c.text.primary }}>
             {t('today.quickActions')}
           </Text>
+          {/* 2×2 as drawn: Appointment is not built, so its place stays empty. One tile per row at large text. */}
           <View style={[styles.tiles, stacked && styles.tilesStacked]}>
             {onUpload ? (
-              <QuickActionTile testID="s05-upload" label={t('today.uploadRecord')} icon="cloud-upload-outline" onPress={onUpload} disabled={uploadDisabled} />
+              <View style={stacked ? styles.tileFull : styles.tileHalf}>
+                <QuickActionTile layout="row" testID="s05-upload" label={t('today.uploadRecord')} icon="cloud-upload-outline" onPress={onUpload} disabled={uploadDisabled} />
+              </View>
             ) : null}
             {onAddMedication ? (
-              <QuickActionTile testID="s05-add-medication" label={t('today.addMedication')} icon="add-circle-outline" tone="teal" onPress={onAddMedication} />
+              <View style={stacked ? styles.tileFull : styles.tileHalf}>
+                <QuickActionTile layout="row" testID="s05-add-medication" label={t('today.addMedication')} icon="add-circle-outline" tone="teal" onPress={onAddMedication} />
+              </View>
+            ) : null}
+            {onAddReading ? (
+              <View style={stacked ? styles.tileFull : styles.tileHalf}>
+                <QuickActionTile layout="row" testID="s05-add-reading" label={t('hm.quickAdd')} icon="pulse-outline" tone="teal" onPress={onAddReading} />
+              </View>
             ) : null}
           </View>
         </View>
@@ -89,13 +108,16 @@ function WelcomeHero({ onGetStarted }: { onGetStarted?: () => void }) {
           { offset: 1, color: heroEndColor(c.hero.mid, c.hero.to) },
         ]}
       />
+      <View style={styles.heroArt} pointerEvents="none">
+        <HeroArt />
+      </View>
       <Text variant="overline" style={{ color: c.text.inverse }}>
         {t('s05.overline')}
       </Text>
-      <Text variant="title1" style={{ color: c.text.inverse }}>
+      <Text variant="title1" style={[{ color: c.text.inverse }, styles.heroText]}>
         {t('s05.heroTitle')}
       </Text>
-      <Text variant="callout" style={{ color: c.text.inverse }}>
+      <Text variant="callout" style={[{ color: c.text.inverse }, styles.heroText]}>
         {t('s05.heroBody')}
       </Text>
       {onGetStarted ? (
@@ -157,10 +179,11 @@ export interface GetStartedSheetProps {
   onClose: () => void;
   onRecord?: () => void;
   onMedication?: () => void;
+  onReading?: () => void;
 }
 
 /** "What would you like to add first?": only the options that are live; Reading and Appointment are hidden (D1). */
-export function GetStartedSheet({ visible, onClose, onRecord, onMedication }: GetStartedSheetProps) {
+export function GetStartedSheet({ visible, onClose, onRecord, onMedication, onReading }: GetStartedSheetProps) {
   const { color: c } = useTheme();
   const option = (testID: string, icon: IconName, tone: 'blue' | 'teal', title: string, detail: string, onPress: () => void) => (
     <Pressable
@@ -192,7 +215,8 @@ export function GetStartedSheet({ visible, onClose, onRecord, onMedication }: Ge
         </Text>
         {onRecord ? option('s05-sheet-record', 'document-text-outline', 'blue', t('s05.optRecord'), t('s05.optRecordBody'), onRecord) : null}
         {onMedication ? option('s05-sheet-medication', 'add-circle-outline', 'teal', t('s05.optMedication'), t('s05.optMedicationBody'), onMedication) : null}
-        <LinkButton testID="s05-sheet-later" label={t('s05.later')} tone="secondary" onPress={onClose} />
+        {onReading ? option('s05-sheet-reading', 'pulse-outline', 'teal', t('s05.optReading'), t('s05.optReadingBody'), onReading) : null}
+        <LinkButton testID="s05-sheet-later" label={t('s05.later')} onPress={onClose} />
       </View>
     </BottomSheet>
   );
@@ -201,6 +225,8 @@ export function GetStartedSheet({ visible, onClose, onRecord, onMedication }: Ge
 const styles = StyleSheet.create({
   page: { gap: space.xl },
   greeting: { gap: space.xxs },
+  heroArt: { position: 'absolute', right: space.md, top: space.lg },
+  heroText: { maxWidth: '72%' },
   hero: {
     borderRadius: radius.hero,
     borderWidth: 1,
@@ -219,7 +245,9 @@ const styles = StyleSheet.create({
     marginTop: space.sm,
   },
   section: { gap: space.md },
-  tiles: { flexDirection: 'row', gap: space.md },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  tileHalf: { width: '48%', flexGrow: 1, flexBasis: '45%', maxWidth: '50%' },
+  tileFull: { width: '100%' },
   tilesStacked: { flexDirection: 'column' },
   cardRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   ring: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },

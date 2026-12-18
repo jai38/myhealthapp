@@ -38,6 +38,24 @@ export const inchesFromCm = (cm: number): number => cm / CM_PER_INCH;
 export const kgFromPounds = (lb: number): number => lb * KG_PER_POUND;
 export const poundsFromKg = (kg: number): number => kg / KG_PER_POUND;
 
+/** Total inches (as the form keeps it) shown as feet and inches: "62" is 5 ft 2 in. Display only. */
+export function splitFeetInches(totalText: string): { feet: string; inches: string } {
+  const v = parseMeasure(totalText);
+  if (v === null || v === 'invalid') return { feet: '', inches: '' };
+  const feet = Math.floor(v / 12);
+  const inches = Math.round((v - feet * 12) * 10) / 10;
+  return { feet: String(feet), inches: formatMeasure(inches) };
+}
+
+/** Feet and inches as typed, to the total inches the form keeps ("5" and "2" is "62"); empty when both are empty. */
+export function totalInchesText(feet: string, inches: string): string {
+  if (feet.trim() === '' && inches.trim() === '') return '';
+  const f = Number(feet.trim() === '' ? 0 : feet);
+  const i = Number(inches.trim().replace(/\.$/, '') === '' ? 0 : inches.trim().replace(/\.$/, ''));
+  if (!Number.isFinite(f) || !Number.isFinite(i)) return '';
+  return formatMeasure(f * 12 + i);
+}
+
 /** For display only: at most one decimal place, no trailing ".0". Never stored. */
 export function formatMeasure(value: number): string {
   const rounded = Math.round(value * 10) / 10;

@@ -36,6 +36,8 @@ export const PREVIEW_STATES = {
     'toReview-one',
     'toReview-offline',
     'toReview-newUser',
+    // S05 Get Started sheet: Health Record, Medication or Supplement, Reading.
+    'getStarted',
     // S07 Dose update sheet over Today, for the Not confirmed Testmed A dose.
     'update-ask',
     'update-taken',

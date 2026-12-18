@@ -37,7 +37,10 @@ import {
   allergyName,
   canChooseNoAllergies,
   canSaveAllergy,
+  measureFieldText,
   setHeightText,
+  splitFeetInches,
+  totalInchesText,
   setWeightText,
   showAddAsTyped,
   switchHeightUnit,
@@ -137,6 +140,8 @@ export function S04HealthProfile(props: S04Props) {
                 unit={form.heightUnit}
                 units={['cm', 'in'] as const}
                 unitsLabel={t('s04.heightUnits')}
+                placeholder={t('s04.heightPlaceholder')}
+                ftIn
                 onText={(text) => onChange(setHeightText(form, text))}
                 onUnit={(unit) => onChange(switchHeightUnit(form, unit as HeightUnit))}
                 error={errors.height ? t(errors.height) : null}
@@ -150,6 +155,7 @@ export function S04HealthProfile(props: S04Props) {
                 unit={form.weightUnit}
                 units={['kg', 'lb'] as const}
                 unitsLabel={t('s04.weightUnits')}
+                placeholder={t('s04.weightPlaceholder')}
                 onText={(text) => onChange(setWeightText(form, text))}
                 onUnit={(unit) => onChange(switchWeightUnit(form, unit as WeightUnit))}
                 error={errors.weight ? t(errors.weight) : null}
@@ -261,7 +267,12 @@ function MeasureRow<U extends string>({
   onText,
   onUnit,
   error,
+  placeholder,
+  ftIn = false,
 }: {
+  placeholder?: string;
+  /** Height: the "in" unit reads ft/in and shows two small fields, feet and inches (S04 v1.1, PR-03 Sheet B). */
+  ftIn?: boolean;
   testID: string;
   label: string;
   text: string;
@@ -274,10 +285,15 @@ function MeasureRow<U extends string>({
 }) {
   const { color: c } = useTheme();
   const unitLabel = (u: string) => t(`s04.unit.${u}` as 's04.unit.cm');
+  const optionLabel = (u: string) => (ftIn && u === 'in' ? t('s04.unit.ftin') : unitLabel(u));
+  const split = ftIn && unit === 'in';
   return (
     <View style={styles.measure}>
       <OptionalLabel label={label} />
       <View style={styles.measureRow}>
+        {split ? (
+          <FeetInches testID={testID} text={text} onText={onText} invalid={Boolean(error)} />
+        ) : (
         <View
           style={[
             styles.measureBox,
@@ -289,6 +305,7 @@ function MeasureRow<U extends string>({
             accessibilityLabel={`${label}, ${unitLabel(unit)}`}
             value={text}
             onChangeText={onText}
+            placeholder={placeholder}
             keyboardType="decimal-pad"
             inputMode="decimal"
             maxLength={5}
@@ -299,10 +316,11 @@ function MeasureRow<U extends string>({
             {unitLabel(unit)}
           </Text>
         </View>
+        )}
         <View style={styles.unitSwitch} accessibilityLabel={unitsLabel}>
           <SegmentedControl
             testID={`${testID}-unit`}
-            options={units.map((u) => ({ value: u, label: unitLabel(u) }))}
+            options={units.map((u) => ({ value: u, label: optionLabel(u) }))}
             value={unit}
             onChange={onUnit}
           />
@@ -316,6 +334,76 @@ function MeasureRow<U extends string>({
           </Text>
         </View>
       ) : null}
+    </View>
+  );
+}
+
+/**
+ * Feet and inches, two small fields. The form keeps total inches (the API's unit "in", api.md), so what is typed is
+ * turned into total inches as it changes, and cm → ft/in → cm still goes through the exact centimetres.
+ */
+function FeetInches({ testID, text, onText, invalid }: { testID: string; text: string; onText: (text: string) => void; invalid: boolean }) {
+  const { color: c } = useTheme();
+  const initial = splitFeetInches(text);
+  const [ft, setFt] = useState(initial.feet);
+  const [inch, setInch] = useState(initial.inches);
+  // The saved height arrives after the fields first draw, or the unit was switched: follow the form.
+  React.useEffect(() => {
+    if (text !== totalInchesText(ft, inch)) {
+      const next = splitFeetInches(text);
+      setFt(next.feet);
+      setInch(next.inches);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text]);
+  const push = (nextFt: string, nextInch: string) => {
+    onText(totalInchesText(nextFt, nextInch));
+  };
+  const box = [styles.ftBox, { backgroundColor: c.bg.surface, borderColor: invalid ? c.text.error : c.bg.divider }];
+  return (
+    <View style={styles.ftRow}>
+      <View style={box}>
+        <TextInput
+          testID={`${testID}-ft`}
+          accessibilityLabel={t('s04.feetLabel')}
+          value={ft}
+          onChangeText={(v) => {
+            const next = v.replace(/\D/g, '').slice(0, 1);
+            setFt(next);
+            push(next, inch);
+          }}
+          placeholder={t('s04.unit.ft')}
+          keyboardType="number-pad"
+          inputMode="numeric"
+          maxLength={1}
+          placeholderTextColor={c.text.tertiary}
+          style={[styles.measureInput, { color: c.text.primary }]}
+        />
+        <Text variant="body" style={{ color: c.text.tertiary }}>
+          {t('s04.unit.ft')}
+        </Text>
+      </View>
+      <View style={box}>
+        <TextInput
+          testID={`${testID}-in`}
+          accessibilityLabel={t('s04.inchesLabel')}
+          value={inch}
+          onChangeText={(v) => {
+            const next = measureFieldText(v).slice(0, 4);
+            setInch(next);
+            push(ft, next);
+          }}
+          placeholder={t('s04.unit.in')}
+          keyboardType="decimal-pad"
+          inputMode="decimal"
+          maxLength={4}
+          placeholderTextColor={c.text.tertiary}
+          style={[styles.measureInput, { color: c.text.primary }]}
+        />
+        <Text variant="body" style={{ color: c.text.tertiary }}>
+          {t('s04.unit.in')}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -630,6 +718,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     gap: space.sm,
   },
+  ftRow: { flex: 1, flexDirection: 'row', gap: space.sm },
+  ftBox: { flex: 1, minWidth: 0, height: 52, borderRadius: radius.input, borderWidth: 1.5, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, gap: space.xs },
   measureInput: { flex: 1, minWidth: 0, fontSize: 17, height: '100%' },
   unitSwitch: { width: 112 },
   errorRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
