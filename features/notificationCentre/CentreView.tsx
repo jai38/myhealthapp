@@ -13,8 +13,10 @@ import { EmptyState } from '../../design/components/Feedback/EmptyState';
 import { ErrorState } from '../../design/components/Feedback/ErrorState';
 import { Toast } from '../../design/components/Feedback/Toast';
 import { RefreshScroll } from '../../design/components/Foundations/RefreshScroll';
+import { GlassCard } from '../../design/components/Glass';
+import { Icon } from '../../design/components/Foundations/Icon';
 import { Text } from '../../design/components/Foundations/Text';
-import { space } from '../../design/tokens';
+import { radius, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import { updatesIsEmpty, type QuickAction, type RowModel, type UpdateEntry, type UpdatesModel } from './centreModel';
@@ -97,12 +99,21 @@ function SubHead({ title }: { title: string }) {
   );
 }
 
-/** Several Done items in a week, folded into one row. It opens to show them, and Hide folds it again. */
-function DoneGroup({ entry, rowProps, startOpen }: { entry: Extract<UpdateEntry, { kind: 'doneGroup' }>; rowProps: Omit<React.ComponentProps<typeof NotificationRow>, 'row'>; startOpen: boolean }) {
+/** One glass card for a run of rows, with a hairline between them (NB board: Attention shares one card). */
+function RowsCard({ children, testID }: { children: React.ReactNode; testID?: string }) {
+  return (
+    <GlassCard padding={0} style={styles.rowsCard} testID={testID}>
+      {children}
+    </GlassCard>
+  );
+}
+
+/** Several Done items in a week, folded into one row: a check tile, the count, what was done, and a chevron. It opens to show them, and Hide folds it again. */
+function DoneGroup({ entry, rowProps, startOpen }: { entry: Extract<UpdateEntry, { kind: 'doneGroup' }>; rowProps: Omit<React.ComponentProps<typeof NotificationRow>, 'row' | 'first'>; startOpen: boolean }) {
   const { color: c } = useTheme();
   const [open, setOpen] = useState(startOpen);
   return (
-    <View testID="nb-done-group" style={[styles.doneGroup, { backgroundColor: c.bg.surface, borderColor: c.bg.divider }]}>
+    <GlassCard padding={0} style={styles.rowsCard} testID="nb-done-group">
       <Pressable
         testID="nb-done-toggle"
         accessibilityRole="button"
@@ -111,8 +122,11 @@ function DoneGroup({ entry, rowProps, startOpen }: { entry: Extract<UpdateEntry,
         onPress={() => setOpen((v) => !v)}
         style={styles.doneHead}
       >
+        <View style={[styles.doneTile, { backgroundColor: c.dose.taken.bg }]}>
+          <Icon name="checkmark" size="md" color={c.dose.taken.fg} />
+        </View>
         <View style={styles.groupText}>
-          <Text variant="bodyStrong" style={{ color: c.text.secondary }}>
+          <Text variant="bodyStrong" style={{ color: c.text.primary }}>
             {t('nb.done.collapsed', { n: entry.rows.length })}
           </Text>
           {open ? null : (
@@ -121,27 +135,51 @@ function DoneGroup({ entry, rowProps, startOpen }: { entry: Extract<UpdateEntry,
             </Text>
           )}
         </View>
-        <Text variant="bodyStrong" style={{ color: c.text.link }}>
-          {open ? t('nb.done.hide') : t('nb.done.show')}
-        </Text>
+        {open ? (
+          <Text variant="bodyStrong" style={{ color: c.text.link }}>
+            {t('nb.done.hide')}
+          </Text>
+        ) : (
+          <Icon name="chevron-forward" size="md" color={c.text.tertiary} />
+        )}
       </Pressable>
       {open ? (
-        <View style={styles.doneRows} testID="nb-done-rows">
+        <View testID="nb-done-rows">
           {entry.rows.map((row) => (
             <NotificationRow key={row.key} row={row} {...rowProps} />
           ))}
         </View>
       ) : null}
-    </View>
+    </GlassCard>
   );
 }
 
-function Entries({ entries, rowProps, startOpen }: { entries: UpdateEntry[]; rowProps: Omit<React.ComponentProps<typeof NotificationRow>, 'row'>; startOpen: boolean }) {
-  return (
-    <>
-      {entries.map((e, i) => (e.kind === 'row' ? <NotificationRow key={e.row.key} row={e.row} {...rowProps} /> : <DoneGroup key={`done-${i}`} entry={e} rowProps={rowProps} startOpen={startOpen} />))}
-    </>
-  );
+/** A run of update entries: the plain rows share one card, a folded Done group has its own. */
+function Entries({ entries, rowProps, startOpen }: { entries: UpdateEntry[]; rowProps: Omit<React.ComponentProps<typeof NotificationRow>, 'row' | 'first'>; startOpen: boolean }) {
+  const out: React.ReactNode[] = [];
+  let run: RowModel[] = [];
+  const flush = () => {
+    if (run.length === 0) return;
+    const rows = run;
+    run = [];
+    out.push(
+      <RowsCard key={`rows-${rows[0]!.key}`}>
+        {rows.map((row, i) => (
+          <NotificationRow key={row.key} row={row} first={i === 0} {...rowProps} />
+        ))}
+      </RowsCard>,
+    );
+  };
+  entries.forEach((e, i) => {
+    if (e.kind === 'row') {
+      run.push(e.row);
+    } else {
+      flush();
+      out.push(<DoneGroup key={`done-${i}`} entry={e} rowProps={rowProps} startOpen={startOpen} />);
+    }
+  });
+  flush();
+  return <>{out}</>;
 }
 
 export function CentreView(p: CentreViewProps) {
@@ -171,7 +209,7 @@ export function CentreView(p: CentreViewProps) {
       </View>
 
       <RefreshScroll testID="nb-scroll" onRefresh={p.onRefresh} contentContainerStyle={styles.content}>
-        <Text variant="body" style={{ color: c.text.secondary }} testID="nb-subtitle">
+        <Text variant="callout" style={{ color: c.text.secondary }} testID="nb-subtitle">
           {t('nb.subtitle')}
         </Text>
         {p.staleTime ? (
@@ -195,10 +233,12 @@ export function CentreView(p: CentreViewProps) {
         {p.load === 'ready' && hasAttention ? (
           <View style={styles.group} testID="nb-attention">
             <GroupHead title={t('nb.attention.title')} sub={t('nb.attention.sub')} markAll={markOn} onMarkAll={p.onMarkAll} testID="nb-attention-head" />
-            {p.phoneRow ? <NotificationRow row={p.phoneRow} {...rowProps} /> : null}
-            {p.attention.map((row) => (
-              <NotificationRow key={row.key} row={row} {...rowProps} busy={p.busyId === row.key} />
-            ))}
+            <RowsCard testID="nb-attention-card">
+              {p.phoneRow ? <NotificationRow row={p.phoneRow} first {...rowProps} /> : null}
+              {p.attention.map((row, i) => (
+                <NotificationRow key={row.key} row={row} first={!p.phoneRow && i === 0} {...rowProps} busy={p.busyId === row.key} />
+              ))}
+            </RowsCard>
           </View>
         ) : null}
 
@@ -265,8 +305,8 @@ const styles = StyleSheet.create({
   markAll: { minHeight: 32, justifyContent: 'center' },
   subHead: { marginTop: space.sm },
   center: { paddingVertical: space.xxl, alignItems: 'center' },
-  doneGroup: { borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: space.md, paddingVertical: space.xs },
-  doneHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 },
-  doneRows: { gap: space.sm, paddingBottom: space.sm },
+  rowsCard: { overflow: 'hidden' },
+  doneHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 64, padding: space.md },
+  doneTile: { width: 36, height: 36, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   menu: { gap: space.md, paddingVertical: space.md },
 });

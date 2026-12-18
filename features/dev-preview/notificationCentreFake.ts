@@ -53,7 +53,7 @@ export const scheduleItem = (over: Partial<NotificationItem> = {}) =>
 export const downloadItem = (over: Partial<NotificationItem> = {}) =>
   nbItem({ id: 'download', type: 'download_ready', title: 'Your Ayoreni file is ready', detail: null, createdAt: ago(3 * H), opens: 'download_data', ...over });
 export const scanItem = (over: Partial<NotificationItem> = {}) =>
-  nbItem({ id: 'scan', type: 'reading_nothing_to_check', group: 'updates', title: 'Your scan report is saved', detail: null, createdAt: ago(2 * H), opens: 'record_check', recordId: 'rec-3', ...over });
+  nbItem({ id: 'scan', type: 'reading_nothing_to_check', group: 'updates', title: 'Your scan report is saved', detail: 'City Imaging · 9 Jan', createdAt: ago(2 * H), opens: 'record_check', recordId: 'rec-3', ...over });
 export const accountItem = (over: Partial<NotificationItem> = {}) =>
   nbItem({ id: 'account', type: 'account_restored', group: 'updates', title: 'Your account was restored', createdAt: ago(20 * D), opens: 'profile', read: true, ...over });
 export const doneItem = (id: string, label: string, daysAgo: number, over: Partial<NotificationItem> = {}) =>

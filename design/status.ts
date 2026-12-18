@@ -63,7 +63,8 @@ export function doseStatusDisplay(
         labelKey: 'status.dueNow',
         tone: 'info',
         variant: 'filled',
-        icon: 'alarm-outline',
+        // The design's "● Due now" dot (A-S06-04), not an alarm clock.
+        icon: 'ellipse',
       };
     case 'snoozed':
       return {

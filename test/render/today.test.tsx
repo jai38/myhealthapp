@@ -26,7 +26,9 @@ describe('S06 Today', () => {
     expect(screen.getByTestId('today-hero-headline')).toHaveTextContent('1 of 5 taken');
     expect(screen.getByTestId('today-hero')).toHaveTextContent(/Next: Testmed C 10 mg · 1:00 PM/);
     expect(screen.getByTestId('today-hero')).toHaveTextContent(/1 needs confirming/);
-    expect(screen.getByTestId('today-hero')).not.toHaveTextContent('%');
+    // S06: the ring says the percentage (1 of 5 taken), and "1 needs confirming" is the hero's pill.
+    expect(screen.getByTestId('today-hero-ring-label', { includeHiddenElements: true })).toHaveTextContent('20%');
+    expect(screen.getByTestId('today-hero-pill')).toHaveTextContent('1 needs confirming');
 
     expect(screen.getByTestId('today-group-morning')).toBeTruthy();
     expect(screen.getByTestId('today-group-afternoon')).toBeTruthy();
@@ -34,8 +36,28 @@ describe('S06 Today', () => {
 
     expect(screen.getByTestId(`today-row-${DUE}-status`)).toHaveTextContent(t('status.dueNow'));
     expect(screen.getByTestId(`today-row-${NOT_CONFIRMED}-status`)).toHaveTextContent('Not confirmed');
-    expect(screen.getByTestId(`today-row-${TAKEN}-status`)).toHaveTextContent(/Taken at/);
+    expect(screen.getByTestId(`today-row-${TAKEN}-status`)).toHaveTextContent('Taken');
+    expect(screen.getByTestId(`today-row-${TAKEN}-sub`)).toHaveTextContent(/at \d/);
     expect(screen.queryByText(/missed/i)).toBeNull();
+  });
+
+  it('rows: the chip is a word, its time line sits under it, Upcoming carries no time (A-S06-01, A-S06-05)', async () => {
+    await renderPreview('today', 'returning');
+    await hero();
+    expect(screen.getByTestId(`today-row-${NOT_CONFIRMED}-status`)).toHaveTextContent(/^Not confirmed$/);
+    expect(screen.getByTestId(`today-row-${NOT_CONFIRMED}`)).toHaveTextContent(/Tap to update/);
+    expect(screen.getByTestId(`today-row-${TAKEN}-status`)).toHaveTextContent(/^Taken$/);
+    expect(screen.getByTestId(`today-row-${TAKEN}-sub`)).toHaveTextContent(/^at 9:05 AM$/);
+    expect(screen.getByTestId(`today-row-tm-c-${DAY}-1300-status`)).toHaveTextContent(/^Upcoming$/);
+  });
+
+  it('Quick Actions are 2×2 row tiles: Upload, Add Medication and Add Reading', async () => {
+    await renderPreview('today', 'returning');
+    await hero();
+    const grid = screen.getByTestId('today-quick-actions');
+    for (const id of ['today-quick-upload', 'today-quick-add', 'today-quick-reading']) {
+      expect(within(grid).getByTestId(id)).toBeTruthy();
+    }
   });
 
   it('one Mark as Taken, under the Due now row only', async () => {
@@ -53,7 +75,8 @@ describe('S06 Today', () => {
     await fireEvent.press(screen.getByTestId('today-mark-taken'));
     await waitFor(() => expect(screen.getByTestId('today-undo-toast')).toBeTruthy());
     expect(screen.getByTestId('today-undo-toast')).toHaveTextContent(/Testmed B 20 mg marked as taken at 10:30/);
-    expect(screen.getByTestId(`today-row-${DUE}-status`)).toHaveTextContent(/Taken at 10:30/);
+    expect(screen.getByTestId(`today-row-${DUE}-status`)).toHaveTextContent('Taken');
+    expect(screen.getByTestId(`today-row-${DUE}-sub`)).toHaveTextContent(/at 10:30/);
     expect(screen.getByTestId('today-hero-headline')).toHaveTextContent('2 of 5 taken');
     // The Not confirmed dose is untouched.
     expect(screen.getByTestId(`today-row-${NOT_CONFIRMED}-status`)).toHaveTextContent('Not confirmed');

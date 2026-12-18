@@ -102,6 +102,28 @@ export function iconFor(type: string): IconName {
   }
 }
 
+/** The icon tile's colour by type (NB-01 board): amber for things that need a look, blue for records, grey for plain news. */
+export type IconTone = 'blue' | 'amber' | 'neutral' | 'green';
+
+export function toneFor(type: string, done = false): IconTone {
+  if (done) return 'green';
+  switch (type) {
+    case 'course_ended':
+    case 'new_phone':
+    case 'reading_failed':
+    case 'recovery_code_used':
+    case 'reminders_cant_reach_you':
+      return 'amber';
+    case 'record_ready':
+    case 'record_check_reminder':
+    case 'download_ready':
+    case 'schedule_back':
+      return 'blue';
+    default:
+      return 'neutral';
+  }
+}
+
 // ---- Time -------------------------------------------------------------------------------------------
 
 /** "Just now", "12 min ago", "2 h ago", "Yesterday", then "3 Dec" (NB-01 section 3). */

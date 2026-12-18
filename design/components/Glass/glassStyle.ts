@@ -1,6 +1,7 @@
 // Pure helpers for the v4 (Calm Glass) parts. No React, so they are unit-tested directly.
 import type { DoseDisplayState } from '../../status';
 import type { StatusColors, ThemeColors } from '../../tokens';
+import { t } from '../../strings';
 
 // ---- Dose status chip ----------------------------------------------------------------------
 
@@ -28,6 +29,13 @@ export function doseChipColors(state: DoseDisplayState, c: ThemeColors): DoseChi
     case 'pausedOrStopped':
       return null;
   }
+}
+
+/** The small line under the chip: "at 8:12 AM" for Taken, "Reminder again at 1:15 PM" for a snooze (ST-01). */
+export function chipSubLine(state: DoseDisplayState, formatTime: (d: Date) => string): string | null {
+  if (state.kind === 'taken' && state.takenAt) return t('status.takenAtLine', { time: formatTime(state.takenAt) });
+  if (state.kind === 'dueNow' && state.remindAt) return t('status.reminderAgain', { time: formatTime(state.remindAt) });
+  return null;
 }
 
 // ---- Hero ring -----------------------------------------------------------------------------

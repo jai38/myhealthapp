@@ -4,11 +4,12 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '../../design/components/Foundations/Icon';
+import { MedicineIcon } from '../../design/components/Foundations/MedicineIcon';
 import { Text } from '../../design/components/Foundations/Text';
-import { radius, size, space } from '../../design/tokens';
+import { font, radius, size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
-import { endsSwipeDismiss, startsSwipe, type QuickAction, type RowModel } from './centreModel';
+import { endsSwipeDismiss, startsSwipe, toneFor, type IconTone, type QuickAction, type RowModel } from './centreModel';
 
 export const QUICK_BUTTON_HEIGHT = 40;
 export const MENU_BUTTON_SIZE = 44;
@@ -29,9 +30,26 @@ export interface NotificationRowProps {
   onAction: (row: RowModel, action: QuickAction) => void;
   /** Swipe left, or long press: the same as Dismiss in the ⋯ menu (it asks first for an unfinished item). */
   onDismiss: (row: RowModel) => void;
+  /** The first row of its card has no divider above it. */
+  first?: boolean;
 }
 
-function QuickButton({ label, primary, disabled, onPress, testID }: { label: string; primary: boolean; disabled: boolean; onPress: () => void; testID: string }) {
+/** Tile colours by type: amber and green and grey from the dose palette, blue from the tint. */
+function tileColors(tone: IconTone, c: ReturnType<typeof useTheme>['color']): { bg: string; fg: string } {
+  switch (tone) {
+    case 'amber':
+      return { bg: c.dose.notConfirmed.bg, fg: c.dose.notConfirmed.fg };
+    case 'green':
+      return { bg: c.dose.taken.bg, fg: c.dose.taken.fg };
+    case 'neutral':
+      return { bg: c.dose.upcoming.bg, fg: c.dose.upcoming.fg };
+    default:
+      return { bg: c.bg.tintBlue, fg: c.text.link };
+  }
+}
+
+// NB v1.2: quiet tinted pills, 40 pt, both answers the same style (none is the "main" one).
+function QuickButton({ label, disabled, onPress, testID }: { label: string; disabled: boolean; onPress: () => void; testID: string }) {
   const { color: c } = useTheme();
   return (
     <Pressable
@@ -43,16 +61,16 @@ function QuickButton({ label, primary, disabled, onPress, testID }: { label: str
       onPress={onPress}
       // 40 pt tall, with 4 pt each side so the tap area is 48.
       hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-      style={[styles.quick, { backgroundColor: primary ? c.action.blue : c.bg.tintBlue, opacity: disabled ? 0.6 : 1 }]}
+      style={[styles.quick, { backgroundColor: c.bg.tintBlue, opacity: disabled ? 0.6 : 1 }]}
     >
-      <Text variant="bodyStrong" align="center" style={{ color: primary ? c.text.inverse : c.text.link }}>
+      <Text variant="callout" align="center" style={[styles.quickLabel, { color: c.text.link }]}>
         {label}
       </Text>
     </Pressable>
   );
 }
 
-export function NotificationRow({ row, busy = false, onOpen, onMenu, onAction, onDismiss }: NotificationRowProps) {
+export function NotificationRow({ row, busy = false, onOpen, onMenu, onAction, onDismiss, first = false }: NotificationRowProps) {
   const { color: c } = useTheme();
   const x = useRef(new Animated.Value(0)).current;
   const [dragging, setDragging] = useState(false);
@@ -82,6 +100,7 @@ export function NotificationRow({ row, busy = false, onOpen, onMenu, onAction, o
   );
 
   const small = row.done;
+  const tile = tileColors(toneFor(row.type, row.done), c);
   const dim = small ? 0.7 : 1;
   const label = [row.unread ? t('nb.unread') : null, row.title, row.detail, row.time].filter(Boolean).join(', ');
 
@@ -94,7 +113,16 @@ export function NotificationRow({ row, busy = false, onOpen, onMenu, onAction, o
           </Text>
         </View>
       ) : null}
-      <Animated.View {...pan.panHandlers} style={[styles.row, { backgroundColor: c.bg.surface, borderColor: c.bg.divider, opacity: dim, transform: [{ translateX: x }] }]}>
+      <Animated.View {...pan.panHandlers} style={[
+          styles.row,
+          !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.bg.divider },
+          // The card behind is translucent: a row being swiped gets a solid fill so the red does not show through its words.
+          dragging && { backgroundColor: c.bg.surface },
+          { opacity: dim, transform: [{ translateX: x }] },
+        ]}
+      >
+        {/* The unread dot sits at the left edge of the row (A-NB-02). */}
+        {row.unread ? <View testID={`nb-row-${row.key}-unread`} accessible={false} style={[styles.dot, { backgroundColor: c.action.blue }]} /> : null}
         <View style={styles.top}>
           <Pressable
             testID={`nb-row-${row.key}-open`}
@@ -105,8 +133,12 @@ export function NotificationRow({ row, busy = false, onOpen, onMenu, onAction, o
             onLongPress={row.hasMenu ? () => onDismiss(row) : undefined}
             style={styles.main}
           >
-            <View style={[styles.tile, small && styles.tileSmall, { backgroundColor: c.bg.tintBlue }]}>
-              <Icon name={row.icon} size={small ? 'sm' : 'md'} color={c.text.link} />
+            <View style={[styles.tile, small && styles.tileSmall, { backgroundColor: tile.bg }]}>
+              {row.type === 'course_ended' && !row.done ? (
+                <MedicineIcon form="tablet" size={small ? 'sm' : 'md'} color={tile.fg} />
+              ) : (
+                <Icon name={row.done ? 'checkmark' : row.icon} size={small ? 'sm' : 'md'} color={tile.fg} />
+              )}
             </View>
             <View style={styles.words}>
               <Text variant={small ? 'caption' : 'bodyStrong'} style={{ color: small ? c.text.secondary : c.text.primary }} testID={`nb-row-${row.key}-title`}>
@@ -125,7 +157,6 @@ export function NotificationRow({ row, busy = false, onOpen, onMenu, onAction, o
             </View>
           </Pressable>
           <View style={styles.side}>
-            {row.unread ? <View testID={`nb-row-${row.key}-unread`} accessible={false} style={[styles.dot, { backgroundColor: c.action.blue }]} /> : null}
             {row.hasMenu ? (
               <Pressable
                 testID={`nb-row-${row.key}-menu`}
@@ -138,25 +169,15 @@ export function NotificationRow({ row, busy = false, onOpen, onMenu, onAction, o
                 <Icon name="ellipsis-horizontal" size="md" color={c.text.secondary} />
               </Pressable>
             ) : null}
-            <Pressable
-              accessible={false}
-              importantForAccessibility="no"
-              onPress={() => onOpen(row)}
-              style={styles.chevron}
-              testID={`nb-row-${row.key}-chevron`}
-            >
-              <Icon name="chevron-forward" size="sm" color={c.text.tertiary} />
-            </Pressable>
           </View>
         </View>
         {row.actions.length > 0 ? (
           <View style={styles.actions}>
-            {row.actions.map((action, i) => (
+            {row.actions.map((action) => (
               <QuickButton
                 key={action}
                 testID={`nb-row-${row.key}-${action}`}
                 label={t(ACTION_LABEL[action])}
-                primary={i === 0}
                 disabled={busy}
                 onPress={() => onAction(row, action)}
               />
@@ -169,18 +190,18 @@ export function NotificationRow({ row, busy = false, onOpen, onMenu, onAction, o
 }
 
 const styles = StyleSheet.create({
-  wrap: { borderRadius: radius.lg, overflow: 'hidden' },
+  wrap: { overflow: 'hidden' },
   backdrop: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'flex-end', justifyContent: 'center', paddingRight: space.xl },
-  row: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, paddingLeft: space.md, paddingVertical: space.sm, gap: space.sm },
+  row: { paddingLeft: space.md, paddingVertical: space.sm, gap: space.sm },
+  dot: { position: 'absolute', left: 5, top: space.md + 10, width: 8, height: 8, borderRadius: radius.full },
   top: { flexDirection: 'row', alignItems: 'flex-start' },
   main: { flex: 1, flexDirection: 'row', gap: space.md, minHeight: TAP_AREA, paddingVertical: space.xs, alignItems: 'flex-start' },
   tile: { width: 36, height: 36, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   tileSmall: { width: 28, height: 28, borderRadius: radius.sm },
   words: { flex: 1, gap: 2 },
   side: { flexDirection: 'row', alignItems: 'center' },
-  dot: { width: 10, height: 10, borderRadius: radius.full, marginRight: space.xs },
   menu: { width: MENU_BUTTON_SIZE, height: MENU_BUTTON_SIZE, alignItems: 'center', justifyContent: 'center' },
-  chevron: { width: space.xl, height: MENU_BUTTON_SIZE, alignItems: 'center', justifyContent: 'center', marginRight: space.xs },
-  actions: { flexDirection: 'row', gap: space.sm, paddingLeft: 36 + space.md, paddingRight: space.md, paddingBottom: space.xs },
-  quick: { flex: 1, minHeight: QUICK_BUTTON_HEIGHT, borderRadius: radius.full, paddingHorizontal: space.md, alignItems: 'center', justifyContent: 'center' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingLeft: 36 + space.md, paddingRight: space.md, paddingBottom: space.xs },
+  quick: { minHeight: QUICK_BUTTON_HEIGHT, borderRadius: radius.full, paddingHorizontal: space.lg, alignItems: 'center', justifyContent: 'center' },
+  quickLabel: { fontFamily: font.semibold },
 });

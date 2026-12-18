@@ -15,6 +15,7 @@ import { Icon } from '../../design/components/Foundations/Icon';
 import { MedicineIcon } from '../../design/components/Foundations/MedicineIcon';
 import { Text } from '../../design/components/Foundations/Text';
 import { layout, radius, space } from '../../design/tokens';
+import type { IconName } from '../../design/components/Foundations/iconNames';
 import { useTheme } from '../../design/theme';
 import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
 import { t } from '../../design/strings';
@@ -48,12 +49,16 @@ export function TodayGreetingV4({ text }: { text: string }) {
 }
 
 export function TodayHero({ model }: { model: HeroModel }) {
+  // "1 needs confirming" is the hero's pill (S06); the next dose stays a line.
+  const isNeeds = (l: HeroModel['lines'][number]) => l.key === 'today.heroNeedsConfirming' || l.key === 'today.heroNeedConfirming';
+  const needs = model.lines.find(isNeeds);
   return (
     <HeroCard
       testID="today-hero"
       label={t('today.heroLabel')}
       headline={t(model.headlineKey, model.headlineParams)}
-      lines={model.lines.map((l) => t(l.key, l.params))}
+      lines={model.lines.filter((l) => !isNeeds(l)).map((l) => t(l.key, l.params))}
+      pill={needs ? t(needs.key, needs.params) : undefined}
       taken={model.taken}
       total={model.total}
     />
@@ -72,6 +77,13 @@ export function TodaySkeleton() {
     </View>
   );
 }
+
+/** Morning sun, Afternoon sunset, Evening moon (S06 section icons). */
+const DAY_PART_ICON: Record<DayPart, IconName> = {
+  morning: 'sunny-outline',
+  afternoon: 'partly-sunny-outline',
+  evening: 'moon-outline',
+};
 
 export interface TodayGroupCardProps {
   part: DayPart;
@@ -143,11 +155,12 @@ export function TodayGroupCard({
     <View style={styles.group} testID={`today-group-${part}`}>
       <GroupHeader
         title={t(DAY_PART_TITLE[part])}
+        icon={DAY_PART_ICON[part]}
         count={doses.length === 1 ? t('today.groupCountOne') : t('today.groupCount', { count: String(doses.length) })}
       />
-      <GlassCard padding={space.md}>
-        {shown.map((dose) => (
-          <View key={doseKey(dose)}>
+      <GlassCard padding={0} style={styles.groupCard}>
+        {shown.map((dose, i) => (
+          <View key={doseKey(dose)} style={[styles.doseRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.bg.divider }]}>
             <DoseRow dose={dose} formatTime={formatTime} onOpen={onOpen} onMore={onMore} unsent={unsentKeys?.has(doseKey(dose)) ?? false} />
             {doseKey(dose) === markTakenKey ? (
               <View style={styles.markTaken}>
@@ -225,35 +238,46 @@ export function TodayQuickActionsV4({
   onAddReading?: () => void;
   disabled: boolean;
 }) {
-  // At large text, one tile per row so each label keeps one line.
+  // 2×2 as the board draws it (Appointment is not built, so its place stays empty). One tile per row at large text.
   const stacked = useFontScale() > STACK_AT_FONT_SCALE;
+  const cell = stacked ? styles.tileFull : styles.tileHalf;
   return (
     <View style={styles.group} testID="today-quick-actions">
       <GroupHeader title={t('today.quickActions')} />
       <View style={[styles.tiles, stacked && styles.tilesStacked]}>
         {onUpload ? (
-          <QuickActionTile
-            testID="today-quick-upload"
-            label={t('today.uploadRecord')}
-            icon="cloud-upload-outline"
-            onPress={onUpload}
-            disabled={disabled}
-          />
+          <View style={cell}>
+            <QuickActionTile
+              layout="row"
+              testID="today-quick-upload"
+              label={t('today.uploadRecord')}
+              icon="cloud-upload-outline"
+              onPress={onUpload}
+              disabled={disabled}
+            />
+          </View>
         ) : null}
-        <QuickActionTile
-          testID="today-quick-add"
-          label={t('today.addMedication')}
-          icon="add-circle-outline"
-          onPress={onAdd}
-        />
-        {onAddReading ? (
+        <View style={cell}>
           <QuickActionTile
-            testID="today-quick-reading"
-            label={t('hm.quickAdd')}
-            icon="pulse-outline"
+            layout="row"
+            testID="today-quick-add"
+            label={t('today.addMedication')}
+            icon="add-circle-outline"
             tone="teal"
-            onPress={onAddReading}
+            onPress={onAdd}
           />
+        </View>
+        {onAddReading ? (
+          <View style={cell}>
+            <QuickActionTile
+              layout="row"
+              testID="today-quick-reading"
+              label={t('hm.quickAdd')}
+              icon="pulse-outline"
+              tone="teal"
+              onPress={onAddReading}
+            />
+          </View>
         ) : null}
       </View>
     </View>
@@ -264,9 +288,13 @@ const styles = StyleSheet.create({
   greeting: { gap: space.xs, paddingTop: space.sm },
   stack: { gap: space.md },
   group: { gap: space.md },
-  markTaken: { paddingVertical: space.sm },
+  markTaken: { paddingBottom: space.md },
+  groupCard: { overflow: 'hidden' },
+  doseRow: { paddingLeft: space.md, paddingRight: space.xs },
   toggle: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  tiles: { flexDirection: 'row', gap: layout.tileGap },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: layout.tileGap },
+  tileHalf: { width: '48%', flexGrow: 1, flexBasis: '45%', maxWidth: '50%' },
+  tileFull: { width: '100%' },
   tilesStacked: { flexDirection: 'column' },
   compact: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: layout.rowMinHeight, paddingVertical: space.sm },
   compactIcon: { width: 44, height: 44, borderRadius: radius.iconChip, alignItems: 'center', justifyContent: 'center' },

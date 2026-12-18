@@ -126,6 +126,22 @@ describe('TimeWheel', () => {
   });
 });
 
+describe('TimeWheel, twelve-hour', () => {
+  it('shows hour 1 to 12, minute and AM/PM; nothing after the limit; PM is pulled back to the limit', async () => {
+    const max = new Date(2026, 10, 6, 14, 30);
+    const seen: Date[] = [];
+    await render(<TimeWheel testID="w" twelveHour value={new Date(2026, 10, 6, 10, 0)} max={max} onChange={(d) => seen.push(d)} />);
+    expect(screen.getByTestId('w-period-0')).toBeTruthy();
+    expect(screen.getByTestId('w-period-1')).toBeTruthy();
+    // AM: all twelve hours are offered (12 AM is hour 0).
+    expect(screen.getByTestId('w-hour-12')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('w-period-1'));
+    // 10 AM becomes 10 PM, which is after the limit, so it lands on the last allowed hour (2 PM).
+    expect(seen.map((d) => `${d.getHours()}:${d.getMinutes()}`)).toEqual(['14:0']);
+    expect(seen.every((d) => d.getTime() <= max.getTime())).toBe(true);
+  });
+});
+
 describe('BottomSheet with Cancel and Save', () => {
   it('keeps Save disabled until allowed', async () => {
     let saved = 0;

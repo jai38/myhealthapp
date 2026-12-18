@@ -64,11 +64,14 @@ export const en = {
   'feedback.syncError': 'Could not sync. Will retry.',
   'feedback.noResults': 'No results',
 
-  'status.upcoming': 'Upcoming · {time}',
+  'status.upcoming': 'Upcoming',
   'status.dueNow': 'Due now',
   'status.snoozed': 'Reminder at {time}',
   'status.reminderAgain': 'Reminder again at {time}',
   'status.taken': 'Taken at {time}',
+  // S06 rows: the chip says the word; the time goes on its own line under it.
+  'status.takenWord': 'Taken',
+  'status.takenAtLine': 'at {time}',
   'status.skipped': 'Skipped',
   'status.missedByUser': 'Missed',
   'status.notConfirmed': 'Not confirmed',
@@ -100,7 +103,6 @@ export const en = {
   'today.earlierNote': 'Did you take these? Record them so your history is right.',
   'today.laterTitle': 'Later today',
   'today.doneTitle': 'Done',
-  'today.asNeededTitle': 'As needed',
   'today.tookDose': 'Took a dose',
   'today.newUserTitle': 'Add your first medicine',
   'today.newUserBody': 'Scan a prescription and we will read it for you, or add a medicine by hand. You check every detail before it is saved.',
@@ -486,6 +488,7 @@ export const en = {
   'a03.signOut': 'Sign Out',
   'wheel.hour': 'Hour',
   'wheel.minute': 'Minute',
+  'wheel.period': 'AM or PM',
 
   'trust.fromDocument': 'From document',
   'trust.addedByYou': 'Added by you',

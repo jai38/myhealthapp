@@ -326,6 +326,7 @@ export default function HomeScreen({
         dose={updating}
         nowMs={nowMs}
         offline={isOffline}
+        formatTime={formatTime}
         onClose={() => setUpdating(null)}
         onSave={onSave}
         initialDraft={previewSheet && updating && doseKey(updating) === previewSheet.doseId ? previewSheet.draft : undefined}

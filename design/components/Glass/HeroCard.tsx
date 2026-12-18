@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { darkHeroEdge, layout, radius, space } from '../../tokens';
 import { useTheme } from '../../theme';
+import { Icon } from '../Foundations/Icon';
 import { Text } from '../Foundations/Text';
 import { GradientFill } from './GradientFill';
 import { ProgressRing } from './ProgressRing';
@@ -17,8 +18,13 @@ export interface HeroCardProps {
   /** Recorded Taken doses and today's total, for the ring only. */
   taken: number;
   total: number;
+  /** "1 needs confirming": the pill under the lines (dark fill, white edge, icon). */
+  pill?: string;
   testID?: string;
 }
+
+/** The ring's arc: the board's light teal, readable on the blue and on the teal end. */
+export const HERO_RING_ARC = '#6CE7D8';
 
 // The spec's 135° gradient reaches teal at 135%, so the card's far corner (100%) is part way
 // from the 55% blue to teal.
@@ -32,7 +38,7 @@ export function heroEndColor(mid: string, teal: string): string {
 }
 
 // v4 hero: blue to teal gradient, white text kept in the left 60% (the blue side), ring on the right.
-export function HeroCard({ label, headline, lines = [], taken, total, testID }: HeroCardProps) {
+export function HeroCard({ label, headline, lines = [], taken, total, pill, testID }: HeroCardProps) {
   const { name, color: c, shadow } = useTheme();
   return (
     <View
@@ -64,11 +70,22 @@ export function HeroCard({ label, headline, lines = [], taken, total, testID }: 
               {line}
             </Text>
           ))}
+          {pill ? (
+            <View style={styles.pill} testID={testID && `${testID}-pill`} accessible accessibilityLabel={pill}>
+              <Icon name="help-circle-outline" size="sm" color={c.text.inverse} />
+              <Text variant="chip" style={{ color: c.text.inverse }}>
+                {pill}
+              </Text>
+            </View>
+          ) : null}
         </View>
         <ProgressRing
+          size={80}
           progress={ringProgress(taken, total)}
-          color={c.text.inverse}
+          color={HERO_RING_ARC}
           trackColor="rgba(255,255,255,0.28)"
+          label={total > 0 ? `${Math.round(ringProgress(taken, total) * 100)}%` : undefined}
+          labelColor={c.text.inverse}
           testID={testID && `${testID}-ring`}
         />
       </View>
@@ -85,4 +102,17 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   words: { flex: 1, gap: space.xs },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: space.xs + 2,
+    marginTop: space.sm,
+    paddingHorizontal: space.sm + 3,
+    paddingVertical: space.xs + 2,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.32)',
+    backgroundColor: 'rgba(0,20,70,0.18)',
+  },
 });

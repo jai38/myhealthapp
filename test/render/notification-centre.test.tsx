@@ -2,6 +2,7 @@
 // acceptance tests a render test can show run against a fake notifications API (features/dev-preview/
 // notificationCentreFake.ts). Synthetic data only (Testmed A, Asha Test). Nothing here may reach an intake route.
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { ThemeProvider } from '../../design/theme';
@@ -11,7 +12,7 @@ import { NotificationBell } from '../../design/components/Navigation/Notificatio
 import { ApiError } from '../../services/api/client';
 import { feedStore } from '../../services/notifications/feed-store';
 import { CentreContainer, type CentreNav } from '../../features/notificationCentre/CentreScreen';
-import { openTarget } from '../../features/notificationCentre/centreModel';
+import { openTarget, toneFor } from '../../features/notificationCentre/centreModel';
 import { NB_PREVIEW_STATES, NB_STATE_NAMES, NotificationCentrePreview } from '../../features/dev-preview/NotificationCentrePreview';
 import { createFakeMedicines, fakeCourse, FAKE_TZ } from '../../features/dev-preview/medicinesFake';
 import {
@@ -620,6 +621,46 @@ describe('the preview states say what the board says', () => {
     for (const s of ['today', 'main', 'more', 'menu', 'dismiss', 'undo', 'done', 'empty', 'offline', 'updatesOnly', 'phone']) {
       expect(NB_PREVIEW_STATES[s]).toBeTypeOf('function');
     }
+  });
+});
+
+describe('D3: NB-01 grouped card, quiet buttons, icon colours (A-NB-01, A-NB-02, A-NB-03)', () => {
+  it('Attention items share one card, in order, with no chevron on a row', async () => {
+    await render(<NotificationCentrePreview state="main" />);
+    const card = screen.getByTestId('nb-attention-card');
+    expect(within(card).getAllByTestId(/^nb-row-[a-z0-9-]+-title$/)).toHaveLength(3);
+    expect(screen.queryByTestId('nb-row-ready-chevron')).toBeNull();
+  });
+
+  it('the quick answers are the same quiet pill: none is filled with the primary colour, each is 40 pt', async () => {
+    await render(<NotificationCentrePreview state="main" />);
+    const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style) as { backgroundColor?: string; minHeight?: number };
+    const a = flat('nb-row-course-extend');
+    const b = flat('nb-row-course-finished');
+    expect(a.backgroundColor).toBe(b.backgroundColor);
+    expect(a.minHeight).toBe(QUICK_BUTTON_HEIGHT);
+    expect(flat('nb-row-phone-this_was_me').backgroundColor).toBe(flat('nb-row-phone-not_me').backgroundColor);
+  });
+
+  it('the unread dot is drawn at the left edge, inside the row', async () => {
+    await render(<NotificationCentrePreview state="main" />);
+    const dot = StyleSheet.flatten(screen.getByTestId('nb-row-ready-unread', HIDDEN).props.style) as { position?: string; left?: number };
+    expect(dot.position).toBe('absolute');
+    expect(dot.left).toBeLessThan(12);
+  });
+
+  it('the Done row folds to one check-tile row with a count, and Updates rows keep their detail line', async () => {
+    await render(<NotificationCentrePreview state="main" />);
+    expect(screen.getByTestId('nb-done-toggle')).toHaveTextContent(/3 done this week/);
+    expect(screen.getByTestId('nb-row-scan-detail')).toHaveTextContent('City Imaging · 9 Jan');
+  });
+
+  it('icon tiles are coloured by type: amber for course ended and a new phone, blue for a record, grey for plain news, green when done', () => {
+    expect(toneFor('course_ended')).toBe('amber');
+    expect(toneFor('new_phone')).toBe('amber');
+    expect(toneFor('record_ready')).toBe('blue');
+    expect(toneFor('reading_nothing_to_check')).toBe('neutral');
+    expect(toneFor('record_ready', true)).toBe('green');
   });
 });
 

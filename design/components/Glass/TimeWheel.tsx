@@ -14,6 +14,8 @@ export interface TimeWheelProps {
   /** Latest time allowed (S07: now). Later hours and minutes are not offered. */
   max?: Date | null;
   formatHour?: (hour: number) => string;
+  /** Three columns, hour 1 to 12, minute and AM/PM (S07). Default: a 24-hour hour column and a minute column. */
+  twelveHour?: boolean;
   testID?: string;
 }
 
@@ -89,9 +91,10 @@ export function WheelColumn({
   );
 }
 
-// v4 time wheel (S07 "Other time"): an hour and a minute column on the value's day. Nothing
-// after `max` is offered, and a change that would pass it is pulled back to `max`.
-export function TimeWheel({ value, onChange, max, formatHour = pad2, testID }: TimeWheelProps) {
+// v4 time wheel (S07 "Other time"): hour and minute columns on the value's day. With `twelveHour` it is the
+// board's three columns, hour (1 to 12), minute and AM/PM. Nothing after `max` is offered, and a change that
+// would pass it is pulled back to `max`.
+export function TimeWheel({ value, onChange, max, formatHour = pad2, twelveHour = false, testID }: TimeWheelProps) {
   const hours = wheelHours(value, max);
   const hour = value.getHours();
   const minutes = wheelMinutes(value, hour, max);
@@ -102,6 +105,45 @@ export function TimeWheel({ value, onChange, max, formatHour = pad2, testID }: T
     const mm = allowed.includes(m) ? m : (allowed[allowed.length - 1] ?? 0);
     onChange(clampToMax(atTime(value, h, mm), max));
   };
+
+  if (twelveHour) {
+    const pm = hour >= 12;
+    const inPeriod = hours.filter((h) => h >= 12 === pm);
+    const to12 = (h: number) => h % 12 || 12;
+    const periods = [0, 1].filter((p) => hours.some((h) => h >= 12 === (p === 1)));
+    return (
+      <View testID={testID} style={styles.wheel}>
+        <WheelColumn
+          items={inPeriod.map(to12)}
+          selected={to12(hour)}
+          label={t('wheel.hour')}
+          render={String}
+          onSelect={(n) => set((n % 12) + (pm ? 12 : 0), minute)}
+          testID={testID && `${testID}-hour`}
+        />
+        <WheelColumn
+          items={minutes}
+          selected={minute}
+          label={t('wheel.minute')}
+          render={pad2}
+          onSelect={(m) => set(hour, m)}
+          testID={testID && `${testID}-minute`}
+        />
+        <WheelColumn
+          items={periods}
+          selected={pm ? 1 : 0}
+          label={t('wheel.period')}
+          render={(p) => (p === 1 ? 'PM' : 'AM')}
+          onSelect={(p) => {
+            const options = hours.filter((h) => h >= 12 === (p === 1));
+            const wanted = (hour % 12) + (p === 1 ? 12 : 0);
+            set(options.includes(wanted) ? wanted : (options[options.length - 1] ?? hour), minute);
+          }}
+          testID={testID && `${testID}-period`}
+        />
+      </View>
+    );
+  }
 
   return (
     <View testID={testID} style={styles.wheel}>
@@ -128,7 +170,7 @@ export function TimeWheel({ value, onChange, max, formatHour = pad2, testID }: T
 
 const styles = StyleSheet.create({
   wheel: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.md },
-  column: { width: 88, height: ROW * VISIBLE, overflow: 'hidden' },
+  column: { width: 80, height: ROW * VISIBLE, overflow: 'hidden' },
   band: {
     position: 'absolute',
     left: 0,
