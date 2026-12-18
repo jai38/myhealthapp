@@ -41,6 +41,13 @@ const re = (s: string) => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 const press = async (id: string) => {
   await fireEvent.press(screen.getByTestId(id));
 };
+const pickTime = async (id: string, hour: number, minute: number, pm: boolean) => {
+  await press(id);
+  await press(`${id}-wheel-period-${pm ? 1 : 0}`);
+  await press(`${id}-wheel-hour-${hour}`);
+  await press(`${id}-wheel-minute-${minute}`);
+  await press(`${id}-done`);
+};
 const has = (id: string) => screen.queryByTestId(id) !== null;
 const tick = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 const m03nav = () => ({ leave: vi.fn(), openCourse: vi.fn(), viewCourse: vi.fn() });
@@ -178,18 +185,14 @@ describe('M03 saves per-time amounts', () => {
     await screen.findByTestId('med-m03-page1');
     await press('med-kind-medicine');
     await fireEvent.changeText(screen.getByTestId('med-name'), 'Testmed A 500 mg');
-    await fireEvent.changeText(screen.getByTestId('med-amount-field'), '1');
+    await fireEvent.changeText(screen.getByTestId('med-amount-field'), '1 tablet');
     await press('med-m03-next');
     await screen.findByTestId('med-m03-page2');
-    await fireEvent.changeText(screen.getByTestId('med-time-0-hour'), '8');
-    await fireEvent.changeText(screen.getByTestId('med-time-0-minute'), '30');
-    await press('med-time-0-period-am');
+    await pickTime('med-time-0', 8, 30, false);
     await press('med-time-add');
     await fireEvent.changeText(screen.getByTestId('med-time-amount-0-input'), '1 tablet');
     await fireEvent.changeText(screen.getByTestId('med-time-amount-1-input'), '½ tablet'); // the second time is not picked
-    await fireEvent.changeText(screen.getByTestId('med-time-1-hour'), '9');
-    await fireEvent.changeText(screen.getByTestId('med-time-1-minute'), '0');
-    await press('med-time-1-period-pm');
+    await pickTime('med-time-1', 9, 0, true);
     await press('med-m03-next');
     await screen.findByTestId('med-m03-page3');
     await press('med-m03-confirm');

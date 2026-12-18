@@ -52,6 +52,7 @@ export function MedicineDetailContainer({
   notices = medicineNotice,
   now = systemNow,
   initialSheet = null,
+  initialMenu = false,
 }: {
   id: string;
   nav: DetailNav;
@@ -60,6 +61,7 @@ export function MedicineDetailContainer({
   now?: () => number;
   /** The dev preview opens a sheet over the loaded course. */
   initialSheet?: DetailSheet | null;
+  initialMenu?: boolean;
 }) {
   const offline = useConnectivity().status === 'offline';
   const timeZone = deviceTimeZone();
@@ -264,6 +266,7 @@ export function MedicineDetailContainer({
   return (
     <>
       <MedicineDetailView
+        initialMenu={initialMenu}
         load={load}
         course={course}
         today={today}

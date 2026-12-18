@@ -7,7 +7,7 @@ import { t, type StringKey } from '../../design/strings';
 import type { Course, Kind, RecordMedicineBody, RecordWhen } from '../../services/medicines/medicine-types';
 import { dateInZone, daysBetween, hhmm, hhmmInZone, isRealDate, partialToIso, shortDate } from './medicineFormat';
 import type { FormKey, UnitKey } from './scheduleModel';
-import { amountIsValid, amountText, FORMS } from './scheduleModel';
+import { amountOk, amountText, FORMS, UNITS } from './scheduleModel';
 
 export type HowLong = 'once' | 'fewDays' | 'longer';
 export type ApproxLabel = 'today' | 'yesterday' | 'this_week' | 'about_2_weeks_ago' | 'this_month' | 'earlier';
@@ -36,7 +36,7 @@ export interface RecordDraft {
   periodApprox: boolean;
   strength: string;
   amount: string;
-  unit: UnitKey;
+  unit: UnitKey | null;
   takenFor: string;
   felt: string;
   suggestedBy: SuggestedBy | null;
@@ -63,7 +63,7 @@ export function emptyRecord(): RecordDraft {
     periodApprox: false,
     strength: '',
     amount: '',
-    unit: 'tablet',
+    unit: null,
     takenFor: '',
     felt: '',
     suggestedBy: null,
@@ -82,7 +82,13 @@ export function recordFromCourse(c: Pick<Course, 'kind' | 'nameAsWritten' | 'str
   const form = FORMS.find((f) => t(`med.form.${f}` as StringKey) === c.form);
   d.form = form ?? null;
   const amount = /^(\S+)\s+(.+)$/.exec(c.amountPerDose ?? '');
-  if (amount) d.amount = amount[1] as string;
+  if (amount) {
+    const unit = UNITS.find((u) => u === amount[2]);
+    if (unit) {
+      d.amount = amount[1] as string;
+      d.unit = unit;
+    } else d.amount = (c.amountPerDose ?? '').trim();
+  } else if (c.amountPerDose) d.amount = c.amountPerDose;
   return d;
 }
 
@@ -106,7 +112,7 @@ export function recordIssue(d: RecordDraft, nowMs: number, tz: string): RecordIs
   if (d.name.trim() === '') return 'name';
   if (d.how === null) return 'how';
   const today = dateInZone(nowMs, tz);
-  if (d.amount.trim() !== '' && !amountIsValid(d.amount)) return 'amount';
+  if (d.amount.trim() !== '' && !amountOk(d)) return 'amount';
   if (d.how === 'once') {
     if (d.notSure) {
       if (d.approx === null) return 'when';
@@ -205,7 +211,7 @@ export function recordBody(d: RecordDraft, timeZone: string): RecordMedicineBody
     nameAsWritten: d.name.trim(),
     strength: blankToNull(d.strength),
     form: d.form ? t(`med.form.${d.form}` as StringKey) : null,
-    amountPerDose: amountIsValid(d.amount) ? amountText(d) : null,
+    amountPerDose: amountOk(d) ? amountText(d) : null,
     takenFor: blankToNull(d.takenFor),
     suggestedBy: d.suggestedBy,
     route: blankToNull(d.route),

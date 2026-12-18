@@ -10,11 +10,11 @@ import { Button } from '../../design/components/Actions/Button';
 import { Accordion } from '../../design/components/Containers/Accordion';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
 import { Dialog } from '../../design/components/Containers/Dialog';
-import { Stepper } from '../../design/components/Containers/Stepper';
 import { Icon } from '../../design/components/Foundations/Icon';
 import { Text } from '../../design/components/Foundations/Text';
-import { GlassCard, PrimaryButton, RadioOptionRow } from '../../design/components/Glass';
+import { GlassCard, PrimaryButton, RadioOptionRow, TimeWheel } from '../../design/components/Glass';
 import { ChipGroup } from '../../design/components/Inputs/ChipGroup';
+import { Checkbox } from '../../design/components/Inputs/Checkbox';
 import { DateField } from '../../design/components/Inputs/DateField';
 import { MultilineField } from '../../design/components/Inputs/MultilineField';
 import { NumberUnitField } from '../../design/components/Inputs/NumberUnitField';
@@ -29,14 +29,15 @@ import { useTheme } from '../../design/theme';
 import { t, type StringKey } from '../../design/strings';
 import type { FoodTiming, Kind } from '../../services/medicines/medicine-types';
 import { clock } from './medicineFormat';
-import { PageHeader, NoteCard, partStyles } from './MedicineParts';
+import { LabelledSteps, NoteCard, PageHeader, PinnedFooter, partStyles } from './MedicineParts';
 import { TimeAmountField } from './TimeAmountField';
 import {
   FORMS,
   SPECIALS,
   UNITS,
   amountAt,
-  amountIsValid,
+  amountOk,
+  amountText,
   endIso,
   endValue,
   hoursTimes,
@@ -85,6 +86,8 @@ export interface ScheduleViewProps {
   onViewDuplicate: (courseId: string) => void;
   /** Phase 7 hook: the reaction warning for a recorded reaction. Always null in this phase. */
   reactionSlot?: React.ReactNode;
+  /** M03-OD-1 v1.1: the "I’ve checked with my doctor or pharmacist" tick, only for a match that is not a side effect. Null otherwise. */
+  reactionTick?: { checked: boolean; onChange: (next: boolean) => void } | null;
   /** D15: the "Updated on another device" banner and its refresh sheet (Edit Schedule only). */
   changedSlot?: React.ReactNode;
   howOpen: boolean;
@@ -101,16 +104,17 @@ export interface ScheduleViewProps {
 const stepNames = () => [t('med.m03.step.medicine'), t('med.m03.step.schedule'), t('med.m03.step.review')];
 
 export function ScheduleView(p: ScheduleViewProps) {
-  const title = p.mode === 'edit' ? t('med.m03.titleEdit') : p.mode === 'new' ? t('med.m03.titleNew') : t('med.m03.title');
+  const title = p.mode === 'edit' ? t('med.m03.titleEdit') : p.mode === 'new' ? t('med.m03.titleNew') : p.page === 3 ? t('med.m03.reviewTitle') : t('med.m03.title');
   return (
     <View style={partStyles.fill} testID={`med-m03-page${p.page}`}>
       <PageHeader title={title} onBack={p.onBack} />
       <View style={styles.stepper}>
-        <Stepper testID="med-m03-steps" steps={stepNames()} current={p.page - 1} />
+        <LabelledSteps testID="med-m03-steps" steps={stepNames()} current={p.page - 1} />
       </View>
-      <ScrollView contentContainerStyle={partStyles.page} keyboardShouldPersistTaps="handled">
+      <ScrollView style={partStyles.fill} contentContainerStyle={partStyles.page} keyboardShouldPersistTaps="handled">
         {p.page === 1 ? <Page1 {...p} /> : p.page === 2 ? <Page2 {...p} /> : <Page3 {...p} />}
       </ScrollView>
+      {p.page === 1 ? <Page1Footer {...p} /> : p.page === 2 ? <Page2Footer {...p} /> : <Page3Footer {...p} />}
       <HowOftenSheet {...p} />
       <EndSheet {...p} />
       <Dialog
@@ -129,28 +133,18 @@ export function ScheduleView(p: ScheduleViewProps) {
   );
 }
 
-function Footer({ missing, children }: { missing: string | null; children: React.ReactNode }) {
-  const { color: c } = useTheme();
-  return (
-    <View style={styles.footer}>
-      {missing ? (
-        <Text variant="callout" style={{ color: c.text.secondary }} testID="med-m03-missing" accessibilityLiveRegion="polite">
-          {missing}
-        </Text>
-      ) : null}
-      {children}
-    </View>
-  );
-}
-
-function ForLine({ firstName }: { firstName: string }) {
+export function ForLine({ firstName }: { firstName: string }) {
   const { color: c } = useTheme();
   return (
     <View style={styles.gap2}>
-      <FieldLabel>{t('med.f.for')}</FieldLabel>
-      <Text variant="body" style={{ color: c.text.primary }} testID="med-for">
-        {t('med.f.forYou', { name: firstName })}
-      </Text>
+      <View style={[styles.forRow, { backgroundColor: c.dose.upcoming.bg }]}>
+        <Text variant="callout" style={{ color: c.text.secondary }}>
+          {t('med.f.for')}
+        </Text>
+        <Text variant="bodyStrong" style={{ color: c.text.primary }} testID="med-for">
+          {t('med.f.forYou', { name: firstName })}
+        </Text>
+      </View>
       <Text variant="caption" style={{ color: c.text.secondary }}>
         {t('med.f.requiredNote')}
       </Text>
@@ -163,7 +157,6 @@ function ForLine({ firstName }: { firstName: string }) {
 function Page1(p: ScheduleViewProps) {
   const d = p.draft;
   const set = (patch: Partial<ScheduleDraft>) => p.onDraft({ ...d, ...patch });
-  const missing = missingText(page1Missing(d));
   return (
     <>
       <ForLine firstName={p.firstName} />
@@ -183,26 +176,39 @@ function Page1(p: ScheduleViewProps) {
         label={t('med.f.name')}
         value={d.name}
         onChangeText={(name) => set({ name })}
-        helper={t('med.f.nameHelper')}
+        placeholder={t('med.f.namePlaceholder')}
+        leadingIcon="search"
         maxLength={200}
         autoCapitalize="none"
         autoCorrect={false}
       />
-      <TextField testID="med-strength" label={t('med.f.strength')} value={d.strength} onChangeText={(strength) => set({ strength })} helper={t('med.f.strengthHelper')} maxLength={100} />
-      <SelectSheet
-        testID="med-form"
-        label={t('med.f.form')}
-        title={t('med.f.formTitle')}
-        placeholder={t('med.f.formPlaceholder')}
-        options={FORMS.map((f) => ({ value: f, label: t(`med.form.${f}` as StringKey) }))}
-        value={d.form}
-        onChange={(form) => set({ form: form as FormKey, unit: unitForForm(form as FormKey) })}
-      />
+      <View style={styles.pair}>
+        <View style={styles.fill}>
+          <TextField testID="med-strength" label={t('med.f.strength')} value={d.strength} onChangeText={(strength) => set({ strength })} placeholder={t('med.f.strengthHelper')} maxLength={100} />
+        </View>
+        <View style={styles.fill}>
+          <SelectSheet
+            testID="med-form"
+            label={t('med.f.form')}
+            title={t('med.f.formTitle')}
+            placeholder={t('med.f.formPlaceholder')}
+            options={FORMS.map((f) => ({ value: f, label: t(`med.form.${f}` as StringKey) }))}
+            value={d.form}
+            onChange={(form) => set({ form: form as FormKey })}
+          />
+        </View>
+      </View>
       <AmountField draft={d} onChange={(amount, unit) => set({ amount, unit })} />
-      <Footer missing={missing}>
-        <PrimaryButton testID="med-m03-next" label={t('med.m03.nextSchedule')} onPress={() => p.onPage(2)} disabled={missing !== null} />
-      </Footer>
     </>
+  );
+}
+
+function Page1Footer(p: ScheduleViewProps) {
+  const missing = missingText(page1Missing(p.draft));
+  return (
+    <PinnedFooter hintTestID="med-m03-missing" hint={missing}>
+      <PrimaryButton testID="med-m03-next" label={t('med.m03.nextSchedule')} onPress={() => p.onPage(2)} disabled={missing !== null} />
+    </PinnedFooter>
   );
 }
 
@@ -211,11 +217,12 @@ export function AmountField({
   onChange,
   required = true,
 }: {
-  draft: { amount: string; unit: UnitKey };
-  onChange: (amount: string, unit: UnitKey) => void;
+  draft: { amount: string; unit: UnitKey | null };
+  onChange: (amount: string, unit: UnitKey | null) => void;
   required?: boolean;
 }) {
   const labels = UNITS.map(unitLabel);
+  const typed = draft.amount.trim() !== '';
   return (
     <NumberUnitField
       testID="med-amount"
@@ -223,10 +230,14 @@ export function AmountField({
       value={draft.amount}
       onChangeText={(text) => onChange(text, draft.unit)}
       units={labels}
-      unit={unitLabel(draft.unit)}
-      onUnitChange={(u) => onChange(draft.amount, UNITS[labels.indexOf(u)] ?? draft.unit)}
+      unit={draft.unit ? unitLabel(draft.unit) : null}
+      // Tapping the chosen unit again clears it: a unit can also be written in the amount ("1 tablet").
+      onUnitChange={(u) => {
+        const picked = UNITS[labels.indexOf(u)] ?? null;
+        onChange(draft.amount, picked === draft.unit ? null : picked);
+      }}
       helper={t('med.f.amountHelper')}
-      error={draft.amount.trim() !== '' && !amountIsValid(draft.amount) ? t('med.f.amountInvalid') : undefined}
+      error={typed && !amountOk(draft) ? t('med.f.amountInvalid') : undefined}
     />
   );
 }
@@ -261,9 +272,9 @@ function Page2(p: ScheduleViewProps) {
           {d.times.map((tm, i) => (
             <View key={`${removed}-${i}`} style={styles.timeRow}>
               <View style={styles.fill}>
-                <TimeField
+                <TimePickRow
                   testID={`med-time-${i}`}
-                  label={t('med.m03.timeN', { n: i + 1 })}
+                  n={i + 1}
                   value={tm}
                   onChange={(v) => set({ times: d.times.map((x, j) => (j === i ? v : x)) })}
                 />
@@ -280,12 +291,12 @@ function Page2(p: ScheduleViewProps) {
                   }}
                   style={styles.removeTime}
                 >
-                  <Icon name="trash-outline" size="md" color={c.text.error} />
+                  <Icon name="trash-outline" size="md" color={c.text.secondary} />
                 </Pressable>
               ) : null}
             </View>
           ))}
-          {d.times.length < 12 ? <Button testID="med-time-add" label={t('med.m03.addTime')} variant="secondary" onPress={() => set(withAddedSlot(d))} /> : null}
+          {d.times.length < 12 ? <Button testID="med-time-add" label={t('med.m03.addTime')} variant="text" onPress={() => set(withAddedSlot(d))} /> : null}
         </View>
       )}
 
@@ -339,12 +350,57 @@ function Page2(p: ScheduleViewProps) {
         </View>
       )}
 
-      <Footer missing={missing}>
-        <View style={styles.buttons}>
-          {p.mode === 'edit' ? null : <Button testID="med-m03-back" label={t('med.m03.back')} variant="secondary" onPress={() => p.onPage(1)} />}
-          <PrimaryButton testID="med-m03-next" label={t('med.m03.nextReview')} onPress={() => p.onPage(3)} disabled={missing !== null} />
+    </>
+  );
+}
+
+function Page2Footer(p: ScheduleViewProps) {
+  const missing = missingText(page2Missing(p.draft, p.today, { pastStartAllowed: false }));
+  return (
+    <PinnedFooter hintTestID="med-m03-missing" hint={missing} back={p.mode === 'edit' ? undefined : { label: t('med.m03.back'), onPress: () => p.onPage(1), testID: 'med-m03-back' }}>
+      <PrimaryButton testID="med-m03-next" label={t('med.m03.nextReview')} onPress={() => p.onPage(3)} disabled={missing !== null} />
+    </PinnedFooter>
+  );
+}
+
+/** A time slot as the board draws it: a clock icon and "9:00 AM", or a dashed "Pick a time". It opens the wheel; nothing is set until Done (B1: never pre-filled). */
+export function TimePickRow({ value, onChange, n, label: fieldLabel, testID }: { value: Time24 | null; onChange: (v: Time24) => void; n: number; label?: string; testID: string }) {
+  const name = fieldLabel ?? t('med.m03.timeN', { n });
+  const { color: c } = useTheme();
+  const [open, setOpen] = useState(false);
+  const [wheel, setWheel] = useState(() => new Date(2026, 0, 1, 9, 0));
+  const label = value ? clock(timeToHhmm(value)) : t('med.m03.pickTime');
+  const openWheel = () => {
+    setWheel(new Date(2026, 0, 1, value ? value.hour : 9, value ? value.minute : 0));
+    setOpen(true);
+  };
+  return (
+    <>
+      <Pressable
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={`${name}: ${label}`}
+        onPress={openWheel}
+        style={({ pressed }) => [styles.timePick, { borderColor: value ? c.text.tertiary : c.bg.divider, borderStyle: value ? 'solid' : 'dashed', backgroundColor: c.bg.glass }, pressed && partStyles.dim]}
+      >
+        <Icon name="time-outline" size="md" color={value ? c.text.primary : c.text.tertiary} />
+        <Text variant="body" tabular style={{ color: value ? c.text.primary : c.text.tertiary }} testID={`${testID}-value`}>
+          {label}
+        </Text>
+      </Pressable>
+      <BottomSheet visible={open} onClose={() => setOpen(false)} title={name} testID={`${testID}-sheet`}>
+        <View style={styles.sheetBody}>
+          <TimeWheel testID={`${testID}-wheel`} twelveHour value={wheel} onChange={setWheel} />
+          <PrimaryButton
+            testID={`${testID}-done`}
+            label={t('med.m03.often.apply')}
+            onPress={() => {
+              onChange({ hour: wheel.getHours(), minute: wheel.getMinutes() });
+              setOpen(false);
+            }}
+          />
         </View>
-      </Footer>
+      </BottomSheet>
     </>
   );
 }
@@ -389,19 +445,25 @@ function Page3(p: ScheduleViewProps) {
       </Text>
     </Pressable>
   );
-  const meta = [d.strength.trim(), d.form ? t(`med.form.${d.form}` as StringKey) : '', d.kind === 'supplement' ? t('med.f.supplement') : t('med.f.medicine')].filter(Boolean).join(' · ');
+  const meta = [d.form ? t(`med.form.${d.form}` as StringKey) : '', d.strength.trim(), d.kind === 'supplement' ? t('med.f.supplement') : t('med.f.medicine')].filter(Boolean).join(' · ');
   const instructions = instructionsText(d);
-  const confirmLabel = p.mode === 'edit' ? t('med.m03.confirmEdit') : p.mode === 'new' ? t('med.m03.confirmNew') : t('med.m03.confirm');
   return (
     <>
-      <GlassCard testID="med-summary" style={styles.gap2}>
-        <Text variant="title2" style={{ color: c.text.primary }} testID="med-sum-name">
-          {d.name.trim()}
-        </Text>
-        <Text variant="callout" style={{ color: c.text.secondary }}>
-          {meta}
-        </Text>
-        {p.mode === 'edit' ? null : row(t('med.m03.sum.amount'), d.amount.trim() === '' ? '' : `${d.amount.trim()} ${unitLabel(d.unit)}`, 1, 'amount')}
+      <GlassCard testID="med-summary" padding={0}>
+        <View style={styles.sumHead}>
+          <View style={[styles.sumTile, { backgroundColor: d.kind === 'supplement' ? c.bg.tintTeal : c.bg.tintBlue }]}>
+            <MedicineIcon form="tablet" supplement={d.kind === 'supplement'} size="md" color={d.kind === 'supplement' ? c.text.teal : c.action.blue} />
+          </View>
+          <View style={styles.fill}>
+            <Text variant="title3" style={{ color: c.text.primary }} testID="med-sum-name">
+              {d.name.trim()}
+            </Text>
+            <Text variant="callout" style={{ color: c.text.secondary }}>
+              {meta}
+            </Text>
+          </View>
+        </View>
+        {p.mode === 'edit' ? null : row(t('med.m03.sum.amount'), amountText(d), 1, 'amount')}
         {row(t('med.m03.sum.often'), howOftenValue(d), 2, 'often')}
         {row(t('med.m03.sum.times'), timesValue(d), 2, 'times')}
         {d.food ? row(t('med.m03.sum.food'), t(`med.m03.food.${d.food}` as StringKey), 2, 'food') : null}
@@ -412,7 +474,7 @@ function Page3(p: ScheduleViewProps) {
 
       {p.mode === 'add' ? (
         p.duplicate.kind === 'none' ? (
-          <NoteCard testID="med-dup-none" icon="checkmark-circle" title={t('med.m03.dup.none')} body={t('med.m03.dup.noneBody')} />
+          <NoteCard testID="med-dup-none" tone="success" icon="shield-checkmark-outline" title={t('med.m03.dup.none')} body={t('med.m03.dup.noneBody')} />
         ) : p.duplicate.kind === 'found' ? (
           <NoteCard
             testID="med-dup-found"
@@ -431,6 +493,7 @@ function Page3(p: ScheduleViewProps) {
 
       {p.changedSlot ?? null}
       {p.reactionSlot ?? null}
+      {p.reactionTick ? <Checkbox testID="med-reaction-tick" label={t('med.m03.reactionTick')} checked={p.reactionTick.checked} onChange={p.reactionTick.onChange} /> : null}
 
       {p.mode === 'edit' ? null : (
         <Accordion testID="med-additional" title={t('med.m03.details')}>
@@ -462,11 +525,16 @@ function Page3(p: ScheduleViewProps) {
           {t('med.m03.newNote')}
         </Text>
       ) : null}
-      <View style={styles.buttons}>
-        <Button testID="med-m03-back" label={t('med.m03.back')} variant="secondary" onPress={() => p.onPage(2)} />
-        <PrimaryButton testID="med-m03-confirm" label={p.saving ? t('med.m03.saving') : confirmLabel} onPress={p.onConfirm} disabled={p.saving || p.offline} />
-      </View>
     </>
+  );
+}
+
+function Page3Footer(p: ScheduleViewProps) {
+  const confirmLabel = p.mode === 'edit' ? t('med.m03.confirmEdit') : p.mode === 'new' ? t('med.m03.confirmNew') : t('med.m03.confirm');
+  return (
+    <PinnedFooter back={{ label: t('med.m03.back'), onPress: () => p.onPage(2), testID: 'med-m03-back' }}>
+      <PrimaryButton testID="med-m03-confirm" label={p.saving ? t('med.m03.saving') : confirmLabel} onPress={p.onConfirm} disabled={p.saving || p.offline || (p.reactionTick ? !p.reactionTick.checked : false)} />
+    </PinnedFooter>
   );
 }
 
@@ -621,6 +689,11 @@ function EndSheet(p: ScheduleViewProps) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  forRow: { minHeight: 40, borderRadius: radius.input, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  pair: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
+  timePick: { minHeight: 48, borderWidth: 1, borderRadius: radius.input, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  sumHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg },
+  sumTile: { width: 40, height: 40, borderRadius: radius.iconChip, alignItems: 'center', justifyContent: 'center' },
   stepper: { paddingHorizontal: space.lg },
   gap2: { gap: space.sm },
   footer: { gap: space.sm },
@@ -628,7 +701,7 @@ const styles = StyleSheet.create({
   timeRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
   removeTime: { width: size.touchMin, height: size.touchMin, alignItems: 'center', justifyContent: 'center' },
   valueRow: { minHeight: size.touchMin, borderWidth: 1, borderRadius: radius.input, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  sumRow: { flexDirection: 'row', gap: space.md, justifyContent: 'space-between', minHeight: size.touchMin, alignItems: 'center' },
+  sumRow: { flexDirection: 'row', gap: space.md, justifyContent: 'space-between', minHeight: 40, alignItems: 'center', paddingHorizontal: space.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(120,130,150,0.18)' },
   sheetBody: { gap: space.md, paddingVertical: space.md },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   stepBtn: { width: size.touchMin, height: size.touchMin, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },

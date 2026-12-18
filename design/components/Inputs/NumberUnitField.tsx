@@ -15,7 +15,8 @@ export interface NumberUnitFieldProps {
   value: string;
   onChangeText: (text: string) => void;
   units: string[];
-  unit: string;
+  /** null: nothing chosen. Nothing is preselected for an amount (rule 13). */
+  unit: string | null;
   onUnitChange: (unit: string) => void;
   helper?: string;
   error?: string;
@@ -60,7 +61,8 @@ export function NumberUnitField({
           testID={testID && `${testID}-unit`}
           label={t('input.unit')}
           options={units.map((u) => ({ value: u, label: u }))}
-          selected={[unit]}
+          columns={3}
+          selected={unit ? [unit] : []}
           onChange={(next) => next[0] && onUnitChange(next[0])}
           disabled={disabled}
         />

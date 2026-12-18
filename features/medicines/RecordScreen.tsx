@@ -12,15 +12,23 @@ import { todayFor } from './medicineModel';
 import { medicineNotice, type MedicineNoticeStore } from './medicineNotice';
 import { emptyRecord, recordBody, recordFromCourse, recordIsDirty, recordIssue, sameNameCourse, savedWhen, type RecordDraft } from './recordModel';
 import { RecordView } from './RecordView';
+import { ReactionNotice, useAllergyMatches } from './reactionNotice';
+import { healthProfileApi, type HealthProfileApi } from '../../services/profile/health-profile-service';
+import { authService } from '../../services/auth/auth-service';
 import { systemNow } from '../../services/time/system-now';
 
 export interface RecordNav {
   leave: () => void;
+  /** View Reaction: opens that entry in PR-02 and returns here on Back. */
+  viewReaction?: (allergyId: string) => void;
 }
 
 export function useRecordNav(): RecordNav {
   const router = useRouter();
-  return { leave: () => (router.canGoBack() ? router.back() : router.replace('/medications')) };
+  return {
+    leave: () => (router.canGoBack() ? router.back() : router.replace('/medications')),
+    viewReaction: (id) => router.push({ pathname: '/allergies', params: { id } }),
+  };
 }
 
 type Api = Pick<MedicinesApi, 'recordMedicine' | 'getCourse' | 'listCourses'>;
@@ -32,6 +40,9 @@ export function RecordContainer({
   notices = medicineNotice,
   now = systemNow,
   initial,
+  allergyApi = healthProfileApi,
+  allergyDelayMs,
+  firstName,
 }: {
   fromId?: string;
   nav: RecordNav;
@@ -39,6 +50,9 @@ export function RecordContainer({
   notices?: MedicineNoticeStore;
   now?: () => number;
   initial?: RecordDraft;
+  allergyApi?: Pick<HealthProfileApi, 'matchAllergies'>;
+  allergyDelayMs?: number;
+  firstName?: string;
 }) {
   const offline = useConnectivity().status === 'offline';
   const tz = deviceTimeZone();
@@ -77,6 +91,10 @@ export function RecordContainer({
 
   const issue = recordIssue(draft, now(), tz);
   const same = sameNameCourse(existing, draft.name);
+  // M04 §4.2: a recorded reaction shows its card and "How you felt"; Save stays allowed (the dose was already taken).
+  const reactionMatches = useAllergyMatches(draft.name, allergyApi, allergyDelayMs);
+  const reactionOnRecord = reactionMatches.length > 0;
+  const who = firstName ?? (authService.getSession()?.fullName ?? '').trim().split(/\s+/)[0] ?? '';
 
   const save = async () => {
     if (busy.current || recordIssue(draft, now(), tz) !== null || offline) return;
@@ -84,7 +102,7 @@ export function RecordContainer({
     setSaving(true);
     setSaveFailed(false);
     try {
-      const made = await api.recordMedicine(recordBody(draft, tz));
+      const made = await api.recordMedicine(recordBody(reactionOnRecord ? draft : { ...draft, felt: '' }, tz));
       notices.set({
         message: t('med.m04.saved', { name: made.nameAsWritten, when: savedWhen(draft, todayFor(now(), tz)) }),
         undoCourseId: made.id,
@@ -106,6 +124,9 @@ export function RecordContainer({
       }}
       issue={issue}
       sameName={same ? same.nameAsWritten : null}
+      firstName={who}
+      reactionOnRecord={reactionOnRecord}
+      reactionSlot={<ReactionNotice matches={reactionMatches} onView={(id) => nav.viewReaction?.(id)} />}
       onBack={() => (recordIsDirty(draft) && !fromId ? setDiscardOpen(true) : nav.leave())}
       onSave={() => void save()}
       saving={saving}

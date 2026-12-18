@@ -4,14 +4,14 @@
 // an explicit tap. Paused, stopped, finished and not-started courses show no dose chips at all (ST-01).
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
-import { Button } from '../../design/components/Actions/Button';
 import { Skeleton } from '../../design/components/Feedback/Skeleton';
 import { Text } from '../../design/components/Foundations/Text';
 import { Icon } from '../../design/components/Foundations/Icon';
+import type { IconName } from '../../design/components/Foundations/iconNames';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
 import { DoseChip, GlassCard, PrimaryButton, RadioOptionRow } from '../../design/components/Glass';
 import { StatusPill } from '../../design/components/Trust/StatusPill';
-import { space } from '../../design/tokens';
+import { radius, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t, type StringKey } from '../../design/strings';
 import type { CourseDetail, Dose } from '../../services/medicines/medicine-types';
@@ -26,7 +26,13 @@ import {
   showsTodaysDoses,
   type DetailAction,
 } from './medicineModel';
-import { ActionRow, CourseTags, LabelRow, NoteCard, PageHeader, SectionTitle, StatusChip, partStyles } from './MedicineParts';
+import { ActionRow, CourseTags, NoteCard, SectionTitle, StatusChip, partStyles } from './MedicineParts';
+import { GlassCircleButton } from '../../design/components/Actions/GlassCircleButton';
+import { TopBar } from '../../design/components/Navigation/TopBar';
+import { MedicineIcon } from '../../design/components/Foundations/MedicineIcon';
+import { chipSubLine } from '../../design/components/Glass/glassStyle';
+import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
+import { useHeaderTopInset } from '../shell/ScreenHeader';
 
 export type DetailLoad = 'loading' | 'ready' | 'failed' | 'offlineNone' | 'notFound';
 
@@ -49,6 +55,8 @@ export interface MedicineDetailViewProps {
   /** PR-05 / M02: the reminder switch (writes `remindersOn` on the schedule) and Every dose / First dose only. */
   onToggleReminders?: (on: boolean) => void;
   onSetEveryHours?: (mode: 'every_dose' | 'first_dose') => void;
+  /** The dev preview opens the ⋯ menu. */
+  initialMenu?: boolean;
 }
 
 const ACTION_LABEL: Record<DetailAction, StringKey> = {
@@ -67,16 +75,43 @@ const ACTION_LABEL: Record<DetailAction, StringKey> = {
   delete: 'med.detail.delete',
 };
 
+const ACTION_ICON: Partial<Record<DetailAction, IconName>> = {
+  editSchedule: 'time-outline',
+  pause: 'pause-circle-outline',
+  resume: 'checkmark-circle-outline',
+  complete: 'checkmark-circle-outline',
+  stop: 'close-circle-outline',
+  extend: 'calendar-outline',
+  newCourse: 'add-circle-outline',
+  recordAnother: 'add-circle-outline',
+  scheduleInstead: 'calendar-outline',
+  iTookThis: 'checkmark-circle-outline',
+  editDetails: 'create-outline',
+  delete: 'trash-outline',
+};
+
+/** The actions the board draws in its Manage card. Edit Details and Delete are not on the board: they live in the ⋯ menu only (lead decision, D4). */
+const BOARD_ACTIONS = new Set<DetailAction>(['editSchedule', 'pause', 'resume', 'complete', 'stop', 'extend', 'newCourse', 'recordAnother', 'scheduleInstead', 'iTookThis']);
+
 export function MedicineDetailView(p: MedicineDetailViewProps) {
   const { color: c } = useTheme();
+  const top = useHeaderTopInset();
   const [everyOpen, setEveryOpen] = React.useState(false);
+  const [menuOpen, setMenuOpen] = React.useState(Boolean(p.initialMenu));
   const course = p.course;
-  const title = course?.nameAsWritten ?? '';
   const formatTime = (d: Date) => clock(hhmmInZone(d.getTime(), p.timeZone));
+  const ready = p.load === 'ready' && course !== null;
+  const menuActions = course ? detailActions(course).filter((a) => a !== 'logDose') : [];
 
   return (
     <View style={partStyles.fill} testID="med-detail">
-      <PageHeader title={title} onBack={p.onBack} />
+      <View style={{ paddingTop: top }}>
+        <TopBar
+          testID="med-topbar"
+          onBack={p.onBack}
+          right={ready ? <GlassCircleButton testID="med-more" icon="ellipsis-horizontal" accessibilityLabel={t('med.detail.more')} onPress={() => setMenuOpen(true)} /> : undefined}
+        />
+      </View>
       <ScrollView contentContainerStyle={partStyles.page}>
         {p.load === 'loading' || (p.load === 'ready' && !course) ? (
           <View style={styles.gap} testID="med-detail-loading">
@@ -94,6 +129,24 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
           loaded({ ...p, course, formatTime })
         )}
       </ScrollView>
+      <BottomSheet visible={menuOpen} onClose={() => setMenuOpen(false)} title={t('med.detail.more')} testID="med-detail-menu">
+        <View style={styles.gap}>
+          {menuActions.map((a) => (
+            <ActionRow
+              key={a}
+              testID={`med-menu-${a}`}
+              label={t(a === 'editSchedule' ? 'med.detail.editSchedule' : ACTION_LABEL[a])}
+              destructive={a === 'delete' || a === 'stop'}
+              icon={ACTION_ICON[a]}
+              disabled={p.busy}
+              onPress={() => {
+                setMenuOpen(false);
+                p.onAction(a);
+              }}
+            />
+          ))}
+        </View>
+      </BottomSheet>
       <BottomSheet visible={everyOpen} onClose={() => setEveryOpen(false)} title={t('pn.m02.switch')} testID="med-detail-every-sheet">
         <View style={styles.gap}>
           {(['every_dose', 'first_dose'] as const).map((mode) => (
@@ -116,26 +169,37 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
   function loaded(q: MedicineDetailViewProps & { course: CourseDetail; formatTime: (d: Date) => string }) {
     const k = q.course;
     const actions = detailActions(k);
-    const meta = courseMeta(k);
+    const meta = [courseMeta(k), k.route].filter(Boolean).join(' · ');
     const entries = [...k.history, ...(q.moreEntries ?? [])];
     const unscheduled = k.whenNeeded || k.source === 'RECORDED';
     const iso = k.schedule;
+    const supplement = k.kind === 'supplement';
+    const manage = actions.filter((a) => a !== 'logDose' && BOARD_ACTIONS.has(a));
+    const instructionLine = [k.foodTiming ? t(`med.m03.food.${k.foodTiming}` as StringKey) : null, k.instructions].filter(Boolean).join(' · ');
+    const hasAmounts = iso && Object.keys(iso.amounts ?? {}).length > 0;
+    const remindersOff = k.status === 'PAUSED' || k.status === 'DISCONTINUED';
+    const noteText = k.notes;
     return (
       <>
-        <GlassCard testID="med-detail-header" style={styles.gap}>
-          <Text variant="title1" style={{ color: c.text.primary }} testID="med-detail-name">
-            {k.nameAsWritten}
-          </Text>
-          {meta ? (
-            <Text variant="body" tabular style={{ color: c.text.secondary }}>
-              {meta}
-            </Text>
-          ) : null}
-          <View style={styles.chips}>
-            <StatusChip status={k.status} testID="med-detail-status" />
+        <View style={styles.hero} testID="med-detail-header">
+          <View style={[styles.tile, { backgroundColor: supplement ? c.bg.tintTeal : c.bg.tintBlue }]}>
+            <MedicineIcon form="tablet" supplement={supplement} size="lg" color={supplement ? c.text.teal : c.action.blue} />
           </View>
+          <View style={partStyles.fill}>
+            <Text variant="title1" style={{ color: c.text.primary }} testID="med-detail-name">
+              {k.nameAsWritten}
+            </Text>
+            {meta ? (
+              <Text variant="body" tabular style={{ color: c.text.secondary }} testID="med-detail-meta">
+                {meta}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+        <View style={styles.chips}>
+          <StatusChip status={k.status} testID="med-detail-status" />
           <CourseTags course={k} testID="med-detail-tags" />
-        </GlassCard>
+        </View>
 
         {k.reactionOnRecord ? (
           <NoteCard
@@ -151,7 +215,8 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
         {k.status === 'PAUSED' ? (
           <NoteCard
             testID="med-detail-paused"
-            icon="pause-circle-outline"
+            tone="caution"
+            icon="information-circle-outline"
             title={t('med.detail.pausedNoteTitle', { date: k.pausedSince ? shortDate(k.pausedSince, q.today) : '' })}
             body={`${t('med.detail.pausedNoteBody')}${k.pauseReason ? `\n${t('med.detail.reason', { reason: k.pauseReason })}` : ''}`}
           />
@@ -159,7 +224,8 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
         {k.status === 'DISCONTINUED' ? (
           <NoteCard
             testID="med-detail-stopped"
-            icon="close-circle-outline"
+            tone="danger"
+            icon="information-circle-outline"
             title={t('med.detail.stoppedNoteTitle', { date: k.stoppedOn ? shortDate(k.stoppedOn, q.today) : '' })}
             body={`${t('med.detail.stoppedNoteBody')}${k.stopReason ? `\n${t('med.detail.reason', { reason: k.stopReason })}` : ''}`}
           />
@@ -177,7 +243,12 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
             <NoteCard testID="med-detail-completed" icon="checkmark-circle" title={t('med.detail.completedTitle')} body={t('med.detail.completedBody')} />
           )
         ) : null}
-        {k.status === 'INACTIVE' ? <NoteCard testID="med-detail-inactive" icon="information-circle-outline" title={t('med.detail.inactiveTitle')} body={t('med.detail.inactiveBody')} /> : null}
+        {k.status === 'INACTIVE' ? <NoteCard testID="med-detail-inactive" tone="info" icon="information-circle-outline" title={t('med.detail.inactiveTitle')} body={t('med.detail.inactiveBody')} /> : null}
+        {k.status === 'INACTIVE' && k.reactionOnRecord ? (
+          <Text variant="body" style={[styles.talk, { color: c.text.primary, backgroundColor: c.dose.upcoming.bg }]} testID="med-detail-talk">
+            {t('med.detail.talkToDoctor')}
+          </Text>
+        ) : null}
 
         {k.status === 'ACTIVE' && k.whenNeeded ? (
           <PrimaryButton testID="med-detail-log-dose" label={t('med.detail.logDose')} icon="add-circle-outline" onPress={() => q.onAction('logDose')} disabled={q.busy} />
@@ -201,13 +272,17 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
         {k.source !== 'RECORDED' ? (
           <View style={styles.gap} testID="med-detail-how">
             <SectionTitle>{t('med.detail.howTitle')}</SectionTitle>
-            <GlassCard style={styles.gap}>
-              {k.amountPerDose ? <LabelRow label={t('med.detail.amount')} value={k.amountPerDose} /> : null}
-              {k.foodTiming ? <LabelRow label={t('med.detail.food')} value={t(`med.m03.food.${k.foodTiming}` as StringKey)} /> : null}
-              {iso ? <LabelRow testID="med-detail-schedule" label={t('med.detail.schedule')} value={scheduleSummary(iso)} /> : null}
-              {iso && Object.keys(iso.amounts ?? {}).length > 0 ? (
-                <LabelRow
+            <GlassCard padding={0}>
+              <HowRow
+                testID="med-detail-instructions"
+                label={t('med.detail.instructions')}
+                value={instructionLine || (k.amountPerDose ? '' : t('med.detail.noInstructions'))}
+                sub={k.amountPerDose ? t('med.detail.eachTime', { amount: k.amountPerDose }) : undefined}
+              />
+              {hasAmounts && iso ? (
+                <HowRow
                   testID="med-detail-amounts"
+                  divided
                   label={t('med.detail.amountsTitle')}
                   value={iso.times
                     .filter((x) => iso.amounts?.[x])
@@ -215,101 +290,134 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
                     .join('\n')}
                 />
               ) : null}
-              {k.instructions ? <LabelRow label={t('med.detail.instructions')} value={k.instructions} /> : null}
-              {!k.amountPerDose && !k.foodTiming && !iso && !k.instructions ? (
-                <Text variant="callout" style={{ color: c.text.secondary }}>
-                  {t('med.detail.noInstructions')}
-                </Text>
-              ) : null}
-            </GlassCard>
-          </View>
-        ) : null}
-
-        {k.source !== 'RECORDED' ? (
-          <View style={styles.gap}>
-            <SectionTitle>{t('med.detail.remindersTitle')}</SectionTitle>
-            <GlassCard style={styles.gap}>
+              <HowRow
+                testID="med-detail-reminders-row"
+                divided
+                label={t('med.detail.remindersTitle')}
+                value={iso && !iso.asNeeded && !k.whenNeeded ? scheduleTimes(iso) : t('med.detail.remindersNoneShort')}
+                valueTestID="med-detail-schedule"
+                sub={
+                  remindersOff
+                    ? t(k.status === 'PAUSED' ? 'med.detail.offWhilePaused' : 'med.detail.offWhenStopped')
+                    : iso && !iso.asNeeded && !k.whenNeeded
+                      ? scheduleSummary({ ...iso, times: [] }).replace(/ · $/, '') || undefined
+                      : undefined
+                }
+                action={
+                  k.status === 'ACTIVE' && iso && !k.whenNeeded && actions.includes('editSchedule')
+                    ? { label: t('med.detail.edit'), onPress: () => q.onAction('editSchedule'), testID: 'med-detail-edit-reminders' }
+                    : undefined
+                }
+              />
               {k.status === 'ACTIVE' && iso && !iso.asNeeded && !k.whenNeeded ? (
-                <>
-                  <View style={styles.switchRow}>
-                    <View style={partStyles.fill}>
-                      <Text variant="bodyStrong" style={{ color: c.text.primary }}>
-                        {t('pn.m02.switch')}
-                      </Text>
-                      <Text variant="caption" style={{ color: c.text.secondary }} testID="med-detail-reminders">
-                        {iso.remindersOn ? t('pn.m02.switchOn') : t('pn.m02.switchOff')}
-                      </Text>
-                    </View>
-                    <Switch
-                      testID="med-detail-reminders-switch"
-                      accessibilityLabel={t('pn.m02.switch')}
-                      accessibilityState={{ checked: iso.remindersOn, disabled: Boolean(p.busy) || !p.onToggleReminders }}
-                      value={iso.remindersOn}
-                      disabled={Boolean(p.busy) || !p.onToggleReminders}
-                      onValueChange={(on) => p.onToggleReminders?.(on)}
-                      trackColor={{ true: c.action.blue, false: c.bg.divider }}
-                    />
-                  </View>
-                  {iso.everyHours ? (
-                    <View style={styles.everyLine} testID="med-detail-every">
-                      <Text variant="caption" style={{ color: c.text.secondary }}>
-                        {t(iso.everyHoursReminder === 'first_dose' ? 'pn.b.firstDose' : 'pn.b.everyDose')} ·
-                      </Text>
-                      <Pressable testID="med-detail-every-change" accessibilityRole="link" accessibilityLabel={t('pn.b.change')} onPress={() => setEveryOpen(true)} hitSlop={8}>
-                        <Text variant="caption" style={{ color: c.text.link }}>
-                          {t('pn.b.change')}
+                <View style={[styles.switchRow, styles.rowPad, { borderTopColor: c.bg.divider }]}>
+                  <View style={partStyles.fill}>
+                    <Text variant="bodyStrong" style={{ color: c.text.primary }}>
+                      {t('pn.m02.switch')}
+                    </Text>
+                    <Text variant="caption" style={{ color: c.text.secondary }} testID="med-detail-reminders">
+                      {iso.remindersOn ? t('pn.m02.switchOn') : t('pn.m02.switchOff')}
+                    </Text>
+                    {iso.everyHours ? (
+                      <View style={styles.everyLine} testID="med-detail-every">
+                        <Text variant="caption" style={{ color: c.text.secondary }}>
+                          {t(iso.everyHoursReminder === 'first_dose' ? 'pn.b.firstDose' : 'pn.b.everyDose')} ·
                         </Text>
-                      </Pressable>
-                    </View>
-                  ) : null}
-                </>
+                        <Pressable testID="med-detail-every-change" accessibilityRole="link" accessibilityLabel={t('pn.b.change')} onPress={() => setEveryOpen(true)} hitSlop={8}>
+                          <Text variant="caption" style={{ color: c.text.link }}>
+                            {t('pn.b.change')}
+                          </Text>
+                        </Pressable>
+                      </View>
+                    ) : null}
+                  </View>
+                  <Switch
+                    testID="med-detail-reminders-switch"
+                    accessibilityLabel={t('pn.m02.switch')}
+                    accessibilityState={{ checked: iso.remindersOn, disabled: Boolean(p.busy) || !p.onToggleReminders }}
+                    value={iso.remindersOn}
+                    disabled={Boolean(p.busy) || !p.onToggleReminders}
+                    onValueChange={(on) => p.onToggleReminders?.(on)}
+                    trackColor={{ true: c.action.blue, false: c.bg.divider }}
+                  />
+                </View>
               ) : (
-                <Text variant="body" style={{ color: c.text.secondary }} testID="med-detail-reminders">
-                  {k.status === 'PAUSED' || k.status === 'DISCONTINUED' ? t('pn.m02.paused') : t('med.detail.remindersNone')}
+                <Text variant="caption" style={[styles.rowPad, { color: c.text.secondary }]} testID="med-detail-reminders">
+                  {remindersOff ? t('pn.m02.paused') : t('med.detail.remindersNone')}
                 </Text>
               )}
-            </GlassCard>
-          </View>
-        ) : null}
-
-        {iso ? (
-          <View style={styles.gap} testID="med-detail-course">
-            <SectionTitle>{t('med.detail.courseTitle')}</SectionTitle>
-            <GlassCard>
-              <Text variant="body" tabular style={{ color: c.text.primary }}>
-                {iso.endDate
-                  ? t('med.detail.courseRange', { from: shortDate(iso.startDate, q.today), to: shortDate(iso.endDate, q.today) })
-                  : t('med.detail.courseUntilStopped', { from: shortDate(iso.startDate, q.today) })}
-              </Text>
+              {iso ? (
+                <HowRow
+                  testID="med-detail-course"
+                  divided
+                  label={t('med.detail.courseTitle')}
+                  value={t('med.detail.startedOn', { date: shortDate(iso.startDate, q.today) })}
+                  sub={iso.endDate ? t('med.detail.endsOn', { date: shortDate(iso.endDate, q.today) }) : t('med.detail.noEndDate')}
+                />
+              ) : null}
             </GlassCard>
           </View>
         ) : null}
 
         <View style={styles.gap} testID="med-detail-sources">
           <SectionTitle>{t('med.detail.sourcesTitle')}</SectionTitle>
-          <GlassCard style={styles.gap}>
-            <Text variant="bodyStrong" style={{ color: c.text.primary }}>
-              {t(k.source === 'RECORDED' ? 'med.detail.sourceRecorded' : 'med.detail.sourceAdded', { date: shortDate(k.createdAt.slice(0, 10), q.today) })}
-            </Text>
-            <Text variant="callout" style={{ color: c.text.secondary }}>
-              {t('med.detail.sourceNoPrescription')}
-            </Text>
-            <Text variant="caption" style={{ color: c.text.secondary }}>
-              {t('med.detail.asEntered')}
-            </Text>
-            <Text variant="bodyStrong" style={{ color: c.text.primary }} testID="med-detail-as-entered">
-              {k.nameAsWritten}
-            </Text>
-            <Text variant="caption" style={{ color: c.text.tertiary }}>
-              {t('med.detail.asEnteredNote')}
-            </Text>
+          <GlassCard padding={0}>
+            <View style={[styles.sourceRow, styles.rowPad]}>
+              <View style={[styles.sourceTile, { backgroundColor: k.source === 'PRESCRIBED' ? c.bg.tintBlue : c.bg.tintTeal }]}>
+                <Icon name={k.source === 'PRESCRIBED' ? 'document-text-outline' : 'person-outline'} size="md" color={k.source === 'PRESCRIBED' ? c.action.blue : c.text.teal} />
+              </View>
+              <View style={partStyles.fill}>
+                <Text variant="bodyStrong" style={{ color: c.text.primary }}>
+                  {t(k.source === 'RECORDED' ? 'med.detail.sourceRecorded' : k.source === 'PRESCRIBED' ? 'med.detail.sourcePrescribed' : 'med.detail.sourceAdded', { date: shortDate(k.createdAt.slice(0, 10), q.today) })}
+                </Text>
+                {k.source === 'PRESCRIBED' ? null : (
+                  <Text variant="caption" style={{ color: c.text.secondary }}>
+                    {t('med.detail.sourceNoPrescription')}
+                  </Text>
+                )}
+              </View>
+            </View>
+            {/* Rule 12: what the person or the document wrote stays apart from any normalised name. */}
+            <View style={[styles.asWritten, styles.rowPad, { borderTopColor: c.bg.divider }]}>
+              <Text variant="callout" style={[styles.rowLabel, { color: c.text.secondary }]}>
+                {t(k.source === 'PRESCRIBED' ? 'med.detail.asWritten' : 'med.detail.asEntered')}
+              </Text>
+              <View style={partStyles.fill}>
+                <View style={[styles.code, { backgroundColor: c.dose.upcoming.bg }]}>
+                  <Text variant="callout" style={{ color: c.text.primary }} testID="med-detail-as-entered">
+                    {k.nameAsWritten}
+                  </Text>
+                </View>
+                <Text variant="caption" style={{ color: c.text.secondary }}>
+                  {t(k.source === 'PRESCRIBED' ? 'med.detail.asWrittenNote' : 'med.detail.asEnteredNote')}
+                </Text>
+              </View>
+            </View>
           </GlassCard>
         </View>
 
-        {k.takenFor ? <LabelRow label={t('med.detail.takenFor')} value={k.takenFor} /> : null}
+        {k.takenFor ? (
+          <View style={styles.takenFor}>
+            <Text variant="callout" style={{ color: c.text.secondary }}>
+              {t('med.detail.takenFor')}
+            </Text>
+            <Text variant="callout" style={{ color: c.text.primary, flex: 1, textAlign: 'right' }}>
+              {k.takenFor}
+            </Text>
+          </View>
+        ) : null}
 
         <View style={styles.gap} testID="med-detail-history">
-          <SectionTitle>{unscheduled ? t('med.detail.loggedTitle') : t('med.detail.historyTitle')}</SectionTitle>
+          <View style={styles.titleRow}>
+            <SectionTitle>{unscheduled ? t('med.detail.loggedTitle') : t('med.detail.historyTitle')}</SectionTitle>
+            {q.canLoadMore && q.onLoadMore ? (
+              <Pressable testID="med-detail-more" accessibilityRole="button" accessibilityLabel={t('med.detail.seeAll')} onPress={q.onLoadMore} hitSlop={8}>
+                <Text variant="bodyStrong" style={{ color: c.text.link }}>
+                  {q.loadingMore ? t('med.m03.saving') : t('med.detail.seeAll')}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
           <GlassCard style={styles.gap}>
             {entries.length === 0 ? (
               <Text variant="callout" style={{ color: c.text.secondary }} testID="med-detail-history-empty">
@@ -335,25 +443,31 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
                 );
               })
             )}
-            {q.canLoadMore && q.onLoadMore ? (
-              <Button testID="med-detail-more" label={t('med.detail.loadMore')} variant="secondary" loading={q.loadingMore} onPress={q.onLoadMore} />
-            ) : null}
           </GlassCard>
         </View>
 
-        {k.notes ? (
-          <View style={styles.gap} testID="med-detail-notes">
-            <SectionTitle>{t('med.detail.notesTitle')}</SectionTitle>
-            <GlassCard style={styles.gap}>
-              <Text variant="body" style={{ color: c.text.primary }}>
-                {k.notes}
-              </Text>
-              <Text variant="caption" style={{ color: c.text.tertiary }}>
-                {t('med.detail.notesPrivate')}
-              </Text>
-            </GlassCard>
-          </View>
-        ) : null}
+        <View style={styles.gap} testID="med-detail-notes">
+          <SectionTitle>{t('med.detail.notesTitle')}</SectionTitle>
+          <GlassCard>
+            <View style={styles.notesRow}>
+              <View style={partStyles.fill}>
+                <Text variant="body" style={{ color: noteText ? c.text.primary : c.text.secondary }}>
+                  {noteText ?? t('med.detail.noNotes')}
+                </Text>
+                <Text variant="caption" style={{ color: c.text.tertiary }}>
+                  {t('med.detail.notesPrivate')}
+                </Text>
+              </View>
+              {actions.includes('editDetails') ? (
+                <Pressable testID="med-detail-notes-edit" accessibilityRole="button" accessibilityLabel={t('med.detail.notesEdit')} disabled={q.busy} onPress={() => q.onAction('editDetails')} hitSlop={8} style={styles.linkTap}>
+                  <Text variant="bodyStrong" style={{ color: c.text.link }}>
+                    {t(noteText ? 'med.detail.edit' : 'med.detail.add')}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          </GlassCard>
+        </View>
 
         {k.earlierDetails.length > 0 ? (
           <View style={styles.gap} testID="med-detail-earlier">
@@ -373,58 +487,150 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
           </View>
         ) : null}
 
-        <View style={styles.gap} testID="med-detail-manage">
-          <SectionTitle>{t('med.detail.manageTitle')}</SectionTitle>
-          {q.workFailed ? (
-            <Text variant="callout" style={{ color: c.text.error }} testID="med-detail-work-failed" accessibilityRole="alert">
-              {t('med.detail.workFailed')}
-            </Text>
-          ) : null}
-          <GlassCard style={styles.gap}>
-            {actions
-              .filter((a) => a !== 'logDose')
-              .map((a) => (
-                <ActionRow
-                  key={a}
-                  testID={`med-action-${a}`}
-                  label={t(ACTION_LABEL[a])}
-                  destructive={a === 'delete' || a === 'stop'}
-                  icon={a === 'delete' ? 'trash-outline' : undefined}
-                  disabled={q.busy}
-                  onPress={() => q.onAction(a)}
-                />
+        {manage.length > 0 ? (
+          <View style={styles.gap} testID="med-detail-manage">
+            <SectionTitle>{t('med.detail.manageTitle')}</SectionTitle>
+            {q.workFailed ? (
+              <Text variant="callout" style={{ color: c.text.error }} testID="med-detail-work-failed" accessibilityRole="alert">
+                {t('med.detail.workFailed')}
+              </Text>
+            ) : null}
+            <GlassCard padding={0}>
+              {manage.map((a, i) => (
+                <View key={a} style={i > 0 ? [styles.manageDivider, { borderTopColor: c.bg.divider }] : undefined}>
+                  <Pressable
+                    testID={`med-action-${a}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={t(a === 'editSchedule' ? 'med.detail.editReminderTimes' : ACTION_LABEL[a])}
+                    accessibilityState={{ disabled: Boolean(q.busy) }}
+                    disabled={q.busy}
+                    onPress={() => q.onAction(a)}
+                    style={({ pressed }) => [styles.manageRow, pressed && partStyles.dim]}
+                  >
+                    <Icon name={ACTION_ICON[a] ?? 'chevron-forward'} size="md" color={a === 'stop' ? c.text.error : c.text.link} />
+                    <Text variant="bodyStrong" style={{ color: a === 'stop' ? c.text.error : c.text.link, flex: 1 }}>
+                      {t(a === 'editSchedule' ? 'med.detail.editReminderTimes' : ACTION_LABEL[a])}
+                    </Text>
+                    <Icon name="chevron-forward" size="md" color={a === 'stop' ? c.text.error : c.text.tertiary} />
+                  </Pressable>
+                </View>
               ))}
-          </GlassCard>
-        </View>
+            </GlassCard>
+            <Text variant="caption" style={{ color: c.text.secondary }} testID="med-detail-footnote">
+              {t('med.detail.manageFootnote')}
+            </Text>
+          </View>
+        ) : null}
       </>
     );
   }
 }
 
-/** One of today's doses: its time and the server's word for it. No Taken or Skip button (T3 owns Today). */
-function DoseLine({ dose, formatTime }: { dose: Dose; formatTime: (d: Date) => string }) {
+function scheduleTimes(s: NonNullable<CourseDetail['schedule']>): string {
+  if (s.everyHours) return scheduleSummary(s);
+  return s.times.map(clock).join(' · ');
+}
+
+/** One row of the How to take card: the label at the left, the value and a small line under it, an optional link at the right. */
+function HowRow({
+  label,
+  value,
+  sub,
+  action,
+  divided = false,
+  testID,
+  valueTestID,
+}: {
+  label: string;
+  value: string;
+  sub?: string;
+  action?: { label: string; onPress: () => void; testID?: string };
+  divided?: boolean;
+  testID?: string;
+  valueTestID?: string;
+}) {
   const { color: c } = useTheme();
   return (
-    <View style={styles.entry} testID={`med-dose-${dose.scheduledTime.replace(':', '')}`}>
+    <View testID={testID} style={[styles.howRow, styles.rowPad, divided ? { borderTopColor: c.bg.divider, borderTopWidth: StyleSheet.hairlineWidth } : null]}>
+      <Text variant="callout" style={[styles.rowLabel, { color: c.text.secondary }]}>
+        {label}
+      </Text>
+      <View style={partStyles.fill}>
+        {value ? (
+          <Text variant="body" tabular style={{ color: c.text.primary }} testID={valueTestID}>
+            {value}
+          </Text>
+        ) : null}
+        {sub ? (
+          <Text variant="caption" style={{ color: c.text.secondary }}>
+            {sub}
+          </Text>
+        ) : null}
+      </View>
+      {action ? (
+        <Pressable testID={action.testID} accessibilityRole="button" accessibilityLabel={action.label} onPress={action.onPress} hitSlop={8} style={styles.linkTap}>
+          <Text variant="bodyStrong" style={{ color: c.text.link }}>
+            {action.label}
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/** One of today's doses: time and group at the left, the server's word as a chip at the right with "at 8:12 AM" under it. No Taken or Skip button (T3 owns Today). */
+function DoseLine({ dose, formatTime }: { dose: Dose; formatTime: (d: Date) => string }) {
+  const { color: c } = useTheme();
+  const stacked = useFontScale() > STACK_AT_FONT_SCALE;
+  const state = doseDisplayState(dose);
+  const sub = chipSubLine(state, formatTime);
+  const key = dose.scheduledTime.replace(':', '');
+  return (
+    <View style={[styles.entry, stacked && styles.entryStacked]} testID={`med-dose-${key}`}>
       <View style={partStyles.fill}>
         <Text variant="bodyStrong" tabular style={{ color: c.text.primary }}>
           {clock(dose.displayTime)}
         </Text>
-        <Text variant="caption" style={{ color: c.text.secondary }} testID={`med-dose-${dose.scheduledTime.replace(':', '')}-detail`}>
+        <Text variant="caption" style={{ color: c.text.secondary }} testID={`med-dose-${key}-detail`}>
           {[t(`med.detail.group.${dose.group}` as StringKey), doseAmount(dose)].filter((x) => x).join(' · ')}
         </Text>
       </View>
-      <DoseChip state={doseDisplayState(dose)} formatTime={formatTime} testID={`med-dose-${dose.scheduledTime.replace(':', '')}-status`} />
+      <View style={styles.chipCol}>
+        <DoseChip state={state} formatTime={formatTime} wordOnly testID={`med-dose-${key}-status`} />
+        {sub ? (
+          <Text variant="chip" tabular style={{ color: c.text.tertiary }} testID={`med-dose-${key}-sub`}>
+            {sub}
+          </Text>
+        ) : null}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   gap: { gap: space.md },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  tile: { width: 60, height: 60, borderRadius: radius.iconChip + 4, alignItems: 'center', justifyContent: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs },
+  talk: { padding: space.lg, borderRadius: radius.card },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
   entry: { flexDirection: 'row', alignItems: 'center', gap: space.md, justifyContent: 'space-between' },
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  entryStacked: { flexDirection: 'column', alignItems: 'flex-start' },
+  chipCol: { alignItems: 'flex-end', gap: 3, flexShrink: 0 },
+  howRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
+  rowPad: { paddingHorizontal: space.lg, paddingVertical: space.md },
+  rowLabel: { width: 104, flexShrink: 0 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderTopWidth: StyleSheet.hairlineWidth },
   everyLine: { flexDirection: 'row', gap: space.xs },
+  sourceRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  sourceTile: { width: 40, height: 40, borderRadius: radius.iconChip, alignItems: 'center', justifyContent: 'center' },
+  asWritten: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, borderTopWidth: StyleSheet.hairlineWidth },
+  code: { alignSelf: 'flex-start', borderRadius: radius.sm, paddingHorizontal: space.sm, paddingVertical: 2, marginBottom: 2 },
+  takenFor: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md },
+  notesRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  linkTap: { minHeight: 44, justifyContent: 'center' },
+  manageRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52, paddingHorizontal: space.lg },
+  manageDivider: { borderTopWidth: StyleSheet.hairlineWidth },
 });
 
 export { Icon };

@@ -57,12 +57,15 @@ const ALLOWED = new Set([
   // entries the server matched, so View Reaction can open the right one. The app decides no match here.
   'services/medicines/medicine-types.ts',
   // Plan v2 P7 T3 (D8): M03 shows a note for a recorded reaction on the name being scheduled. It is
-  // information only and never blocks (no tick, Confirm & Add stays on). The SERVER decides the match
+  // information. M03-OD-1 v1.1 (phase 11 D4, locked board): a reaction of kind allergy or "not sure" asks for the tick "I've checked with my doctor or pharmacist" before Confirm & Add; a side effect only informs. The SERVER decides the match
   // (`GET /patient/allergies/match`); the app keeps no copy of the rule and reads none of the person's
   // entries. reactionNotice.tsx asks and draws the note; a failed check shows nothing, never "no allergy".
   'features/medicines/reactionNotice.tsx',
   // Names only (still matches the pattern): the /allergies route it opens, and the prop that passes the server's check in.
   'features/medicines/ScheduleScreen.tsx',
+  // Plan v2 phase 11 D4 (M04 §4.2): Record a Medicine Taken shows the same server-decided card for the typed name and the optional
+  // "How you felt" note. It never blocks Save. Names only: the prop that passes the server's check in and the /allergies route.
+  'features/medicines/RecordScreen.tsx',
   // The dev preview of that note, with fixed synthetic answers in place of the server ("Penicillin", "Testmetformin"). No entries are read.
   'features/dev-preview/MedicinesPreview.tsx',
   // Plan v2 P9 T10: a Reaction entry on the Timeline only opens the Allergies screen (names only), and the

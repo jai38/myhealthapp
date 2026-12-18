@@ -6,9 +6,12 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Button } from '../../design/components/Actions/Button';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
 import { SegmentedControl } from '../../design/components/Containers/SegmentedControl';
+import { GlassCircleButton } from '../../design/components/Actions/GlassCircleButton';
+import { ScreenHeader } from '../shell/ScreenHeader';
 import { EmptyState } from '../../design/components/Feedback/EmptyState';
 import { Skeleton } from '../../design/components/Feedback/Skeleton';
 import { Icon } from '../../design/components/Foundations/Icon';
+import { MedicineIcon } from '../../design/components/Foundations/MedicineIcon';
 import type { IconName } from '../../design/components/Foundations/iconNames';
 import { Text } from '../../design/components/Foundations/Text';
 import { SearchField } from '../../design/components/Inputs/SearchField';
@@ -75,6 +78,11 @@ export function MedicationsView(p: MedicationsViewProps) {
 
   return (
     <View style={styles.fill} testID="med-list">
+      <ScreenHeader
+        title={t('med.title')}
+        testID="med-title"
+        right={<GlassCircleButton testID="med-search" icon="search" accessibilityLabel={t('med.search')} onPress={p.onOpenSearch} />}
+      />
       <ScrollView contentContainerStyle={[styles.page, { paddingBottom: clearance + 96 }]} keyboardShouldPersistTaps="handled">
         {p.offline && p.courses ? (
           <Text variant="callout" style={{ color: c.text.secondary }} testID="med-offline" accessibilityLiveRegion="polite">
@@ -84,14 +92,17 @@ export function MedicationsView(p: MedicationsViewProps) {
 
         {firstTime ? (
           <GlassCard testID="med-first" style={styles.first}>
-            <Text variant="title2" style={{ color: c.text.primary }}>
+            <View style={[styles.firstTile, { backgroundColor: c.bg.tintBlue }]}>
+              <MedicineIcon form="tablet" size="md" color={c.action.blue} />
+            </View>
+            <Text variant="title3" align="center" style={{ color: c.text.primary }}>
               {t('med.first.title')}
             </Text>
-            <Text variant="body" style={{ color: c.text.secondary }}>
+            <Text variant="body" align="center" style={{ color: c.text.secondary }}>
               {t('med.first.body')}
             </Text>
             <Button testID="med-first-scan" label={t('med.first.scan')} variant="primary" fullWidth onPress={() => p.onChoose('scan')} />
-            <Button testID="med-first-schedule" label={t('med.first.schedule')} variant="secondary" fullWidth onPress={() => p.onChoose('schedule')} />
+            <Button testID="med-first-schedule" label={t('med.first.schedule')} variant="text" onPress={() => p.onChoose('schedule')} />
           </GlassCard>
         ) : (
           <>
@@ -106,34 +117,9 @@ export function MedicationsView(p: MedicationsViewProps) {
                   </Text>
                 </Pressable>
               </View>
-            ) : (
-              <View style={styles.filterRow}>
-                <View style={styles.fill}>
-                  <SegmentedControl
-                    testID="med-filter"
-                    options={[
-                      { value: 'all', label: t('med.filter.all') },
-                      { value: 'medicine', label: t('med.filter.medicine') },
-                      { value: 'supplement', label: t('med.filter.supplement') },
-                    ]}
-                    value={p.kind}
-                    onChange={p.onKind}
-                  />
-                </View>
-                <Pressable
-                  testID="med-search"
-                  accessibilityRole="button"
-                  accessibilityLabel={t('med.search')}
-                  onPress={p.onOpenSearch}
-                  hitSlop={6}
-                  style={[styles.searchButton, { backgroundColor: c.bg.glass, borderColor: c.bg.glassEdge }]}
-                >
-                  <Icon name="search" size="md" color={c.text.primary} />
-                </Pressable>
-              </View>
-            )}
-
+            ) : null}
             <SegmentedControl testID="med-tabs" options={tabs} value={tabs.some((x) => x.value === p.tab) ? p.tab : 'scheduled'} onChange={p.onTab} />
+            {searching ? null : <FilterPills value={p.kind} onChange={p.onKind} />}
             <Text variant="callout" style={{ color: c.text.secondary }} testID="med-subtitle">
               {t(SUBTITLE[p.tab])}
             </Text>
@@ -194,11 +180,44 @@ export function MedicationsView(p: MedicationsViewProps) {
       <BottomSheet visible={p.addOpen} onClose={p.onCloseAdd} title={t('med.add.title')} testID="med-add-sheet">
         <View style={styles.choices}>
           <Choice testID="med-add-scan" icon="scan-outline" title={t('med.add.scan')} help={t('med.add.scanHelp')} onPress={() => p.onChoose('scan')} />
-          <Choice testID="med-add-schedule" icon="alarm-outline" title={t('med.add.schedule')} help={t('med.add.scheduleHelp')} onPress={() => p.onChoose('schedule')} />
+          <Choice testID="med-add-schedule" icon="calendar-outline" title={t('med.add.schedule')} help={t('med.add.scheduleHelp')} onPress={() => p.onChoose('schedule')} />
           <Choice testID="med-add-record" icon="checkmark-circle-outline" title={t('med.add.record')} help={t('med.add.recordHelp')} onPress={() => p.onChoose('record')} />
-          <Button testID="med-add-cancel" label={t('common.cancel')} variant="secondary" fullWidth onPress={p.onCloseAdd} />
+          <Button testID="med-add-cancel" label={t('common.cancel')} variant="text" fullWidth onPress={p.onCloseAdd} />
         </View>
       </BottomSheet>
+    </View>
+  );
+}
+
+/** All · Medicines · Supplements: outlined pills, the chosen one solid blue (M01 v1.1). */
+function FilterPills({ value, onChange }: { value: KindFilter; onChange: (k: KindFilter) => void }) {
+  const { color: c } = useTheme();
+  const options: { value: KindFilter; label: string }[] = [
+    { value: 'all', label: t('med.filter.all') },
+    { value: 'medicine', label: t('med.filter.medicine') },
+    { value: 'supplement', label: t('med.filter.supplement') },
+  ];
+  return (
+    <View style={styles.pills} testID="med-filter" accessibilityRole="radiogroup">
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            testID={`med-filter-${o.value}`}
+            accessibilityRole="radio"
+            accessibilityLabel={o.label}
+            accessibilityState={{ checked: on }}
+            hitSlop={{ top: 6, bottom: 6 }}
+            onPress={() => onChange(o.value)}
+            style={[styles.pill, on ? { backgroundColor: c.action.blue, borderColor: c.action.blue } : { backgroundColor: c.bg.glass, borderColor: c.bg.glassEdge }]}
+          >
+            <Text variant="callout" style={{ color: on ? c.text.inverse : c.text.primary, fontWeight: '600' }}>
+              {o.label}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -277,7 +296,7 @@ function HistoryBody(p: MedicationsViewProps & { courses: Course[] }) {
           </Text>
           {view.thisWeek.length > 0 ? (
             <>
-              <Text variant="bodyStrong" style={{ color: c.text.secondary }} testID="med-history-thisweek">
+              <Text variant="overline" style={{ color: c.text.tertiary, textTransform: 'uppercase' }} testID="med-history-thisweek">
                 {t('med.history.thisWeek')}
               </Text>
               <RowsCard>{view.thisWeek.map(row)}</RowsCard>
@@ -285,7 +304,7 @@ function HistoryBody(p: MedicationsViewProps & { courses: Course[] }) {
           ) : null}
           {view.earlier.length > 0 ? (
             <>
-              <Text variant="bodyStrong" style={{ color: c.text.secondary }} testID="med-history-earlier">
+              <Text variant="overline" style={{ color: c.text.tertiary, textTransform: 'uppercase' }} testID="med-history-earlier">
                 {t('med.history.earlier')}
               </Text>
               <RowsCard>{earlierShown.map(row)}</RowsCard>
@@ -341,11 +360,12 @@ export { clock };
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   page: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.md },
-  first: { gap: space.md },
+  first: { gap: space.md, alignItems: 'stretch' },
   pauses: { gap: space.xxs },
   pauseRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  filterRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  searchButton: { width: size.touchMin, height: size.touchMin, borderRadius: radius.full, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  pill: { minHeight: 36, paddingHorizontal: space.lg, borderRadius: radius.full, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  firstTile: { width: 52, height: 52, borderRadius: radius.iconChip, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
   searchBar: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   cancel: { minHeight: size.touchMin, justifyContent: 'center', paddingHorizontal: space.sm },
   skeletons: { gap: space.md },

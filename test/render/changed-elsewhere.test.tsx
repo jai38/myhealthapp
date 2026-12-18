@@ -28,7 +28,8 @@ describe.each(THEMES)('Edit Details (%s)', (theme) => {
     const nav = { back: vi.fn(), openSchedule: vi.fn(), openRecord: vi.fn(), viewReaction: vi.fn() };
     await render(wrap(<MedicineDetailContainer id="c1" nav={nav} api={f.api} notices={new MedicineNoticeStore()} now={() => NOW} />, theme));
     await screen.findByTestId('med-detail-name');
-    await press('med-action-editDetails');
+    await press('med-more');
+    await press('med-menu-editDetails');
     await screen.findByTestId('med-edit-sheet');
     return f;
   };

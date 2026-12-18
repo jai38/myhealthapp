@@ -24,6 +24,13 @@ const has = (id: string) => screen.queryByTestId(id) !== null;
 const press = async (id: string) => {
   await fireEvent.press(screen.getByTestId(id));
 };
+const pickTime = async (id: string, hour: number, minute: number, pm: boolean) => {
+  await press(id);
+  await press(`${id}-wheel-period-${pm ? 1 : 0}`);
+  await press(`${id}-wheel-hour-${hour}`);
+  await press(`${id}-wheel-minute-${minute}`);
+  await press(`${id}-done`);
+};
 const wrap = (node: React.ReactNode, scheme: 'light' | 'dark' = 'light') => <ThemeProvider scheme={scheme}>{node}</ThemeProvider>;
 
 afterEach(() => {
@@ -139,7 +146,8 @@ describe('M02 detail rules', () => {
   it('delete asks first, then removes the course', async () => {
     const { f, nav } = await detail();
     await screen.findByTestId('med-detail-name');
-    await press('med-action-delete');
+    await press('med-more');
+    await press('med-menu-delete');
     expect(f.courses.some((c) => c.id === 'c1')).toBe(true);
     await press('med-delete-dialog-primary');
     await waitFor(() => expect(f.courses.some((c) => c.id === 'c1')).toBe(false));
@@ -203,14 +211,12 @@ describe('M03 flow', () => {
     await screen.findByTestId('med-m03-page1');
     await press('med-kind-medicine');
     await fireEvent.changeText(screen.getByTestId('med-name'), 'Testmed A 500 mg');
-    await fireEvent.changeText(screen.getByTestId('med-amount-field'), '1');
+    await fireEvent.changeText(screen.getByTestId('med-amount-field'), '1 tablet');
     await press('med-m03-next');
     expect(await screen.findByTestId('med-m03-page2')).toBeTruthy();
     // No time is filled in: the next step stays off until the person picks one.
     expect(screen.getByTestId('med-m03-missing')).toBeTruthy();
-    await fireEvent.changeText(screen.getByTestId('med-time-0-hour'), '8');
-    await fireEvent.changeText(screen.getByTestId('med-time-0-minute'), '30');
-    await press('med-time-0-period-am');
+    await pickTime('med-time-0', 8, 30, false);
     await press('med-m03-next');
     await screen.findByTestId('med-m03-page3');
     expect(f.calls.filter((c) => c.method === 'createCourse')).toHaveLength(0);

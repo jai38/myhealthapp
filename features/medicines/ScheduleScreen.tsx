@@ -14,7 +14,7 @@ import { useConnectivity } from '../../services/network/useConnectivity';
 import { firstName as firstNameOf } from '../healthProfile/healthProfileModel';
 import { healthProfileApi, type HealthProfileApi } from '../../services/profile/health-profile-service';
 import { NoteCard, partStyles } from './MedicineParts';
-import { ReactionNotice, useAllergyMatches } from './reactionNotice';
+import { ReactionNotice, noticeTone, useAllergyMatches } from './reactionNotice';
 import { deviceTimeZone } from './medicineFormat';
 import { todayFor } from './medicineModel';
 import { medicineNotice, type MedicineNoticeStore } from './medicineNotice';
@@ -93,8 +93,12 @@ export function ScheduleContainer({
   const [draft, setDraft] = useState<ScheduleDraft | null>(initialDraft ?? (mode === 'add' ? emptyDraft(today) : null));
   const [loadFailed, setLoadFailed] = useState(false);
   const [page, setPage] = useState<SchedulePage>(initialPage ?? (mode === 'add' ? 1 : 2));
-  // Asked only for the review page, after the person pauses typing. Information only: it never gates Confirm & Add.
+  // Asked only for the review page, after the person pauses typing. An allergy or "not sure" match asks for the tick (M03-OD-1 v1.1); a side effect only informs.
   const reactionMatches = useAllergyMatches(page === 3 ? (draft?.name ?? '') : '', allergyApi, allergyDelayMs);
+  const tickRequired = mode !== 'edit' && noticeTone(reactionMatches) === 'caution';
+  const [checkedWithDoctor, setCheckedWithDoctor] = useState(false);
+  const typedName = draft?.name ?? '';
+  useEffect(() => setCheckedWithDoctor(false), [typedName, tickRequired]);
   const [howOpen, setHowOpen] = useState(false);
   const [endOpen, setEndOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
@@ -163,6 +167,8 @@ export function ScheduleContainer({
 
   const confirm = async () => {
     if (!draft || busy.current) return;
+    // The tick is the person's own act: with a recorded allergy match, nothing is saved until it is given.
+    if (tickRequired && !checkedWithDoctor) return;
     busy.current = true;
     setSaving(true);
     setSaveFailed(null);
@@ -226,6 +232,7 @@ export function ScheduleContainer({
       offline={offline}
       duplicate={duplicate}
       onViewDuplicate={nav.viewCourse}
+      reactionTick={tickRequired ? { checked: checkedWithDoctor, onChange: setCheckedWithDoctor } : null}
       reactionSlot={<ReactionNotice matches={reactionMatches} onView={(id) => nav.viewReaction?.(id)} />}
       changedSlot={
         mode === 'edit' ? (
