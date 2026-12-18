@@ -244,8 +244,9 @@ describe('D19: the Appearance setting', () => {
         <EmergencyPreview state={'ecard-full' as never} theme="dark" />
       </AppearanceThemeProvider>,
     );
-    const card = await screen.findByTestId('ecard-card');
-    expect(StyleSheet.flatten(card.props.style as never)).toMatchObject({ backgroundColor: themes.light.color.bg.surface });
+    // The page itself is the light surface (EM-01: content straight on a white page).
+    const page = await screen.findByTestId('ecard');
+    expect(StyleSheet.flatten(page.props.style as never)).toMatchObject({ backgroundColor: themes.light.color.bg.surface });
   });
 });
 

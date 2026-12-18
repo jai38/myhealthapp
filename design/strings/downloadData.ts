@@ -3,7 +3,13 @@
 // Merged into the catalog in en.ts. Only words the person reads. No health data in any of it (rule 8).
 export const downloadDataStrings = {
   'download.title': 'Download my data',
-  'download.lead': 'One file with your original documents, your data as JSON and CSV, and a readable summary. It’s prepared in the background and kept for 7 days.',
+  'download.lead': 'A copy of everything in your account, in one file.',
+  'download.includeOriginals': 'Your original files',
+  'download.includeOriginalsBody': 'Prescriptions, reports, photos',
+  'download.includeData': 'Data files (JSON, CSV)',
+  'download.includeDataBody': 'Medicines, doses, readings, allergies, profile',
+  'download.includeSummary': 'A readable PDF summary',
+  'download.estimateNote': 'We’ll let you know when it’s ready. The download works for 7 days.',
   'download.estimate': 'About {size} · Wi-Fi recommended',
   'download.estimateUnknown': 'Wi-Fi recommended',
   'download.sizeMb': '{n} MB',
@@ -11,7 +17,7 @@ export const downloadDataStrings = {
   'download.genetic': 'Include genetic reports',
   'download.geneticHelp': 'Left out unless you turn this on.',
   'download.geneticCount': 'Adds {n} genetic or restricted records.',
-  'download.requestButton': 'Request my file',
+  'download.requestButton': 'Prepare My File',
   'download.recheckRequest': 'Confirm it’s you to request your data',
   'download.recheckSave': 'Confirm it’s you to save your data',
   'download.preparingTitle': 'Preparing your file',

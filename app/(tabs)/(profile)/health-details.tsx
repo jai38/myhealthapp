@@ -1,6 +1,6 @@
 import React from 'react';
 import { useRouter } from 'expo-router';
-import { HealthDetailsScreen } from '../features/profile/HealthDetails';
+import { HealthDetailsScreen } from '../../../features/profile/HealthDetails';
 
 // PR-03 Health Details, from the Profile tab. The weight row opens Health Measurements (the weight
 // history); Update opens Add Reading for weight (Plan v2 Phase 9, D12).

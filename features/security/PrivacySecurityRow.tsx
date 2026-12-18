@@ -3,7 +3,7 @@
 // A phone session only, behind the phone sign-in switch.
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Icon, ListGroup, ListRow } from '../../design/components';
+import { NavRow } from '../profile/ProfileParts';
 import { t } from '../../design/strings';
 import { accountSecurity, recoveryCodeOf } from '../../services/auth/account-security-client';
 import { isAppLockOn } from '../../services/security/app-lock';
@@ -11,8 +11,20 @@ import { profileSecuritySubtitle } from './securityModel';
 
 export function PrivacySecurityRow() {
   const router = useRouter();
-  const [subtitle, setSubtitle] = useState<string | undefined>(undefined);
+  const subtitle = usePrivacySecuritySubtitle();
+  return (
+    <NavRow
+      testID="profile-privacy-security"
+      icon="lock-closed-outline"
+      title={t('ps.profileRow')}
+      subtitle={subtitle}
+      onPress={() => router.push('/privacy-security')}
+    />
+  );
+}
 
+function usePrivacySecuritySubtitle(): string | undefined {
+  const [subtitle, setSubtitle] = useState<string | undefined>(undefined);
   useEffect(() => {
     let alive = true;
     void (async () => {
@@ -27,16 +39,5 @@ export function PrivacySecurityRow() {
       alive = false;
     };
   }, []);
-
-  return (
-    <ListGroup>
-      <ListRow
-        testID="profile-privacy-security"
-        leading={<Icon name="shield-checkmark-outline" size="md" tone="primary" />}
-        title={t('ps.profileRow')}
-        subtitle={subtitle}
-        onPress={() => router.push('/privacy-security')}
-      />
-    </ListGroup>
-  );
+  return subtitle;
 }

@@ -220,12 +220,7 @@ function RootLayoutContent() {
                 >
                   <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                   <Stack.Screen name="health-profile" options={{ headerShown: false }} />
-                  <Stack.Screen name="health-details" options={{ headerShown: false }} />
-                  <Stack.Screen name="allergies" options={{ headerShown: false }} />
-                  <Stack.Screen name="implants" options={{ headerShown: false }} />
                   <Stack.Screen name="measurements/add" options={{ headerShown: false, gestureEnabled: false }} />
-                  <Stack.Screen name="units" options={{ headerShown: false }} />
-                  <Stack.Screen name="emergency-contact" options={{ headerShown: false }} />
                   <Stack.Screen name="emergency-card" options={{ headerShown: false }} />
                   <Stack.Screen name="emergency-card-edit" options={{ headerShown: false }} />
                   <Stack.Screen name="emergency-medical-id" options={{ headerShown: false }} />
@@ -234,13 +229,10 @@ function RootLayoutContent() {
                   <Stack.Screen name="medicine/schedule" options={{ headerShown: false, gestureEnabled: false }} />
                   <Stack.Screen name="medicine/record" options={{ headerShown: false, gestureEnabled: false }} />
                   <Stack.Screen name="review/[id]" options={{ headerShown: false, gestureEnabled: false }} />
-                  <Stack.Screen name="privacy-security" options={{ headerShown: false }} />
                   <Stack.Screen name="notification-centre" options={{ headerShown: false }} />
-                  <Stack.Screen name="notifications" options={{ headerShown: false }} />
                   <Stack.Screen name="medicine-reminders" options={{ headerShown: false }} />
                   <Stack.Screen name="reminders-help" options={{ headerShown: false }} />
                   <Stack.Screen name="change-number" options={{ headerShown: false }} />
-                  <Stack.Screen name="download-data" options={{ headerShown: false }} />
                 </Stack>
                 {/* "Record deleted · Undo": the 5 seconds before a delete is sent (Phase 4, D3). */}
                 <PendingDeleteToast />

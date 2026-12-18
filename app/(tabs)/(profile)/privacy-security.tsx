@@ -1,8 +1,8 @@
 import React from 'react';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { PrivacySecurityFlow } from '../features/security/PrivacySecurityFlow';
-import { authService } from '../services/auth/auth-service';
-import { isPhoneSignInEnabled } from '../services/config/phoneSignIn';
+import { PrivacySecurityFlow } from '../../../features/security/PrivacySecurityFlow';
+import { authService } from '../../../services/auth/auth-service';
+import { isPhoneSignInEnabled } from '../../../services/config/phoneSignIn';
 
 // PR-04 Privacy & Security, from the Profile tab. A phone session only, behind the phone sign-in
 // switch; anyone else goes home. The Notifications centre opens it on a screen: ?screen=phones (with

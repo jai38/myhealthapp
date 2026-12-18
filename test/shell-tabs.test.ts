@@ -70,3 +70,25 @@ describe('Records pushed screens keep the tab bar (D5, B-SHELL-03)', () => {
     for (const route of ['add-record', 'review', 'reconcile', 'medicine', 'measurements/add']) expect(inside).not.toContain(route);
   });
 });
+
+describe('Profile pushed screens keep the tab bar (D6, B-SHELL-03)', () => {
+  const profileDir = join(tabsDir, '(profile)');
+  const names = readdirSync(profileDir).map((f) => f.replace(/\.tsx$/, '')).sort();
+
+  it('Health Details, Allergies, Emergency contact, Privacy & Security, Notifications, Settings, Your data and Legal live in the Profile tab stack', () => {
+    for (const route of ['health-details', 'allergies', 'emergency-contact', 'privacy-security', 'notifications', 'settings', 'download-data', 'legal', 'consent', 'help']) {
+      expect(names).toContain(route);
+    }
+  });
+
+  it('the Emergency card, forms and flows stay full screen, outside it', () => {
+    for (const route of ['emergency-card', 'emergency-card-edit', 'emergency-medical-id', 'personal-details', 'change-number']) {
+      expect(names).not.toContain(route);
+    }
+  });
+
+  it('the tab is the (profile) group, so the tab bar highlights Profile for every screen in it', () => {
+    expect(routeNameForTab('profile')).toBe('(profile)');
+    expect(names).toContain('profile');
+  });
+});

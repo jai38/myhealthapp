@@ -5,7 +5,7 @@
 import type { PartialDate } from '../../design/components/Inputs/partialDate';
 import type { Time24 } from '../../design/components/Inputs/time';
 import { t, type StringKey } from '../../design/strings';
-import type { CourseDetail, CreateCourseBody, FoodTiming, Kind, ScheduleInput } from '../../services/medicines/medicine-types';
+import type { CourseDetail, CreateCourseBody, StartCourseBody, FoodTiming, Kind, ScheduleInput } from '../../services/medicines/medicine-types';
 import {
   addDays,
   clock,
@@ -490,3 +490,11 @@ export function startEndValue(d: ScheduleDraft, today: string): string {
 }
 
 export { daysBetween };
+
+/**
+ * The POST /courses/:id/start body (Start Taking): the schedule the person set up, and nothing else of the course.
+ * The name and the kind are never sent (the server refuses them). Times are only what the person picked.
+ */
+export function startBody(d: ScheduleDraft, timeZone: string): StartCourseBody {
+  return { schedule: scheduleInput(d, timeZone) };
+}

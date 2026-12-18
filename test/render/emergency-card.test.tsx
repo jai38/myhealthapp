@@ -14,6 +14,7 @@ import { createEmergencyCardStore, type EmergencyCardStore } from '../../service
 import { EditCardScreen, EmergencyCardScreen, dial } from '../../features/emergency/EmergencyCardScreen';
 import { EmergencyCardView, type EmergencyCardViewProps } from '../../features/emergency/EmergencyCardView';
 import { ProfileTabView } from '../../features/profile/ProfileTab';
+import { EmergencyPill } from '../../features/profile/ProfileHeader';
 import { EDIT_ICON } from '../../features/emergency/EditCardView';
 import { EmergencyPreview, EMERGENCY_STATE_NAMES } from '../../features/dev-preview/EmergencyPreview';
 import { applyPreviewFontScale } from '../../features/dev-preview/previewFontScale';
@@ -281,8 +282,9 @@ describe('Always light, and the largest text', () => {
     await mountCard({ theme: 'dark' });
     await screen.findByTestId('ecard-card');
     const light = themes.light.color;
-    expect(flat(id('ecard'))['backgroundColor']).toBe(light.bg.screen);
-    expect(flat(id('ecard-card'))['backgroundColor']).toBe(light.bg.surface);
+    // A plain white page (EM-01 board), with no dark card on it.
+    expect(flat(id('ecard'))['backgroundColor']).toBe(light.bg.surface);
+    expect(flat(id('ecard-card'))['backgroundColor']).toBeUndefined();
     expect(flat(id('ecard-name'))['color']).toBe(light.text.primary);
     expect(flat(id('ecard-name'))['color']).not.toBe(themes.dark.color.text.primary);
   });
@@ -486,7 +488,7 @@ describe('every preview state renders, light and dark', () => {
         // Medical ID, Share Card, the shared image or the emergency contact screen with Pick from contacts.
         const any = ['ecard', 'ecard-edit-screen', 'ecard-unavailable', 'medid', 'share-sheet', 'share-image', 'emergency-contact'].some((s) => maybe(s) !== null);
         expect(any).toBe(true);
-        if (state.startsWith('card-') && maybe('ecard')) expect(flat(id('ecard'))['backgroundColor']).toBe(themes.light.color.bg.screen);
+        if (state.startsWith('card-') && maybe('ecard')) expect(flat(id('ecard'))['backgroundColor']).toBe(themes.light.color.bg.surface);
       });
     }
   }
@@ -496,25 +498,28 @@ function viewProps(card: ReturnType<typeof buildCard>, over: Partial<EmergencyCa
   return { card, fromPhone: false, receivedAt: null, onClose: vi.fn(), onCall: vi.fn(), onEdit: vi.fn(), onReviewed: vi.fn(), reviewing: false, reviewFailed: false, onSetup: vi.fn(), onAddContact: vi.fn(), ...over };
 }
 
-describe('The ✚ Emergency button on the Profile header', () => {
-  const header = (extra: Partial<React.ComponentProps<typeof ProfileTabView>> = {}) => (
-    <ThemeProvider scheme="light">
-      <ProfileTabView initials="AT" name="Asha Test" line="34 years · Female" profile={null} contact={null} failed={false} onRetry={vi.fn()} onOpenHealth={vi.fn()} onOpenAllergies={vi.fn()} onOpenContact={vi.fn()} {...extra} />
-    </ThemeProvider>
-  );
-
+describe('The small ✚ Emergency pill at the top right of the Profile title row (B-PR01-02)', () => {
   it('AT-EM-01: tapping it opens the card', async () => {
     const open = vi.fn();
-    await render(header({ onOpenEmergency: open }));
+    await render(
+      <ThemeProvider scheme="light">
+        <EmergencyPill onPress={open} />
+      </ThemeProvider>,
+    );
     expect(id('profile-emergency')).toHaveProp('accessibilityLabel', 'Open your emergency card');
     expect(id('profile-emergency')).toHaveTextContent('Emergency');
     await press('profile-emergency');
     expect(open).toHaveBeenCalledTimes(1);
   });
 
-  it('is not drawn where nothing opens (never a dead button)', async () => {
-    await render(header());
+  it('is no longer drawn inside the header card', async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <ProfileTabView initials="AT" name="Asha Test" line="34 years · Female" profile={null} contact={null} failed={false} onRetry={vi.fn()} onOpenHealth={vi.fn()} onOpenAllergies={vi.fn()} onOpenContact={vi.fn()} onEdit={vi.fn()} />
+      </ThemeProvider>,
+    );
     expect(maybe('profile-emergency')).toBeNull();
+    expect(id('profile-edit')).toBeTruthy();
   });
 });
 

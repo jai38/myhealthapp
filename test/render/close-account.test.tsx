@@ -66,7 +66,7 @@ describe('Deactivate: confirm, then re-check, then wipe (AT-PR1-06 line, D2, D12
     const { deps, client, endSession, order } = closeDeps({}, async () => results[i++]!);
     await render(withTheme('light', <Host request="deactivate" deps={deps} />));
     expect(screen.getByText(en['deactivate.confirmTitle'])).toBeTruthy();
-    expect(screen.getByText(en['deactivate.confirmBody'])).toBeTruthy();
+    expect(screen.getByText(en['deactivate.lead'])).toBeTruthy();
     expect(client.deactivate).not.toHaveBeenCalled();
 
     await fireEvent.press(screen.getByTestId('deactivate-confirm'));
@@ -109,6 +109,10 @@ describe('Delete: download offer, date message, re-check (AT-PR1-08, 13)', () =>
   it('re-checks first, then offers the download; Skip shows the date; Delete Account deletes, then wipes (AT-PR1-08)', async () => {
     const { deps, client, order } = closeDeps();
     await render(withTheme('dark', <Host request="delete" deps={deps} />));
+    // Confirm first, then Face ID (PR-04): the full screen asks nothing until Continue is pressed.
+    expect(await screen.findByText(en['delete.title'])).toBeTruthy();
+    expect(order).toEqual([]);
+    await fireEvent.press(await screen.findByTestId('delete-intro-continue'));
     expect(await screen.findByText(en['delete.downloadFirstTitle'])).toBeTruthy();
     expect(order).toEqual(['recheck']);
     await fireEvent.press(screen.getByTestId('delete-skip'));
@@ -124,6 +128,7 @@ describe('Delete: download offer, date message, re-check (AT-PR1-08, 13)', () =>
     const latest = vi.fn().mockResolvedValueOnce({ id: 'e1', status: 'building' }).mockResolvedValue({ id: 'e1', status: 'ready' });
     const { deps, client } = closeDeps({ latestExport: latest as never });
     await render(withTheme('light', <Host request="delete" deps={deps} />));
+    await fireEvent.press(await screen.findByTestId('delete-intro-continue'));
     await fireEvent.press(screen.getByTestId('delete-download'));
     expect(client.startDeletionExport).toHaveBeenCalledTimes(1);
     expect(await screen.findByTestId('delete-preparing')).toBeTruthy();
@@ -140,28 +145,46 @@ describe('Delete: download offer, date message, re-check (AT-PR1-08, 13)', () =>
   it('a file already being made counts as preparing; a limit and a failure show their notes', async () => {
     const a = closeDeps({ startDeletionExport: vi.fn(async () => { throw new PhoneAuthError('EXPORT_IN_PROGRESS', 409); }) as never });
     await render(withTheme('light', <Host request="delete" deps={a.deps} />));
+    await fireEvent.press(await screen.findByTestId('delete-intro-continue'));
     await fireEvent.press(screen.getByTestId('delete-download'));
     expect(await screen.findByTestId('delete-preparing')).toBeTruthy();
     await cleanup();
     const b = closeDeps({ startDeletionExport: vi.fn(async () => { throw new PhoneAuthError('RATE_LIMITED', 429); }) as never });
     await render(withTheme('light', <Host request="delete" deps={b.deps} />));
+    await fireEvent.press(await screen.findByTestId('delete-intro-continue'));
     await fireEvent.press(screen.getByTestId('delete-download'));
     expect(await screen.findByTestId('delete-note')).toHaveTextContent(en['delete.exportLimit']);
     await cleanup();
     const c = closeDeps({ startDeletionExport: vi.fn(async () => { throw new PhoneAuthError('NETWORK', 0); }) as never });
     await render(withTheme('light', <Host request="delete" deps={c.deps} />));
+    await fireEvent.press(await screen.findByTestId('delete-intro-continue'));
     await fireEvent.press(screen.getByTestId('delete-download'));
     expect(await screen.findByTestId('delete-note')).toHaveTextContent(en['delete.exportFailed']);
   });
 
-  it('a cancelled re-check at the start closes Delete with nothing offered or sent', async () => {
+  it('a cancelled re-check on Continue stays on the Delete screen with nothing offered or sent', async () => {
     const { deps, client } = closeDeps({}, async () => 'cancelled');
-    const onClose = vi.fn();
-    await render(withTheme('light', <Host request="delete" deps={deps} onClose={onClose} />));
-    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    await render(withTheme('light', <Host request="delete" deps={deps} />));
+    await fireEvent.press(await screen.findByTestId('delete-intro-continue'));
+    expect(await screen.findByTestId('delete-note')).toHaveTextContent(en['dev.recheckFailed']);
     expect(screen.queryByText(en['delete.downloadFirstTitle'])).toBeNull();
     expect(client.startDeletionExport).not.toHaveBeenCalled();
     expect(client.requestDeletion).not.toHaveBeenCalled();
+  });
+
+  it('the final step: the red Delete Account is the main button and Cancel the quiet link under it (PF delfinal)', async () => {
+    const { deps } = closeDeps();
+    await render(withTheme('light', <Host request="continue-delete" deps={deps} />));
+    const labels = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel);
+    expect(labels.indexOf(en['delete.action'])).toBeGreaterThanOrEqual(0);
+    expect(labels.indexOf(en['delete.action'])).toBeLessThan(labels.indexOf(en['common.cancel']));
+  });
+
+  it('Deactivate: the action is the main button above the Cancel link (PF deactivate)', async () => {
+    const { deps } = closeDeps();
+    await render(withTheme('light', <Host request="deactivate" deps={deps} />));
+    const labels = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel);
+    expect(labels.indexOf(en['deactivate.screenAction'])).toBeLessThan(labels.indexOf(en['common.cancel']));
   });
 
   it('a cancelled re-check at the end deletes nothing', async () => {
@@ -208,7 +231,7 @@ describe('Settings: deletion waiting banner (AT-PR1-19)', () => {
     expect(await screen.findByTestId('deactivate-sheet')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('deactivate-cancel'));
     await fireEvent.press(screen.getByTestId('settings-row-delete'));
-    expect(await screen.findByTestId('delete-sheet')).toBeTruthy();
+    expect(await screen.findByTestId('delete-intro')).toBeTruthy();
   });
 });
 

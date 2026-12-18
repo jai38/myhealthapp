@@ -62,7 +62,7 @@ export function LegalPrivacyView({ onBack, initialDocumentId, showUpdatedNotice 
 
   const policy = LEGAL_DOCUMENTS.find((d) => d.id === 'privacy-policy');
   return (
-    <DetailLayout title={t('legalPrivacy.title')} onBack={onBack} testID="legal-privacy">
+    <DetailLayout title={t('legalPrivacy.title')} lead={t('legalPrivacy.lead')} onBack={onBack} testID="legal-privacy">
       {showUpdatedNotice && policy ? (
         <View style={styles.stack} testID="legal-updated-notice">
           <InfoNote title={t('legalPrivacy.updatedNotice')} body={t('legalPrivacy.updated', { date: policy.updated })} testID="legal-updated-info" />
@@ -74,6 +74,7 @@ export function LegalPrivacyView({ onBack, initialDocumentId, showUpdatedNotice 
           <NavRow
             key={d.id}
             testID={`legal-doc-${d.id}`}
+            icon={d.id === 'health-data-consent' ? 'shield-checkmark-outline' : d.id === 'contact-privacy-team' ? 'mail-outline' : 'document-text-outline'}
             title={legalDocTitle(d)}
             subtitle={t('legalPrivacy.updated', { date: d.updated })}
             onPress={() => setOpenId(d.id)}

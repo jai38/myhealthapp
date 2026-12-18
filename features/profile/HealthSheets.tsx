@@ -8,6 +8,7 @@
 // rounded or guessed (rule 13). A failed save keeps what was typed (PR-03 §5).
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { PrimaryButton } from '../../design/components/Glass';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
 import { SegmentedControl } from '../../design/components/Containers/SegmentedControl';
 import { Text } from '../../design/components/Foundations/Text';
@@ -53,6 +54,16 @@ function ValueError({ message, testID }: { message: string; testID: string }) {
     <Text variant="caption" accessibilityRole="alert" style={{ color: c.text.error }} testID={testID}>
       {message}
     </Text>
+  );
+}
+
+/** The board's order: Save (the main button), then Cancel as a quiet link, then the red Remove under them. */
+function SaveActions({ testID, saving, disabled, onSave, onCancel }: { testID: string; saving: boolean; disabled: boolean; onSave: () => void; onCancel: () => void }) {
+  return (
+    <View style={styles.stack}>
+      <PrimaryButton testID={`${testID}-confirm`} label={saving ? t('s04.saving') : t('pr3.save')} onPress={onSave} disabled={saving || disabled} />
+      <LinkButton testID={`${testID}-cancel`} label={t('common.cancel')} onPress={onCancel} />
+    </View>
   );
 }
 
@@ -119,7 +130,6 @@ export function HeightSheet({ visible, profile, now = new Date(), status, onSave
       onClose={onClose}
       title={t('s04.height')}
       testID="height-sheet"
-      confirm={{ label: status === 'saving' ? t('s04.saving') : t('pr3.save'), onPress: save, disabled: status === 'saving' }}
     >
       <View style={styles.body}>
         {changedElsewhere?.changed ? <ChangedElsewhereBanner prefix="health" onRefresh={changedElsewhere.onRefresh} /> : null}
@@ -148,6 +158,7 @@ export function HeightSheet({ visible, profile, now = new Date(), status, onSave
         <HistoryLine line={lastChangedLine(profile?.changes?.height, 'height', now)} testID="height-history" />
         {error ? <ValueError message={error} testID="height-error" /> : null}
         {status === 'failed' ? <SaveFailed testID="height-save-failed" onRetry={save} /> : null}
+        <SaveActions testID="height-sheet" saving={status === 'saving'} disabled={false} onSave={save} onCancel={onClose} />
         {hasValue ? <RemoveLink testID="height-remove" label={t('pr3.removeHeight')} onPress={() => onSave({ height: null })} /> : null}
       </View>
     </BottomSheet>
@@ -213,7 +224,6 @@ export function BloodGroupSheet({ visible, profile, now = new Date(), status, on
       onClose={onClose}
       title={t('s04.bloodGroup')}
       testID="blood-sheet"
-      confirm={{ label: status === 'saving' ? t('s04.saving') : t('pr3.save'), onPress: save, disabled: status === 'saving' || value === null }}
     >
       <View style={styles.body}>
         {changedElsewhere?.changed ? <ChangedElsewhereBanner prefix="health" onRefresh={changedElsewhere.onRefresh} /> : null}
@@ -223,6 +233,7 @@ export function BloodGroupSheet({ visible, profile, now = new Date(), status, on
         </View>
         <HistoryLine line={lastChangedLine(profile?.changes?.bloodGroup, 'bloodGroup', now)} testID="blood-history" />
         {status === 'failed' ? <SaveFailed testID="blood-save-failed" onRetry={save} /> : null}
+        <SaveActions testID="blood-sheet" saving={status === 'saving'} disabled={value === null} onSave={save} onCancel={onClose} />
         {saved !== null ? <RemoveLink testID="blood-remove" label={t('pr3.removeBlood')} onPress={() => onSave({ bloodGroup: null })} /> : null}
       </View>
     </BottomSheet>

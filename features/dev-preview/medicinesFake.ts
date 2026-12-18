@@ -120,6 +120,7 @@ export interface FakeMedicines {
   ifMatches: (string | null | undefined)[];
   /** Every schedule body sent to editSchedule, create or new-course (times and amounts only matter to tests). */
   scheduleBodies: ScheduleInput[];
+  startBodies: unknown[];
   /** Make the next calls fail: 'network' (no reply) or an ApiError. */
   failWith: Error | null;
   /** Only recordIntake: never answers (the S07 saving state) or fails (save failed, Retry). */
@@ -141,6 +142,7 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
     intakeBodies: [],
     reminderBodies: [],
     scheduleBodies: [],
+    startBodies: [],
     ifMatches: [],
     failWith: null,
     holdIntake: false,
@@ -402,6 +404,16 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
       });
       f.courses.push(made);
       return view(made);
+    },
+    async startCourse(id, body, ifMatch) {
+      await enter('startCourse', id);
+      f.scheduleBodies.push(JSON.parse(JSON.stringify(body.schedule)));
+      f.startBodies.push(JSON.parse(JSON.stringify(body)));
+      const c = find(id);
+      f.ifMatches.push(ifMatch);
+      if (ifMatch && ifMatch !== c.updatedAt) throw new ApiError(409, 'CHANGED_ELSEWHERE', 'Changed elsewhere', { updatedAt: c.updatedAt });
+      if (c.status !== 'INACTIVE') throw new ApiError(409, 'COURSE_NOT_INACTIVE', 'Not inactive');
+      return touch(c, { status: 'ACTIVE', schedule: scheduleFrom(body.schedule, 1), whenNeeded: Boolean(body.schedule.asNeeded) });
     },
     async deleteCourse(id) {
       await enter('deleteCourse', id);

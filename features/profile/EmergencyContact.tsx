@@ -10,6 +10,9 @@ import { StyleSheet, View } from 'react-native';
 import { Dialog } from '../../design/components/Containers/Dialog';
 import { Button } from '../../design/components/Actions/Button';
 import { PrimaryButton } from '../../design/components/Glass';
+import { ChipGroup } from '../../design/components/Inputs/ChipGroup';
+import { Text } from '../../design/components/Foundations/Text';
+import { useTheme } from '../../design/theme';
 import { space } from '../../design/tokens';
 import { t } from '../../design/strings';
 import { ApiError } from '../../services/api/client';
@@ -19,7 +22,7 @@ import {
   type EmergencyContactState,
   type EmergencyContactStore,
 } from '../../services/profile/emergency-contact-service';
-import { ErrorNote, Field, InfoNote, LinkButton } from '../signin/SigninParts';
+import { ErrorNote, Field, FieldLabel, InfoNote, LinkButton } from '../signin/SigninParts';
 import { DetailLayout, LoadFailed, LoadingBlock, StaleNote } from './ProfileParts';
 import { EMPTY_CONTACT, canSaveContact, contactBody, contactDraftFrom, type ContactDraft } from './profileModel';
 import { useResource } from './useResource';
@@ -52,7 +55,30 @@ export interface EmergencyContactViewProps {
   changedSlot?: React.ReactNode;
 }
 
+/** The relationship chips on the board. A value typed before this screen had chips stays as one more chip, selected. */
+const RELATIONSHIPS = ['Spouse', 'Parent', 'Child', 'Brother', 'Sister', 'Friend', 'Other'] as const;
+function relationshipOptions(current: string): { value: string; label: string }[] {
+  const known: string[] = [...RELATIONSHIPS];
+  const own = current.trim();
+  if (own && !known.includes(own)) known.push(own);
+  return known.map((value) => ({ value, label: value }));
+}
+
+/** "+91" shows in its own box; the number field holds the rest. Another country's "+" number stays whole in the field. */
+export function phoneParts(phone: string): { prefix: boolean; national: string } {
+  const text = phone.trim();
+  if (text.startsWith('+91')) return { prefix: true, national: text.slice(3).trim() };
+  if (text.startsWith('+')) return { prefix: false, national: phone };
+  return { prefix: true, national: phone };
+}
+/** What the draft's phone becomes when the field is typed in. A saved +91 number keeps its +91. */
+export function phoneFrom(current: string, typed: string): string {
+  if (typed.startsWith('+')) return typed;
+  return current.trim().startsWith('+91') ? `+91${typed.replace(/\s+/g, '')}` : typed;
+}
+
 export function EmergencyContactView(p: EmergencyContactViewProps) {
+  const { color: c } = useTheme();
   const stale = p.failed && p.state !== null;
   const saving = p.work === 'saving';
   const hasSaved = p.state?.contact != null;
@@ -91,26 +117,48 @@ export function EmergencyContactView(p: EmergencyContactViewProps) {
                 {p.pick === 'failed' ? <ErrorNote testID="em-pick-failed" body={t('em.pickFailed')} /> : null}
               </>
             ) : null}
-            <Field testID="em-name" label={t('em.name')} value={p.draft.name} onChangeText={(name) => p.onDraftChange({ ...p.draft, name })} maxLength={100} autoCapitalize="words" autoComplete="name" />
-            <Field
-              testID="em-relationship"
-              label={t('em.relationship')}
-              value={p.draft.relationship}
-              onChangeText={(relationship) => p.onDraftChange({ ...p.draft, relationship })}
-              maxLength={50}
-              autoCapitalize="words"
-              placeholder={t('em.relationshipPlaceholder')}
-            />
-            <Field
-              testID="em-phone"
-              label={t('em.phone')}
-              value={p.draft.phone}
-              onChangeText={(phone) => p.onDraftChange({ ...p.draft, phone })}
-              maxLength={32}
-              keyboardType="phone-pad"
-              autoComplete="tel"
-              error={p.phoneInvalid ? t('em.phoneInvalid') : null}
-            />
+            <View style={styles.relationship}>
+              <FieldLabel label={t('em.nameLabel')} />
+              <Field testID="em-name" label={t('em.name')} hideLabel value={p.draft.name} onChangeText={(name) => p.onDraftChange({ ...p.draft, name })} maxLength={100} autoCapitalize="words" autoComplete="name" />
+            </View>
+            <View style={styles.relationship} testID="em-relationship">
+              <FieldLabel label={t('em.relationshipLabel')} />
+              <ChipGroup
+                testID="em-rel"
+                options={relationshipOptions(p.draft.relationship)}
+                selected={p.draft.relationship.trim() ? [p.draft.relationship.trim()] : []}
+                allowNone
+                onChange={(next) => p.onDraftChange({ ...p.draft, relationship: next[0] ?? '' })}
+              />
+            </View>
+            <View style={styles.phoneBlock}>
+              <FieldLabel label={t('em.phoneLabel')} />
+              <View style={styles.phoneRow}>
+                {phoneParts(p.draft.phone).prefix ? (
+                  <View style={[styles.country, { backgroundColor: c.bg.glass, borderColor: c.bg.glassHairline }]} testID="em-country">
+                    <Text variant="body" style={{ color: c.text.primary }}>
+                      {t('em.countryCode')}
+                    </Text>
+                  </View>
+                ) : null}
+                <View style={styles.phoneField}>
+                  <Field
+                    testID="em-phone"
+                    label={t('em.phone')}
+                    hideLabel
+                    value={phoneParts(p.draft.phone).national}
+                    onChangeText={(text) => p.onDraftChange({ ...p.draft, phone: phoneFrom(p.draft.phone, text) })}
+                    maxLength={32}
+                    keyboardType="phone-pad"
+                    autoComplete="tel"
+                    error={p.phoneInvalid ? t('em.phoneInvalid') : null}
+                  />
+                </View>
+              </View>
+              <Text variant="caption" style={{ color: c.text.secondary }} testID="em-private-note">
+                {t('em.privateNote')}
+              </Text>
+            </View>
             {!canSaveContact(p.draft) ? (
               <InfoNote testID="em-need-one" body={t('em.needOne')} />
             ) : null}
@@ -254,4 +302,9 @@ export function EmergencyContactScreen({ onBack, store = emergencyContactStore, 
 
 const styles = StyleSheet.create({
   footer: { gap: space.sm },
+  relationship: { gap: space.xs },
+  phoneBlock: { gap: space.xs },
+  phoneRow: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
+  country: { minHeight: 52, minWidth: 72, paddingHorizontal: space.md, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  phoneField: { flex: 1 },
 });

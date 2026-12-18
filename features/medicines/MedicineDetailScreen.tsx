@@ -22,7 +22,7 @@ import { systemNow } from '../../services/time/system-now';
 
 export interface DetailNav {
   back: () => void;
-  openSchedule: (mode: 'edit' | 'new', id: string) => void;
+  openSchedule: (mode: 'edit' | 'new' | 'start', id: string) => void;
   openRecord: (fromId: string) => void;
   /** View Reaction: the one entry the server matched, or the list when there are several. */
   viewReaction: (allergyId?: string) => void;
@@ -164,6 +164,8 @@ export function MedicineDetailContainer({
         return setSheet('extend');
       case 'delete':
         return setSheet('delete');
+      case 'startTaking':
+        return setSheet('startQuestion');
       case 'newCourse':
       case 'scheduleInstead':
         return nav.openSchedule('new', course.id);
@@ -202,6 +204,10 @@ export function MedicineDetailContainer({
         failed,
         changedElsewhere,
         onEditDirty: setEditDirty,
+        onStartYes: () => {
+          setSheet(null);
+          nav.openSchedule('start', course.id);
+        },
         onClose: () => {
           setSheet(null);
           setFailed(false);

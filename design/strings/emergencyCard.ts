@@ -151,7 +151,7 @@ export const emergencyCardStrings = {
   'ecard.share.imageLabel': 'Your emergency card, as it will be shared',
 
   // ---- Emergency contact: Pick from contacts (T14) ----
-  'em.pick': 'Pick from contacts',
+  'em.pick': 'Pick from Contacts',
   'em.pickHint': 'Choose one person. Ayoreni reads only that contact’s name and number.',
   'em.pickedNote': 'Filled in from your contacts. Check it, then Save.',
   'em.pickNoNumber': 'That contact has no phone number. Pick another or type one in.',

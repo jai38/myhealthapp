@@ -10,6 +10,7 @@ import type { Allergy, HealthProfile } from '../../services/profile/health-profi
 import type { Implant, ImplantList } from '../../services/profile/implant-service';
 import { HealthDetailsView } from '../profile/HealthDetails';
 import { SettingsView } from '../settings/SettingsView';
+import { LegalPrivacyView } from '../legal/LegalPrivacyView';
 import { ConsentView } from '../settings/ConsentView';
 import { ReconsentSheet } from '../consent/ReconsentSheet';
 import { PersonalDetailsView } from '../personal/PersonalDetailsView';
@@ -419,6 +420,7 @@ const deleteProps = (step: DeleteSheetProps['step'], extra: Partial<DeleteSheetP
   working: false,
   note: null,
   date: '4 Jan 2027',
+  onIntroContinue: noop,
   onStartDownload: noop,
   onDownload: noop,
   onSkip: noop,
@@ -547,6 +549,8 @@ export const PROFILE_SCREEN_STATES: Record<string, ProfileScreenState> = {
   'ca-deactivate-cancelled': { root: 'deactivate-sheet', render: () => deactivateSheet('cancelled') },
   'ca-deactivate-nolock': { root: 'deactivate-sheet', render: () => deactivateSheet('noLock') },
   'ca-deactivate-failed': { root: 'deactivate-sheet', render: () => deactivateSheet('failed') },
+  'ca-delete-intro': { root: 'delete-intro', render: () => deleteSheet('intro') },
+  'ca-delete-intro-cancelled': { root: 'delete-intro', render: () => deleteSheet('intro', { note: 'cancelled' }) },
   'ca-delete-offer': { root: 'delete-sheet', render: () => deleteSheet('offer') },
   'ca-delete-starting': { root: 'delete-sheet', render: () => deleteSheet('starting') },
   'ca-delete-offer-failed': { root: 'delete-sheet', render: () => deleteSheet('offer', { note: 'exportFailed' }) },
@@ -578,6 +582,10 @@ export const PROFILE_SCREEN_STATES: Record<string, ProfileScreenState> = {
   'ca-waiting-failed': { root: 'settings-deletion-waiting', render: () => closeSettings({ waiting: { failed: true } }) },
 
   // Consent & permissions (PR-01 §5.2, D7)
+  // PR-01 §7 Legal & privacy: the list, one document, and the "updated" notice.
+  'lg-list': { root: 'legal-privacy', render: () => <LegalPrivacyView onBack={noop} /> },
+  'lg-notice': { root: 'legal-privacy', render: () => <LegalPrivacyView onBack={noop} showUpdatedNotice /> },
+  'lg-doc': { root: 'legal-document', render: () => <LegalPrivacyView onBack={noop} initialDocumentId="privacy-policy" /> },
   'cs-agreed': { root: 'consent', render: () => consent() },
   'cs-older': { root: 'consent', render: () => consent({ account: { healthDataConsent: CONSENT_OLD, termsConsent: TERMS, aiReading: { enabled: true } } }) },
   'cs-none': { root: 'consent', render: () => consent({ account: { aiReading: { enabled: true } } }) },

@@ -168,6 +168,7 @@ export function ConsentView(p: ConsentViewProps) {
         onMain={p.onCancelWithdraw}
         riskLabel={t('consentPrefs.withdrawAndDeactivate')}
         onRisk={p.onConfirmWithdraw}
+        riskIsMain
       />
       {p.withdrawWork === 'failed' ? <ErrorNote testID="consent-withdraw-failed" body={t('consentPrefs.withdrawFailed')} /> : null}
       <ConfirmSheet
@@ -179,6 +180,7 @@ export function ConsentView(p: ConsentViewProps) {
         onMain={p.onCancelAiOff}
         riskLabel={t('consentPrefs.withdraw')}
         onRisk={p.onConfirmAiOff}
+        riskIsMain
       />
     </DetailLayout>
   );

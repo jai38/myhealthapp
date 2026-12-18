@@ -7,6 +7,8 @@ import { StyleSheet, View } from 'react-native';
 import { Dialog } from '../../design/components/Containers/Dialog';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
 import { Text } from '../../design/components/Foundations/Text';
+import { Button } from '../../design/components/Actions/Button';
+import { PrimaryButton } from '../../design/components/Glass';
 import { ChipGroup } from '../../design/components/Inputs/ChipGroup';
 import { DateField } from '../../design/components/Inputs/DateField';
 import { SelectSheet } from '../../design/components/Inputs/SelectSheet';
@@ -22,7 +24,7 @@ import type { CourseDetail, EditDetailsBody, Kind } from '../../services/medicin
 import { isoToPartial, isRealDate, partialToIso } from './medicineFormat';
 import { FORMS } from './scheduleModel';
 
-export type DetailSheet = 'pause' | 'stop' | 'extend' | 'complete' | 'edit' | 'log' | 'delete';
+export type DetailSheet = 'startQuestion' | 'pause' | 'stop' | 'extend' | 'complete' | 'edit' | 'log' | 'delete';
 
 export interface DetailSheetsProps {
   sheet: DetailSheet | null;
@@ -40,6 +42,8 @@ export interface DetailSheetsProps {
   /** `actualAt` undefined means "Just now": the server stamps the time. */
   onLog: (actualAt?: string) => void;
   onDelete: () => void;
+  /** Sheet U, "Yes, I’m Taking It": on to Set up tracking. Nothing is sent from here. */
+  onStartYes: () => void;
   /** D15: Edit Details was refused because the medicine changed on another device. */
   changedElsewhere?: ChangedElsewhereState;
   /** Tells the screen whether Edit Details holds unsaved changes (the refresh sheet asks first). */
@@ -77,6 +81,7 @@ export function DetailSheets(p: DetailSheetsProps) {
   const name = p.course.nameAsWritten;
   return (
     <>
+      {p.sheet === 'startQuestion' ? <StartQuestionSheet {...p} name={name} /> : null}
       {p.sheet === 'pause' ? <PauseSheet {...p} name={name} /> : null}
       {p.sheet === 'stop' ? <StopSheet {...p} name={name} /> : null}
       {p.sheet === 'extend' ? <ExtendSheet {...p} name={name} /> : null}
@@ -105,6 +110,23 @@ export function DetailSheets(p: DetailSheetsProps) {
         testID="med-delete-dialog"
       />
     </>
+  );
+}
+
+/** Sheet U (M02 §3): "Are you taking X now?" Yes goes on to set up tracking. No and Not Sure change nothing. */
+function StartQuestionSheet(p: DetailSheetsProps & { name: string }) {
+  const { color: c } = useTheme();
+  return (
+    <BottomSheet visible onClose={p.onClose} title={t('med.startQ.title', { name: p.name })} testID="med-start-question">
+      <View style={styles.body}>
+        <Text variant="body" style={{ color: c.text.secondary }}>
+          {t('med.startQ.body')}
+        </Text>
+        <PrimaryButton testID="med-start-yes" label={t('med.startQ.yes')} onPress={p.onStartYes} />
+        <Button testID="med-start-no" label={t('med.startQ.no')} variant="secondary" fullWidth onPress={p.onClose} />
+        <Button testID="med-start-notsure" label={t('med.startQ.notSure')} variant="text" fullWidth onPress={p.onClose} />
+      </View>
+    </BottomSheet>
   );
 }
 

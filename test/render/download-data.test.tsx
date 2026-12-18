@@ -345,6 +345,7 @@ describe('Delete: "Your file is ready" → Download / Continue Deleting (AT-PR1-
   it('Download uses the same Save, after the re-check; the deletion is not scheduled; Continue Deleting still works', async () => {
     const s = closeSetup();
     await render(withTheme('light', <CloseAccountFlow request="delete" onClose={() => {}} deps={s.deps} />));
+    await fireEvent.press(await screen.findByTestId('delete-intro-continue'));
     await fireEvent.press(await screen.findByTestId('delete-download'));
     await fireEvent.press(await screen.findByTestId('delete-ready-download'));
     await waitFor(() => expect(s.save).toHaveBeenCalledTimes(1));
@@ -363,6 +364,7 @@ describe('Delete: "Your file is ready" → Download / Continue Deleting (AT-PR1-
     let i = 0;
     const s = closeSetup({ recheck: async () => results[Math.min(i++, 1)]! });
     await render(withTheme('light', <CloseAccountFlow request="delete" onClose={() => {}} deps={s.deps} />));
+    await fireEvent.press(await screen.findByTestId('delete-intro-continue'));
     // No screen lock: the offer says so; Download asks again and the second answer is a cancel.
     await fireEvent.press(await screen.findByTestId('delete-download'));
     await waitFor(() => expect(s.recheck).toHaveBeenCalledTimes(2));
@@ -374,6 +376,7 @@ describe('Delete: "Your file is ready" → Download / Continue Deleting (AT-PR1-
   it('a Save that throws is a failed Save, not a screen stuck on working', async () => {
     const s = closeSetup({ save: async () => { throw new Error('module did not load'); } });
     await render(withTheme('light', <CloseAccountFlow request="delete" onClose={() => {}} deps={s.deps} />));
+    await fireEvent.press(await screen.findByTestId('delete-intro-continue'));
     await fireEvent.press(await screen.findByTestId('delete-download'));
     await fireEvent.press(await screen.findByTestId('delete-ready-download'));
     expect(await screen.findByTestId('delete-note')).toHaveTextContent(en['download.saveFailed']);
@@ -384,6 +387,7 @@ describe('Delete: "Your file is ready" → Download / Continue Deleting (AT-PR1-
   it('a Save that finds the phone too full shows Not enough space and keeps Continue Deleting', async () => {
     const s = closeSetup({ save: async () => ({ kind: 'noSpace', neededBytes: 90 * MB }) });
     await render(withTheme('dark', <CloseAccountFlow request="delete" onClose={() => {}} deps={s.deps} />));
+    await fireEvent.press(await screen.findByTestId('delete-intro-continue'));
     await fireEvent.press(await screen.findByTestId('delete-download'));
     await fireEvent.press(await screen.findByTestId('delete-ready-download'));
     expect(await screen.findByTestId('delete-no-space')).toHaveTextContent(/This file needs about 90 MB\./);
@@ -394,6 +398,7 @@ describe('Delete: "Your file is ready" → Download / Continue Deleting (AT-PR1-
   it('a Save that failed says so; an expired file goes back to the offer', async () => {
     const failed = closeSetup({ save: async () => ({ kind: 'failed' }) });
     await render(withTheme('light', <CloseAccountFlow request="delete" onClose={() => {}} deps={failed.deps} />));
+    await fireEvent.press(await screen.findByTestId('delete-intro-continue'));
     await fireEvent.press(await screen.findByTestId('delete-download'));
     await fireEvent.press(await screen.findByTestId('delete-ready-download'));
     expect(await screen.findByTestId('delete-note')).toHaveTextContent(en['download.saveFailed']);
@@ -401,6 +406,7 @@ describe('Delete: "Your file is ready" → Download / Continue Deleting (AT-PR1-
 
     const expired = closeSetup({ save: async () => ({ kind: 'expired' }) });
     await render(withTheme('light', <CloseAccountFlow request="delete" onClose={() => {}} deps={expired.deps} />));
+    await fireEvent.press(await screen.findByTestId('delete-intro-continue'));
     await fireEvent.press(await screen.findByTestId('delete-download'));
     await fireEvent.press(await screen.findByTestId('delete-ready-download'));
     expect(await screen.findByTestId('delete-offer-body')).toBeTruthy();

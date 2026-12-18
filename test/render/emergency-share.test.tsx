@@ -304,12 +304,12 @@ describe.each(THEMES)('Pick from contacts (%s)', (theme) => {
     expect(picker).not.toHaveBeenCalled();
     await press('em-pick');
     await waitFor(() => expect(id('em-name').props.value).toBe('Ravi Test'));
-    expect(id('em-phone').props.value).toBe('+919876501234');
+    expect(id('em-phone').props.value).toBe('9876501234');
     expect(id('em-picked')).toBeTruthy();
     expect(picker).toHaveBeenCalledTimes(1);
     expect(api.save).not.toHaveBeenCalled();
     // The person confirms: relationship is theirs to add, then Save.
-    await fireEvent.changeText(id('em-relationship'), 'Brother');
+    await press('em-rel-Brother');
     await press('em-save');
     await waitFor(() => expect(api.save).toHaveBeenCalledWith({ name: 'Ravi Test', relationship: 'Brother', phone: '+919876501234' }, null));
   });

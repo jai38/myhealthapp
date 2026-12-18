@@ -20,7 +20,7 @@ const ALLOWED = new Set([
   'features/profile/profileModel.ts',
   'features/profile/ProfileTab.tsx',
   'features/dev-preview/ProfileScreensPreview.tsx',
-  'app/allergies.tsx',
+  'app/(tabs)/(profile)/allergies.tsx',
   // Plan v2 P9 T11: the in-app help articles are static copy (the Emergency card help file). They hold no allergy data and read none.
   'features/help/helpArticles.ts',
   // Plan v2 P10 T8: the FAQ articles and the bundled legal documents are static copy generated from docs. They mention allergies in plain text (the emergency card FAQ, the privacy policy) and read no data.

@@ -19,14 +19,14 @@ import { deviceTimeZone } from './medicineFormat';
 import { todayFor } from './medicineModel';
 import { medicineNotice, type MedicineNoticeStore } from './medicineNotice';
 import { sameNameCourse } from './recordModel';
-import { createBody, draftFromCourse, draftIsDirty, emptyDraft, scheduleInput, type ScheduleDraft } from './scheduleModel';
+import { createBody, startBody, draftFromCourse, draftIsDirty, emptyDraft, scheduleInput, type ScheduleDraft } from './scheduleModel';
 import { ScheduleView, type DuplicateCheck, type SchedulePage } from './ScheduleView';
 import { Skeleton } from '../../design/components/Feedback/Skeleton';
 import { View } from 'react-native';
 import { ChangedElsewhereBanner, RefreshLoseSheet, isChangedElsewhere, useChangedElsewhere } from '../system/ChangedElsewhere';
 import { systemNow } from '../../services/time/system-now';
 
-export type ScheduleMode = 'add' | 'edit' | 'new';
+export type ScheduleMode = 'add' | 'edit' | 'new' | 'start';
 
 export interface ScheduleNav {
   /** Leave the form (Back, Discard, or after a save). */
@@ -49,7 +49,7 @@ export function useScheduleNav(): ScheduleNav {
   };
 }
 
-type Api = Pick<MedicinesApi, 'createCourse' | 'editSchedule' | 'newCourse' | 'getCourse' | 'listCourses'>;
+type Api = Pick<MedicinesApi, 'createCourse' | 'editSchedule' | 'newCourse' | 'startCourse' | 'getCourse' | 'listCourses'>;
 
 const STATUS_WORD: Record<string, 'courseStatus.active' | 'courseStatus.paused' | 'courseStatus.stopped' | 'courseStatus.completed' | 'courseStatus.inactive'> = {
   ACTIVE: 'courseStatus.active',
@@ -177,6 +177,11 @@ export function ScheduleContainer({
         const made = await api.createCourse(createBody(draft, timeZone));
         notices.set({ message: t('med.m03.added', { name: made.nameAsWritten }) });
         nav.leave();
+      } else if (mode === 'start' && courseId) {
+        // Start Taking: the one explicit action that makes a "Prescribed, not started" course Active (rule 11).
+        await api.startCourse(courseId, startBody(draft, timeZone), updatedAt.current);
+        notices.set({ message: t('med.m03.startedTaking', { name: baseName }) });
+        nav.leave();
       } else if (mode === 'edit' && courseId) {
         await api.editSchedule(courseId, scheduleInput(draft, timeZone), updatedAt.current);
         notices.set({ message: t('med.m03.scheduleSaved', { name: baseName }) });
@@ -188,7 +193,13 @@ export function ScheduleContainer({
       }
     } catch (e) {
       if (isChangedElsewhere(e)) changedElsewhere.mark();
-      else if (e instanceof ApiError && e.code === 'COURSE_PAUSED') setSaveFailed(t('med.m03.paused409'));
+      else if (e instanceof ApiError && e.code === 'COURSE_NOT_INACTIVE') {
+        // Someone (or another phone) already started it: show the course as it is now, and send nothing again.
+        notices.set({ message: t('med.m03.startStale') });
+        busy.current = true;
+        nav.openCourse(courseId ?? '');
+        return;
+      } else if (e instanceof ApiError && e.code === 'COURSE_PAUSED') setSaveFailed(t('med.m03.paused409'));
       else if (e instanceof ApiError && (e.code === 'COURSE_NOT_ACTIVE' || e.code === 'COURSE_NOT_FINISHED')) setSaveFailed(t('med.m03.notActive409'));
       else setSaveFailed(t('med.m03.saveFailed'));
       busy.current = false;
@@ -235,7 +246,7 @@ export function ScheduleContainer({
       reactionTick={tickRequired ? { checked: checkedWithDoctor, onChange: setCheckedWithDoctor } : null}
       reactionSlot={<ReactionNotice matches={reactionMatches} onView={(id) => nav.viewReaction?.(id)} />}
       changedSlot={
-        mode === 'edit' ? (
+        mode === 'edit' || mode === 'start' ? (
           <>
             {changedElsewhere.changed ? <ChangedElsewhereBanner prefix="med-m03" onRefresh={changedElsewhere.onRefresh} /> : null}
             <RefreshLoseSheet prefix="med-m03" state={changedElsewhere} />
@@ -261,7 +272,7 @@ export function ScheduleContainer({
 export default function ScheduleScreen() {
   const nav = useScheduleNav();
   const params = useLocalSearchParams<{ mode?: string; id?: string }>();
-  const mode: ScheduleMode = params.mode === 'edit' || params.mode === 'new' ? params.mode : 'add';
+  const mode: ScheduleMode = params.mode === 'edit' || params.mode === 'new' || params.mode === 'start' ? params.mode : 'add';
   const id = typeof params.id === 'string' ? params.id : undefined;
   return <ScheduleContainer mode={id || mode === 'add' ? mode : 'add'} courseId={id} nav={nav} />;
 }

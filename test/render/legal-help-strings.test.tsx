@@ -134,3 +134,20 @@ describe('Spec copy (PR-01 v1.3, PR-04 v1.2, ED-01 v1.0)', () => {
     }
   });
 });
+
+describe('Legal & privacy replaces the old Legal & Compliance copy (B-PR01-01)', () => {
+  it('the catalog no longer holds the old Legal & Compliance sheet or its wrong BCrypt and email copy', async () => {
+    const { en } = await import('../../design/strings/en');
+    const text = JSON.stringify(en);
+    expect(text).not.toMatch(/BCrypt|Legal & Compliance|Transparency & Health Data Protection|I Understand & Close/);
+    expect(Object.keys(en).filter((k) => k.startsWith('legal.'))).toEqual([]);
+  });
+
+  it('the Profile tab has one Legal & privacy row; its screen lists every bundled document and opens each', async () => {
+    const onBack = vi.fn();
+    await render(withTheme('light', <LegalPrivacyView onBack={onBack} />));
+    for (const d of LEGAL_DOCUMENTS) expect(screen.getByTestId(`legal-doc-${d.id}`)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('legal-doc-medical-disclaimer'));
+    expect(await screen.findByTestId('legal-document')).toBeTruthy();
+  });
+});

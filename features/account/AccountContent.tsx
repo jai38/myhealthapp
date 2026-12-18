@@ -11,7 +11,6 @@ import { isPhoneSignInEnabled } from '../../services/config/phoneSignIn';
 import { healthProfileStore } from '../../services/profile/health-profile-service';
 import { emergencyContactStore } from '../../services/profile/emergency-contact-service';
 import { AuthModal } from '../auth/AuthModal';
-import { LegalPrivacySheet } from '../legal/LegalPrivacyView';
 import { PrivacySecurityRow } from '../security/PrivacySecurityRow';
 import { ProfileTabView } from '../profile/ProfileTab';
 import { NavRow, RowGroup, SectionLabel } from '../profile/ProfileParts';
@@ -39,8 +38,6 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
   const phoneSession = session?.kind === 'phone' && isPhoneSignInEnabled();
   const account = useAccountSummary(session?.kind === 'phone');
   const [authModalVisible, setAuthModalVisible] = useState<boolean>(false);
-  const [legalModalVisible, setLegalModalVisible] = useState<boolean>(false);
-  const [legalModalTab, setLegalModalTab] = useState<'terms' | 'privacy'>('terms');
   const [isConfirmingSignOut, setIsConfirmingSignOut] = useState<boolean>(false);
   const [isSigningOut, setIsSigningOut] = useState<boolean>(false);
   // "Deactivate instead" on the Sign Out sheet (PR-01 §2): the same confirm and re-check as Settings.
@@ -78,11 +75,6 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
     contact.reload();
   };
 
-  const openLegal = (tab: 'terms' | 'privacy') => {
-    setLegalModalTab(tab);
-    setLegalModalVisible(true);
-  };
-
   const name = session?.fullName || t('profile.verifiedFallbackName');
   // Email accounts have no date of birth or gender: the header shows what it has, never a guess.
   const line = headerLine(account, new Date()) ?? (session?.email ? session.email : maskPhone(session?.phone));
@@ -103,22 +95,26 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
             onOpenAllergies={() => router.push('/allergies')}
             onOpenContact={() => router.push('/emergency-contact')}
             onEdit={phoneSession ? () => router.push('/personal-details') : undefined}
-            onOpenEmergency={() => router.push('/emergency-card')}
           >
             <View style={styles.group}>
               <SectionLabel>{t('pr1.groupAccount')}</SectionLabel>
-              {phoneSession ? <PrivacySecurityRow /> : null}
               <RowGroup testID="profile-account-group">
-                <NavRow testID="profile-row-settings" title={t('settings.title')} onPress={() => router.push('/settings')} />
+                {phoneSession ? <PrivacySecurityRow /> : null}
+                <NavRow
+                  testID="profile-row-settings"
+                  icon="settings-outline"
+                  title={t('settings.title')}
+                  subtitle={t('pr1.settingsSubtitle')}
+                  onPress={() => router.push('/settings')}
+                />
               </RowGroup>
             </View>
 
             <View style={styles.group}>
               <SectionLabel>{t('pr1.groupHelp')}</SectionLabel>
               <RowGroup testID="profile-legal-group">
-                <NavRow testID="profile-row-help" title={t('pr1.helpRow')} onPress={() => router.push('/help')} />
-                <NavRow testID="profile-row-privacy-policy" title={t('profile.privacyPolicy')} onPress={() => openLegal('privacy')} />
-                <NavRow testID="profile-row-terms" title={t('profile.termsOfService')} onPress={() => openLegal('terms')} />
+                <NavRow testID="profile-row-help" icon="information-circle-outline" title={t('pr1.helpRow')} onPress={() => router.push('/help')} />
+                <NavRow testID="profile-row-legal" icon="document-text-outline" title={t('pr1.legalRow')} onPress={() => router.push('/legal')} />
               </RowGroup>
             </View>
 
@@ -138,15 +134,9 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
               }
             />
 
-            {/* App Version Info */}
-            <View style={styles.versionContainer}>
-              <Text variant="caption" tone="tertiary">
-                {t('profile.version', { version: Constants.expoConfig?.version ?? t('profile.versionUnknown') })}
-              </Text>
-              <Text variant="overline" tone="tertiary">
-                {t('profile.versionSubtext')}
-              </Text>
-            </View>
+            <Text variant="caption" tone="tertiary" align="center" testID="profile-version">
+              {t('profile.versionLine', { version: Constants.expoConfig?.version ?? t('profile.versionUnknown') })}
+            </Text>
           </ProfileTabView>
         ) : (
           <GuestProfileCard onSignIn={() => setAuthModalVisible(true)} />
@@ -165,12 +155,6 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
         }}
       />
 
-      {/* Embedded Legal & Privacy Modal */}
-      <LegalPrivacySheet
-        visible={legalModalVisible}
-        initialDocumentId={legalModalTab === 'privacy' ? 'privacy-policy' : 'terms-of-use'}
-        onClose={() => setLegalModalVisible(false)}
-      />
     </>
   );
 };
@@ -183,9 +167,4 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   group: { gap: space.sm },
-  versionContainer: {
-    alignItems: 'center',
-    marginVertical: space.lg,
-    gap: space.xxs,
-  },
 });

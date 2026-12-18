@@ -1,8 +1,8 @@
 import React from 'react';
 import { useRouter } from 'expo-router';
-import { HelpScreen } from '../features/settings/HelpScreen';
-import { authService } from '../services/auth/auth-service';
-import { isPhoneSignInEnabled } from '../services/config/phoneSignIn';
+import { HelpScreen } from '../../../features/settings/HelpScreen';
+import { authService } from '../../../services/auth/auth-service';
+import { isPhoneSignInEnabled } from '../../../services/config/phoneSignIn';
 
 // Help & support (T5, T9), from the Profile tab's HELP & LEGAL group.
 export default function HelpRoute() {
