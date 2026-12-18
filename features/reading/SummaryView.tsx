@@ -63,7 +63,8 @@ export function SummaryView({ model, detailsFailed, onDone, onViewRecord, onFini
   return (
     <View style={styles.fill} testID="summary">
       <View style={styles.bar}>
-        <Text variant="title2" accessibilityRole="header" style={[styles.flex, { color: c.text.primary }]}>
+        <View style={styles.doneSpacer} />
+        <Text variant="title3" accessibilityRole="header" style={[styles.flex, { color: c.text.primary, textAlign: 'center' }]}>
           {t('summary.title')}
         </Text>
         <Pressable testID="summary-done" accessibilityRole="button" accessibilityLabel={t('summary.done')} onPress={onDone} style={({ pressed }) => [styles.done, pressed && styles.dim]}>
@@ -145,7 +146,8 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   flex: { flex: 1 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: size.touchMin, paddingHorizontal: space.lg, paddingTop: space.sm },
-  done: { minHeight: size.touchMin, justifyContent: 'center', paddingHorizontal: space.sm },
+  done: { minHeight: size.touchMin, minWidth: 56, justifyContent: 'center', alignItems: 'flex-end', paddingHorizontal: space.sm },
+  doneSpacer: { minWidth: 56 },
   result: { alignItems: 'center', gap: space.sm },
   resultIcon: { width: 64, height: 64, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
   card: { gap: space.md },

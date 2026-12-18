@@ -338,7 +338,8 @@ describe('Save (D1, D6, D8, D10)', () => {
     expect(await find('summary')).toBeTruthy();
     expect(id('summary-headline')).toBeTruthy();
     // D13: the optional checking reminder is offered, off by default; saving sets none.
-    expect(screen.getByTestId('rec-reminder-switch').props.value).toBe(false);
+    expect(screen.getByTestId('rec-reminder-tomorrow')).toBeTruthy();
+    expect(screen.queryByTestId('rec-reminder-line')).toBeNull();
     expect(api.calls.every((c) => !/remind|schedule|course|dose/i.test(c))).toBe(true);
     await press('summary-done');
     expect(n.goHome).toHaveBeenCalled();
@@ -528,7 +529,9 @@ describe('Documents, record detail and Today', () => {
     expect(await find('rec02-unlock-failed')).toBeTruthy();
     await fireEvent.press(id('rec02-unlock'));
     await waitFor(() => absent('rec02-locked'));
-    expect(id('rec02-original')).toBeTruthy();
+    // After the device confirms: the minimal view, with no thumbnails until View Original (R-DOC-02 §9).
+    expect(id('rec02-restricted')).toBeTruthy();
+    absent('rec02-original');
     vi.doUnmock('../../services/security/app-lock');
   });
 

@@ -8,7 +8,7 @@ import type { ReminderStatus } from '../../services/reminders';
 import { MedicineRemindersView, type MedicineRemindersViewProps } from '../notifications/MedicineRemindersView';
 import { NotificationsView, type NotificationsViewProps } from '../notifications/NotificationsView';
 import { ReminderHelpView } from '../notifications/ReminderHelpView';
-import { RecordReminderView } from '../notifications/RecordReminder';
+import { ReminderChips, type FinishReminderApi } from '../notifications/FinishReminder';
 import { TodayReminderCardView } from '../notifications/TodayReminderCard';
 import { helpItems, type ListedCourse } from '../notifications/notificationsModel';
 import { SettingsView } from '../settings/SettingsView';
@@ -126,15 +126,17 @@ export const NOTIFICATION_PREVIEW_STATES: Record<string, () => React.ReactElemen
   ),
   recordoptin: () => (
     <View style={{ padding: 16 }}>
-      <RecordReminderView at={null} nowMs={NOW} notice={null} busy={false} onSet={noop} onRemove={noop} />
+      <ReminderChips reminder={fakeReminder(null)} />
     </View>
   ),
   recordset: () => (
     <View style={{ padding: 16 }}>
-      <RecordReminderView at={new Date('2026-11-07T09:00:00+05:30')} nowMs={NOW} notice={null} busy={false} onSet={noop} onRemove={noop} />
+      <ReminderChips reminder={fakeReminder(new Date('2026-11-07T09:00:00+05:30'))} />
     </View>
   ),
 };
+
+const fakeReminder = (at: Date | null): FinishReminderApi => ({ at, nowMs: NOW, openSheet: noop, setQuick: noop, remove: noop, sheet: null });
 
 export const NOTIFICATION_STATE_NAMES = Object.keys(NOTIFICATION_PREVIEW_STATES);
 

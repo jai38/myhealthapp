@@ -257,7 +257,7 @@ describe('Rule 6 and D17: record PDFs never leave the app', () => {
       'features/reading/ReadingFlow.tsx',
       'features/records/RecordsHome.tsx',
       'features/records/RecordsScreen.tsx',
-      'app/records/[id].tsx',
+      'app/(tabs)/(records)/records/[id].tsx',
       'app/review/[id].tsx',
     ]) {
       const source = readFileSync(join(root, file), 'utf8');

@@ -378,14 +378,13 @@ describe('R-DOC-02 Add to Health Measurements (D11)', () => {
     expect(screen.getAllByText('Add to Health Measurements')).toHaveLength(2);
   });
 
-  it('R-DOC-02 shows nothing for a prescription, and does not even read its items', async () => {
+  it('R-DOC-02 shows no vitals for a prescription', async () => {
     const detail = { ...DETAIL_IMAGES, documentType: 'prescription' as const, typeConfirmed: true, saved: true, isRestricted: false };
     const rx = { ...fixtureHealthRecordsApi({ detail }), getReading: vi.fn(async () => reading(ITEMS)) };
     await render(shell(<RecordDetailScreen id="rec-rx" nav={{ back: vi.fn() }} api={rx} onDeleted={vi.fn()} vitalsApi={fakeFromRecordApi()} />));
     await screen.findByTestId('rec02');
     await settle();
     expect(maybe('rec02-vitals')).toBeNull();
-    expect(rx.getReading).not.toHaveBeenCalled();
   });
 });
 

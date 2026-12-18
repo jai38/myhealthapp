@@ -70,7 +70,9 @@ export const HealthRecordSchema = z.object({
   previousVersionId: z.string().optional(),
   documentDate: z.string().nullable().default(null),
   /** Not in the contract yet (ui-needs): "3 of 4 checked" on a list row. Shown when the server sends it. */
-  progress: ProgressSchema.optional(),
+  progress: ProgressSchema.nullish(),
+  /** The lab, centre, hospital or doctor from the details card, once the person checked it (api.md Record). null on a restricted record in a list. */
+  provider: z.string().nullish(),
   fileType: z.enum(['IMAGES', 'PDF']),
   pageCount: z.number().int().nonnegative(),
   /** Phase 8 D13: the person's optional "finish checking" reminder, an ISO instant. Absent or null: none. */

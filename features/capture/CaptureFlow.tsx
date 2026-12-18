@@ -8,8 +8,11 @@ import { t } from '../../design/strings';
 import { healthRecordsApi } from '../../services/records/health-records-service';
 import { useConnectivity } from '../../services/network/useConnectivity';
 import { AddHealthRecord, type AccessNote, type CaptureNotice, type UploadView } from './AddHealthRecord';
-import { EMPTY_SELECTION, MAX_PAGES, addFile, addImages, fileProblemText, removeAt, type CapturedPage, type Selection } from './captureModel';
-import { runRecordUpload, UploadRejected, type UploadApi, type UploadDeps } from './recordUpload';
+import { ReviewDocument, type ExactCopy } from './ReviewDocument';
+import { devicePageEditors, type CropBox, type PageEditors } from './pageEdit';
+import type { HealthRecordDetail } from '../../services/records/health-records-service';
+import { EMPTY_SELECTION, MAX_PAGES, addFile, addImages, canRemovePage, fileProblemText, removeAt, replaceAt, type CapturedPage, type Selection } from './captureModel';
+import { runRecordUpload, UploadRejected, UploadStopped, type UploadApi, type UploadDeps } from './recordUpload';
 import type { PickOutcome } from './captureDevice';
 
 export interface CapturePickers {
@@ -22,7 +25,18 @@ export interface CaptureFlowProps {
   name: string | null;
   pickers: CapturePickers;
   uploadDeps: UploadDeps;
-  api?: UploadApi;
+  api?: UploadApi & Partial<Pick<import('../../services/records/health-records-service').HealthRecordsApi, 'deleteRecord'>>;
+  /** Rotate, Crop and Reset on the phone (S-RX-02). Tests pass fakes. */
+  editors?: PageEditors;
+  /**
+   * S-RX-02 §7 exact-copy check, after the upload and before the record opens: an exact copy of a record the
+   * person already saved, or null. TODO(backend): there is no such answer yet. `GET /documents` carries each
+   * document's `sha256Checksum` but nothing links a document to its saved record, and `confirm-upload` does not say
+   * "duplicate". Wanted: `confirm-upload` (or `POST /records`) answers `duplicateOf: { recordId, title,
+   * documentType, documentDate, savedAt, pageCount }` for this person's own saved record with the same SHA-256.
+   * Until it exists, nothing is passed and no sheet shows; look-alikes are still caught at S-RX-03.
+   */
+  checkExactCopy?: (record: HealthRecordDetail) => Promise<ExactCopy | null>;
   openSettings: () => void;
   /** Leave without a record (Back with nothing, Discard). */
   onExit: () => void;
@@ -31,12 +45,12 @@ export interface CaptureFlowProps {
   /** Deletes the app's own copies of the pages (discard or done). */
   removeCopies?: (pages: readonly CapturedPage[]) => void;
   /** Test seam: start with these pages. */
-  initial?: { selection: Selection };
+  initial?: { selection: Selection; stage?: 'add' | 'review' };
 }
 
 const infoNotice = (title: string): CaptureNotice => ({ tone: 'info', title });
 
-export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi, openSettings, onExit, onCreated, removeCopies, initial }: CaptureFlowProps) {
+export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi, editors = devicePageEditors, checkExactCopy, openSettings, onExit, onCreated, removeCopies, initial }: CaptureFlowProps) {
   const offline = useConnectivity().status === 'offline';
   const [selection, setSelection] = useState<Selection>(initial?.selection ?? EMPTY_SELECTION);
   const [removed, setRemoved] = useState<Selection | null>(null);
@@ -49,6 +63,17 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
   const [tips, setTips] = useState(false);
   const [discard, setDiscard] = useState(false);
   const [upload, setUpload] = useState<UploadView>({ kind: 'idle' });
+  // S-RX-02: Add Health Record, then Review Your Document, then the upload.
+  const [stage, setStage] = useState<'add' | 'review'>(initial?.stage ?? 'add');
+  const [index, setIndex] = useState(0);
+  const [editing, setEditing] = useState(false);
+  const [removeAsk, setRemoveAsk] = useState(false);
+  const [cropOpen, setCropOpen] = useState(false);
+  const [stopAsk, setStopAsk] = useState(false);
+  const [duplicate, setDuplicate] = useState<{ copy: ExactCopy; recordId: string } | null>(null);
+  const [undo, setUndo] = useState<{ message: string; selection: Selection; index: number } | null>(null);
+  const [editNotice, setEditNotice] = useState<string | null>(null);
+  const stopped = useRef(false);
   const confirmed = useRef(new Map<string, string>());
   const running = useRef(false);
   const mounted = useRef(true);
@@ -95,6 +120,7 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
   const start = async () => {
     if (running.current) return;
     running.current = true;
+    stopped.current = false;
     setUpload({ kind: 'uploading', done: confirmed.current.size, total: selection.pages.length });
     try {
       const record = await runRecordUpload({
@@ -103,11 +129,21 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
         deps: uploadDeps,
         confirmed: confirmed.current,
         onProgress: (done, total) => mounted.current && setUpload({ kind: 'uploading', done, total }),
+        isStopped: () => stopped.current,
       });
+      // An exact copy of a saved record: the sheet asks before anything is read (S-RX-02 §7).
+      const copy = checkExactCopy ? await checkExactCopy(record).catch(() => null) : null;
+      if (copy && mounted.current) {
+        setUpload({ kind: 'idle' });
+        setDuplicate({ copy, recordId: record.id });
+        return;
+      }
       removeCopies?.(selection.pages);
       if (mounted.current) onCreated(record.id);
     } catch (error) {
-      if (mounted.current) setUpload({ kind: 'failed', rejected: error instanceof UploadRejected });
+      if (error instanceof UploadStopped) {
+        if (mounted.current) setUpload({ kind: 'idle' });
+      } else if (mounted.current) setUpload({ kind: 'failed', rejected: error instanceof UploadRejected });
     } finally {
       running.current = false;
     }
@@ -124,11 +160,147 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [offline, upload.kind]);
 
+  // ---- S-RX-02 page tools. Every edit is reversible with Undo until Continue; originals are never changed in place.
+  const current = selection.pages[Math.min(index, selection.pages.length - 1)];
+  const snapshot = (message: string, before: Selection, beforeIndex: number) => setUndo({ message, selection: before, index: beforeIndex });
+  const edit = async (message: string, run: (page: CapturedPage) => Promise<CapturedPage>) => {
+    if (!current || editing) return;
+    const before = selection;
+    setEditing(true);
+    setEditNotice(null);
+    try {
+      const next = await run(current);
+      setSelection(replaceAt(selection, index, next));
+      snapshot(message, before, index);
+    } catch {
+      setEditNotice(t('srx02.editFailed'));
+    } finally {
+      if (mounted.current) setEditing(false);
+    }
+  };
+  const retakePage = async () => {
+    if (!current || editing) return;
+    setEditing(true);
+    setEditNotice(null);
+    const before = selection;
+    try {
+      const outcome = await pickers.takePhoto();
+      if (outcome.kind === 'pages' && outcome.pages[0]) {
+        setSelection(replaceAt(selection, index, outcome.pages[0]));
+        snapshot(t('srx02.retaken'), before, index);
+      } else if (outcome.kind === 'denied') setAccessOff('camera');
+      else if (outcome.kind === 'problem' || outcome.kind === 'storageFull') setEditNotice(t('srx02.editFailed'));
+    } catch {
+      setEditNotice(t('srx02.editFailed'));
+    } finally {
+      if (mounted.current) setEditing(false);
+    }
+  };
+  const addPageFrom = async (fn: () => Promise<PickOutcome>, kind: 'camera' | 'photos') => {
+    setAddSheet(false);
+    await pick(fn, kind);
+  };
+  const confirmRemove = () => {
+    setRemoveAsk(false);
+    if (!canRemovePage(selection)) return;
+    const before = selection;
+    const beforeIndex = index;
+    setSelection(removeAt(selection, index));
+    setIndex(Math.max(0, Math.min(index, selection.pages.length - 2)));
+    snapshot(t('srx02.removed'), before, beforeIndex);
+  };
+
+  const askStop = () => setStopAsk(true);
+  const stopUpload = () => {
+    stopped.current = true;
+    setStopAsk(false);
+  };
+
+  // An exact copy: View Saved Record discards this upload and opens the saved one; Save as a Separate Record goes on.
+  const dropNew = (recordId: string) => {
+    confirmed.current.clear();
+    void api.deleteRecord?.(recordId)?.catch(() => {});
+  };
+
   const leave = () => {
     removeCopies?.(selection.pages);
     setSelection(EMPTY_SELECTION);
     onExit();
   };
+
+  if (stage === 'review') {
+    return (
+      <ReviewDocument
+        name={name}
+        selection={selection}
+        index={Math.min(index, Math.max(0, selection.pages.length - 1))}
+        onIndex={setIndex}
+        upload={upload}
+        offline={offline}
+        editing={editing}
+        onRotate={() => void edit(t('srx02.rotated'), editors.rotate)}
+        onCrop={() => setCropOpen(true)}
+        onRetake={() => void retakePage()}
+        onAskRemove={() => setRemoveAsk(true)}
+        onAddPage={() => setAddSheet(true)}
+        removeAsk={removeAsk}
+        onConfirmRemove={confirmRemove}
+        onCancelRemove={() => setRemoveAsk(false)}
+        cropOpen={cropOpen}
+        canResetCrop={!!current?.originalUri}
+        onCropDone={(box: CropBox) => {
+          setCropOpen(false);
+          void edit(t('srx02.cropped'), (page) => editors.crop(page, box));
+        }}
+        onCropReset={() => {
+          setCropOpen(false);
+          void edit(t('srx02.cropped'), editors.reset);
+        }}
+        onCropCancel={() => setCropOpen(false)}
+        stopAsk={stopAsk}
+        onAskStop={askStop}
+        onConfirmStop={stopUpload}
+        onKeepUploading={() => setStopAsk(false)}
+        duplicate={duplicate?.copy ?? null}
+        onViewSaved={() => {
+          const d = duplicate;
+          setDuplicate(null);
+          if (d) {
+            dropNew(d.recordId);
+            removeCopies?.(selection.pages);
+            onCreated(d.copy.recordId);
+          }
+        }}
+        onSaveSeparate={() => {
+          const d = duplicate;
+          setDuplicate(null);
+          if (d) {
+            removeCopies?.(selection.pages);
+            onCreated(d.recordId);
+          }
+        }}
+        onCancelDuplicate={() => {
+          const d = duplicate;
+          setDuplicate(null);
+          if (d) dropNew(d.recordId);
+        }}
+        undo={undo ? { message: undo.message, onUndo: () => { setSelection(undo.selection); setIndex(undo.index); setUndo(null); }, onDismiss: () => setUndo(null) } : undefined}
+        notice={editNotice}
+        addSheetOpen={addSheet}
+        onCloseAddSheet={() => setAddSheet(false)}
+        onTakePhoto={() => void addPageFrom(pickers.takePhoto, 'camera')}
+        onChoosePhotos={() => void addPageFrom(() => pickers.choosePhotos(MAX_PAGES - selection.pages.length), 'photos')}
+        onContinue={onContinue}
+        onTryAgain={() => void start()}
+        onCancelWaiting={() => setUpload({ kind: 'idle' })}
+        onBack={() => {
+          // Back during an upload acts like Stop; otherwise it returns to S-RX-01 with the pages and edits kept.
+          if (upload.kind === 'uploading') setStopAsk(true);
+          else setStage('add');
+        }}
+      />
+    );
+  }
 
   return (
     <AddHealthRecord
@@ -161,7 +333,11 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
       tipsOpen={tips}
       onOpenTips={() => setTips(true)}
       onCloseTips={() => setTips(false)}
-      onContinue={onContinue}
+      onContinue={() => {
+        setIndex(0);
+        setUndo(null);
+        setStage('review');
+      }}
       onTryAgain={() => void start()}
       onCancelWaiting={() => setUpload({ kind: 'idle' })}
       onBack={() => {

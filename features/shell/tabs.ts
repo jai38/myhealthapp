@@ -17,7 +17,9 @@ export interface ShellTab {
 
 const ROUTE_NAMES: Record<TabKey, { routeName: string; href: string }> = {
   today: { routeName: 'index', href: '/' },
-  records: { routeName: 'records', href: '/records' },
+  // The Records tab is a group with its own stack (app/(tabs)/(records)), so Documents, Record detail, Conditions,
+  // Timeline and Measurements keep the tab bar under them.
+  records: { routeName: '(records)', href: '/records' },
   medicines: { routeName: 'medications', href: '/medications' },
   profile: { routeName: 'profile', href: '/profile' },
 };

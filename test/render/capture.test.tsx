@@ -1,6 +1,7 @@
 // S-RX-01 Add Health Record (Plan v2 Phase 4 T2): every state in the R01 canvas, light and dark,
 // then the flow over a fake API: pick, discard, upload with progress, Try Again, offline.
 // Synthetic data only ("Asha Test"); nothing touches a network, a camera or the photo library.
+import type { CapturedPage } from '../../features/capture/captureModel';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
@@ -135,6 +136,65 @@ describe.each(THEMES)('S-RX-01 states (%s)', (theme) => {
   });
 });
 
+describe.each(THEMES)('S-RX-02 Review Your Document states (%s)', (theme) => {
+  const show = (state: string) => render(<LibraryPreview state={state} theme={theme} />);
+
+  it('ready: "1 of 3", For line, tools, a numbered strip with Add Page, the hint and Continue', async () => {
+    await show('srx02-ready');
+    expect(id('srx02-position')).toHaveTextContent('1 of 3');
+    expect(id('srx02-for')).toHaveTextContent(/For: You · Asha Test/);
+    for (const tool of ['rotate', 'crop', 'retake', 'remove']) expect(id(`srx02-${tool}`)).toBeTruthy();
+    for (const n of [1, 2, 3]) expect(id(`srx02-thumb-${n}`)).toBeTruthy();
+    expect(id('srx02-add-page')).toBeTruthy();
+    expect(id('srx02-hint')).toHaveTextContent('Check every page is clear and in the right order.');
+    expect(id('srx02-continue')).toHaveProp('accessibilityLabel', 'Continue');
+    absent('srx02-flag');
+  });
+
+  it('flagged: the amber note and a dot on the thumbnail; Continue still works', async () => {
+    await show('srx02-flagged');
+    expect(id('srx02-flag')).toHaveTextContent(/It looks blurry or too dark\. Retake it, or continue\./);
+    expect(id('srx02-thumb-2-dot')).toBeTruthy();
+    expect(id('srx02-continue').props.accessibilityState?.disabled).not.toBe(true);
+  });
+
+  it('uploading: progress in the button area, Stop, tools off', async () => {
+    await show('srx02-uploading');
+    expect(id('srx02-uploading')).toHaveTextContent(/Uploading 2 of 3…/);
+    expect(id('srx02-stop')).toBeTruthy();
+    expect(id('srx02-rotate').props.accessibilityState?.disabled).toBe(true);
+  });
+
+  it('PDF: no page tools and no strip, the hint says it is added as it is', async () => {
+    await show('srx02-pdf');
+    for (const tool of ['rotate', 'crop', 'retake', 'remove']) absent(`srx02-${tool}`);
+    absent('srx02-strip');
+    expect(id('srx02-hint')).toHaveTextContent(/A PDF is added as it is/);
+  });
+
+  it('duplicate, remove, failed, offline and crop', async () => {
+    await show('srx02-duplicate');
+    expect(id('srx02-dup-card')).toHaveTextContent(/Dated 12 Oct 2026 · 2 pages/);
+    expect(id('srx02-dup-view')).toBeTruthy();
+    await screen.unmount();
+    await show('srx02-remove');
+    expect(screen.getByText('Remove page 2?')).toBeTruthy();
+    expect(screen.getByText('It won’t be part of this record.')).toBeTruthy();
+    await screen.unmount();
+    await show('srx02-failed');
+    expect(id('srx02-failed')).toHaveTextContent(/Upload didn’t finish/);
+    expect(id('srx02-try-again')).toBeTruthy();
+    await screen.unmount();
+    await show('srx02-offline');
+    expect(id('srx02-offline')).toHaveTextContent(/We’ll upload when you’re back online/);
+    expect(id('srx02-continue')).toHaveProp('accessibilityLabel', 'Continue When Online');
+    await screen.unmount();
+    await show('srx02-crop');
+    expect(id('srx02-crop-view')).toBeTruthy();
+    expect(id('srx02-crop-done')).toBeTruthy();
+  });
+});
+
 describe('S-RX-01 flow', () => {
   const deps: UploadDeps = {
     readBytes: async () => new Uint8Array([1]),
@@ -223,8 +283,8 @@ describe('S-RX-01 flow', () => {
   it('Continue uploads every page, creates the record and opens it', async () => {
     const created = vi.fn();
     const api = fakeApi();
-    await flow({ api, onCreated: created, initial: { selection: THREE_PAGES } });
-    await fireEvent.press(id('srx01-continue'));
+    await flow({ api, onCreated: created, initial: { selection: THREE_PAGES, stage: 'review' } });
+    await fireEvent.press(id('srx02-continue'));
     await waitFor(() => expect(created).toHaveBeenCalledWith('rec-1'));
     expect(api.createRecord).toHaveBeenCalledWith(['doc-1', 'doc-2', 'doc-3']);
   });
@@ -238,12 +298,12 @@ describe('S-RX-01 flow', () => {
         return { id: 'rec-2' } as never;
       }),
     });
-    await flow({ api, onCreated: created, initial: { selection: THREE_PAGES } });
-    await fireEvent.press(id('srx01-continue'));
-    await screen.findByTestId('srx01-failed');
-    expect(id('srx01-failed')).toHaveTextContent(/Upload didn’t finish/);
+    await flow({ api, onCreated: created, initial: { selection: THREE_PAGES, stage: 'review' } });
+    await fireEvent.press(id('srx02-continue'));
+    await screen.findByTestId('srx02-failed');
+    expect(id('srx02-failed')).toHaveTextContent(/Upload didn’t finish/);
     down = false;
-    await fireEvent.press(id('srx01-try-again'));
+    await fireEvent.press(id('srx02-try-again'));
     await waitFor(() => expect(created).toHaveBeenCalledWith('rec-2'));
     // The pages that had already uploaded weren't sent again.
     expect(api.uploadIntent).toHaveBeenCalledTimes(3);
@@ -251,10 +311,10 @@ describe('S-RX-01 flow', () => {
 
   it('a server refusal says a page was not accepted', async () => {
     const api = fakeApi({ createRecord: vi.fn(async () => { throw new ApiError(400, 'TOO_MANY_PAGES', 'x'); }) });
-    await flow({ api, initial: { selection: THREE_PAGES } });
-    await fireEvent.press(id('srx01-continue'));
-    await screen.findByTestId('srx01-failed');
-    expect(id('srx01-failed')).toHaveTextContent(/We couldn’t accept a page/);
+    await flow({ api, initial: { selection: THREE_PAGES, stage: 'review' } });
+    await fireEvent.press(id('srx02-continue'));
+    await screen.findByTestId('srx02-failed');
+    expect(id('srx02-failed')).toHaveTextContent(/We couldn’t accept a page/);
   });
 
   it('offline: Continue waits, keeps the pages, and uploads when the connection returns', async () => {
@@ -262,15 +322,109 @@ describe('S-RX-01 flow', () => {
     const api = fakeApi();
     const ui = (offline: boolean) => (
       <ConnectivityContext.Provider value={{ status: offline ? 'offline' : 'online', refresh: async () => {}, refreshing: false }}>
-        <CaptureFlow name="Asha Test" pickers={pickers()} uploadDeps={deps} api={api} openSettings={() => {}} onExit={() => {}} onCreated={created} initial={{ selection: THREE_PAGES }} />
+        <CaptureFlow name="Asha Test" pickers={pickers()} uploadDeps={deps} api={api} openSettings={() => {}} onExit={() => {}} onCreated={created} initial={{ selection: THREE_PAGES, stage: 'review' }} />
       </ConnectivityContext.Provider>
     );
     const { rerender } = await render(ui(true));
-    expect(id('srx01-offline')).toBeTruthy();
-    await fireEvent.press(id('srx01-continue'));
-    expect(id('srx01-waiting')).toBeTruthy();
+    expect(id('srx02-offline')).toBeTruthy();
+    await fireEvent.press(id('srx02-continue'));
+    expect(id('srx02-cancel-waiting')).toBeTruthy();
     expect(api.uploadIntent).not.toHaveBeenCalled();
     await rerender(ui(false));
     await waitFor(() => expect(created).toHaveBeenCalledWith('rec-1'));
+  });
+
+  it('S-RX-01 Continue opens Review Your Document first: nothing is uploaded yet', async () => {
+    const api = fakeApi();
+    await flow({ api, initial: { selection: THREE_PAGES } });
+    await fireEvent.press(id('srx01-continue'));
+    expect(id('srx02')).toBeTruthy();
+    expect(id('srx02-position')).toHaveTextContent('1 of 3');
+    expect(api.uploadIntent).not.toHaveBeenCalled();
+    // Back returns to S-RX-01 with the pages kept.
+    await fireEvent.press(id('srx02-back'));
+    expect(id('srx01-count')).toHaveTextContent(/3 pages/);
+  });
+
+  it('Remove asks first, keeps the last page, and Undo brings the page back', async () => {
+    await flow({ initial: { selection: THREE_PAGES, stage: 'review' } });
+    await fireEvent.press(id('srx02-thumb-2'));
+    await fireEvent.press(id('srx02-remove'));
+    expect(screen.getByText('Remove page 2?')).toBeTruthy();
+    await fireEvent.press(id('srx02-remove-go'));
+    expect(id('srx02-position')).toHaveTextContent(/of 2/);
+    await fireEvent.press(id('srx02-undo-undo'));
+    expect(id('srx02-position')).toHaveTextContent(/of 3/);
+  });
+
+  it('the only page cannot be removed', async () => {
+    await flow({ initial: { selection: { pages: [THREE_PAGES.pages[0]!] }, stage: 'review' } });
+    expect(id('srx02-remove').props.accessibilityState?.disabled).toBe(true);
+  });
+
+  it('Rotate edits a copy, never the picked file, and Undo restores the page', async () => {
+    const rotate = vi.fn(async (page: CapturedPage) => ({ ...page, uri: 'file:///edited.jpg', originalUri: page.uri }));
+    const editors = { rotate, crop: vi.fn(), reset: vi.fn() } as never;
+    const uploadedUris: string[] = [];
+    const read = { ...deps, readBytes: async (uri: string) => { uploadedUris.push(uri); return new Uint8Array([1]); } };
+    await flow({ editors, uploadDeps: read, initial: { selection: THREE_PAGES, stage: 'review' } });
+    await fireEvent.press(id('srx02-rotate'));
+    await waitFor(() => expect(rotate).toHaveBeenCalledTimes(1));
+    expect(rotate.mock.calls[0]![0].uri).toBe(THREE_PAGES.pages[0]!.uri);
+    await fireEvent.press(await screen.findByTestId('srx02-undo-undo'));
+    await fireEvent.press(id('srx02-continue'));
+    await waitFor(() => expect(uploadedUris).toHaveLength(3));
+    // After Undo the upload reads the page as it was picked.
+    expect(uploadedUris[0]).toBe(THREE_PAGES.pages[0]!.uri);
+  });
+
+  it('a flagged page says so but never blocks Continue', async () => {
+    const small = { pages: THREE_PAGES.pages.map((p) => ({ ...p, width: 1200, height: 1600, sizeBytes: 50_000 })) };
+    await flow({ initial: { selection: small, stage: 'review' } });
+    expect(id('srx02-flag')).toHaveTextContent(/This page may be hard to read/);
+    expect(id('srx02-continue').props.accessibilityState?.disabled).not.toBe(true);
+  });
+
+  it('Stop during an upload asks, then nothing more is sent and the pages stay', async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    const api = fakeApi({ confirmUpload: vi.fn(async (i) => { await gate; return `doc-${i.storageKey.split('/').pop()}`; }) });
+    await flow({ api, initial: { selection: THREE_PAGES, stage: 'review' } });
+    await fireEvent.press(id('srx02-continue'));
+    await screen.findByTestId('srx02-uploading');
+    await fireEvent.press(id('srx02-stop'));
+    expect(screen.getByText('Stop uploading?')).toBeTruthy();
+    await fireEvent.press(id('srx02-stop-dialog-secondary'));
+    release();
+    await waitFor(() => expect(id('srx02-continue')).toBeTruthy());
+    expect(api.createRecord).not.toHaveBeenCalled();
+    expect(api.uploadIntent).toHaveBeenCalledTimes(1);
+    expect(id('srx02-position')).toHaveTextContent(/of 3/);
+  });
+
+  it('an exact copy of a saved record asks first; View Saved Record opens it and drops the new upload', async () => {
+    const created = vi.fn();
+    const deleteRecord = vi.fn(async () => {});
+    const api = { ...fakeApi(), deleteRecord };
+    const copy = { recordId: 'rec-old', title: 'Prescription', dated: '12 Oct 2026', pages: '2 pages', saved: '14 Oct 2026' };
+    await flow({ api, onCreated: created, checkExactCopy: async () => copy, initial: { selection: THREE_PAGES, stage: 'review' } });
+    await fireEvent.press(id('srx02-continue'));
+    await screen.findByTestId('srx02-dup-card');
+    expect(id('srx02-dup-card')).toHaveTextContent(/Prescription/);
+    expect(created).not.toHaveBeenCalled();
+    await fireEvent.press(id('srx02-dup-view'));
+    expect(created).toHaveBeenCalledWith('rec-old');
+    expect(deleteRecord).toHaveBeenCalledWith('rec-1');
+  });
+
+  it('Save as a Separate Record carries on with the new upload; no check means no sheet', async () => {
+    const created = vi.fn();
+    const copy = { recordId: 'rec-old', title: 'Prescription', dated: null, pages: '1 page', saved: '14 Oct 2026' };
+    await flow({ onCreated: created, checkExactCopy: async () => copy, initial: { selection: THREE_PAGES, stage: 'review' } });
+    await fireEvent.press(id('srx02-continue'));
+    await screen.findByTestId('srx02-dup-separate');
+    expect(id('srx02-dup-card')).toHaveTextContent(/No date/);
+    await fireEvent.press(id('srx02-dup-separate'));
+    expect(created).toHaveBeenCalledWith('rec-1');
   });
 });

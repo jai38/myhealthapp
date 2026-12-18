@@ -7,6 +7,7 @@ export const reconcileStrings = {
   'rx4.followTitle': 'Tests & Follow-ups',
   'rx4.confirmTitle': 'Confirm your changes',
   'rx4.saved.prescription': 'Prescription saved',
+  'rx4.saved.short': 'Saved',
   'rx4.saved.record': 'Record saved',
   'rx4.for': 'For: You · {name}',
   'rx4.forYou': 'For: You',
@@ -47,6 +48,7 @@ export const reconcileStrings = {
 
   // ---- Cards ----
   'rx4.card.page': 'page {page}',
+  'rx4.card.nowLead': 'Now:',
   'rx4.card.now': 'Now: {line}',
   'rx4.card.nowActive': 'active since {date}',
   'rx4.card.nowPaused': 'paused since {date}',

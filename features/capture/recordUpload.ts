@@ -20,6 +20,14 @@ export class UploadRejected extends Error {
   }
 }
 
+/** The person tapped Stop (S-RX-02 §4): nothing more is sent. Pages already confirmed stay in `confirmed` for a later Continue. */
+export class UploadStopped extends Error {
+  constructor() {
+    super('stopped');
+    this.name = 'UploadStopped';
+  }
+}
+
 /** The three upload steps and the record they make: all this flow ever calls. */
 export type UploadApi = Pick<HealthRecordsApi, 'uploadIntent' | 'confirmUpload' | 'createRecord'>;
 
@@ -31,6 +39,8 @@ export interface RecordUploadRun {
   confirmed: Map<string, string>;
   /** Pages confirmed so far, of the total. */
   onProgress: (done: number, total: number) => void;
+  /** Checked between steps; true ends the run with UploadStopped. */
+  isStopped?: () => boolean;
 }
 
 const EXTENSION: Record<UploadMimeType, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'application/pdf': 'pdf' };
@@ -47,6 +57,7 @@ export async function runRecordUpload(run: RecordUploadRun): Promise<HealthRecor
   try {
     for (const [index, page] of pages.entries()) {
       if (confirmed.has(page.key)) continue;
+      if (run.isStopped?.()) throw new UploadStopped();
       const bytes = await deps.readBytes(page.uri);
       const checksum = await deps.sha256(bytes);
       const intent = await api.uploadIntent({ filename: genericFileName(page, index), mimeType: page.mimeType, fileSizeBytes: bytes.byteLength });
@@ -55,6 +66,7 @@ export async function runRecordUpload(run: RecordUploadRun): Promise<HealthRecor
       confirmed.set(page.key, id);
       run.onProgress(confirmed.size, pages.length);
     }
+    if (run.isStopped?.()) throw new UploadStopped();
     return await api.createRecord(pages.map((p) => confirmed.get(p.key)!));
   } catch (error) {
     if (error instanceof ApiError) {

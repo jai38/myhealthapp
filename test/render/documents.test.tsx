@@ -28,14 +28,15 @@ afterEach(() => {
 describe.each(THEMES)('R-DOC-01 Documents states (%s)', (theme) => {
   const show = (state: string) => render(<LibraryPreview state={state} theme={theme} />);
 
-  it('grouped by document month, newest month first, "Date unknown" last, each row Not read yet', async () => {
+  it('grouped by document month, newest month first, "Date unknown" last, each row Unverified, never "Not read yet"', async () => {
     await show('rdoc-grouped');
     const titles = screen.getAllByRole('header').map((h) => h.props.children);
     expect(titles).toEqual(expect.arrayContaining(['November 2026', 'October 2026', 'Date unknown']));
     expect(titles.indexOf('November 2026')).toBeLessThan(titles.indexOf('October 2026'));
     expect(titles.indexOf('Date unknown')).toBe(titles.length - 1 - titles.slice().reverse().findIndex((x) => x === 'Date unknown'));
-    for (const r of RECORDS) expect(id(`doc-row-${r.id}-status`)).toHaveTextContent('Not read yet');
-    expect(id('doc-row-rec-pdf')).toHaveProp('accessibilityLabel', 'Asha Test discharge summary. PDF · 4 pages. Not read yet.');
+    for (const r of RECORDS) expect(id(`doc-row-${r.id}-status`)).toHaveTextContent('Unverified');
+    expect(screen.queryByText('Not read yet')).toBeNull();
+    expect(id('doc-row-rec-pdf')).toHaveProp('accessibilityLabel', 'Asha Test discharge summary. 3 Nov 2026 · PDF · 4 pages. Unverified.');
     expect(id('records-add')).toBeTruthy();
   });
 
@@ -44,7 +45,9 @@ describe.each(THEMES)('R-DOC-01 Documents states (%s)', (theme) => {
     expect(id('rdoc-group-unknown')).toBeTruthy();
     expect(screen.getByText('Date unknown')).toBeTruthy();
     absent('rdoc-group-2026-11');
-    expect(screen.getByText('Health record · 10 Dec 2026')).toBeTruthy();
+    // Never the upload date in a title (R-DOC-01 §4, AT-R01-12): an untyped record is plain "Health record".
+    expect(screen.getAllByText('Health record')).toHaveLength(2);
+    expect(screen.queryByText(/10 Dec 2026/)).toBeNull();
   });
 
   it('loading: placeholders, no rows', async () => {
@@ -157,12 +160,14 @@ describe('Documents screen over the API', () => {
 describe.each(THEMES)('R-DOC-02 Record detail states (%s)', (theme) => {
   const show = (state: string) => render(<LibraryPreview state={state} theme={theme} />);
 
-  it('photos: the title, the page strip, the Not read yet card, About with date and pages, no verification', async () => {
+  it('photos: the title, the page strip, an Unverified card, About with date and pages, no verification', async () => {
     await show('rec02-images');
-    expect(screen.getByText('Health record · 10 Dec 2026')).toBeTruthy();
+    expect(screen.getByText('Health record')).toBeTruthy();
+    expect(screen.queryByText(/10 Dec 2026/)).toBeNull();
     for (const n of [1, 2, 3]) expect(id(`rec02-page-${n}`)).toHaveProp('accessibilityLabel', `Page ${n} of 3. Opens the viewer.`);
-    expect(id('rec02-status')).toHaveTextContent(/Not read yet/);
-    expect(id('rec02-status')).toHaveTextContent(/Ayoreni hasn’t read it yet, so nothing here is treated as fact\./);
+    expect(id('rec02-status')).toHaveTextContent(/Unverified/);
+    expect(id('rec02-status')).not.toHaveTextContent(/Not read yet/);
+    await fireEvent.press(id('rec02-about-toggle'));
     expect(id('rec02-added')).toHaveTextContent(/Added to Ayoreni 10 Dec 2026 · 3 pages/);
     expect(id('rec02-more')).toBeTruthy();
     for (const gone of ['rec02-verify', 'rec02-checked', 'rec02-linked', 'rec02-history']) absent(gone);
@@ -201,10 +206,13 @@ describe.each(THEMES)('R-DOC-02 Record detail states (%s)', (theme) => {
     expect(id('rec02-back-to-docs')).toBeTruthy();
   });
 
-  it('⋯ menu: Rename and Delete', async () => {
+  it('⋯ menu: Change Type, Share Original, Save to Files and Delete Record, then the app\'s Rename', async () => {
     await show('rec02-menu');
+    expect(id('rec02-change-type')).toHaveProp('accessibilityLabel', 'Change Type');
+    expect(id('rec02-share')).toHaveProp('accessibilityLabel', 'Share Original');
+    expect(id('rec02-save')).toHaveProp('accessibilityLabel', 'Save to Files');
+    expect(id('rec02-delete')).toHaveProp('accessibilityLabel', 'Delete Record');
     expect(id('rec02-rename')).toHaveProp('accessibilityLabel', 'Rename');
-    expect(id('rec02-delete')).toHaveProp('accessibilityLabel', 'Delete');
   });
 
   it('rename sheet, with the problem when the title is empty', async () => {
@@ -218,7 +226,7 @@ describe.each(THEMES)('R-DOC-02 Record detail states (%s)', (theme) => {
   it('delete asks first: "Delete this record?" with Delete and Cancel', async () => {
     await show('rec02-delete');
     expect(screen.getByText('Delete this record?')).toBeTruthy();
-    expect(screen.getByText('The original will be removed from Ayoreni.')).toBeTruthy();
+    expect(screen.getByText('The original and everything you checked will be removed from Ayoreni.')).toBeTruthy();
   });
 
   it('viewer: full-screen over the record, page count, rotate, pager', async () => {
@@ -395,7 +403,7 @@ describe('Record detail screen over the API', () => {
     await open(baseApi(), store, { onDeleted });
     await fireEvent.press(await screen.findByTestId('rec02-more'));
     await fireEvent.press(id('rec02-delete'));
-    await fireEvent.press(id('rec02-delete-dialog-primary'));
+    await fireEvent.press(id('rec02-delete-confirm'));
     expect(onDeleted).toHaveBeenCalledTimes(1);
     expect(store.getState().pendingId).toBe('rec-new');
     await act(async () => void (await vi.advanceTimersByTimeAsync(4900)));
@@ -411,7 +419,7 @@ describe('Record detail screen over the API', () => {
     await open(baseApi(), store);
     await fireEvent.press(await screen.findByTestId('rec02-more'));
     await fireEvent.press(id('rec02-delete'));
-    await fireEvent.press(id('rec02-delete-dialog-primary'));
+    await fireEvent.press(id('rec02-delete-confirm'));
     store.undo();
     await act(async () => void (await vi.advanceTimersByTimeAsync(10000)));
     expect(deleteRecord).not.toHaveBeenCalled();
@@ -422,7 +430,7 @@ describe('Record detail screen over the API', () => {
     await open(baseApi(), store);
     await fireEvent.press(await screen.findByTestId('rec02-more'));
     await fireEvent.press(id('rec02-delete'));
-    await fireEvent.press(id('rec02-delete-dialog-secondary'));
+    await fireEvent.press(id('rec02-delete-cancel'));
     expect(store.getState().pendingId).toBeNull();
   });
 });

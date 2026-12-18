@@ -119,7 +119,7 @@ describe.each(THEMES)('R-00 Records home (%s)', (theme) => {
     await home({}, theme);
     const rows = screen.getAllByTestId(/^r00-recent-[^-]+-?[a-z0-9]*$/).filter((n) => !/-(title|detail|status|note|continue|reading|unsaved|restricted)$/.test(String(n.props.testID)));
     expect(rows.map((n) => n.props.testID)).toEqual(['r00-recent-rec-new', 'r00-recent-rec-new2', 'r00-recent-rec-lab']);
-    expect(id('r00-recent-rec-new-status')).toHaveTextContent('Not read yet');
+    expect(id('r00-recent-rec-new-status')).toHaveTextContent('Unverified');
     absent('r00-recent-rec-pdf');
   });
 
@@ -347,7 +347,7 @@ describe('tab-again (R00-OD-5)', () => {
     const { onTabReselect } = await import('../../features/shell/tabReselect');
     const heard = vi.fn();
     const off = onTabReselect('records', heard);
-    const state = { index: 1, routes: [{ key: 'a', name: 'index' }, { key: 'b', name: 'records' }, { key: 'c', name: 'medications' }, { key: 'd', name: 'profile' }] };
+    const state = { index: 1, routes: [{ key: 'a', name: 'index' }, { key: 'b', name: '(records)' }, { key: 'c', name: 'medications' }, { key: 'd', name: 'profile' }] };
     const navigation = { emit: vi.fn(() => ({ defaultPrevented: false })), navigate: vi.fn() };
     await render(
       <ThemeProvider scheme="light">

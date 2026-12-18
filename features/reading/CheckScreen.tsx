@@ -16,7 +16,9 @@ import type { ReconcileEntry } from '../reconcile/entryModel';
 import { Footer, FooterButton, InlineNote, readingStyles } from './ReadingParts';
 import { checkViewFor, type CheckViewProps } from './checkViews';
 import { activeItems, valueOf } from './readingModel';
-import { billTitleKey, progressLineFor, saveBlockedHint } from './typedModel';
+import { billTitleKey, progressCounts, progressLineFor, saveBlockedHint } from './typedModel';
+import { ProgressBar } from '../../design/components/Feedback/ProgressBar';
+import { GlassCard } from '../../design/components/Glass';
 import { TYPE_META, TYPE_REVIEWS } from './typeRegistry';
 
 export type SaveState = 'idle' | 'saving' | 'failed';
@@ -51,7 +53,22 @@ export function CheckScreen(p: CheckScreenProps) {
   const blockedHint = !p.saved ? saveBlockedHint(p.type, p.reading) : null;
   return (
     <View style={styles.fill} testID="check-screen">
-      <ScreenHeader title={t(titleKey)} onBack={p.onBack} actions={review.restricted ? <Icon name="lock-closed-outline" size="md" color={c.text.secondary} /> : undefined} />
+      <ScreenHeader
+        title={t(titleKey)}
+        onBack={p.onBack}
+        actions={
+          // The board has "Original" as a small pill at the top right of the header (R03 check).
+          <View style={styles.headRight}>
+            {review.restricted ? <Icon name="lock-closed-outline" size="md" color={c.text.secondary} /> : null}
+            <Pressable testID="check-view-original" accessibilityRole="button" accessibilityLabel={t('reading.viewOriginal')} onPress={p.onViewOriginal} style={({ pressed }) => [styles.originalPill, { backgroundColor: c.bg.tintBlue }, pressed && styles.dim]}>
+              <Icon name="images-outline" size="sm" color={c.text.link} />
+              <Text variant="chip" style={{ color: c.text.link }}>
+                {t('reading.original')}
+              </Text>
+            </Pressable>
+          </View>
+        }
+      />
       <ScrollView contentContainerStyle={readingStyles.page} keyboardShouldPersistTaps="handled">
         {p.note ? <InlineNote testID="check-note" text={p.note} /> : null}
         <Text variant="body" style={{ color: c.text.secondary }} testID="check-lead">
@@ -71,12 +88,15 @@ export function CheckScreen(p: CheckScreenProps) {
         </View>
 
         <View style={styles.tools}>
-          <Button testID="check-view-original" label={t('reading.viewOriginal')} variant="secondary" icon="images-outline" onPress={p.onViewOriginal} />
           {p.verify ? <Button testID="check-toggle-all" label={p.showAll ? t('reading.check.showLeft') : t('reading.check.showAll')} variant="text" onPress={p.onToggleShowAll} /> : null}
         </View>
-        <Text variant="callout" tabular style={{ color: c.text.primary }} testID="check-progress" accessibilityLiveRegion="polite">
-          {progressLineFor(p.type, p.reading)}
-        </Text>
+        {/* A progress card with a bar, not a plain line (board R03 check, B-SRX03-01). */}
+        <GlassCard testID="check-progress-card" style={styles.progressCard}>
+          <Text variant="callout" tabular style={{ color: c.text.primary }} testID="check-progress" accessibilityLiveRegion="polite">
+            {progressLineFor(p.type, p.reading)}
+          </Text>
+          <ProgressBar testID="check-progress-bar" progress={progressFraction(p.type, p.reading)} />
+        </GlassCard>
         {review.disclaimerKey ? (
           <Text variant="callout" style={{ color: c.text.secondary }} testID="check-disclaimer">
             {t(review.disclaimerKey)}
@@ -117,8 +137,17 @@ export function CheckScreen(p: CheckScreenProps) {
   );
 }
 
+/** Checked over total for the card's bar; 0 when there is nothing to check yet. */
+function progressFraction(type: Parameters<typeof progressCounts>[0], reading: Parameters<typeof progressCounts>[1]): number {
+  const { checked, total } = progressCounts(type, reading);
+  return total > 0 ? Math.min(1, checked / total) : 0;
+}
+
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  headRight: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  originalPill: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 32, paddingHorizontal: space.md, borderRadius: 9999 },
+  progressCard: { gap: space.sm },
   flex: { flex: 1 },
   typeRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   linkButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.sm },

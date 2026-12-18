@@ -60,7 +60,7 @@ async function pageFromAsset(asset: ImagePicker.ImagePickerAsset, source: 'camer
     sizeBytes = (await readBytes(uri)).byteLength;
     if (sizeBytes > MAX_BYTES) return null;
   }
-  return { key: nextKey(), uri, source, mimeType, sizeBytes, assetId: asset.assetId ?? null };
+  return { key: nextKey(), uri, source, mimeType, sizeBytes, assetId: asset.assetId ?? null, width: asset.width, height: asset.height };
 }
 
 async function fromAssets(assets: ImagePicker.ImagePickerAsset[], source: 'camera' | 'photos'): Promise<PickOutcome> {

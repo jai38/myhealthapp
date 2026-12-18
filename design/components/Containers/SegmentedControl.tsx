@@ -7,6 +7,8 @@ import { useTheme } from '../../theme';
 export interface SegmentedControlOption<T extends string> {
   value: T;
   label: string;
+  /** A small count beside the label (Pending Verification 3). Read out with the label. */
+  badge?: number;
 }
 
 export interface SegmentedControlProps<T extends string> {
@@ -36,20 +38,29 @@ export function SegmentedControl<T extends string>({
             key={option.value}
             testID={testID && `${testID}-${option.value}`}
             accessibilityRole="tab"
-            accessibilityLabel={option.label}
+            accessibilityLabel={option.badge !== undefined ? `${option.label}, ${option.badge}` : option.label}
             accessibilityState={{ selected }}
             onPress={() => onChange(option.value)}
             hitSlop={SEGMENT_HIT_SLOP}
             style={[styles.segment, selected && [{ backgroundColor: c.bg.surface }, shadow.card]]}
           >
-            <Text
-              variant={selected ? 'bodyStrong' : 'body'}
-              align="center"
-              numberOfLines={1}
-              style={{ color: selected ? c.text.primary : c.text.secondary }}
-            >
-              {option.label}
-            </Text>
+            <View style={styles.labelRow}>
+              <Text
+                variant={selected ? 'bodyStrong' : 'body'}
+                align="center"
+                numberOfLines={1}
+                style={{ color: selected ? c.text.primary : c.text.secondary }}
+              >
+                {option.label}
+              </Text>
+              {option.badge !== undefined ? (
+                <View style={[styles.badge, { backgroundColor: c.dose.notConfirmed.bg }]} testID={testID && `${testID}-${option.value}-badge`}>
+                  <Text variant="chip" tabular style={{ color: c.dose.notConfirmed.fg }}>
+                    {option.badge}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
           </Pressable>
         );
       })}
@@ -61,6 +72,8 @@ export function SegmentedControl<T extends string>({
 const SEGMENT_HIT_SLOP = { top: 6, bottom: 6 } as const;
 
 const styles = StyleSheet.create({
+  labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs },
+  badge: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
   track: {
     flexDirection: 'row',
     // Large text: segments that no longer fit wrap to a new row instead of cutting words off.

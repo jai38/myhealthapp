@@ -34,7 +34,7 @@ import {
   storedChip,
   type Choices,
 } from './reconcileModel';
-import { ActionButton, ButtonStack, DecisionChip, Frame, GroupTitle, LabelChip, Note, rxStyles } from './ReconcileParts';
+import { ActionButton, ActionChip, ChipRow, DecisionChip, Frame, GroupTitle, LabelChip, Note, NowBox, rxStyles } from './ReconcileParts';
 
 export interface CardHandlers {
   act: (lineId: string, decision: Decision) => void;
@@ -121,10 +121,7 @@ function MedicineCard({ line, p }: { line: Line; p: ReviewListProps }) {
       {reopened ? <Note testID={`rx4-reopened-${id}`} icon="refresh-outline" tone="caution" text={t('rx4.reopenedCard')} /> : null}
 
       {now ? (
-        <Text variant="callout" style={{ color: c.text.secondary }} testID={`rx4-now-${id}`}>
-          {t('rx4.card.now', { line: describeCourse(now, p.today) })}
-          {hasLabel(line.labels, 'already_tracked') ? ` · ${t('rx4.card.sameAsThis')}` : ''}
-        </Text>
+        <NowBox testID={`rx4-now-${id}`} lead={t('rx4.card.nowLead')} line={describeCourse(now, p.today)} tail={hasLabel(line.labels, 'already_tracked') ? t('rx4.card.sameAsThis') : undefined} />
       ) : null}
       {p.sameAs[id] ? <Note testID={`rx4-sameas-${id}`} text={t('rx4.card.sameAs', { name: p.sameAs[id] as string })} /> : null}
       {paused?.reason ? <Note text={t('rx4.card.pausedDetail', { date: paused.pausedOn ? shortDate(paused.pausedOn, p.today) : '', reason: t('rx4.card.reasonSuffix', { reason: paused.reason }) })} /> : null}
@@ -134,7 +131,7 @@ function MedicineCard({ line, p }: { line: Line; p: ReviewListProps }) {
       {reaction ? (
         <View testID={`rx4-reaction-${id}`} style={styles.reaction}>
           <Note icon="warning-outline" tone="caution" text={t('rx4.card.reactionLine')} />
-          <ActionButton testID={`rx4-reaction-view-${id}`} label={t('rx4.card.reactionView')} variant="text" onPress={() => h.reaction(id)} />
+          <ChipRow><ActionChip testID={`rx4-reaction-view-${id}`} label={t('rx4.card.reactionView')} onPress={() => h.reaction(id)} /></ChipRow>
         </View>
       ) : null}
       {hasLabel(line.labels, 'different_instructions_other_doctor') ? <Note testID={`rx4-otherdoc-${id}`} icon="warning-outline" tone="caution" text={t('rx4.card.otherDoctor')} /> : null}
@@ -151,25 +148,25 @@ function MedicineCard({ line, p }: { line: Line; p: ReviewListProps }) {
         <>
           {needsDoctor ? <Checkbox testID={`rx4-doctor-${id}`} label={t('rx4.doctorChecked')} checked={doctorOk} onChange={(v) => h.doctor(id, v)} /> : null}
           {actions.length > 0 ? (
-            <ButtonStack testID={`rx4-actions-${id}`}>
-              {actions.map((a) => (
-                <ActionButton key={a.decision} testID={`rx4-act-${id}-${a.decision}`} label={a.label} disabled={p.busy || actionDisabled(line, a.decision, doctorOk)} onPress={() => h.act(id, a.decision)} />
+            <ChipRow testID={`rx4-actions-${id}`}>
+              {actions.map((a, i) => (
+                <ActionChip key={a.decision} testID={`rx4-act-${id}-${a.decision}`} emphasis={i === 0} label={a.label} disabled={p.busy || actionDisabled(line, a.decision, doctorOk)} onPress={() => h.act(id, a.decision)} />
               ))}
-            </ButtonStack>
+            </ChipRow>
           ) : null}
         </>
       )}
 
       {!settled && !choice ? (
-        <View style={styles.links}>
-          {line.comparison || p.sameAs[id] ? <ActionButton testID={`rx4-compare-${id}`} label={t('rx4.act.compare')} variant="text" onPress={() => h.compare(id)} /> : null}
+        <ChipRow>
+          {line.comparison || p.sameAs[id] ? <ActionChip testID={`rx4-compare-${id}`} label={t('rx4.act.compare')} onPress={() => h.compare(id)} /> : null}
           {!line.comparison && !p.sameAs[id] && p.data.matching.state === 'ok' && actions.some((a) => a.decision === 'track') ? (
-            <ActionButton testID={`rx4-sameas-btn-${id}`} label={t('rx4.act.sameAs')} variant="text" onPress={() => h.sameAs(id)} />
+            <ActionChip testID={`rx4-sameas-btn-${id}`} label={t('rx4.act.sameAs')} onPress={() => h.sameAs(id)} />
           ) : null}
-          {paused && line.comparison ? <ActionButton testID={`rx4-viewexisting-${id}`} label={t('rx4.act.viewExisting')} variant="text" onPress={() => h.viewCourse(line.comparison!.courseId)} /> : null}
-          {stopped && line.comparison ? <ActionButton testID={`rx4-viewhistory-${id}`} label={t('rx4.act.viewHistory')} variant="text" onPress={() => h.viewCourse(line.comparison!.courseId)} /> : null}
-          {newer?.newerRecordId ? <ActionButton testID={`rx4-viewnewer-${id}`} label={t('rx4.act.viewNewer')} variant="text" onPress={() => h.viewRecord(newer.newerRecordId as string)} /> : null}
-        </View>
+          {paused && line.comparison ? <ActionChip testID={`rx4-viewexisting-${id}`} label={t('rx4.act.viewExisting')} onPress={() => h.viewCourse(line.comparison!.courseId)} /> : null}
+          {stopped && line.comparison ? <ActionChip testID={`rx4-viewhistory-${id}`} label={t('rx4.act.viewHistory')} onPress={() => h.viewCourse(line.comparison!.courseId)} /> : null}
+          {newer?.newerRecordId ? <ActionChip testID={`rx4-viewnewer-${id}`} label={t('rx4.act.viewNewer')} onPress={() => h.viewRecord(newer.newerRecordId as string)} /> : null}
+        </ChipRow>
       ) : null}
     </GlassCard>
   );
@@ -197,11 +194,7 @@ function ChangeCard({ change, p, source }: { change: Change; p: ReviewListProps;
       <Text variant="title3" style={{ color: c.text.primary }} testID={`rx4-change-name-${id}`}>
         {change.course?.nameAsWritten ?? change.medicineAsWritten}
       </Text>
-      {live ? (
-        <Text variant="callout" style={{ color: c.text.secondary }}>
-          {t('rx4.chg.now', { line: describeCourse(live, p.today) })}
-        </Text>
-      ) : null}
+      {live ? <NowBox lead={t('rx4.card.nowLead')} line={describeCourse(live, p.today)} /> : null}
       <View style={styles.labels}>
         {labels.map((l) => (
           <LabelChip key={l.code} label={l} testID={`rx4-change-label-${id}-${l.code}`} />
@@ -222,20 +215,20 @@ function ChangeCard({ change, p, source }: { change: Change; p: ReviewListProps;
       {!info && !settled && !choice ? (
         <>
           {needsDoctor ? <Checkbox testID={`rx4-doctor-${id}`} label={t('rx4.doctorChecked')} checked={doctorOk} onChange={(v) => h.doctor(id, v)} /> : null}
-          <ButtonStack testID={`rx4-actions-${id}`}>
-            {change.matchState === 'ask' ? <ActionButton testID={`rx4-which-${id}`} label={t('rx4.act.whichMedicine')} onPress={() => h.which(id)} /> : null}
-            {change.allowedDecisions.includes('keep_existing') ? <ActionButton testID={`rx4-act-${id}-keep_existing`} label={t('rx4.act.keep')} disabled={p.busy} onPress={() => h.act(id, 'keep_existing')} /> : null}
+          <ChipRow testID={`rx4-actions-${id}`}>
+            {change.matchState === 'ask' ? <ActionChip testID={`rx4-which-${id}`} label={t('rx4.act.whichMedicine')} onPress={() => h.which(id)} /> : null}
+            {change.allowedDecisions.includes('keep_existing') ? <ActionChip testID={`rx4-act-${id}-keep_existing`} label={t('rx4.act.keep')} disabled={p.busy} onPress={() => h.act(id, 'keep_existing')} /> : null}
             {change.allowedDecisions.includes(stopOrPause) ? (
-              <ActionButton
+              <ActionChip
                 testID={`rx4-act-${id}-${stopOrPause}`}
                 label={t(change.action === 'hold' ? 'rx4.act.pause' : 'rx4.act.stop')}
                 disabled={p.busy || !ready || (needsDoctor && !doctorOk)}
                 onPress={() => h.act(id, stopOrPause)}
               />
             ) : null}
-            {change.allowedDecisions.includes('record_only') ? <ActionButton testID={`rx4-act-${id}-record_only`} label={t('rx4.act.recordOnly')} disabled={p.busy} onPress={() => h.act(id, 'record_only')} /> : null}
-            {change.allowedDecisions.includes('decide_later') ? <ActionButton testID={`rx4-act-${id}-decide_later`} label={t('rx4.act.decideLater')} disabled={p.busy} onPress={() => h.act(id, 'decide_later')} /> : null}
-          </ButtonStack>
+            {change.allowedDecisions.includes('record_only') ? <ActionChip testID={`rx4-act-${id}-record_only`} label={t('rx4.act.recordOnly')} disabled={p.busy} onPress={() => h.act(id, 'record_only')} /> : null}
+            {change.allowedDecisions.includes('decide_later') ? <ActionChip testID={`rx4-act-${id}-decide_later`} label={t('rx4.act.decideLater')} disabled={p.busy} onPress={() => h.act(id, 'decide_later')} /> : null}
+          </ChipRow>
         </>
       ) : null}
     </GlassCard>
@@ -264,12 +257,12 @@ function NotReadyCard({ line, p }: { line: Line; p: ReviewListProps }) {
       {choice ? (
         <DecisionChip testID={`rx4-chip-${id}`} text={choiceChip(choice, line, p.today)} onChange={() => h.clear(id)} />
       ) : !settled ? (
-        <ButtonStack>
-          <ActionButton testID={`rx4-finish-checking-${id}`} label={t('rx4.act.finishChecking')} onPress={h.finishChecking} />
+        <ChipRow>
+          <ActionChip testID={`rx4-finish-checking-${id}`} label={t('rx4.act.finishChecking')} onPress={h.finishChecking} />
           {actions.map((a) => (
-            <ActionButton key={a.decision} testID={`rx4-act-${id}-${a.decision}`} label={a.label} disabled={p.busy} onPress={() => h.act(id, a.decision)} />
+            <ActionChip key={a.decision} testID={`rx4-act-${id}-${a.decision}`} label={a.label} disabled={p.busy} onPress={() => h.act(id, a.decision)} />
           ))}
-        </ButtonStack>
+        </ChipRow>
       ) : null}
     </GlassCard>
   );

@@ -25,6 +25,13 @@ export interface CapturedPage {
   pdfPages?: number;
   /** A picked file's name, shown on this screen only. Never sent, never logged. */
   name?: string | null;
+  /** Pixels, for the quality hint and the crop box. Photos only. */
+  width?: number;
+  height?: number;
+  /** The page as picked, before Rotate or Crop on S-RX-02: Reset returns to it. The bytes are never changed in place. */
+  originalUri?: string;
+  originalWidth?: number;
+  originalHeight?: number;
 }
 
 export interface Selection {
@@ -131,3 +138,29 @@ export function formatSize(bytes: number): string {
 
 /** The selection with page `index` taken out (the strip's × button). */
 export const removeAt = (s: Selection, index: number): Selection => ({ pages: s.pages.filter((_, i) => i !== index) });
+
+// ---- S-RX-02 Review Your Document ------------------------------------------------------------------------
+
+/** One page swapped for an edited or retaken one, in the same position. */
+export const replaceAt = (s: Selection, index: number, page: CapturedPage): Selection => ({
+  pages: s.pages.map((p, i) => (i === index ? page : p)),
+});
+
+/** The last remaining page can't be removed: Back is the way out (S-RX-02 §4). */
+export const canRemovePage = (s: Selection) => s.pages.length > 1;
+
+/** Below this many stored bytes per pixel a photo is usually blurry, dark or empty (OPEN-4: a hint, tuned in testing). */
+export const BLUR_BYTES_PER_PIXEL = 0.1;
+
+/**
+ * "This page may be hard to read": a simple check on the phone, never a block (S-RX-02 §5, OPEN-4). A sharp page
+ * keeps its fine detail, so it takes more bytes per pixel than a smooth blur. No pixel is read here and the result
+ * leaves the phone nowhere. PDFs and pages with no known size are never flagged.
+ */
+export function pageMayBeHardToRead(page: Pick<CapturedPage, 'mimeType' | 'sizeBytes' | 'width' | 'height'>): boolean {
+  if (page.mimeType === 'application/pdf' || !page.width || !page.height) return false;
+  return page.sizeBytes / (page.width * page.height) < BLUR_BYTES_PER_PIXEL;
+}
+
+/** "2 of 3" for the header. A PDF counts its own pages. */
+export const positionText = (index: number, total: number) => t('srx02.position', { n: index + 1, total });

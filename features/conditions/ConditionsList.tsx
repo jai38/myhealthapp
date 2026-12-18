@@ -142,14 +142,17 @@ export function ConditionsListView(p: ConditionsListViewProps) {
   );
 }
 
-/** "Your records mention 3 things to review." and Review. The whole card opens the suggestions. */
+/** "Check what your doctors wrote", "Your records mention 3 things. Choose what to keep." and Review. The whole card opens the suggestions. */
 export function FoundCard({ count, onReview }: { count: number; onReview: () => void }) {
   const { color: c } = useTheme();
   return (
     <Pressable testID="con-found" accessibilityRole="button" accessibilityLabel={t('con.foundA11y', { count })} onPress={onReview}>
       <GlassCard style={styles.found}>
         <View style={styles.foundText}>
-          <Text variant="bodyStrong" style={{ color: c.text.primary }} testID="con-found-count">
+          <Text variant="bodyStrong" style={{ color: c.text.primary }} testID="con-found-title">
+            {t('con.found.title')}
+          </Text>
+          <Text variant="callout" style={{ color: c.text.secondary }} testID="con-found-count">
             {t('con.found.count', { count })}
           </Text>
         </View>
