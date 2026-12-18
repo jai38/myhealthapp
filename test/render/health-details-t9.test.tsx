@@ -93,7 +93,8 @@ describe('Health Details: weight is a reading (D12)', () => {
 
   it('AT-PR3-02: no weight reading shows "Not added · Add" and opens Add Reading; there is no weight field', async () => {
     const { onAddWeight } = await openDetails({ ...PROFILE, weightValue: null, weightUnit: null, weightTakenAt: null, weightReadingId: null, weightSource: null });
-    expect(id('health-weight-value')).toHaveTextContent('Not added · Add');
+    expect(id('health-weight-value')).toHaveTextContent('Not added');
+    expect(id('health-weight-add')).toHaveTextContent('Add');
     expect(maybe('weight-value')).toBeNull();
     await fireEvent.press(id('health-weight'));
     expect(onAddWeight).toHaveBeenCalledTimes(1);

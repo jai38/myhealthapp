@@ -56,8 +56,10 @@ export function HealthDetailsView(p: HealthDetailsViewProps) {
           <RowGroup testID="health-details-rows">
             <NavRow
               testID="health-height"
+              icon="body-outline"
               title={t('s04.height')}
-              value={height ?? t('pr3.notAddedAdd')}
+              value={height ?? t('pr3.notAdded')}
+              addPill={height === null ? t('pr3.addPill') : undefined}
               valueMissing={height === null}
               accessibilityLabel={spoken(t('s04.height'), height)}
               onPress={() => p.onOpenSheet('height')}
@@ -70,8 +72,10 @@ export function HealthDetailsView(p: HealthDetailsViewProps) {
             />
             <NavRow
               testID="health-blood"
+              icon="water"
               title={t('s04.bloodGroup')}
-              value={blood ?? t('pr3.notAddedAdd')}
+              value={blood ?? t('pr3.notAdded')}
+              addPill={blood === null ? t('pr3.addPill') : undefined}
               valueMissing={blood === null || p.profile.bloodGroup === 'UNKNOWN'}
               accessibilityLabel={spoken(t('s04.bloodGroup'), blood)}
               onPress={() => p.onOpenSheet('blood')}

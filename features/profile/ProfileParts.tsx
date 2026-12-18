@@ -110,11 +110,13 @@ export interface NavRowProps {
   subtitleTone?: 'plain' | 'amber';
   /** Overrides the spoken label (default: title, then subtitle or value). */
   accessibilityLabel?: string;
+  /** The value is missing and this row adds it: a quiet "Not added" with this word as a blue pill (PR-03). */
+  addPill?: string;
   /** A destructive row (Delete account): red title, and a screen reader says so (PR-01 AT-PR1-11). */
   destructive?: boolean;
 }
 
-export function NavRow({ title, subtitle, value, valueMissing, icon, onPress, testID, accessibilityLabel, subtitleTone = 'plain', destructive = false }: NavRowProps) {
+export function NavRow({ title, subtitle, value, valueMissing, icon, onPress, testID, accessibilityLabel, subtitleTone = 'plain', destructive = false, addPill }: NavRowProps) {
   const { color: c } = useTheme();
   const spoken = accessibilityLabel ?? [title, subtitle ?? value].filter(Boolean).join(', ');
   return (
@@ -134,7 +136,18 @@ export function NavRow({ title, subtitle, value, valueMissing, icon, onPress, te
           </Text>
         ) : null}
       </View>
-      {value !== undefined ? (
+      {value !== undefined && addPill ? (
+        <View style={styles.addWrap}>
+          <Text variant="bodyStrong" style={{ color: c.text.tertiary }} testID={`${testID}-value`}>
+            {value}
+          </Text>
+          <View testID={`${testID}-add`} style={[styles.addPill, { backgroundColor: c.bg.tintBlue }]}>
+            <Text variant="bodyStrong" style={{ color: c.text.link }}>
+              {addPill}
+            </Text>
+          </View>
+        </View>
+      ) : value !== undefined ? (
         <Text
           variant="bodyStrong"
           tabular
@@ -225,6 +238,8 @@ const styles = StyleSheet.create({
   divided: { borderTopWidth: StyleSheet.hairlineWidth },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: size.touchMin + space.md, paddingHorizontal: space.lg, paddingVertical: space.sm },
   rowIcon: { width: 40, height: 40, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
+  addWrap: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  addPill: { minHeight: 32, borderRadius: radius.full, paddingHorizontal: space.md, justifyContent: 'center' },
   rowText: { flex: 1, minWidth: 0, gap: 2 },
   stack: { gap: space.xs },
   loading: { paddingVertical: space.xl, alignItems: 'center' },

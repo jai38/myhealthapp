@@ -282,8 +282,9 @@ describe('Always light, and the largest text', () => {
     await mountCard({ theme: 'dark' });
     await screen.findByTestId('ecard-card');
     const light = themes.light.color;
-    expect(flat(id('ecard'))['backgroundColor']).toBe(light.bg.screen);
-    expect(flat(id('ecard-card'))['backgroundColor']).toBe(light.bg.surface);
+    // A plain white page (EM-01 board), with no dark card on it.
+    expect(flat(id('ecard'))['backgroundColor']).toBe(light.bg.surface);
+    expect(flat(id('ecard-card'))['backgroundColor']).toBeUndefined();
     expect(flat(id('ecard-name'))['color']).toBe(light.text.primary);
     expect(flat(id('ecard-name'))['color']).not.toBe(themes.dark.color.text.primary);
   });
@@ -487,7 +488,7 @@ describe('every preview state renders, light and dark', () => {
         // Medical ID, Share Card, the shared image or the emergency contact screen with Pick from contacts.
         const any = ['ecard', 'ecard-edit-screen', 'ecard-unavailable', 'medid', 'share-sheet', 'share-image', 'emergency-contact'].some((s) => maybe(s) !== null);
         expect(any).toBe(true);
-        if (state.startsWith('card-') && maybe('ecard')) expect(flat(id('ecard'))['backgroundColor']).toBe(themes.light.color.bg.screen);
+        if (state.startsWith('card-') && maybe('ecard')) expect(flat(id('ecard'))['backgroundColor']).toBe(themes.light.color.bg.surface);
       });
     }
   }

@@ -204,7 +204,8 @@ describe('Health Details (PR-03)', () => {
   it('shows the values as entered, and "Not added · Add" for what is missing', async () => {
     await openDetails({ ...PROFILE, weightKg: null, weightUnit: null, weightValue: null, bloodGroup: 'UNKNOWN' });
     expect(screen.getByTestId('health-height-value')).toHaveTextContent('162 cm');
-    expect(screen.getByTestId('health-weight-value')).toHaveTextContent('Not added · Add');
+    expect(screen.getByTestId('health-weight-value')).toHaveTextContent('Not added');
+    expect(screen.getByTestId('health-weight-add')).toHaveTextContent('Add');
     expect(screen.getByTestId('health-blood-value')).toHaveTextContent('Not known');
     expect(screen.getByTestId('health-implants-subtitle')).toHaveTextContent('1 added');
     expect(screen.getByTestId('health-height')).toHaveAccessibleName('Height, 162 cm');
@@ -434,7 +435,7 @@ describe('Emergency contact', () => {
     expect(screen.getByTestId('em-need-one')).toBeTruthy();
     expect(screen.getByTestId('em-save').props.accessibilityState?.disabled).toBe(true);
     expect(screen.queryByTestId('em-remove')).toBeNull();
-    await fireEvent.changeText(screen.getByTestId('em-relationship'), 'Brother');
+    await fireEvent.press(screen.getByTestId('em-rel-Brother'));
     expect(screen.getByTestId('em-save').props.accessibilityState?.disabled).toBe(false);
   });
 
@@ -468,7 +469,8 @@ describe('Emergency contact', () => {
 
   it('a saved contact shows in full to its owner; Remove asks, then deletes', async () => {
     const { api, onBack } = await openContact({ name: 'Ravi Test', relationship: 'Brother', phone: '+919876540000' });
-    expect(screen.getByTestId('em-phone').props.value).toBe('+919876540000');
+    expect(screen.getByTestId('em-phone').props.value).toBe('9876540000');
+    expect(screen.getByTestId('em-country')).toBeTruthy();
     expect(screen.queryByTestId('em-empty')).toBeNull();
     await fireEvent.press(screen.getByTestId('em-remove'));
     expect(await screen.findByTestId('em-remove-dialog-title')).toHaveTextContent('Remove your emergency contact?');

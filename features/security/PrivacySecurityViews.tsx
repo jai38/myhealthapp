@@ -3,7 +3,7 @@
 // state and the calls. No health data on any of them.
 import React from 'react';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
-import { PrimaryButton, RadioOptionRow } from '../../design/components/Glass';
+import { GlassCard, PrimaryButton, RadioOptionRow } from '../../design/components/Glass';
 import { Icon } from '../../design/components/Foundations/Icon';
 import { Text } from '../../design/components/Foundations/Text';
 import { Toast } from '../../design/components/Feedback/Toast';
@@ -15,7 +15,7 @@ import { LOCK_AFTER_VALUES } from '../../services/security/app-lock';
 import type { LockAfter } from '../../services/security/app-lock';
 import type { RecoveryCodeInfo } from '../../services/auth/phone-auth-client';
 import type { SignedInDevice } from '../../services/auth/account-security-client';
-import { CautionNote, ErrorNote, HeroIcon, InfoNote, Lead, LinkButton, SigninLayout } from '../signin/SigninParts';
+import { CautionNote, ErrorNote, HeroIcon, InfoNote, Lead, LinkButton, SigninLayout, Title } from '../signin/SigninParts';
 import { Card, ConfirmSheet, PageHeader, SettingRow } from './SecurityParts';
 import {
   deviceName,
@@ -292,8 +292,10 @@ export function RecoveryView(p: RecoveryViewProps) {
         ) : null
       }
     >
-      <PageHeader title={t('rc.title')} onBack={p.onBack} testID="ps-recovery" />
+      {/* PR-04 C: a back circle, then a left-aligned icon tile, the large title and the lead (not a centred stack). */}
+      <PageHeader title="" onBack={p.onBack} testID="ps-recovery" />
       <HeroIcon name="key-outline" />
+      <Title>{t('rc.title')}</Title>
       <Lead>{t('rc.lead')}</Lead>
       {p.load === 'failed' ? (
         <View style={styles.stack}>
@@ -304,11 +306,14 @@ export function RecoveryView(p: RecoveryViewProps) {
       {p.load === 'ready' && state === 'set' ? (
         <>
           {made ? (
-            <Text variant="bodyStrong" align="center" style={{ color: c.text.primary }} testID="ps-recovery-made">
-              {t('rc.made', { date: made })}
-            </Text>
+            <GlassCard testID="ps-recovery-made-card" style={styles.madeCard}>
+              <Icon name="checkmark" size="sm" color={c.action.blue} />
+              <Text variant="bodyStrong" style={{ color: c.text.primary }} testID="ps-recovery-made">
+                {t('rc.made', { date: made })}
+              </Text>
+            </GlassCard>
           ) : null}
-          <Text variant="caption" align="center" style={{ color: c.text.secondary }}>
+          <Text variant="caption" style={{ color: c.text.secondary }}>
             {t('rc.makeNote')}
           </Text>
         </>
@@ -469,6 +474,7 @@ export function PhonesView(p: PhonesViewProps) {
 }
 
 const styles = StyleSheet.create({
+  madeCard: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   stack: { gap: space.xs },
   words: { flex: 1, gap: 2 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56 },

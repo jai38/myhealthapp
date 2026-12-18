@@ -98,9 +98,9 @@ export function NotificationsView(p: NotificationsViewProps) {
               onValueChange={p.onPhoneToggle}
             />
           ) : null}
-          <NavRow testID="pn-medicines" title={t('pn.medicines.title')} subtitle={medicinesSubtitle(p.courses)} onPress={p.onMedicines} />
+          <NavRow testID="pn-medicines" icon="notifications-outline" title={t('pn.medicines.title')} subtitle={medicinesSubtitle(p.courses)} onPress={p.onMedicines} />
           {a.showTest ? <ActionRow testID="pn-test" icon="notifications-outline" title={t('pn.test.row')} onPress={p.onTest} disabled={phoneOff} /> : null}
-          <NavRow testID="pn-help" title={t('pn.help.row')} onPress={p.onHelp} />
+          <NavRow testID="pn-help" icon="information-circle-outline" title={t('pn.help.row')} onPress={p.onHelp} />
         </RowGroup>
       </View>
 

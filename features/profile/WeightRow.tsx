@@ -26,12 +26,20 @@ export function WeightRow({ value, sourceLine, onOpen, onUpdate }: WeightRowProp
     // Not added · Add: the whole row opens Add Reading for weight.
     return (
       <Pressable testID="health-weight" accessibilityRole="button" accessibilityLabel={t('pr3.rowNotAdded', { label })} onPress={onUpdate} style={styles.row}>
+        <View style={[styles.chip, { backgroundColor: c.bg.tintTeal }]}>
+          <Icon name="fitness" size="md" color={c.text.teal} />
+        </View>
         <Text variant="bodyStrong" style={[styles.title, { color: c.text.primary }]} testID="health-weight-title">
           {label}
         </Text>
         <Text variant="bodyStrong" style={{ color: c.text.tertiary, flexShrink: 1, textAlign: 'right' }} testID="health-weight-value">
-          {t('pr3.notAddedAdd')}
+          {t('pr3.notAdded')}
         </Text>
+        <View testID="health-weight-add" style={[styles.addPill, { backgroundColor: c.bg.tintBlue }]}>
+          <Text variant="bodyStrong" style={{ color: c.text.link }}>
+            {t('pr3.addPill')}
+          </Text>
+        </View>
         <Icon name="chevron-forward" size="sm" color={c.text.tertiary} />
       </Pressable>
     );
@@ -45,6 +53,9 @@ export function WeightRow({ value, sourceLine, onOpen, onUpdate }: WeightRowProp
         onPress={onOpen}
         style={styles.main}
       >
+        <View style={[styles.chip, { backgroundColor: c.bg.tintTeal }]}>
+          <Icon name="fitness" size="md" color={c.text.teal} />
+        </View>
         <View style={styles.text}>
           <Text variant="bodyStrong" style={{ color: c.text.primary }} testID="health-weight-title">
             {label}
@@ -75,6 +86,8 @@ export function WeightRow({ value, sourceLine, onOpen, onUpdate }: WeightRowProp
 }
 
 const styles = StyleSheet.create({
+  chip: { width: 40, height: 40, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
+  addPill: { minHeight: 32, borderRadius: radius.full, paddingHorizontal: space.md, justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: size.touchMin + 8, paddingHorizontal: space.lg, paddingVertical: space.sm },
   main: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: size.touchMin },
   text: { flex: 1, minWidth: 0, gap: 2 },

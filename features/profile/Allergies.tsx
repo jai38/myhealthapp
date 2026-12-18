@@ -19,8 +19,8 @@ import { healthProfileStore, type HealthProfileStore } from '../../services/prof
 import type { Allergy, AllergyDetail, AllergyStatus, HealthProfile, Reaction, RemovalReason, RemovedAllergy } from '../../services/profile/health-profile-types';
 import { suggestAllergens } from '../healthProfile/allergenList';
 import { ErrorNote } from '../signin/SigninParts';
-import { AddBar, DetailLayout, LoadFailed, LoadingBlock, RowGroup, SectionLabel, StaleNote } from './ProfileParts';
-import { ALLERGY_GROUP_KEYS, allergyCard, groupAllergies, type AllergyGroupKey } from './profileModel';
+import { DetailLayout, LoadFailed, LoadingBlock, RowGroup, SectionLabel, StaleNote } from './ProfileParts';
+import { ALLERGY_GROUP_KEYS, allergyCard, groupAllergies } from './profileModel';
 import { Pill } from './AllergyParts';
 import { AllergyDetailView, type DetailLoad } from './AllergyDetail';
 import { AllergyFormView, ReactionFormView, type WorkStatus } from './AllergyForm';
@@ -82,7 +82,22 @@ export function AllergiesView(p: AllergiesViewProps) {
   const busy = p.statusWork === 'saving';
   const removed = p.removed ?? [];
   return (
-    <DetailLayout testID="allergies" title={t('pr2.title')} lead={t('pr2.lead')} onBack={p.onBack}>
+    <DetailLayout
+      testID="allergies"
+      title={t('pr2.title')}
+      lead={t('pr2.lead')}
+      onBack={p.onBack}
+      // PR-02: "+ Add" at the top right of the header. With no entries yet, the status card has its own buttons.
+      action={
+        p.profile && p.profile.allergies.length > 0 ? (
+          <Pressable testID="allergies-add" accessibilityRole="button" accessibilityLabel={t('pr2.add')} onPress={p.onAdd} hitSlop={8} style={styles.addTop}>
+            <Text variant="bodyStrong" style={{ color: c.text.link }}>
+              {t('pr2.addShort')}
+            </Text>
+          </Pressable>
+        ) : undefined
+      }
+    >
       {stale ? <StaleNote onRetry={p.onRetry} /> : null}
       {p.profile === null ? (
         p.failed ? (
@@ -120,10 +135,8 @@ export function AllergiesView(p: AllergiesViewProps) {
                   <AllergyRow key={a.id} allergy={a} onPress={() => p.onOpen(a)} />
                 ))}
               </RowGroup>
-              {group.key !== 'MEDICINE' ? <FoodNote group={group.key} /> : null}
             </View>
           ))}
-          {p.profile.allergies.length > 0 ? <AddBar testID="allergies-add" label={t('pr2.add')} onPress={p.onAdd} /> : null}
 
           {removed.length > 0 ? (
             <View style={styles.group} testID="allergies-removed">
@@ -179,15 +192,6 @@ export function AllergiesView(p: AllergiesViewProps) {
         </>
       )}
     </DetailLayout>
-  );
-}
-
-function FoodNote({ group }: { group: AllergyGroupKey }) {
-  const { color: c } = useTheme();
-  return (
-    <Text variant="caption" style={{ color: c.text.tertiary }} testID={`allergies-note-${group}`}>
-      {t('pr2.foodNote')}
-    </Text>
   );
 }
 
@@ -666,6 +670,7 @@ export default function AllergiesRouteScreen({ onBack }: { onBack: () => void })
 }
 
 const styles = StyleSheet.create({
+  addTop: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.sm },
   flex: { flex: 1 },
   cardStack: { gap: space.sm },
   buttons: { gap: space.sm },

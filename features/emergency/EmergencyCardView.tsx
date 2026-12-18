@@ -79,20 +79,24 @@ function CardBody(p: EmergencyCardViewProps) {
   const born = bornLine(card);
   const footer = reviewedFooter(card, p.timeZone);
   return (
-    <View testID="ecard" style={[styles.root, { backgroundColor: c.bg.screen, paddingTop: insets.top }]}>
+    <View testID="ecard" style={[styles.root, { backgroundColor: c.bg.surface, paddingTop: insets.top }]}>
       <View style={styles.topBar}>
-        <CardText variant="overline" accessibilityRole="header" style={{ color: c.text.secondary }} testID="ecard-title">
-          {t('ecard.title')}
-        </CardText>
+        {/* EM-01 board: the label is red with the cross, at the top left. */}
+        <View style={styles.titleRow}>
+          <Icon name="medical" size="sm" color={c.dose.missed.fg} />
+          <CardText variant="overline" accessibilityRole="header" style={{ color: c.dose.missed.fg }} testID="ecard-title">
+            {t('ecard.title')}
+          </CardText>
+        </View>
         <Pressable
           testID="ecard-close"
           accessibilityRole="button"
           accessibilityLabel={t('ecard.close')}
           onPress={p.onClose}
           hitSlop={8}
-          style={[styles.close, { backgroundColor: c.bg.surface, borderColor: c.bg.divider }]}
+          style={[styles.close, { backgroundColor: c.dose.missed.bg, borderColor: 'transparent' }]}
         >
-          <Icon name="close" size="md" color={c.text.primary} />
+          <Icon name="close" size="md" color={c.dose.missed.fg} />
         </Pressable>
       </View>
 
@@ -109,7 +113,7 @@ function CardBody(p: EmergencyCardViewProps) {
         {!p.fromPhone && card.checklist.needed ? <Checklist card={card} onSetup={p.onSetup} /> : null}
         {!p.fromPhone && showsReviewLine(card) ? <ReviewLine {...p} /> : null}
 
-        <View testID="ecard-card" style={[styles.card, { backgroundColor: c.bg.surface, borderColor: c.bg.divider }]}>
+        <View testID="ecard-card" style={styles.card}>
           <View testID="ecard-header" accessible accessibilityLabel={[card.person.name, born, bloodGroupLine(card)].filter(Boolean).join(', ')} style={styles.header}>
             {card.person.name ? (
               <CardText variant="title1" style={{ color: c.text.primary }} testID="ecard-name">
@@ -121,8 +125,9 @@ function CardBody(p: EmergencyCardViewProps) {
                 {born}
               </CardText>
             ) : null}
-            <View style={[styles.bloodPill, { backgroundColor: c.bg.tintBlue }]}>
-              <CardText variant="title3" style={{ color: c.text.primary }} testID="ecard-blood">
+            <View style={[styles.bloodPill, { backgroundColor: c.dose.missed.bg }]}>
+              <Icon name="water" size="sm" color={c.dose.missed.fg} />
+              <CardText variant="title3" style={{ color: c.dose.missed.fg }} testID="ecard-blood">
                 {bloodGroupLine(card)}
               </CardText>
             </View>
@@ -410,9 +415,11 @@ const styles = StyleSheet.create({
   addPill: { minHeight: 40, minWidth: 64, borderRadius: radius.full, paddingHorizontal: space.lg, alignItems: 'center', justifyContent: 'center' },
   reviewButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   reviewButton: { minHeight: size.touchMin, borderRadius: radius.full, paddingHorizontal: space.xl, alignItems: 'center', justifyContent: 'center' },
-  card: { borderWidth: 1, borderRadius: radius.card, padding: space.lg, gap: space.lg },
+  // The content sits straight on the white page with dividers between the sections, not in a rounded card.
+  card: { gap: space.lg },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   header: { gap: space.xs, alignItems: 'flex-start' },
-  bloodPill: { borderRadius: radius.full, paddingHorizontal: space.md, paddingVertical: space.xs, marginTop: space.xs },
+  bloodPill: { flexDirection: 'row', alignItems: 'center', gap: space.xs, borderRadius: radius.full, paddingHorizontal: space.md, paddingVertical: space.xs, marginTop: space.xs },
   section: { borderTopWidth: 1, paddingTop: space.lg, gap: space.xs },
   items: { gap: space.md, marginTop: space.sm },
   item: { gap: space.xxs },
