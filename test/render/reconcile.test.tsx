@@ -1,6 +1,7 @@
 // Plan v2 Phase 7 T2: S-RX-04 Review medicines. Every state in light and dark over the in-memory
 // reconcile fake, then the flows, then the clinical regression guards. Synthetic data only.
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { ThemeProvider } from '../../design/theme';
@@ -109,6 +110,32 @@ describe.each(THEMES)('S-RX-04 states (%s)', (theme) => {
   });
 });
 
+describe('S-RX-04 board layout (D5, B-SRX04-01/02)', () => {
+  const show = async (state: string) => await render(wrap(<ReconcilePreview state={state} />, 'light'));
+  it('the card actions are compact outlined chips in one wrapping row, not stacked full-width buttons', async () => {
+    await show('differs');
+    const chips = await screen.findByTestId(/^rx4-actions-/);
+    // One row container holding every action the server allowed, as small pills.
+    expect(chips.props.style).toBeDefined();
+    const flat = StyleSheet.flatten(chips.props.style);
+    expect(flat.flexDirection).toBe('row');
+    expect(flat.flexWrap).toBe('wrap');
+    const first = (await screen.findAllByTestId(/^rx4-act-.*-(keep_existing|track)$/))[0]!;
+    expect(StyleSheet.flatten(first.props.style).minHeight).toBe(36);
+  });
+
+  it('the tracked medicine reads "Now: …" in a tinted box', async () => {
+    await show('differs');
+    expect(await screen.findByTestId(/^rx4-now-/)).toHaveTextContent(/^Now: /);
+  });
+
+  it('the header is the board\'s: Back, the title, and a "Saved" pill; no ✕', async () => {
+    await show('list');
+    expect(await screen.findByTestId('rx4-saved')).toHaveTextContent('Saved');
+    expect(screen.queryByTestId('rx4-close')).toBeNull();
+  });
+});
+
 describe('S-RX-04 flows', () => {
   it('Record Only, then Confirm: a record-only course with no schedule is sent, once', async () => {
     const api = reconcileFor('list');
@@ -154,7 +181,7 @@ describe('S-RX-04 flows', () => {
     const api = reconcileFor('list');
     const { n } = await flow(api);
     await screen.findByTestId('rx4-card-m1');
-    await press('rx4-close');
+    await press('rx4-back');
     expect(await screen.findByTestId('rx4-fl-finish')).toBeTruthy();
     await press('rx4-fl-finish');
     await waitFor(() => expect(n.done).toHaveBeenCalled());
