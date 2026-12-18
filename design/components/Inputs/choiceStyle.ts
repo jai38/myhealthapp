@@ -60,7 +60,8 @@ export function choiceColors({
 // is still 48. Every Pressable that uses this layout must pass hitSlop.
 export const choiceLayout = { minHeight: 36, minWidth: 48, hitSlop: 6 } as const;
 
-export type ChipVariant = 'chip' | 'button';
+/** 'soft': the chip's size with the button's chosen look, a blue outline on a blue tint (S07 skip reasons). */
+export type ChipVariant = 'chip' | 'button' | 'soft';
 
 export interface ChipColors extends ChoiceColors {
   borderWidth: number;
@@ -89,8 +90,8 @@ export function chipColors({
   if (!selected) {
     return { fg: theme.text.primary, bg: 'transparent', border: theme.text.tertiary, icon: theme.text.secondary, borderWidth: 1 };
   }
-  if (variant === 'button') {
-    return { fg: theme.text.link, bg: theme.bg.tintBlue, border: theme.action.blue, icon: theme.text.link, borderWidth: 2 };
+  if (variant === 'button' || variant === 'soft') {
+    return { fg: theme.text.link, bg: theme.bg.tintBlue, border: theme.action.blue, icon: theme.text.link, borderWidth: variant === 'soft' ? 1.5 : 2 };
   }
   return { fg: theme.text.inverse, bg: theme.action.primaryTo, border: theme.action.primaryTo, icon: theme.text.inverse, borderWidth: 1 };
 }

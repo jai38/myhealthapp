@@ -1,14 +1,16 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { DoseDisplayState } from '../../status';
-import { layout, radius, size, space } from '../../tokens';
+import { radius, size, space } from '../../tokens';
 import { useTheme } from '../../theme';
+import { STACK_AT_FONT_SCALE, useFontScale } from '../../useFontScale';
 import { t } from '../../strings';
 import { Icon } from '../Foundations/Icon';
 import { MedicineIcon } from '../Foundations/MedicineIcon';
 import type { MedicineForm } from '../Foundations/iconNames';
 import { Text } from '../Foundations/Text';
 import { DoseChip } from './DoseChip';
+import { chipSubLine } from './glassStyle';
 
 export interface MedicineRowProps {
   name: string;
@@ -28,8 +30,9 @@ export interface MedicineRowProps {
   testID?: string;
 }
 
-// v4 medicine row: icon chip, name, dose · time, an optional Supplement tag on its own line,
-// the status chip (with the taken time), and ⋮. At least 68 high.
+// v4 medicine row, as S06 draws it: icon tile, name, dose · time and the Supplement tag at the left;
+// the status chip at the right with its time line ("at 8:12 AM" / "Tap to update") under it; ⋮.
+// One compact row, 68 high. At large text the chip moves under the words so nothing is squeezed.
 export function MedicineRow({
   name,
   detail,
@@ -44,6 +47,33 @@ export function MedicineRow({
   testID,
 }: MedicineRowProps) {
   const { color: c } = useTheme();
+  const stacked = useFontScale() > STACK_AT_FONT_SCALE;
+  // ST-01: a snooze has no word of its own. A snoozed dose keeps Due now, with its "Reminder again at" line.
+  const shown: DoseDisplayState = state.kind === 'snoozed' ? { kind: 'dueNow', remindAt: state.remindAt } : state;
+  const sub = chipSubLine(shown, formatTime);
+  const status = (
+    <View style={[styles.status, stacked && styles.statusStacked]}>
+      <DoseChip state={shown} formatTime={formatTime} wordOnly testID={testID && `${testID}-status`} />
+      {sub ? (
+        <Text variant="chip" tabular style={[styles.sub, { color: c.text.tertiary }]} testID={testID && `${testID}-sub`}>
+          {sub}
+        </Text>
+      ) : null}
+      {unsentLabel ? (
+        <View style={styles.unsent} testID={testID && `${testID}-unsent`}>
+          <Icon name="cloud-offline-outline" size="sm" color={c.text.secondary} />
+          <Text variant="chip" style={{ color: c.text.secondary }}>
+            {unsentLabel}
+          </Text>
+        </View>
+      ) : null}
+      {hint ? (
+        <Text variant="chip" style={[styles.sub, { color: c.text.tertiary }]}>
+          {hint}
+        </Text>
+      ) : null}
+    </View>
+  );
   return (
     <View testID={testID} style={styles.row}>
       <Pressable
@@ -72,21 +102,9 @@ export function MedicineRow({
               </Text>
             </View>
           ) : null}
-          <DoseChip state={state} formatTime={formatTime} testID={testID && `${testID}-status`} />
-          {unsentLabel ? (
-            <View style={styles.unsent} testID={testID && `${testID}-unsent`}>
-              <Icon name="cloud-offline-outline" size="sm" color={c.text.secondary} />
-              <Text variant="caption" style={{ color: c.text.secondary }}>
-                {unsentLabel}
-              </Text>
-            </View>
-          ) : null}
-          {hint ? (
-            <Text variant="caption" style={{ color: c.text.tertiary }}>
-              {hint}
-            </Text>
-          ) : null}
+          {stacked ? status : null}
         </View>
+        {stacked ? null : status}
       </Pressable>
       {onMore ? (
         <Pressable
@@ -94,7 +112,7 @@ export function MedicineRow({
           accessibilityRole="button"
           accessibilityLabel={t('common.more')}
           onPress={onMore}
-          hitSlop={4}
+          hitSlop={{ left: 8, right: 8 }}
           style={({ pressed }) => [styles.more, pressed && styles.pressed]}
         >
           <Icon name="ellipsis-vertical" size="md" color={c.text.secondary} />
@@ -105,13 +123,16 @@ export function MedicineRow({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'flex-start', minHeight: layout.rowMinHeight },
-  main: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingVertical: space.sm },
-  words: { flex: 1, gap: space.xs },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 68 },
+  main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md - 2 },
+  words: { flex: 1, minWidth: 0, gap: 1 },
+  status: { alignItems: 'flex-end', gap: 3, flexShrink: 0 },
+  statusStacked: { alignItems: 'flex-start', marginTop: space.xs },
+  sub: { textAlign: 'right' },
   unsent: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   iconChip: {
-    width: 44,
-    height: 44,
+    width: 40,
+    height: 40,
     borderRadius: radius.iconChip,
     alignItems: 'center',
     justifyContent: 'center',
@@ -120,10 +141,12 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     borderRadius: radius.full,
     paddingHorizontal: space.sm,
-    paddingVertical: space.xxs,
+    paddingVertical: 2,
+    marginTop: 4,
   },
+  // 32 wide so the words keep their room; hitSlop brings the tap area to 48 (the board's ⋮ is 24 wide).
   more: {
-    width: size.touchMin,
+    width: 32,
     height: size.touchMin,
     alignItems: 'center',
     justifyContent: 'center',

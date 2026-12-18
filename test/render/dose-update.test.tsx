@@ -51,7 +51,10 @@ describe('S07 Dose update sheet', () => {
     expect(status(NOT_CONFIRMED)).toHaveTextContent('Not confirmed');
     expect(saveDisabled()).toBe(false);
     await fireEvent.press(screen.getByTestId('dose-update-confirm'));
-    await waitFor(() => expect(status(NOT_CONFIRMED)).toHaveTextContent(/Taken at 8:00/));
+    await waitFor(() => {
+      expect(status(NOT_CONFIRMED)).toHaveTextContent('Taken');
+      expect(screen.getByTestId(`today-row-${NOT_CONFIRMED}-sub`)).toHaveTextContent(/at 8:00/);
+    });
     expect(screen.queryByTestId('dose-update')).toBeNull();
     expect(screen.getByTestId('today-notice-saved')).toHaveTextContent(/Testmed A 500 mg updated/);
   });
@@ -69,7 +72,53 @@ describe('S07 Dose update sheet', () => {
     await fireEvent.press(screen.getByTestId('dose-update-wheel-hour-9'));
     await fireEvent.press(screen.getByTestId('dose-update-wheel-minute-15'));
     await fireEvent.press(screen.getByTestId('dose-update-confirm'));
-    await waitFor(() => expect(status(NOT_CONFIRMED)).toHaveTextContent(/Taken at 9:15/));
+    await waitFor(() => {
+      expect(status(NOT_CONFIRMED)).toHaveTextContent('Taken');
+      expect(screen.getByTestId(`today-row-${NOT_CONFIRMED}-sub`)).toHaveTextContent(/at 9:15/);
+    });
+  });
+
+  it('A-S07-01: each follow-up sits under its own answer, with the times on the options', async () => {
+    await openSheetFor(NOT_CONFIRMED);
+    expect(screen.queryByTestId('dose-update-took-detail')).toBeNull();
+    expect(screen.queryByTestId('dose-update-skipped-detail')).toBeNull();
+    await fireEvent.press(screen.getByTestId('dose-update-took'));
+    expect(screen.getByTestId('dose-update-took-detail')).toBeTruthy();
+    expect(screen.queryByTestId('dose-update-skipped-detail')).toBeNull();
+    // As scheduled shows the scheduled time, Just now shows the time now (10:30 on the frozen clock).
+    expect(screen.getByTestId('dose-update-when-scheduled')).toHaveTextContent(/8:00 AM/);
+    expect(screen.getByTestId('dose-update-when-scheduled')).toHaveTextContent(new RegExp(t('doseUpdate.asScheduled')));
+    expect(screen.getByTestId('dose-update-when-now')).toHaveTextContent(/10:30 AM/);
+    expect(screen.getByTestId('dose-update-when-other')).toHaveTextContent(new RegExp(t('doseUpdate.pickTime')));
+    await fireEvent.press(screen.getByTestId('dose-update-skipped'));
+    expect(screen.queryByTestId('dose-update-took-detail')).toBeNull();
+    expect(screen.getByTestId('dose-update-skipped-detail')).toBeTruthy();
+    expect(screen.getByTestId('dose-update-reason')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('dose-update-missed'));
+    expect(screen.queryByTestId('dose-update-took-detail')).toBeNull();
+    expect(screen.queryByTestId('dose-update-skipped-detail')).toBeNull();
+  });
+
+  it('A-S07-02: the Other time wheel has hour, minute and AM/PM columns, and still never offers the future', async () => {
+    await openSheetFor(NOT_CONFIRMED);
+    await fireEvent.press(screen.getByTestId('dose-update-took'));
+    await fireEvent.press(screen.getByTestId('dose-update-when-other'));
+    expect(screen.getByTestId('dose-update-wheel-hour')).toBeTruthy();
+    expect(screen.getByTestId('dose-update-wheel-minute')).toBeTruthy();
+    expect(screen.getByTestId('dose-update-wheel-period')).toBeTruthy();
+    // 10:30 now: no PM, so the future afternoon is not offered.
+    expect(screen.queryByTestId('dose-update-wheel-period-1')).toBeNull();
+    expect(screen.getByTestId('dose-update-wheel-period-0')).toBeTruthy();
+  });
+
+  it('opening or cancelling the sheet never marks a dose Taken (rule 14)', async () => {
+    await openSheetFor(NOT_CONFIRMED);
+    expect(status(NOT_CONFIRMED)).toHaveTextContent('Not confirmed');
+    await fireEvent.press(screen.getByTestId('dose-update-took'));
+    await fireEvent.press(screen.getByTestId('dose-update-cancel'));
+    expect(screen.queryByTestId('dose-update')).toBeNull();
+    expect(status(NOT_CONFIRMED)).toHaveTextContent('Not confirmed');
+    expect(screen.queryByTestId(`today-row-${NOT_CONFIRMED}-sub`)).toBeNull();
   });
 
   it('No, I skipped it, with a reason: records Skipped', async () => {

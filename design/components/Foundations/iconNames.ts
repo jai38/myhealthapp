@@ -133,7 +133,11 @@ type UiIcon =
   | 'shield-half-outline'
   // Phase 9 T14: Share Card and Screen C.
   | 'share-outline'
-  | 'image-outline';
+  | 'image-outline'
+  // Phase v2-11 D3: the Today section icons (Morning, Afternoon, Evening).
+  | 'sunny-outline'
+  | 'partly-sunny-outline'
+  | 'moon-outline';
 
 export type IconName = StatusIcon | UiIcon;
 

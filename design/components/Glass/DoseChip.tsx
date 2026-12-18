@@ -13,17 +13,19 @@ import { doseChipColors } from './glassStyle';
 export interface DoseChipProps {
   state: DoseDisplayState;
   formatTime: (d: Date) => string;
+  /** S06 rows: Taken says the word only; the row prints the time on its own line under the chip. */
+  wordOnly?: boolean;
   testID?: string;
 }
 
 // v4 status chip: always an icon and a word, never colour alone. The words and icon come only
 // from doseStatusDisplay, so an unrecorded past dose reads "Not confirmed", never Missed.
-export function DoseChip({ state, formatTime, testID }: DoseChipProps) {
+export function DoseChip({ state, formatTime, wordOnly = false, testID }: DoseChipProps) {
   const { color: c } = useTheme();
   const display = doseStatusDisplay(state, formatTime);
   const colors = doseChipColors(state, c);
   if (!display || !colors) return null;
-  const label = t(display.labelKey, display.labelParams);
+  const label = wordOnly && display.labelKey === 'status.taken' ? t('status.takenWord') : t(display.labelKey, display.labelParams);
   return (
     <View
       testID={testID}

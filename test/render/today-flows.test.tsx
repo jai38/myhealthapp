@@ -105,7 +105,8 @@ describe('Mark as Taken and Undo', () => {
     expect(intakeCalls(f)).toHaveLength(1);
     expect(f.intakeBodies[0]).toEqual({ status: 'taken', scheduledDate: DAY, scheduledTime: '10:00', clientEntryId: expect.stringMatching(/^[0-9a-f-]{36}$/) });
     expect(screen.getByTestId('today-undo-toast')).toHaveTextContent(txt('Testmed B 20 mg marked as taken at 10:30 AM'));
-    expect(status(DUE)).toHaveTextContent(txt('Taken at 10:30 AM'));
+    expect(status(DUE)).toHaveTextContent('Taken');
+    expect(screen.getByTestId(`today-row-${DUE}-sub`)).toHaveTextContent(/at 10:30 AM/);
     expect(screen.getByTestId('today-hero-headline')).toHaveTextContent(txt('2 of 5 taken'));
     expect(screen.getByTestId(`today-row-${NC}-status`)).toHaveTextContent(txt('Not confirmed'));
     expect(screen.queryByTestId('today-mark-taken')).toBeNull();
@@ -178,7 +179,10 @@ describe('S07 flows over the fake API', () => {
     await press('dose-update-took');
     expect(intakeCalls(f)).toHaveLength(0);
     await press('dose-update-confirm');
-    await waitFor(() => expect(status(NC)).toHaveTextContent(/Taken at 8:00 AM/));
+    await waitFor(() => {
+      expect(status(NC)).toHaveTextContent('Taken');
+      expect(screen.getByTestId(`today-row-${NC}-sub`)).toHaveTextContent(/at 8:00 AM/);
+    });
     expect(f.intakeBodies[0]).toMatchObject({ status: 'taken', scheduledTime: '08:00', actualAt: new Date(`${DAY}T08:00:00+05:30`).toISOString() });
   });
 
@@ -192,7 +196,10 @@ describe('S07 flows over the fake API', () => {
     await press('dose-update-wheel-hour-9');
     await press('dose-update-wheel-minute-15');
     await press('dose-update-confirm');
-    await waitFor(() => expect(status(NC)).toHaveTextContent(/Taken at 9:15 AM/));
+    await waitFor(() => {
+      expect(status(NC)).toHaveTextContent('Taken');
+      expect(screen.getByTestId(`today-row-${NC}-sub`)).toHaveTextContent(/at 9:15 AM/);
+    });
     expect(Date.parse(f.intakeBodies[0]!.actualAt as string)).toBeLessThanOrEqual(NOW);
   });
 
@@ -233,7 +240,10 @@ describe('S07 flows over the fake API', () => {
     expect(status(NC)).toHaveTextContent(txt('Not confirmed'));
     f.failIntake = null;
     await press('dose-update-confirm');
-    await waitFor(() => expect(status(NC)).toHaveTextContent(/Taken at/));
+    await waitFor(() => {
+      expect(status(NC)).toHaveTextContent('Taken');
+      expect(screen.getByTestId(`today-row-${NC}-sub`)).toHaveTextContent(/at \d/);
+    });
   });
 
   it('the server refuses a future time: 400 means nothing is recorded', async () => {

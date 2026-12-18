@@ -8,6 +8,7 @@ import type { UserSession } from '../../services/auth/auth-service';
 import type { HealthProfile } from '../../services/profile/health-profile-types';
 import type { EmergencyContact } from '../../services/profile/emergency-contact-service';
 import type { ImplantList } from '../../services/profile/implant-service';
+import { FAKE_NOW_ISO } from './medicinesFake';
 import type { PreviewScreen } from './previewGuard';
 import type { PreviewDoseDraft, PreviewSeam } from './previewSeam';
 
@@ -301,7 +302,12 @@ export function previewScenario(screen: PreviewScreen, state: string): PreviewSc
         return {
           ...BASE,
           ...withDoses(RETURNING_TODAY),
-          doseUpdate: sheet({ choice: 'took', when: 'other', otherTime: new Date(localAt(0, '09:15')) }),
+          // Never later than the frozen "now": a browser in another zone would otherwise open the wheel in the future.
+          doseUpdate: sheet({
+            choice: 'took',
+            when: 'other',
+            otherTime: new Date(Math.min(new Date(localAt(0, '09:15')).getTime(), Date.parse(FAKE_NOW_ISO))),
+          }),
         };
       case 'update-skipped':
         return { ...BASE, ...withDoses(RETURNING_TODAY), doseUpdate: sheet({ choice: 'skipped', reason: 'FELT_UNWELL' }) };

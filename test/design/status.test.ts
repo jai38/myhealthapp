@@ -33,7 +33,7 @@ describe('doseStatusDisplay table', () => {
   type Row = [DoseDisplayState, string, Record<string, string> | undefined, string, string, string];
   const rows: Row[] = [
     [states[0]!, 'status.upcoming', { time: '9:00 PM' }, 'info', 'soft', 'time-outline'],
-    [states[1]!, 'status.dueNow', undefined, 'info', 'filled', 'alarm-outline'],
+    [states[1]!, 'status.dueNow', undefined, 'info', 'filled', 'ellipse'],
     [states[2]!, 'status.snoozed', { time: '7:23 AM' }, 'caution', 'soft', 'notifications-outline'],
     [states[3]!, 'status.taken', { time: '7:23 AM' }, 'success', 'soft', 'checkmark-circle'],
     [states[4]!, 'status.skipped', undefined, 'neutral', 'soft', 'remove-circle-outline'],
@@ -159,5 +159,24 @@ describe('label keys', () => {
     for (const k of keys) {
       expect(Object.prototype.hasOwnProperty.call(en, k)).toBe(true);
     }
+  });
+});
+
+describe('D3: S06 chips (A-S06-04, A-S06-05, A-ST-02)', () => {
+  it('Due now uses the dot, not the alarm clock', () => {
+    expect(display({ kind: 'dueNow' })!.icon).toBe('ellipse');
+  });
+  it('Upcoming is the word only; the time is on the row', async () => {
+    const { t } = await import('../../design/strings');
+    expect(t('status.upcoming', { time: '2:30 PM' })).toBe('Upcoming');
+  });
+  it('a snoozed dose keeps the Due now word with a "Reminder again at" line (ST-01)', async () => {
+    const { chipSubLine } = await import('../../design/components/Glass/glassStyle');
+    const at = new Date('2026-11-06T13:15:00Z');
+    expect(chipSubLine({ kind: 'dueNow', remindAt: at }, (d) => `T${d.getUTCHours()}`)).toBe('Reminder again at T13');
+    expect(chipSubLine({ kind: 'dueNow' }, stub)).toBeNull();
+    // Never a Taken line for a dose that is not Taken (rule 14).
+    expect(chipSubLine({ kind: 'notConfirmed', scheduledAt: at }, stub)).toBeNull();
+    expect(chipSubLine({ kind: 'taken', takenAt: null }, stub)).toBeNull();
   });
 });

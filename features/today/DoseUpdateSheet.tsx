@@ -3,17 +3,19 @@
 // skipped (with an optional reason) or missed. Nothing is recorded until Save, and Missed only
 // ever comes from "No, I missed it". It updates the log only, never the schedule or reminders.
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
 import { ChipGroup } from '../../design/components/Inputs/ChipGroup';
 import { GlassCard, RadioOptionRow, TimeWheel } from '../../design/components/Glass';
+import { MedicineIcon } from '../../design/components/Foundations/MedicineIcon';
 import { Text } from '../../design/components/Foundations/Text';
-import { space } from '../../design/tokens';
+import { font, radius, space } from '../../design/tokens';
+import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { Dose, IntakeBody, SkipReason } from '../../services/medicines/medicine-types';
 import { clock } from '../medicines/medicineFormat';
-import { EMPTY_DRAFT, SKIP_REASONS, buildDoseUpdate, canSave, latestTakenTime } from './todayModel';
+import { EMPTY_DRAFT, SKIP_REASONS, buildDoseUpdate, canSave, latestTakenTime, medicineFormFor } from './todayModel';
 import type { DoseChoice, DoseUpdateDraft, TakenWhen } from './todayModel';
 
 export interface DoseUpdateSheetProps {
@@ -21,6 +23,8 @@ export interface DoseUpdateSheetProps {
   dose: Dose | null;
   nowMs: number;
   offline: boolean;
+  /** The clock in Today's zone, for the times on the options. */
+  formatTime?: (d: Date) => string;
   onClose: () => void;
   /** Saves the update. Throws when it was not saved; the sheet then offers Retry. */
   onSave: (dose: Dose, body: IntakeBody) => Promise<void>;
@@ -28,7 +32,6 @@ export interface DoseUpdateSheetProps {
   initialDraft?: Partial<DoseUpdateDraft>;
 }
 
-const hour12 = (h: number) => `${((h + 11) % 12) + 1} ${h < 12 ? 'AM' : 'PM'}`;
 
 function Overline({ children }: { children: string }) {
   const { color: c } = useTheme();
@@ -39,10 +42,66 @@ function Overline({ children }: { children: string }) {
   );
 }
 
+/**
+ * "When did you take it?": three segments, each a title with its time under it (9:00 AM As scheduled, Just now 1:42 PM,
+ * Other time Pick a time). At large text the segments stack so every label keeps one line.
+ */
+function WhenSegments({
+  value,
+  onChange,
+  times,
+  testID,
+}: {
+  value: TakenWhen;
+  onChange: (next: TakenWhen) => void;
+  times: { scheduled: string; now: string | null };
+  testID: string;
+}) {
+  const { color: c } = useTheme();
+  const stacked = useFontScale() > STACK_AT_FONT_SCALE;
+  const options: { value: TakenWhen; title: string; sub: string | null }[] = [
+    { value: 'scheduled', title: times.scheduled, sub: t('doseUpdate.asScheduled') },
+    { value: 'now', title: t('doseUpdate.justNow'), sub: times.now },
+    { value: 'other', title: t('doseUpdate.otherTime'), sub: t('doseUpdate.pickTime') },
+  ];
+  return (
+    <View
+      testID={testID}
+      accessibilityRole="radiogroup"
+      style={[styles.segments, { backgroundColor: c.dose.upcoming.bg }, stacked && styles.segmentsStacked]}
+    >
+      {options.map((o) => {
+        const selected = value === o.value;
+        return (
+          <Pressable
+            key={o.value}
+            testID={`${testID}-${o.value}`}
+            accessibilityRole="radio"
+            accessibilityLabel={o.sub ? `${o.title}, ${o.sub}` : o.title}
+            accessibilityState={{ checked: selected }}
+            onPress={() => onChange(o.value)}
+            style={[styles.segment, selected && { backgroundColor: c.bg.surface, borderColor: c.bg.divider, borderWidth: 1 }]}
+          >
+            <Text variant="callout" tabular style={[styles.segmentTitle, { color: selected ? c.text.primary : c.text.secondary }]}>
+              {o.title}
+            </Text>
+            {o.sub ? (
+              <Text variant="chip" tabular style={{ color: c.text.tertiary }}>
+                {o.sub}
+              </Text>
+            ) : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 export function DoseUpdateSheet({
   dose,
   nowMs,
   offline,
+  formatTime,
   onClose,
   onSave,
   initialDraft,
@@ -68,6 +127,7 @@ export function DoseUpdateSheet({
   const name = dose.nameAsWritten || t('today.unknownMedicine');
   const time = clock(dose.displayTime);
   const strength = (dose.strength ?? '').trim();
+  const supplement = dose.kind === 'supplement';
 
   const choose = (choice: DoseChoice) => {
     setFailed(false);
@@ -112,17 +172,24 @@ export function DoseUpdateSheet({
     >
       <View style={styles.body}>
         <GlassCard testID="dose-update-medicine">
-          <Text variant="title3" style={{ color: c.text.primary }}>
-            {name}
-          </Text>
-          <Text variant="callout" tabular style={{ color: c.text.secondary }}>
-            {strength
-              ? t('doseUpdate.scheduled', { dose: strength, time })
-              : t('doseUpdate.scheduledNoDose', { time })}
-          </Text>
+          <View style={styles.medicine}>
+            <View style={[styles.tile, { backgroundColor: supplement ? c.bg.tintTeal : c.bg.tintBlue }]}>
+              <MedicineIcon form={medicineFormFor(dose.form)} supplement={supplement} size="md" color={supplement ? c.text.teal : c.action.blue} />
+            </View>
+            <View style={styles.medicineWords}>
+              <Text variant="title3" style={{ color: c.text.primary }}>
+                {name}
+              </Text>
+              <Text variant="callout" tabular style={{ color: c.text.secondary }}>
+                {strength
+                  ? t('doseUpdate.scheduled', { dose: strength, time })
+                  : t('doseUpdate.scheduledNoDose', { time })}
+              </Text>
+            </View>
+          </View>
         </GlassCard>
 
-        <Text variant="title3" style={{ color: c.text.primary }}>
+        <Text variant="title2" style={{ color: c.text.primary }}>
           {t('doseUpdate.question')}
         </Text>
         <View style={styles.options} accessibilityRole="radiogroup">
@@ -132,6 +199,27 @@ export function DoseUpdateSheet({
             selected={draft.choice === 'took'}
             onPress={() => choose('took')}
           />
+          {/* The follow-up sits directly under the answer it belongs to (A-S07-01). */}
+          {draft.choice === 'took' ? (
+            <View style={styles.section} testID="dose-update-took-detail">
+              <Overline>{t('doseUpdate.whenTitle')}</Overline>
+              <WhenSegments
+                testID="dose-update-when"
+                value={draft.when}
+                onChange={setWhen}
+                times={{ scheduled: time, now: formatTime ? formatTime(new Date(nowMs)) : null }}
+              />
+              {draft.when === 'other' && draft.otherTime ? (
+                <TimeWheel
+                  testID="dose-update-wheel"
+                  value={draft.otherTime}
+                  max={max}
+                  twelveHour
+                  onChange={(next) => setDraft((d) => ({ ...d, otherTime: next }))}
+                />
+              ) : null}
+            </View>
+          ) : null}
           <RadioOptionRow
             testID="dose-update-skipped"
             label={t('doseUpdate.skipped')}
@@ -139,6 +227,19 @@ export function DoseUpdateSheet({
             selected={draft.choice === 'skipped'}
             onPress={() => choose('skipped')}
           />
+          {draft.choice === 'skipped' ? (
+            <View style={styles.section} testID="dose-update-skipped-detail">
+              <Overline>{t('doseUpdate.reasonTitle')}</Overline>
+              <ChipGroup
+                testID="dose-update-reason"
+                variant="soft"
+                options={SKIP_REASONS.map((r) => ({ value: r.value, label: t(r.labelKey) }))}
+                selected={draft.reason ? [draft.reason] : []}
+                allowNone
+                onChange={(next) => setDraft((d) => ({ ...d, reason: (next[0] as SkipReason | undefined) ?? null }))}
+              />
+            </View>
+          ) : null}
           <RadioOptionRow
             testID="dose-update-missed"
             label={t('doseUpdate.missed')}
@@ -147,50 +248,6 @@ export function DoseUpdateSheet({
             onPress={() => choose('missed')}
           />
         </View>
-
-        {draft.choice === 'took' ? (
-          <View style={styles.section}>
-            <Overline>{t('doseUpdate.whenTitle')}</Overline>
-            {/* Chips, not a three-part segmented control: each label keeps one line at any text size. */}
-            <ChipGroup
-              testID="dose-update-when"
-              options={[
-                { value: 'scheduled', label: t('doseUpdate.asScheduled') },
-                { value: 'now', label: t('doseUpdate.justNow') },
-                { value: 'other', label: t('doseUpdate.otherTime') },
-              ]}
-              selected={[draft.when]}
-              onChange={(next) => {
-                if (next[0]) setWhen(next[0] as TakenWhen);
-              }}
-            />
-            {draft.when === 'other' && draft.otherTime ? (
-              <View style={styles.section}>
-                <Overline>{t('doseUpdate.pickTime')}</Overline>
-                <TimeWheel
-                  testID="dose-update-wheel"
-                  value={draft.otherTime}
-                  max={max}
-                  formatHour={hour12}
-                  onChange={(next) => setDraft((d) => ({ ...d, otherTime: next }))}
-                />
-              </View>
-            ) : null}
-          </View>
-        ) : null}
-
-        {draft.choice === 'skipped' ? (
-          <View style={styles.section}>
-            <Overline>{t('doseUpdate.reasonTitle')}</Overline>
-            <ChipGroup
-              testID="dose-update-reason"
-              options={SKIP_REASONS.map((r) => ({ value: r.value, label: t(r.labelKey) }))}
-              selected={draft.reason ? [draft.reason] : []}
-              allowNone
-              onChange={(next) => setDraft((d) => ({ ...d, reason: (next[0] as SkipReason | undefined) ?? null }))}
-            />
-          </View>
-        ) : null}
 
         {failed ? (
           <Text variant="callout" style={{ color: c.text.error }} testID="dose-update-failed" accessibilityRole="alert">
@@ -214,5 +271,22 @@ export function DoseUpdateSheet({
 const styles = StyleSheet.create({
   body: { gap: space.lg, paddingVertical: space.md },
   options: { gap: space.sm },
-  section: { gap: space.sm },
+  medicine: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  medicineWords: { flex: 1, gap: 1 },
+  tile: { width: 40, height: 40, borderRadius: radius.iconChip, alignItems: 'center', justifyContent: 'center' },
+  section: { gap: space.sm, paddingTop: space.xs, paddingBottom: space.sm },
+  segments: { flexDirection: 'row', borderRadius: radius.input, padding: 3, gap: 2 },
+  segmentsStacked: { flexDirection: 'column' },
+  segment: {
+    flex: 1,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.input - 3,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    paddingVertical: space.xs,
+    paddingHorizontal: space.xs,
+  },
+  segmentTitle: { fontFamily: font.semibold },
 });
