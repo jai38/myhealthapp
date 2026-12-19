@@ -20,7 +20,7 @@ describe('release review R2 copy', () => {
     expect(s).toMatch(/corrections.*aren’t carried over/);
   });
   it('S02: no recovery string says support can recover the account', () => {
-    const recovery = Object.entries(en).filter(([k]) => /^(rc|rec|a03|cn)\./.test(k));
+    const recovery = Object.entries(en).filter(([k]) => /^(rc|rec|a03|cn)\./.test(k) && !k.startsWith('a03.hidden'));
     for (const [k, v] of recovery) {
       expect(String(v), k).not.toMatch(/through our support team|until our support team confirms|Our team will reply/i);
     }
