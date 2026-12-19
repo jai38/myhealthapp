@@ -3,7 +3,7 @@
 // records"). Nothing here logs: no file names, sizes, bytes or ids (rule 8). The phone sends
 // generic file names, never the picked file's own name, and never a patient id.
 import { ApiError } from '../../services/api/client';
-import type { HealthRecordDetail, HealthRecordsApi, UploadMimeType } from '../../services/records/health-records-service';
+import type { DuplicateOf, HealthRecordDetail, HealthRecordsApi, UploadMimeType } from '../../services/records/health-records-service';
 import type { CapturedPage } from './captureModel';
 
 export interface UploadDeps {
@@ -39,6 +39,8 @@ export interface RecordUploadRun {
   confirmed: Map<string, string>;
   /** Pages confirmed so far, of the total. */
   onProgress: (done: number, total: number) => void;
+  /** A page was an exact copy of a record the person already saved (S-RX-02 section 7). Called at most once per page. */
+  onDuplicate?: (duplicate: DuplicateOf) => void;
   /** Checked between steps; true ends the run with UploadStopped. */
   isStopped?: () => boolean;
 }
@@ -62,8 +64,9 @@ export async function runRecordUpload(run: RecordUploadRun): Promise<HealthRecor
       const checksum = await deps.sha256(bytes);
       const intent = await api.uploadIntent({ filename: genericFileName(page, index), mimeType: page.mimeType, fileSizeBytes: bytes.byteLength });
       await deps.put(intent.uploadSignedUrl, bytes, page.mimeType);
-      const id = await api.confirmUpload({ storageKey: intent.storageKey, mimeType: page.mimeType, clientChecksum: checksum });
+      const { id, duplicateOf } = await api.confirmUpload({ storageKey: intent.storageKey, mimeType: page.mimeType, clientChecksum: checksum });
       confirmed.set(page.key, id);
+      if (duplicateOf) run.onDuplicate?.(duplicateOf);
       run.onProgress(confirmed.size, pages.length);
     }
     if (run.isStopped?.()) throw new UploadStopped();

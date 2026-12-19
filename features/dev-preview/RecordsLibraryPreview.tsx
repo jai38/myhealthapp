@@ -183,6 +183,15 @@ const withReminder = (open = false): FinishReminderApi => ({
     <RemindSheet visible nowMs={Date.parse('2026-11-23T10:00:00')} onSet={noop} onKeepAnyway={noop} onOpenSettings={noop} onDont={noop} onClose={noop} />
   ) : null,
 });
+const NOTES = {
+  'it-med-1': { text: 'Tracking · reminders on', tone: 'tracking' as const },
+  'it-med-2': { text: 'Paused', tone: 'status' as const },
+};
+const LINKED_ROWS = [
+  { id: 'b-bill', title: 'Bill · Wellness Pharmacy', meta: 'Same medicine · 22 Nov 2026' },
+  { id: 'b-old', title: 'Prescription · Dr. Rao', meta: 'Earlier copy · 8 Nov 2026' },
+  { id: 'b-cond', title: 'Health record', meta: 'Same condition' },
+];
 const TRACKED: Record<string, Tracking> = { 'it-med-1': 'tracking', 'it-med-2': 'tracking', 'it-med-3': 'recordOnly', 'it-med-4': 'notTracked' };
 
 // S-RX-02 Review Your Document, over drawn pages (no uri: the page is drawn, so nothing is read from the phone).
@@ -285,6 +294,7 @@ export const LIBRARY_PREVIEW_STATES: Record<string, () => React.ReactElement> = 
   'rec02-board-partial': () => <BoardDetail reading={checkFirst(2)} props={() => ({ reminder: noReminder(), tracking: TRACKED })} />,
   'rec02-board-reminder-set': () => <BoardDetail props={() => ({ reminder: withReminder(), tracking: TRACKED })} />,
   'rec02-board-verified': () => <BoardDetail reading={checkFirst(9)} over={{ verificationStatus: 'verified', progress: { total: 4, checked: 4, needAttention: 0 } }} props={() => ({ tracking: TRACKED, linked: [{ id: 'b-bill', title: 'Bill · Wellness Pharmacy', meta: '22 Nov 2026 · ₹1,284' }] })} />,
+  'rec02-board-linked-reminders': () => <BoardDetail reading={checkFirst(9)} props={() => ({ tracking: TRACKED, trackingNotes: NOTES, linked: LINKED_ROWS })} />,
   'rec02-board-remind-sheet': () => <BoardDetail props={() => ({ reminder: withReminder(true), tracking: TRACKED })} />,
   'rec02-board-menu': () => <BoardDetail props={() => ({ reminder: noReminder(), menuOpen: true })} />,
   'rec02-board-type-pick': () => <BoardDetail props={() => ({ reminder: noReminder(), typePickOpen: true })} />,
@@ -361,6 +371,7 @@ export const LIBRARY_PREVIEW_STATES: Record<string, () => React.ReactElement> = 
   'srx02-uploading': () => review({ upload: { kind: 'uploading', done: 1, total: 3 } }),
   'srx02-stop': () => review({ upload: { kind: 'uploading', done: 1, total: 3 }, stopAsk: true }),
   'srx02-duplicate': () => review({ duplicate: { recordId: 'rec-old', title: 'Prescription', dated: '12 Oct 2026', pages: '2 pages', saved: '14 Oct 2026' } }),
+  'srx02-duplicate-untitled': () => review({ duplicate: { recordId: 'rec-old', title: 'Prescription', dated: null, pages: '1 page', saved: '10 Dec 2026' } }),
   'srx02-remove': () => review({ index: 1, removeAsk: true }),
   'srx02-pdf': () => review({ selection: { pages: [{ ...drawn(1), mimeType: 'application/pdf', pdfPages: 2, width: undefined, height: undefined }] } }),
   'srx02-failed': () => review({ upload: { kind: 'failed', rejected: false } }),

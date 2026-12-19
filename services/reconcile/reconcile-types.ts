@@ -178,6 +178,8 @@ export const LineSchema = z.object({
   currentUse: z.object({ needed: z.boolean().default(false), answer: z.string().nullable().default(null), answeredAt: z.string().nullable().default(null) }).default({}),
   requires: z.object({ checkedWithDoctor: z.boolean().default(false) }).default({}),
   decision: StoredDecisionSchema.nullable().default(null),
+  /** The reminder switch of the course the decision points at (its current schedule version); absent when there is none. */
+  remindersOn: z.boolean().optional(),
   basis: z.string().default(''),
 });
 export type Line = Omit<z.infer<typeof LineSchema>, 'decision'> & { decision: StoredDecision | null };

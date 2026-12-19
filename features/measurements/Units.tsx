@@ -9,6 +9,7 @@ import { ChipGroup } from '../../design/components/Inputs/ChipGroup';
 import { space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
+import { updatePreferences, usePreferences, type Preferences } from '../../services/settings/preferences';
 import { measurementsApi, type MeasurementsApi } from '../../services/measurements/measurements-service';
 import type { Units, UnitsPatch } from '../../services/measurements/measurements-types';
 import { DetailLayout, LoadFailed, LoadingBlock, RowGroup } from '../profile/ProfileParts';
@@ -21,7 +22,16 @@ const ROWS = [
   { key: 'temperature', title: 'hm.units.temperature', options: ['°C', '°F'] },
 ] as const;
 
+/** Where height and weight start on Health Details and the profile form: kept on this phone, never sent. Never converted. */
+const DEFAULTS = [
+  { key: 'heightUnit', title: 'hm.units.heightDefault', options: [{ value: 'cm', label: 'hm.units.cm' }, { value: 'in', label: 'hm.units.ftin' }] },
+  { key: 'weightUnit', title: 'hm.units.weightDefault', options: [{ value: 'kg', label: 'hm.units.kg' }, { value: 'lb', label: 'hm.units.lb' }] },
+] as const;
+
 export interface UnitsViewProps {
+  /** The phone's default height and weight units (Settings → Units, HM-01). */
+  preferences?: Pick<Preferences, 'heightUnit' | 'weightUnit'>;
+  onPreference?: (patch: Partial<Pick<Preferences, 'heightUnit' | 'weightUnit'>>) => void;
   units: Units | null;
   failed: boolean;
   saveFailed: boolean;
@@ -71,6 +81,28 @@ export function UnitsView(p: UnitsViewProps) {
           </Text>
         </>
       )}
+      {p.preferences && p.onPreference ? (
+        <>
+          <RowGroup testID="hm-units-defaults">
+            {DEFAULTS.map((row) => (
+              <View key={row.key} style={styles.row} testID={`hm-units-${row.key}`}>
+                <Text variant="bodyStrong" style={{ color: c.text.primary }}>
+                  {t(row.title)}
+                </Text>
+                <ChipGroup
+                  testID={`hm-units-${row.key}-choice`}
+                  options={row.options.map((o) => ({ value: o.value, label: t(o.label) }))}
+                  selected={[p.preferences![row.key]]}
+                  onChange={(next) => next[0] && p.onPreference!({ [row.key]: next[0] } as Partial<Pick<Preferences, 'heightUnit' | 'weightUnit'>>)}
+                />
+              </View>
+            ))}
+          </RowGroup>
+          <Text variant="caption" style={{ color: c.text.secondary }} testID="hm-units-defaults-note">
+            {t('hm.units.defaultsNote')}
+          </Text>
+        </>
+      ) : null}
     </DetailLayout>
   );
 }
@@ -86,6 +118,7 @@ export function UnitsScreen({ onBack, api = measurementsApi }: { onBack: () => v
   const [units, setUnits] = useState<Units | null>(null);
   const [failed, setFailed] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const preferences = usePreferences();
   const load = useCallback(async () => {
     setFailed(false);
     try {
@@ -100,6 +133,8 @@ export function UnitsScreen({ onBack, api = measurementsApi }: { onBack: () => v
   }, [load]);
   return (
     <UnitsView
+      preferences={preferences}
+      onPreference={(patch) => void updatePreferences(patch)}
       units={units}
       failed={failed}
       saveFailed={saveFailed}

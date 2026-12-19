@@ -19,12 +19,12 @@ import { RECONCILE_TYPES } from '../reconcile/entryModel';
 import { reconcileApi, type ReconcileApi } from '../../services/reconcile/reconcile-service';
 import { deviceOriginalDeps, runOriginal, type OriginalDeps } from '../../services/records/original-file';
 import type { DocumentType, Reading } from '../../services/records/reading-types';
-import { trackingMap, type Tracking } from './recordDetailModel';
+import { trackingMap, trackingNotes, type Tracking, type TrackingNote } from './recordDetailModel';
 import { RecordDetail, type DetailLoad, type ThumbState } from './RecordDetail';
 import { RecordViewer } from './RecordViewer';
 import { PageUrlCache } from './pageUrls';
 import { pendingDelete, type PendingDeleteStore } from './pendingDelete';
-import { NO_FACETS, checkTitle, type DocumentsFacets, type DocumentsFilter } from './recordsModel';
+import { NO_FACETS, checkTitle, linkedRows, type LinkedRow, type DocumentsFacets, type DocumentsFilter } from './recordsModel';
 import { pdfViewRange } from './viewerMath';
 import { RecordVitals, checkedVitals, type VitalItem } from './RecordVitals';
 import type { FromRecordApi } from '../../services/measurements/lab-service';
@@ -203,6 +203,8 @@ export function RecordDetailScreen({
   const [vitals, setVitals] = useState<VitalItem[]>([]);
   const [reading, setReading] = useState<Reading | null>(null);
   const [tracking, setTracking] = useState<Record<string, Tracking> | null>(null);
+  const [notes, setNotes] = useState<Record<string, TrackingNote> | null>(null);
+  const [linked, setLinked] = useState<LinkedRow[]>([]);
   const [typePickOpen, setTypePickOpen] = useState(false);
   const [typeConfirm, setTypeConfirm] = useState<DocumentType | null>(null);
   const [keepAsk, setKeepAsk] = useState<DocumentType | null>(null);
@@ -273,6 +275,7 @@ export function RecordDetailScreen({
     if (!record || !canRead) {
       setReading(null);
       setTracking(null);
+      setNotes(null);
       return;
     }
     let live = true;
@@ -284,16 +287,26 @@ export function RecordDetailScreen({
         if (rd && record.documentType && RECONCILE_TYPES.includes(record.documentType) && !record.isRestricted) {
           try {
             const rec = await reconcile.get(record.id);
-            if (live) setTracking(trackingMap(rd, rec));
+            if (live) {
+              setTracking(trackingMap(rd, rec));
+              setNotes(trackingNotes(rd, rec));
+            }
           } catch {
-            if (live) setTracking(null);
+            if (live) {
+              setTracking(null);
+              setNotes(null);
+            }
           }
-        } else if (live) setTracking(null);
+        } else if (live) {
+          setTracking(null);
+          setNotes(null);
+        }
       })
       .catch(() => {
         if (live) {
           setReading(null);
           setTracking(null);
+          setNotes(null);
         }
       });
     return () => {
@@ -301,6 +314,23 @@ export function RecordDetailScreen({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, reconcile, readingKey, canRead]);
+  // R-DOC-02 Linked records: the person's own saved records tied to this one. Any failure (a 404 included) hides the
+  // section; it never shows an error page. A restricted record shows no links until it is unlocked.
+  useEffect(() => {
+    if (!record || !record.saved || locked) {
+      setLinked([]);
+      return;
+    }
+    let live = true;
+    api
+      .getRecordLinks(record.id)
+      .then((links) => live && setLinked(linkedRows(links)))
+      .catch(() => live && setLinked([]));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, record?.id, record?.saved, record?.updatedAt, locked]);
   const unlock = useCallback(() => {
     setUnlockFailed(false);
     void unlockWithDevice(t('record.unlockPrompt')).then((ok) => {
@@ -420,6 +450,9 @@ export function RecordDetailScreen({
         reminder={record ? reminder : undefined}
         reading={reading}
         tracking={tracking}
+        trackingNotes={notes}
+        linked={linked}
+        onOpenLinked={nav.openRecord}
         offline={offline}
         onOpenEarlierCopy={record?.previousVersionId && nav.openRecord ? () => nav.openRecord?.(record.previousVersionId!) : undefined}
         onViewOriginal={() => (record?.fileType === 'PDF' ? openPdf() : setViewerIndex(0))}

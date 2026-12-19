@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { GlassCard } from '../../design/components/Glass';
 import { Icon } from '../../design/components/Foundations/Icon';
 import type { IconName } from '../../design/components/Foundations/iconNames';
+import { MedicineIcon } from '../../design/components/Foundations/MedicineIcon';
 import { Text } from '../../design/components/Foundations/Text';
 import { radius, size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
@@ -54,11 +55,11 @@ export function MarkerChip({ icon, label, testID }: { icon: IconName; label: str
   );
 }
 
-export function TypeTile({ icon }: { icon: IconName }) {
+export function TypeTile({ icon, medicine = false }: { icon: IconName; medicine?: boolean }) {
   const { color: c } = useTheme();
   return (
     <View style={[styles.tile, { backgroundColor: c.bg.tintBlue }]}>
-      <Icon name={icon} size="md" color={c.action.blue} />
+      {medicine ? <MedicineIcon form="tablet" size="md" color={c.action.blue} /> : <Icon name={icon} size="md" color={c.action.blue} />}
     </View>
   );
 }

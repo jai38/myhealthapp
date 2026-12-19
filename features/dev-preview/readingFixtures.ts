@@ -463,8 +463,9 @@ export function fakeReadingApi(scenario: ReadingScenario, opts: FakeOptions = {}
     calls,
     snapshot: () => ({ record, reading }),
     uploadIntent: () => later(() => ({ storageKey: 'documents/p/1', uploadSignedUrl: 'https://files.test/1', expiresInSeconds: 900 })),
-    confirmUpload: () => later(() => 'doc-1'),
+    confirmUpload: () => later(() => ({ id: 'doc-1' })),
     createRecord: () => later(() => record),
+    getRecordLinks: () => later(() => []),
     listRecords: () => later(() => [record]),
     getRecord: () => later(() => ({ ...record })),
     renameRecord: (_id, title) =>

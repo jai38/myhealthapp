@@ -1,6 +1,6 @@
 // DEV ONLY. Synthetic health records for the Documents and Record detail previews and render
 // tests ("Asha Test", generic titles). No real names, providers or values.
-import type { HealthRecord, HealthRecordDetail, HealthRecordsApi, RecordPage } from '../../services/records/health-records-service';
+import type { HealthRecord, HealthRecordDetail, HealthRecordsApi, RecordLink, RecordPage } from '../../services/records/health-records-service';
 import { ApiError } from '../../services/api/client';
 import type { CapturedPage, Selection } from '../capture/captureModel';
 
@@ -71,7 +71,7 @@ const wait = <T,>(fn: () => T): Promise<T> => new Promise((resolve, reject) => s
 
 /** A fake records API over the fixtures. Nothing leaves the page. */
 export function fixtureHealthRecordsApi(
-  opts: { records?: HealthRecord[]; detail?: HealthRecordDetail | null; fail?: boolean; never?: boolean; expiresInSeconds?: number } = {},
+  opts: { records?: HealthRecord[]; detail?: HealthRecordDetail | null; links?: RecordLink[]; fail?: boolean; never?: boolean; expiresInSeconds?: number } = {},
 ): HealthRecordsApi {
   const pending = <T,>(fn: () => T) => (opts.never ? new Promise<T>(() => {}) : wait(fn));
   const down = () => {
@@ -80,10 +80,11 @@ export function fixtureHealthRecordsApi(
   let n = 0;
   return {
     uploadIntent: () => pending(() => ({ storageKey: 'documents/p/1', uploadSignedUrl: 'https://files.test/1', expiresInSeconds: 900 })),
-    confirmUpload: () => pending(() => 'doc-1'),
+    confirmUpload: () => pending(() => ({ id: 'doc-1' })),
     createRecord: () => pending(() => DETAIL_IMAGES),
     ...READING_ROUTES_UNUSED,
     listRecords: (o) => pending(() => (down(), (opts.records ?? RECORDS).filter((r) => !o?.pending || (r.saved && r.verificationStatus !== 'verified')))),
+    getRecordLinks: () => pending(() => opts.links ?? []),
     getRecord: (id) =>
       pending(() => {
         down();

@@ -35,6 +35,7 @@ import {
   needsSetUp,
   restrictedRows,
   type Tracking,
+  type TrackingNote,
 } from './recordDetailModel';
 import { recordStatus, rowAction, verifyActionLabel, type RecordStatusView } from '../reading/readingModel';
 
@@ -100,6 +101,8 @@ export interface RecordDetailProps {
   reading?: Reading | null;
   /** The tracking word of each medicine line (from S-RX-04's answer), by item id. null: not known, so none is shown. */
   tracking?: Record<string, Tracking> | null;
+  /** "Tracking · reminders on/off" or the course's status word, by item id (from the same answer). */
+  trackingNotes?: Record<string, TrackingNote> | null;
   /** Records linked to this one (visit, stay, bills). The list needs a server answer; absent means none shown. */
   linked?: LinkedRecordRow[];
   onOpenLinked?: (id: string) => void;
@@ -173,7 +176,7 @@ export function RecordDetail(p: RecordDetailProps) {
   const title = recordTitle({ ...r, provider: r.provider ?? null });
   const pending = r.saved && r.verificationStatus !== 'verified';
   const groups = p.reading && type && !r.isRestricted ? checkedGroups(p.reading, type) : [];
-  const meds = p.reading && type && !r.isRestricted ? medicineLines(p.reading, p.tracking ?? null) : [];
+  const meds = p.reading && type && !r.isRestricted ? medicineLines(p.reading, p.tracking ?? null, p.trackingNotes ?? null) : [];
   const affected = p.reading ? affectedMedicine(p.reading, meds) : null;
   const setUp = p.reading && p.onReviewMedicines && r.saved && r.documentType && RECONCILE_TYPES.includes(r.documentType) && (needsSetUp(meds, p.reading) || (p.tracking == null && meds.length > 0));
   const events = historyEvents(r, p.reading ?? null, type);

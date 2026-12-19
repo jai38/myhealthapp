@@ -9,7 +9,7 @@
 //   - Search matches the title only, in the order the server sent.
 import { t } from '../../design/strings';
 import type { StringKey } from '../../design/strings';
-import type { HealthRecord } from '../../services/records/health-records-service';
+import type { DuplicateOf, HealthRecord, RecordLink, RecordLinkRelation } from '../../services/records/health-records-service';
 import { formatDocumentDate, recordStatus, recordStatusWords } from '../reading/readingModel';
 import type { DocumentType } from '../../services/records/reading-types';
 import type { IconName } from '../../design/components/Foundations/iconNames';
@@ -237,4 +237,64 @@ export function providerChoices(records: HealthRecord[]): string[] {
 
 export function dateFacetLabel(d: DateFacet): string {
   return t(d === 'month' ? 'documents.filter.thisMonth' : d === 'last3' ? 'documents.filter.last3' : d === 'year' ? 'documents.filter.thisYear' : 'documents.filter.anyTime');
+}
+
+/** The server's default title for a record nobody renamed: "Health record · 10 Dec 2026". */
+const SERVER_DEFAULT_TITLE = /^Health record · \d/;
+
+/** A title the server sent for another record: the person's own, else the type or plain "Health record", never the upload date. */
+export function serverTitleText(title: string, documentType: DocumentType | null): string {
+  if (!SERVER_DEFAULT_TITLE.test(title)) return title;
+  return documentType ? typeShortName(documentType) : t('records.untitledRecord');
+}
+
+/** "1 page", "3 pages" (the exact-copy answer does not say photo or PDF). */
+export const plainPagesText = (count: number): string => (count === 1 ? t('documents.pageOne') : t('documents.pages', { count }));
+
+/**
+ * The exact-copy sheet's card (S-RX-02 section 7) from the server's `duplicateOf`. A title the person gave is theirs.
+ * The server's unrenamed "Health record · <date>" would put the upload date up as a title (D2: never), so it is shown
+ * the way the list shows an untitled record: the type, or plain "Health record".
+ */
+export function exactCopyCard(d: DuplicateOf): { recordId: string; title: string; dated: string | null; pages: string; saved: string } {
+  return {
+    recordId: d.recordId,
+    title: serverTitleText(d.title, d.documentType),
+    dated: formatDocumentDate(d.documentDate),
+    pages: plainPagesText(d.pageCount),
+    saved: formatAddedAt(d.savedAt) ?? '—',
+  };
+}
+
+const RELATION_KEY: Record<RecordLinkRelation, StringKey> = {
+  previous_version: 'rec02.linked.earlier',
+  newer_version: 'rec02.linked.updated',
+  split_from: 'rec02.linked.splitFrom',
+  split_into: 'rec02.linked.splitInto',
+  same_condition: 'rec02.linked.condition',
+  same_medicine: 'rec02.linked.medicine',
+};
+
+/** The plain words for how a linked record relates to this one ("Updated copy", "Same condition"). */
+export const relationWord = (relation: RecordLinkRelation): string => t(RELATION_KEY[relation]);
+
+export interface LinkedRow {
+  id: string;
+  title: string;
+  meta: string;
+}
+
+/**
+ * R-DOC-02 "Linked records": one row per record, in the server's order. A record that appears under several
+ * relations shows each word once: "Same condition · Same medicine · 22 Nov 2026". An unknown date is left out.
+ */
+export function linkedRows(links: readonly RecordLink[]): LinkedRow[] {
+  const rows = new Map<string, { title: string; words: string[]; date: string | null }>();
+  for (const link of links) {
+    const row = rows.get(link.recordId) ?? { title: serverTitleText(link.title, link.documentType), words: [], date: formatDocumentDate(link.documentDate) };
+    const word = relationWord(link.relation);
+    if (!row.words.includes(word)) row.words.push(word);
+    rows.set(link.recordId, row);
+  }
+  return [...rows.entries()].map(([id, r]) => ({ id, title: r.title, meta: [...r.words, ...(r.date ? [r.date] : [])].join(' · ') }));
 }

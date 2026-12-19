@@ -212,7 +212,7 @@ describe('S-RX-01 flow', () => {
     let n = 0;
     return {
       uploadIntent: vi.fn(async () => ({ storageKey: `documents/p/${++n}`, uploadSignedUrl: `https://files.test/${n}`, expiresInSeconds: 900 })),
-      confirmUpload: vi.fn(async (i) => `doc-${i.storageKey.split('/').pop()}`),
+      confirmUpload: vi.fn(async (i) => ({ id: `doc-${i.storageKey.split("/").pop()}` })),
       createRecord: vi.fn(async () => ({ id: 'rec-1' }) as never),
       ...over,
     };
@@ -388,7 +388,7 @@ describe('S-RX-01 flow', () => {
   it('Stop during an upload asks, then nothing more is sent and the pages stay', async () => {
     let release: () => void = () => {};
     const gate = new Promise<void>((r) => (release = r));
-    const api = fakeApi({ confirmUpload: vi.fn(async (i) => { await gate; return `doc-${i.storageKey.split('/').pop()}`; }) });
+    const api = fakeApi({ confirmUpload: vi.fn(async (i) => { await gate; return { id: `doc-${i.storageKey.split("/").pop()}` }; }) });
     await flow({ api, initial: { selection: THREE_PAGES, stage: 'review' } });
     await fireEvent.press(id('srx02-continue'));
     await screen.findByTestId('srx02-uploading');
@@ -415,6 +415,35 @@ describe('S-RX-01 flow', () => {
     await fireEvent.press(id('srx02-dup-view'));
     expect(created).toHaveBeenCalledWith('rec-old');
     expect(deleteRecord).toHaveBeenCalledWith('rec-1');
+  });
+
+  it('the server\'s duplicateOf on confirm-upload opens the sheet by itself; an untitled record shows its type, never the upload date', async () => {
+    const created = vi.fn();
+    const deleteRecord = vi.fn(async () => {});
+    const duplicateOf = { recordId: 'rec-old', title: 'Health record · 10 Dec 2026', documentType: 'prescription' as const, documentDate: null, savedAt: '2026-12-10T09:00:00Z', pageCount: 2 };
+    const base = fakeApi();
+    const api = { ...base, deleteRecord, confirmUpload: vi.fn(async (i: { storageKey: string }) => ({ id: `doc-${i.storageKey}`, ...(i.storageKey.endsWith('/2') ? { duplicateOf } : {}) })) };
+    await flow({ api, onCreated: created, initial: { selection: THREE_PAGES, stage: 'review' } });
+    await fireEvent.press(id('srx02-continue'));
+    await screen.findByTestId('srx02-dup-card');
+    expect(id('srx02-dup-card')).toHaveTextContent(/Prescription/);
+    expect(id('srx02-dup-card')).toHaveTextContent(/No date · 2 pages/);
+    expect(id('srx02-dup-card')).toHaveTextContent(/Saved on 10 Dec 2026/);
+    expect(screen.queryByText(/Health record · 10 Dec/)).toBeNull();
+    // Nothing was blocked: the record was made, and Save as a Separate Record keeps uploading with it.
+    expect(base.createRecord).toHaveBeenCalledTimes(1);
+    expect(created).not.toHaveBeenCalled();
+    await fireEvent.press(id('srx02-dup-separate'));
+    expect(created).toHaveBeenCalledWith('rec-1');
+    expect(deleteRecord).not.toHaveBeenCalled();
+  });
+
+  it('no duplicateOf: no sheet, the record opens', async () => {
+    const created = vi.fn();
+    await flow({ onCreated: created, initial: { selection: THREE_PAGES, stage: 'review' } });
+    await fireEvent.press(id('srx02-continue'));
+    await waitFor(() => expect(created).toHaveBeenCalledWith('rec-1'));
+    absent('srx02-dup-card');
   });
 
   it('Save as a Separate Record carries on with the new upload; no check means no sheet', async () => {
