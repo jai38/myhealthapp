@@ -104,7 +104,8 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
   const course = p.course;
   const formatTime = (d: Date) => clock(hhmmInZone(d.getTime(), p.timeZone));
   const ready = p.load === 'ready' && course !== null;
-  const menuActions = course ? detailActions(course).filter((a) => a !== 'logDose' && a !== 'startTaking') : [];
+  // M02 v1.3: the ⋯ menu holds Edit Details, Edit Schedule and Delete Medicine (red). Pause, stop and the rest stay in Manage.
+  const menuActions = course ? detailActions(course).filter((a) => a === 'editDetails' || a === 'editSchedule' || a === 'delete') : [];
 
   return (
     <View style={partStyles.fill} testID="med-detail">
@@ -139,7 +140,7 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
               key={a}
               testID={`med-menu-${a}`}
               label={t(a === 'editSchedule' ? 'med.detail.editSchedule' : ACTION_LABEL[a])}
-              destructive={a === 'delete' || a === 'stop'}
+              destructive={a === 'delete'}
               icon={ACTION_ICON[a]}
               disabled={p.busy}
               onPress={() => {
@@ -179,7 +180,16 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
     const supplement = k.kind === 'supplement';
     const manage = actions.filter((a) => a !== 'logDose' && BOARD_ACTIONS.has(a));
     const instructionLine = [k.foodTiming ? t(`med.m03.food.${k.foodTiming}` as StringKey) : null, k.instructions].filter(Boolean).join(' · ');
-    const hasAmounts = iso && Object.keys(iso.amounts ?? {}).length > 0;
+    // M02 v1.3: the amount at each time ("1 tablet at 8:00 AM"); the medicine's own amount where a time has none of its own.
+    const amountLines: string[] =
+      iso && !iso.asNeeded && !k.whenNeeded && iso.times.length > 0
+        ? iso.times.flatMap((x) => {
+            const amount = iso.amounts?.[x] ?? k.amountPerDose;
+            return amount ? [t('med.detail.amountAt', { amount, time: timeWithNote(shownScheduleTime(x, iso.timeZone, q.timeZone, q.today)) })] : [];
+          })
+        : k.amountPerDose
+          ? [k.amountPerDose]
+          : [];
     const remindersOff = k.status === 'PAUSED' || k.status === 'DISCONTINUED';
     const noteText = k.notes;
     return (
@@ -284,19 +294,8 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
                 testID="med-detail-instructions"
                 label={t('med.detail.instructions')}
                 value={instructionLine || (k.amountPerDose ? '' : t('med.detail.noInstructions'))}
-                sub={k.amountPerDose ? t('med.detail.eachTime', { amount: k.amountPerDose }) : undefined}
               />
-              {hasAmounts && iso ? (
-                <HowRow
-                  testID="med-detail-amounts"
-                  divided
-                  label={t('med.detail.amountsTitle')}
-                  value={iso.times
-                    .filter((x) => iso.amounts?.[x])
-                    .map((x) => `${timeWithNote(shownScheduleTime(x, iso.timeZone, q.timeZone, q.today))} · ${iso.amounts?.[x]}`)
-                    .join('\n')}
-                />
-              ) : null}
+              {amountLines.length > 0 ? <HowRow testID="med-detail-amounts" divided label={t('med.detail.amount')} value={amountLines.join('\n')} /> : null}
               <HowRow
                 testID="med-detail-reminders-row"
                 divided

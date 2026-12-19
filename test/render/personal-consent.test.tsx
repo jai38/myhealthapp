@@ -221,7 +221,7 @@ describe('Consent & permissions', () => {
     await press('consent-ai-sheet-risk');
     await waitFor(() => expect(client.setAiReading).toHaveBeenCalledWith(false));
     await waitFor(() => expect(id('consent-ai-switch').props.value).toBe(false));
-    expect(id('consent-ai-detail')).toHaveTextContent('Off since 14 Dec 2026. Documents are saved without reading.');
+    expect(id('consent-ai-detail')).toHaveTextContent('Off since 14 Dec 2026. Documents are saved without reading. One already being read will finish.');
     client.setAiReading.mockResolvedValueOnce({ enabled: true, changedAt: '2026-12-14T11:00:00.000Z' });
     await act(async () => fireEvent(id('consent-ai-switch'), 'valueChange', true));
     await waitFor(() => expect(client.setAiReading).toHaveBeenLastCalledWith(true));

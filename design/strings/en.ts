@@ -943,7 +943,7 @@ export const en = {
   'recordsHome.offline': 'You’re offline · showing records saved on this phone.',
   'recordsHome.offlineNone': 'You’re offline. Connect to the internet to see your records.',
   'recordsHome.loadFailed': 'Your records didn’t load. Check your connection and try again.',
-  'recordsHome.search': 'Search records',
+  'recordsHome.search': 'Search your records',
   'documents.sortedByAdded': 'Recently added',
   'documents.title': 'Documents',
   'documents.entryBody': 'Prescriptions, reports and other records you’ve added',
