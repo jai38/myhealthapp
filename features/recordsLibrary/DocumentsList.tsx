@@ -51,6 +51,9 @@ export interface DocumentsListProps {
   sort?: 'added';
   /** Changes when the Records tab is tapped again: back to the top. */
   scrollToTopKey?: number;
+  /** E02: where the list was when the person left for a record; restored once the rows are drawn. */
+  restoreScrollY?: number;
+  onScrollY?: (y: number) => void;
 }
 
 export function DocumentsList(p: DocumentsListProps) {
@@ -72,6 +75,7 @@ export function DocumentsList(p: DocumentsListProps) {
   useEffect(() => {
     if (p.scrollToTopKey) scroll.current?.scrollTo?.({ y: 0, animated: true });
   }, [p.scrollToTopKey]);
+  const restored = useRef(false);
   const offlineEmpty = p.offline && !p.records;
 
   return (
@@ -117,7 +121,18 @@ export function DocumentsList(p: DocumentsListProps) {
         />
       )}
 
-      <ScrollView ref={scroll} contentContainerStyle={recordsStyles.page} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        ref={scroll}
+        contentContainerStyle={recordsStyles.page}
+        keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={100}
+        onScroll={(e) => p.onScrollY?.(e.nativeEvent.contentOffset.y)}
+        onContentSizeChange={() => {
+          if (restored.current || !p.records) return;
+          restored.current = true;
+          if (p.restoreScrollY && !p.scrollToTopKey) scroll.current?.scrollTo?.({ y: p.restoreScrollY, animated: false });
+        }}
+      >
         {!searching && p.records && p.records.length > 0 && p.onFilter ? (
           <SegmentedControl
             testID="rdoc-filter"

@@ -17,6 +17,8 @@ export interface SignOutSectionProps {
   onConfirmSignOut: () => void;
   /** PR-01 §2: "Want to pause your account on all phones? Deactivate instead". Phone sessions only. */
   onDeactivateInstead?: () => void;
+  /** N01: dose updates made offline that have not been sent. Signing out deletes them, so the sheet says so. */
+  unsentCount?: number;
 }
 
 export function SignOutSection({
@@ -26,6 +28,7 @@ export function SignOutSection({
   onCancelSignOut,
   onConfirmSignOut,
   onDeactivateInstead,
+  unsentCount = 0,
 }: SignOutSectionProps) {
   const { color: c } = useTheme();
   if (!isConfirmingSignOut) {
@@ -46,6 +49,11 @@ export function SignOutSection({
       <Text variant="callout" style={{ color: c.text.secondary }}>
         {t('profile.confirmSignOutBody')}
       </Text>
+      {unsentCount > 0 ? (
+        <Text variant="callout" style={{ color: c.text.error }} testID="profile-sign-out-unsent">
+          {unsentCount === 1 ? t('edge.signOutUnsentOne') : t('edge.signOutUnsentMany', { count: unsentCount })}
+        </Text>
+      ) : null}
       {onDeactivateInstead ? (
         <View style={styles.instead} testID="profile-sign-out-instead">
           <Text variant="caption" style={{ color: c.text.secondary }}>

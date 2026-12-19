@@ -248,6 +248,19 @@ describe('H4 Units and fixing a wrong unit', () => {
     await press('hm-sheet-fix-unit');
     expect(await screen.findByTestId('hm-fix-unit')).toBeTruthy();
     expect(id('hm-fix-unit-current')).toHaveTextContent(/kg/);
+    // V03: no preview until a different unit is chosen, then an explicit before → after with the same number.
+    expect(screen.queryByTestId('hm-fix-unit-preview')).toBeNull();
+    await press('hm-fix-unit-choice-lb');
+    expect(id('hm-fix-unit-preview')).toHaveTextContent(/^Before → after: (\S+) kg → \1 lb$/);
+  });
+
+  it('V03: no unit copy claims a conversion', () => {
+    for (const k of ['hm.unitFix.body', 'hm.units.subtitle', 'settings.phoneOnly']) {
+      const text = String((en as Record<string, string>)[k]);
+      expect(text, k).not.toMatch(/\bconverts?\b|keeps heights and weights in metric/i);
+    }
+    expect(en['hm.unitFix.body']).toMatch(/nothing is converted/i);
+    expect(en['hm.unitFix.preview']).toContain('→');
   });
 });
 

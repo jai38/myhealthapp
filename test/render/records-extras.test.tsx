@@ -132,7 +132,7 @@ describe('Settings → Units: default height and weight units', () => {
     expect(stored).toMatchObject({ heightUnit: 'in', weightUnit: 'lb' });
     expect(screen.getByText('YOUR PROFILE')).toBeTruthy();
     expect(screen.getByText('READINGS')).toBeTruthy();
-    expect(screen.getByText('Changes apply to new readings and entries. What you entered before stays as you entered it.')).toBeTruthy();
+    expect(screen.getByText('Changes apply to new readings and entries. What you entered before stays exactly as you entered it. Nothing is converted.')).toBeTruthy();
     expect(screen.queryByTestId('hm-units-weight')).toBeNull();
   });
 

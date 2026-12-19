@@ -540,9 +540,9 @@ describe('Documents, record detail and Today', () => {
     const { rerender } = await render(<ReviewRow count={0} onPress={onPress} />);
     absent('today-review-row');
     await rerender(<ReviewRow count={1} onPress={onPress} />);
-    expect(id('today-review-sub')).toHaveTextContent('1 document requires verification');
+    expect(id('today-review-sub')).toHaveTextContent('1 record needs checking');
     await rerender(<ReviewRow count={3} offline onPress={onPress} />);
-    expect(id('today-review-sub')).toHaveTextContent(/3 documents require verification .*may not be up to date/);
+    expect(id('today-review-sub')).toHaveTextContent(/3 records need checking .*may not be up to date/);
     await fireEvent.press(id('today-review-row'));
     expect(onPress).toHaveBeenCalled();
   });

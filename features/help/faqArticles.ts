@@ -72,8 +72,8 @@ export const FAQ_ARTICLES: readonly HelpArticle[] = [
     id: "faq-can-i-use-ayoreni-offline",
     title: "Can I use Ayoreni offline?",
     blocks: [
-      { kind: "paragraph", text: "Yes, for the things that matter most on the day. You can see your saved details and your Today list. You can mark a dose as taken, skip it, or undo it. Ayoreni saves that on your phone and sends it when the connection is back. Each update is sent once." },
-      { kind: "paragraph", text: "Some things need a connection, such as signing in, downloading your data, deactivating or deleting your account, and changing your phone number. Ayoreni tells you when you need a connection." },
+      { kind: "paragraph", text: "Taken, Skip and Undo for doses work offline and sync later. Ayoreni saves each one on your phone, for your account only, and sends it when the connection is back. Each update is sent once. You can also see your saved details and your Today list. If you sign out before they are sent, those dose updates are lost." },
+      { kind: "paragraph", text: "Everything else needs a connection, such as adding or changing medicines, readings and records, signing in, downloading your data, deactivating or deleting your account, and changing your phone number. Ayoreni tells you when you need a connection." },
   ],
   },
 ];

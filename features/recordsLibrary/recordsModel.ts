@@ -301,3 +301,25 @@ export function linkedRows(links: readonly RecordLink[]): LinkedRow[] {
   }
   return [...rows.entries()].map(([id, r]) => ({ id, title: r.title, meta: [...r.words, ...(r.date ? [r.date] : [])].join(' · ') }));
 }
+
+// ---- E02: the Documents view survives a visit to a record ------------------------------------------------
+// The filter, the Filter Documents choices and the scroll position are kept while the person stays in Records, so
+// coming back from a record lands where they were. Gone when the app closes, and reset by tapping Records again.
+export interface DocumentsViewState {
+  filter: DocumentsFilter;
+  facets: DocumentsFacets;
+  scrollY: number;
+}
+
+const freshView = (): DocumentsViewState => ({ filter: 'all', facets: NO_FACETS, scrollY: 0 });
+let keptView: DocumentsViewState = freshView();
+
+export const documentsView = {
+  get: (): DocumentsViewState => keptView,
+  set: (patch: Partial<DocumentsViewState>) => {
+    keptView = { ...keptView, ...patch };
+  },
+  reset: () => {
+    keptView = freshView();
+  },
+};

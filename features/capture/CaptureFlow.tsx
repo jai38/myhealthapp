@@ -2,7 +2,9 @@
 // the record, open it (Plan v2 Phase 4 T2). Nothing is read or classified here (that is Phase 5).
 //
 // Pages live only in this screen's memory (S-RX-01 OPEN-3, locked: no draft is kept if the app
-// closes). Offline, pages are kept and the upload starts by itself when the connection returns.
+// closes). V02 choice: warn and count, not a persisted draft. The screen says so before the first capture, on
+// exit and while waiting, and shows how many pages are on the phone, waiting and uploaded. Offline, pages are
+// kept while this screen is open and the upload starts by itself when the connection returns.
 import React, { useEffect, useRef, useState } from 'react';
 import { t } from '../../design/strings';
 import { exactCopyCard } from '../recordsLibrary/recordsModel';
@@ -12,7 +14,7 @@ import { AddHealthRecord, type AccessNote, type CaptureNotice, type UploadView }
 import { ReviewDocument, type ExactCopy } from './ReviewDocument';
 import { devicePageEditors, type CropBox, type PageEditors } from './pageEdit';
 import type { HealthRecordDetail } from '../../services/records/health-records-service';
-import { EMPTY_SELECTION, MAX_PAGES, addFile, addImages, canRemovePage, fileProblemText, removeAt, replaceAt, type CapturedPage, type Selection } from './captureModel';
+import { EMPTY_SELECTION, MAX_PAGES, addFile, addImages, canRemovePage, captureCounts, fileProblemText, removeAt, replaceAt, type CapturedPage, type Selection } from './captureModel';
 import { runRecordUpload, UploadRejected, UploadStopped, type UploadApi, type UploadDeps } from './recordUpload';
 import type { PickOutcome } from './captureDevice';
 
@@ -86,6 +88,9 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
   // The first exact copy the server named while confirming pages; kept across Try Again like `confirmed`.
   const exact = useRef<DuplicateOf | null>(null);
   const running = useRef(false);
+  // Re-render when pages are confirmed so the counts follow (the map itself is a ref, kept across Try Again).
+  const [, setConfirmedTick] = useState(0);
+  const counts = captureCounts(selection, new Set(confirmed.current.keys()));
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -138,7 +143,7 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
         api,
         deps: uploadDeps,
         confirmed: confirmed.current,
-        onProgress: (done, total) => mounted.current && setUpload({ kind: 'uploading', done, total }),
+        onProgress: (done, total) => mounted.current && (setConfirmedTick((n) => n + 1), setUpload({ kind: 'uploading', done, total })),
         isStopped: () => stopped.current,
         onDuplicate: (d) => {
           exact.current ??= d;
@@ -253,6 +258,7 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
         onIndex={setIndex}
         upload={upload}
         offline={offline}
+        counts={counts}
         editing={editing}
         onRotate={() => void edit(t('srx02.rotated'), editors.rotate)}
         onCrop={() => setCropOpen(true)}
@@ -325,6 +331,7 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
       selection={selection}
       preparing={preparing}
       offline={offline}
+      counts={counts}
       notice={notice}
       accessOff={accessOff}
       upload={upload}

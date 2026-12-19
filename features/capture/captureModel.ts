@@ -164,3 +164,27 @@ export function pageMayBeHardToRead(page: Pick<CapturedPage, 'mimeType' | 'sizeB
 
 /** "2 of 3" for the header. A PDF counts its own pages. */
 export const positionText = (index: number, total: number) => t('srx02.position', { n: index + 1, total });
+
+// ---- V02: what is held where ------------------------------------------------------------------------------
+// Pages live only in this screen's memory (S-RX-01 OPEN-3): the phone keeps no draft, so the screen says so
+// before the first capture and shows three honest numbers. No page is counted twice.
+
+export interface CaptureCounts {
+  /** Pages held on this phone right now (this screen only), whether or not they are uploaded yet. */
+  onPhone: number;
+  /** Pages not yet confirmed by the server: they go up when Continue runs, or when the connection returns. */
+  waiting: number;
+  /** Pages the server has confirmed. A retry skips these, so none is sent twice. */
+  uploaded: number;
+}
+
+const weight = (p: CapturedPage) => (p.mimeType === 'application/pdf' ? (p.pdfPages ?? 1) : 1);
+
+export function captureCounts(s: Selection, confirmedKeys: ReadonlySet<string>): CaptureCounts {
+  const onPhone = s.pages.reduce((n, p) => n + weight(p), 0);
+  const uploaded = s.pages.reduce((n, p) => n + (confirmedKeys.has(p.key) ? weight(p) : 0), 0);
+  return { onPhone, waiting: onPhone - uploaded, uploaded };
+}
+
+/** "3 on this phone · 2 waiting · 1 uploaded". */
+export const countsText = (c: CaptureCounts) => t('srx01.counts', { onPhone: c.onPhone, waiting: c.waiting, uploaded: c.uploaded });

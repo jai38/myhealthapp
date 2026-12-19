@@ -265,3 +265,14 @@ describe('Rule 6 and D17: record PDFs never leave the app', () => {
     }
   });
 });
+
+describe('E02: the Documents view is kept while in Records', () => {
+  it('keeps the filter and scroll position, and a reset goes back to All at the top', async () => {
+    const { documentsView } = await import('../features/recordsLibrary/recordsModel');
+    documentsView.reset();
+    documentsView.set({ filter: 'pending', scrollY: 420 });
+    expect(documentsView.get()).toMatchObject({ filter: 'pending', scrollY: 420 });
+    documentsView.reset();
+    expect(documentsView.get()).toMatchObject({ filter: 'all', scrollY: 0 });
+  });
+});

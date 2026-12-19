@@ -106,7 +106,7 @@ function Board() {
       </GlassCard>
 
       <Label>Mark as Taken, offline</Label>
-      <MarkTakenButton testID={id('mark-taken-off')} onPress={() => {}} disabled disabledReason="You are offline. Marking a dose needs a connection." />
+      <MarkTakenButton testID={id('mark-taken-off')} onPress={() => {}} disabled disabledReason="Example only. Taken works offline and sends later." />
       <PrimaryButton label="Save" onPress={() => {}} testID={id('primary')} />
 
       <Label>Quick Action tiles</Label>
