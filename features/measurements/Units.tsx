@@ -55,8 +55,13 @@ export function UnitsView(p: UnitsViewProps) {
                 <ChipGroup
                   testID={`hm-units-${row.key}-choice`}
                   options={row.options.map((o) => ({ value: o.value, label: t(o.label) }))}
-                  selected={[p.preferences![row.key]]}
-                  onChange={(next) => next[0] && p.onPreference!({ [row.key]: next[0] } as Partial<Pick<Preferences, 'heightUnit' | 'weightUnit'>>)}
+                  // Weight is the server's unit (the one Health Measurements uses); height stays on this phone.
+                  selected={row.key === 'weightUnit' ? (p.units?.weight ? [p.units.weight] : []) : [p.preferences![row.key]]}
+                  onChange={(next) => {
+                    if (!next[0]) return;
+                    if (row.key === 'weightUnit') p.onPick('weight', next[0]);
+                    else p.onPreference!({ [row.key]: next[0] } as Partial<Pick<Preferences, 'heightUnit' | 'weightUnit'>>);
+                  }}
                 />
               </View>
             ))}
@@ -140,6 +145,8 @@ export function UnitsScreen({ onBack, api = measurementsApi }: { onBack: () => v
         try {
           const next = await api.setUnits({ [key]: unit } as UnitsPatch);
           if (live.current) setUnits(next);
+          // Profile and S04 weight entry use the same unit as the readings. Nothing already saved is converted.
+          if (key === 'weight' && (next.weight === 'kg' || next.weight === 'lb')) void updatePreferences({ weightUnit: next.weight });
         } catch {
           if (live.current) setSaveFailed(true);
         }
