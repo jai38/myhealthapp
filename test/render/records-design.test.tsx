@@ -11,6 +11,7 @@ import { PendingDeleteStore } from '../../features/recordsLibrary/pendingDelete'
 import { RECORDS_BOARD, DETAIL_ONE_PAGE, fixtureHealthRecordsApi } from '../../features/dev-preview/recordsFixtures';
 import { fakeReadingApi } from '../../features/dev-preview/readingFixtures';
 import { ConnectivityContext } from '../../services/network/useConnectivity';
+import { shareScope } from '../../features/recordsLibrary/recordDetailModel';
 import type { HealthRecordDetail, HealthRecordsApi } from '../../services/records/health-records-service';
 
 const THEMES = ['light', 'dark'] as const;
@@ -167,12 +168,12 @@ describe.each(THEMES)('R-DOC-02 on the board (%s)', (theme) => {
     await screen.unmount();
     await show('rec02-board-delete');
     expect(await screen.findByText('Delete this prescription?')).toBeTruthy();
-    expect(screen.getByText('Medicines you track from it keep running. You can stop them in Medications.')).toBeTruthy();
+    expect(screen.getByText('These keep running: Testmed A, Testmed B. You can stop them in Medications.')).toBeTruthy();
     expect(screen.getByText('2 linked records stay. Only the link is removed.')).toBeTruthy();
     await screen.unmount();
     await show('rec02-board-share');
     expect(await screen.findByText('Share the original?')).toBeTruthy();
-    expect(screen.getByText('Only the original file is shared. Nothing you checked in Ayoreni goes with it.')).toBeTruthy();
+    expect(screen.getByText('The whole original file is shared, exactly as you added it, not only what you checked. Nothing you checked in Ayoreni goes with it.')).toBeTruthy();
   });
 
   it('restricted, after authentication: the lock title, the note, report details, View Original; no medicines, links or content', async () => {
@@ -288,6 +289,40 @@ describe('Record detail container: the new menu and flows', () => {
     await fireEvent.press(await screen.findByTestId('rec02-more'));
     await fireEvent.press(id('rec02-delete'));
     expect(await screen.findByText('Delete this prescription?')).toBeTruthy();
-    await waitFor(() => expect(screen.getByText('Medicines you track from it keep running. You can stop them in Medications.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('These keep running: Testmed A. You can stop them in Medications.')).toBeTruthy());
+  });
+});
+
+
+describe('Release review V04: Share Original says what is shared', () => {
+  const split = { ...DETAIL_ONE_PAGE, id: 'rec-split', saved: true, typeConfirmed: true, documentType: 'prescription' as const, fileType: 'PDF' as const, pageCount: 6, pages: [{ ...DETAIL_ONE_PAGE.pages[0]!, mimeType: 'application/pdf', pdfPageCount: 6, pdfPageFrom: 1, pdfPageTo: 2 }] };
+  const whole = { ...split, id: 'rec-whole', pages: [{ ...split.pages[0]!, pdfPageFrom: undefined, pdfPageTo: undefined }] };
+
+  it('shareScope: a part of a longer file is a split part; the whole file is not', () => {
+    expect(shareScope(split)).toMatchObject({ splitPart: true, range: { from: 1, to: 2, total: 6 }, isPdf: true });
+    expect(shareScope(whole).splitPart).toBe(false);
+    expect(shareScope({ ...split, pages: [{ ...split.pages[0]!, pdfPageFrom: 1, pdfPageTo: 6 }] }).splitPart).toBe(false);
+  });
+
+  it('a split part says the whole file goes, that other parts may be in it, and offers no page choice', async () => {
+    const api = { ...fixtureHealthRecordsApi(), getRecord: async () => split } as HealthRecordsApi;
+    await render(online(<RecordDetailScreen id="rec-split" nav={nav} api={api} store={quiet()} onDeleted={() => {}} />));
+    await fireEvent.press(await screen.findByTestId('rec02-more'));
+    await fireEvent.press(screen.getByTestId('rec02-share'));
+    expect(await screen.findByTestId('rec02-original-split')).toHaveTextContent(/pages 1–2 of 6.*other parts.*shared too/);
+    expect(screen.getByTestId('rec02-original-split')).toHaveTextContent(/isn’t available yet\. You can share the whole file, or cancel\./);
+    expect(screen.getByTestId('rec02-original-pdf')).toHaveTextContent('A PDF with 6 pages');
+    expect(screen.getByTestId('rec02-original-go')).toHaveProp('accessibilityLabel', 'Share Whole File');
+    expect(screen.getByTestId('rec02-original-sheet')).toHaveTextContent(/The whole original file is shared/);
+  });
+
+  it('a whole file shows no split note', async () => {
+    const api = { ...fixtureHealthRecordsApi(), getRecord: async () => whole } as HealthRecordsApi;
+    await render(online(<RecordDetailScreen id="rec-whole" nav={nav} api={api} store={quiet()} onDeleted={() => {}} />));
+    await fireEvent.press(await screen.findByTestId('rec02-more'));
+    await fireEvent.press(screen.getByTestId('rec02-share'));
+    await screen.findByTestId('rec02-original-preview');
+    expect(screen.queryByTestId('rec02-original-split')).toBeNull();
+    expect(screen.getByTestId('rec02-original-go')).toHaveProp('accessibilityLabel', 'Share');
   });
 });
