@@ -246,8 +246,9 @@ export function hiddenPatch(card: EmergencyCard, key: HiddenKey, id: string, hid
 }
 
 /** What a medicine's Edit Card row says under its name: strength, then how often. "As needed" for when-needed. */
-export function courseSubtitle(c: { strength: string | null; whenNeeded: boolean; schedule: Schedule | null }): string {
-  const often = c.whenNeeded || c.schedule?.asNeeded ? t('ecard.medicines.asNeeded') : c.schedule ? scheduleSummary(c.schedule) : null;
+export function courseSubtitle(c: { strength: string | null; whenNeeded: boolean; schedule: Schedule | null }, deviceZone: string = deviceTimeZone()): string {
+  const zones = { deviceZone, today: dateInZone(Date.now(), deviceZone) };
+  const often = c.whenNeeded || c.schedule?.asNeeded ? t('ecard.medicines.asNeeded') : c.schedule ? scheduleSummary(c.schedule, zones) : null;
   return join([c.strength, often]);
 }
 

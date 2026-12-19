@@ -50,7 +50,7 @@ import {
   TodayQuickActionsV4,
   TodaySkeleton,
 } from './TodayParts';
-import { clock, hhmmInZone } from '../medicines/medicineFormat';
+import { clock, hhmmInZone, shownDoseTime, timeWithNote } from '../medicines/medicineFormat';
 import { TodayReminderCardView, useTodayReminderCard } from '../notifications/TodayReminderCard';
 import { refreshBell } from '../notificationCentre/useBell';
 import { ScheduleBackCardView, useScheduleBack } from './ScheduleBackCard';
@@ -223,13 +223,15 @@ export default function HomeScreen({
             <TodayHero model={hero} />
             <UnsentLine count={unsentCount} />
             {refused.map((r) => {
-              const dose = allDoses(today).find((d) => d.courseId === r.courseId);
+              const doses = allDoses(today);
+              const dose = doses.find((d) => d.courseId === r.courseId && d.scheduledDate === r.scheduledDate && d.scheduledTime === r.scheduledTime) ?? doses.find((d) => d.courseId === r.courseId);
+              const shown = dose && dose.scheduledDate === r.scheduledDate && dose.scheduledTime === r.scheduledTime ? timeWithNote(shownDoseTime(dose, zone)) : clock(r.scheduledTime);
               return (
                 <RefusedItem
                   key={r.id}
                   id={r.id}
                   name={dose?.nameAsWritten || t('today.unknownMedicine')}
-                  time={clock(r.scheduledTime)}
+                  time={shown}
                   onOk={() => void dismissRefused(r.id)}
                 />
               );
