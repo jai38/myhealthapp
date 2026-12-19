@@ -126,6 +126,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
   const [region, setRegion] = useState<Region>(() => (state.phone ? state.region : deps.region()));
   const [terms, setTerms] = useState(false);
   const [s01, setS01] = useState<S01Status>('idle');
+  const [outageSms, setOutageSms] = useState(false);
   const [sendingBy, setSendingBy] = useState<OtpChannel>('WHATSAPP');
   // WhatsApp was tried for this number and could not deliver; `sms` says whether SMS may be offered.
   const [noWhatsappFor, setNoWhatsappFor] = useState<{ key: string; sms: boolean } | null>(null);
@@ -254,6 +255,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
         } else setS02({ kind: 'sendFailed' });
         return;
       }
+      if (code === 'OTP_UNAVAILABLE') setOutageSms(err?.details.smsAvailable === true);
       setS01(
         code === 'INVALID_PHONE' || code === 'VALIDATION_ERROR'
           ? 'invalid'
@@ -271,6 +273,15 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
   }, []);
 
   const fieldKey = `${region}:${phoneField}`;
+  /** A01: ask the server again with the number that is typed. */
+  const onS01CheckAgain = () => {
+    const phone = parseMobile(phoneField, region);
+    if (!phone || !terms) {
+      setS01('idle');
+      return;
+    }
+    void sendCode(phone, 'WHATSAPP', 'S01');
+  };
   const noWhatsappHere = noWhatsappFor?.key === fieldKey;
 
   /** S01 Continue: the number is checked now, not while typing. WhatsApp is always tried first. */
@@ -287,7 +298,8 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
   /** S01 "Send Code by SMS": only offered after WhatsApp could not deliver to this number. */
   const onS01Sms = () => {
     const phone = parseMobile(phoneField, region);
-    if (!phone || !terms || !noWhatsappHere || !noWhatsappFor?.sms) return;
+    const offered = (noWhatsappHere && noWhatsappFor?.sms === true) || (s01 === 'unavailable' && outageSms);
+    if (!phone || !terms || !offered) return;
     void sendCode(phone, 'SMS', 'S01');
   };
 
@@ -540,22 +552,25 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
           region={region}
           onRegionChange={(next) => {
             setRegion(next);
-            if (s01 !== 'sending') setS01('idle');
+            if (s01 !== 'sending' && s01 !== 'unavailable') setS01('idle');
           }}
           phone={phoneField}
           onPhoneChange={(text) => {
             const next = fieldDigits(text, region);
             if (next.region !== region) setRegion(next.region);
             setPhoneField(next.digits);
-            if (s01 !== 'sending') setS01('idle');
+            // A sign-in outage is the server's: typing doesn't clear it, Check Again does.
+            if (s01 !== 'sending' && s01 !== 'unavailable') setS01('idle');
           }}
           termsAccepted={terms}
           onToggleTerms={() => setTerms((v) => !v)}
           status={noWhatsappHere && s01 === 'idle' ? 'noWhatsapp' : s01}
-          smsOffered={noWhatsappHere && noWhatsappFor?.sms === true}
+          smsOffered={(noWhatsappHere && noWhatsappFor?.sms === true) || (s01 === 'unavailable' && outageSms)}
           sendingBy={sendingBy}
           onContinue={onS01Continue}
           onSendSms={onS01Sms}
+          onCheckAgain={onS01CheckAgain}
+          onContactSupport={() => depsRef.current.openSupport()}
         />
       );
     case 'S02': {
