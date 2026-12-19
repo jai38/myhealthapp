@@ -2,6 +2,7 @@
 // nothing else. Only an explicit call to markTaken or saveUpdate writes an entry (rules 14, 15); a
 // reload, the minute tick, coming back online or opening the app never does. Nothing here logs a
 // medicine name (rule 8).
+import { assertCanWrite } from '../../services/profile/view-only';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { ApiError } from '../../services/api/client';
@@ -198,6 +199,7 @@ export function useToday(
 
   const markTaken = useCallback(
     async (dose: Dose) => {
+      assertCanWrite(); // View only: nothing is sent or queued
       if (busy.current) throw new ApiError(0, 'BUSY', 'Already saving');
       busy.current = true;
       const tapped = new Date(now());
@@ -233,6 +235,7 @@ export function useToday(
 
   const undoTaken = useCallback(
     async (entryId: string, before: Dose) => {
+      assertCanWrite(); // View only: nothing is sent or queued
       busy.current = true;
       try {
         if (entryId.startsWith(QUEUED_ENTRY_PREFIX)) {
@@ -264,6 +267,7 @@ export function useToday(
 
   const saveUpdate = useCallback(
     async (dose: Dose, body: IntakeBody) => {
+      assertCanWrite(); // View only: nothing is sent or queued
       const clientEntryId = newClientEntryId();
       if (!offlineRef.current) {
         try {

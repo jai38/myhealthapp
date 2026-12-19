@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { Alert, View, StyleSheet } from 'react-native';
+import { t } from '../design/strings';
 import { Stack, router, usePathname, useGlobalSearchParams } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -25,6 +26,8 @@ import { initCrashReporting } from '../services/crash/crash-reporting';
 import { AppSwitcherCover, ScreenCaptureGuard } from '../features/security/CaptureProtection';
 import '../services/app-status/registerAppHeaders';
 import '../services/security/default-wipe-steps';
+import { currentProfile } from '../services/profile/current-profile';
+import { CurrentProfileProvider, useCurrentProfile } from '../features/family/CurrentProfileProvider';
 import { startDoseReplay } from '../services/offline/dose-replay-driver';
 import { isPhoneSignInEnabled } from '../services/config/phoneSignIn';
 import { loadPreferences } from '../services/settings/preferences';
@@ -66,6 +69,15 @@ function PreviewMesh({ children }: { children: React.ReactElement }) {
 function RootLayoutContent() {
   const { color, name: themeName } = useTheme();
   const statusStyle = themeName === 'dark' ? 'light' : 'dark';
+  // Phase 12: a new key for each (account, profile) empties every screen's own state, so each one loads again for
+  // the profile now in use. The data caches are keyed the same way (session-cache.ts), so nothing carries over.
+  const { scopeKey: profileScope, notice: profileNotice, consumeNotice } = useCurrentProfile();
+  useEffect(() => {
+    // Access to a managed profile was removed: back on the person's own, told once (no new screen yet).
+    if (!profileNotice) return;
+    consumeNotice();
+    Alert.alert(profileNotice.name ? t('family.accessRemoved', { name: profileNotice.name }) : t('family.accessRemovedNoName'));
+  }, [profileNotice, consumeNotice]);
   const [session, setSession] = useState<UserSession | null>(authService.getSession());
   const [endReason, setEndReason] = useState<SessionEndReason | null>(authService.getEndReason());
   const [initialized, setInitialized] = useState<boolean>(false);
@@ -118,6 +130,8 @@ function RootLayoutContent() {
       {
         phones: () => setTimeout(() => router.navigate({ pathname: '/privacy-security', params: { screen: 'phones' } }), 100),
         centre: () => setTimeout(() => router.navigate('/notification-centre'), 100),
+        // Phase 12: a push about another profile switches to it first (only while the access is still active).
+        switchProfile: (profileId) => currentProfile.switchTo(profileId),
       },
     );
 
@@ -208,6 +222,7 @@ function RootLayoutContent() {
                 <ScreenCaptureGuard />
                 {/* The "Emergency card" app-icon shortcut opens the card only after app lock (D15, D22). */}
                 <EmergencyShortcut />
+                <React.Fragment key={profileScope ?? 'none'}>
                 <Stack
                   screenLayout={meshLayout}
                   screenOptions={{
@@ -234,6 +249,7 @@ function RootLayoutContent() {
                   <Stack.Screen name="reminders-help" options={{ headerShown: false }} />
                   <Stack.Screen name="change-number" options={{ headerShown: false }} />
                 </Stack>
+                </React.Fragment>
                 {/* "Record deleted · Undo": the 5 seconds before a delete is sent (Phase 4, D3). */}
                 <PendingDeleteToast />
               </AppLockGate>
@@ -256,11 +272,13 @@ const styles = StyleSheet.create({
 export default function RootLayout() {
   return (
     <AppearanceThemeProvider>
-      <View style={styles.appBody}>
-        <RootLayoutContent />
-        {/* Always on, no setting: the app switcher never shows the app's content (PR-04 PR4-OD-7). */}
-        <AppSwitcherCover />
-      </View>
+      <CurrentProfileProvider>
+        <View style={styles.appBody}>
+          <RootLayoutContent />
+          {/* Always on, no setting: the app switcher never shows the app's content (PR-04 PR4-OD-7). */}
+          <AppSwitcherCover />
+        </View>
+      </CurrentProfileProvider>
     </AppearanceThemeProvider>
   );
 }
