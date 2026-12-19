@@ -122,14 +122,17 @@ describe('Settings → Units: default height and weight units', () => {
 
   it('offers cm or ft and in, and kg or lb; a pick is kept under the same preference keys', async () => {
     await mount();
-    expect(await screen.findByTestId('hm-units-heightUnit')).toHaveTextContent(/ft and in/);
+    expect(await screen.findByTestId('hm-units-heightUnit')).toHaveTextContent(/ft\/in/);
     expect(id('hm-units-weightUnit')).toHaveTextContent(/lb/);
     expect(currentPreferences()).toMatchObject({ heightUnit: 'cm', weightUnit: 'kg' });
-    await fireEvent.press(within(id('hm-units-heightUnit-choice')).getByText('ft and in'));
+    await fireEvent.press(within(id('hm-units-heightUnit-choice')).getByText('ft/in'));
     await fireEvent.press(within(id('hm-units-weightUnit-choice')).getByText('lb'));
     await waitFor(() => expect(currentPreferences()).toMatchObject({ heightUnit: 'in', weightUnit: 'lb' }));
     const stored = JSON.parse((await AsyncStorage.getItem(PREFERENCES_KEY))!);
     expect(stored).toMatchObject({ heightUnit: 'in', weightUnit: 'lb' });
-    expect(id('hm-units-defaults-note')).toHaveTextContent(/nothing is converted/);
+    expect(screen.getByText('YOUR PROFILE')).toBeTruthy();
+    expect(screen.getByText('READINGS')).toBeTruthy();
+    expect(screen.getByText('Changes apply to new readings and entries. What you entered before stays as you entered it.')).toBeTruthy();
+    expect(screen.queryByTestId('hm-units-weight')).toBeNull();
   });
 });

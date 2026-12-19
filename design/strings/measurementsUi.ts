@@ -97,13 +97,14 @@ export const measurementUiStrings = {
   'hm.unitFix.failed': 'Couldn’t change it. Check your connection and try again.',
 
   // H4 Units (§12.1)
-  'hm.units.heightDefault': 'Height on Health Details',
-  'hm.units.weightDefault': 'Weight on your profile',
+  'hm.units.height': 'Height',
+  'hm.units.groupProfile': 'YOUR PROFILE',
+  'hm.units.groupReadings': 'READINGS',
+  'hm.units.subtitle': 'Changes apply to new readings and entries. What you entered before stays as you entered it.',
   'hm.units.cm': 'cm',
-  'hm.units.ftin': 'ft and in',
+  'hm.units.ftin': 'ft/in',
   'hm.units.kg': 'kg',
   'hm.units.lb': 'lb',
-  'hm.units.defaultsNote': 'Where height and weight start on your profile. Saved values stay as you entered them; nothing is converted.',
   'hm.units.notSet': 'Not set yet',
   'hm.units.setByFirst': 'Set by your first reading.',
   'hm.units.bpFixed': 'Blood pressure, pulse and oxygen level have one unit each.',

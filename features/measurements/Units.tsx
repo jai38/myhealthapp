@@ -12,20 +12,19 @@ import { t } from '../../design/strings';
 import { updatePreferences, usePreferences, type Preferences } from '../../services/settings/preferences';
 import { measurementsApi, type MeasurementsApi } from '../../services/measurements/measurements-service';
 import type { Units, UnitsPatch } from '../../services/measurements/measurements-types';
-import { DetailLayout, LoadFailed, LoadingBlock, RowGroup } from '../profile/ProfileParts';
+import { DetailLayout, LoadFailed, LoadingBlock, RowGroup, SectionLabel } from '../profile/ProfileParts';
 import { ErrorNote } from '../signin/SigninParts';
 import { unitLabel } from './measurementsModel';
 
 const ROWS = [
-  { key: 'weight', title: 'hm.units.weight', options: ['kg', 'lb'] },
   { key: 'bloodSugar', title: 'hm.units.bloodSugar', options: ['mg/dL', 'mmol/L'] },
   { key: 'temperature', title: 'hm.units.temperature', options: ['°C', '°F'] },
 ] as const;
 
 /** Where height and weight start on Health Details and the profile form: kept on this phone, never sent. Never converted. */
 const DEFAULTS = [
-  { key: 'heightUnit', title: 'hm.units.heightDefault', options: [{ value: 'cm', label: 'hm.units.cm' }, { value: 'in', label: 'hm.units.ftin' }] },
-  { key: 'weightUnit', title: 'hm.units.weightDefault', options: [{ value: 'kg', label: 'hm.units.kg' }, { value: 'lb', label: 'hm.units.lb' }] },
+  { key: 'heightUnit', title: 'hm.units.height', options: [{ value: 'cm', label: 'hm.units.cm' }, { value: 'in', label: 'hm.units.ftin' }] },
+  { key: 'weightUnit', title: 'hm.units.weight', options: [{ value: 'kg', label: 'hm.units.kg' }, { value: 'lb', label: 'hm.units.lb' }] },
 ] as const;
 
 export interface UnitsViewProps {
@@ -43,7 +42,27 @@ export interface UnitsViewProps {
 export function UnitsView(p: UnitsViewProps) {
   const { color: c } = useTheme();
   return (
-    <DetailLayout testID="hm-units" title={t('hm.units.title')} onBack={p.onBack}>
+    <DetailLayout testID="hm-units" title={t('hm.units.title')} lead={t('hm.units.subtitle')} onBack={p.onBack}>
+      {p.preferences && p.onPreference ? (
+        <>
+          <SectionLabel>{t('hm.units.groupProfile')}</SectionLabel>
+          <RowGroup testID="hm-units-defaults">
+            {DEFAULTS.map((row) => (
+              <View key={row.key} style={styles.row} testID={`hm-units-${row.key}`}>
+                <Text variant="bodyStrong" style={{ color: c.text.primary }}>
+                  {t(row.title)}
+                </Text>
+                <ChipGroup
+                  testID={`hm-units-${row.key}-choice`}
+                  options={row.options.map((o) => ({ value: o.value, label: t(o.label) }))}
+                  selected={[p.preferences![row.key]]}
+                  onChange={(next) => next[0] && p.onPreference!({ [row.key]: next[0] } as Partial<Pick<Preferences, 'heightUnit' | 'weightUnit'>>)}
+                />
+              </View>
+            ))}
+          </RowGroup>
+        </>
+      ) : null}
       {p.units === null ? (
         p.failed ? (
           <LoadFailed onRetry={p.onRetry} testID="hm-units-failed" />
@@ -52,6 +71,7 @@ export function UnitsView(p: UnitsViewProps) {
         )
       ) : (
         <>
+          <SectionLabel>{t('hm.units.groupReadings')}</SectionLabel>
           <RowGroup testID="hm-units-rows">
             {ROWS.map((row) => (
               <View key={row.key} style={styles.row} testID={`hm-units-${row.key}`}>
@@ -73,36 +93,11 @@ export function UnitsView(p: UnitsViewProps) {
             ))}
           </RowGroup>
           {p.saveFailed ? <ErrorNote testID="hm-units-save-failed" body={t('hm.units.saveFailed')} /> : null}
-          <Text variant="caption" style={{ color: c.text.secondary }} testID="hm-units-footnote">
-            {t('hm.units.footnote')}
-          </Text>
           <Text variant="caption" style={{ color: c.text.secondary }}>
             {t('hm.units.bpFixed')}
           </Text>
         </>
       )}
-      {p.preferences && p.onPreference ? (
-        <>
-          <RowGroup testID="hm-units-defaults">
-            {DEFAULTS.map((row) => (
-              <View key={row.key} style={styles.row} testID={`hm-units-${row.key}`}>
-                <Text variant="bodyStrong" style={{ color: c.text.primary }}>
-                  {t(row.title)}
-                </Text>
-                <ChipGroup
-                  testID={`hm-units-${row.key}-choice`}
-                  options={row.options.map((o) => ({ value: o.value, label: t(o.label) }))}
-                  selected={[p.preferences![row.key]]}
-                  onChange={(next) => next[0] && p.onPreference!({ [row.key]: next[0] } as Partial<Pick<Preferences, 'heightUnit' | 'weightUnit'>>)}
-                />
-              </View>
-            ))}
-          </RowGroup>
-          <Text variant="caption" style={{ color: c.text.secondary }} testID="hm-units-defaults-note">
-            {t('hm.units.defaultsNote')}
-          </Text>
-        </>
-      ) : null}
     </DetailLayout>
   );
 }
