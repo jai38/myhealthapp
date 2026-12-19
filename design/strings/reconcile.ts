@@ -212,7 +212,7 @@ export const reconcileStrings = {
   'rx4.w.done.NOTHING': 'Nothing',
   'rx4.w.done.OTHER': 'Other',
   'rx4.w.advice': 'Talk to your doctor or pharmacist before you start tracking it. You can keep it in your record now.',
-  'rx4.w.noSafe': 'No recorded reaction never means a medicine is safe.',
+  'rx4.w.noSafe': 'Ayoreni compares the medicine name you entered with your recorded reactions. It can miss other names and ingredients. No match doesn’t mean a medicine is safe. Ask a doctor or pharmacist if you’re unsure.',
   'rx4.w.keep': 'Keep in Record Only',
   'rx4.w.later': 'Decide Later',
   'rx4.w.view': 'View Reaction',

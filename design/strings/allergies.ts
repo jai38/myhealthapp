@@ -144,7 +144,7 @@ export const allergyStrings = {
   'pr2.warn.title': 'A reaction is recorded for this medicine',
   'pr2.warn.body': 'Ayoreni shows this for your information only. Talk to your doctor or pharmacist.',
   'pr2.warn.entry': '{name} · {certainty} · {kind}',
-  'pr2.warn.noSafe': 'Ayoreni only compares the name you typed. No recorded reaction never means a medicine is safe.',
+  'pr2.warn.noSafe': 'Ayoreni compares the medicine name you entered with your recorded reactions. It can miss other names and ingredients. No match doesn’t mean a medicine is safe. Ask a doctor or pharmacist if you’re unsure.',
   'pr2.warn.sideTitle': 'You recorded a side effect with this name',
   'pr2.warn.sideLine': 'You recorded {what} with {name}{year}.',
   'pr2.warn.sideLineBare': 'You recorded a side effect with {name}.',

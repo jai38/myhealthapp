@@ -30,6 +30,12 @@ describe('04b copy', () => {
     expect(words.length).toBeLessThanOrEqual(3);
   });
 
+  it('M04: the reaction limit reads the same on the manual and imported lines, with no double negative', () => {
+    const plain = 'Ayoreni compares the medicine name you entered with your recorded reactions. It can miss other names and ingredients. No match doesn’t mean a medicine is safe. Ask a doctor or pharmacist if you’re unsure.';
+    expect(t('pr2.warn.noSafe')).toBe(plain);
+    expect(t('rx4.w.noSafe')).toBe(plain);
+  });
+
   it('uses the S06 copy from the design', () => {
     expect(t('today.greeting.afternoon', { name: 'Asha' })).toBe('Good afternoon, Asha 👋');
     expect(t('today.subtitle')).toBe('Stay on track with your health today.');

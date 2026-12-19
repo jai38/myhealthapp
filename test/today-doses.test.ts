@@ -112,7 +112,11 @@ describe('hero and ring', () => {
     expect(today.hero.allDone).toBe(true);
     const state = todayScreenState({ today, failed: false, hasCourses: true });
     expect(state).toBe('allDone');
-    expect(heroModel(state, today)).toMatchObject({ headlineKey: 'today.heroAllDone', taken: 2, total: 3 });
+    expect(heroModel(state, today)).toMatchObject({ headlineKey: 'today.heroAllRecorded', taken: 2, total: 3 });
+    expect(heroModel(state, today).lines).toEqual([{ key: 'today.recordedLine', params: { parts: '2 taken, 1 skipped' } }]);
+    // Every dose Taken: "All done" is true.
+    const allTaken = { ...today, hero: { ...today.hero, taken: today.hero.total } };
+    expect(heroModel(state, allTaken).headlineKey).toBe('today.heroAllDone');
   });
 
   it('the hero never says Missed, and lists the next dose and what needs confirming', async () => {
