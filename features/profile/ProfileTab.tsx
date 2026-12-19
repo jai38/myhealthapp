@@ -82,8 +82,8 @@ export function ProfileTabView(p: ProfileTabViewProps) {
         <SectionLabel>{t('pr1.groupHealth')}</SectionLabel>
         <RowGroup testID="profile-health-group">
           <NavRow testID="profile-row-health" icon="body-outline" title={t('pr1.healthDetails')} subtitle={healthDetailsSubtitle(p.profile)} onPress={p.onOpenHealth} />
-          <NavRow testID="profile-row-allergies" icon="medkit-outline" title={t('pr1.allergies')} subtitle={allergiesSubtitle(p.profile)} onPress={p.onOpenAllergies} />
-          <NavRow testID="profile-row-contact" icon="call-outline" title={t('pr1.emergencyContact')} subtitle={emergencyContactSubtitle(p.contact)} onPress={p.onOpenContact} />
+          <NavRow testID="profile-row-allergies" tone="amber" icon="medkit-outline" title={t('pr1.allergies')} subtitle={allergiesSubtitle(p.profile)} onPress={p.onOpenAllergies} />
+          <NavRow testID="profile-row-contact" tone="teal" icon="call-outline" title={t('pr1.emergencyContact')} subtitle={emergencyContactSubtitle(p.contact)} onPress={p.onOpenContact} />
         </RowGroup>
       </View>
 

@@ -19,7 +19,7 @@ import { font, radius, size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { Entry, FilterType, Preview, PreviewField, TimelinePage } from '../../services/timeline/timeline-types';
-import { InfoNote, LinkButton } from '../signin/SigninParts';
+import { InfoNote, LinkButton, PillButton } from '../signin/SigninParts';
 import { ConditionCardView, ConditionChip } from './ConditionFilter';
 import { DetailLayout, EmptyBlock, LoadFailed, LoadingBlock, StaleNote } from '../profile/ProfileParts';
 import {
@@ -440,6 +440,7 @@ export function TimelineView(p: TimelineViewProps) {
       {showSearch ? (
         <SearchField
           testID="tl-search"
+          quiet
           label={t('tl.search')}
           placeholder={t('tl.searchPlaceholder')}
           value={p.searchText}
@@ -571,13 +572,27 @@ export function TimelineView(p: TimelineViewProps) {
       ) : null}
       <BottomSheet visible={p.jumpOpen} onClose={p.onCloseJump} title={t('tl.jumpToYear')} testID="tl-jump">
         <View style={styles.sheet}>
-          {(page?.years ?? []).map((y) => (
-            <Pressable key={y.year} testID={`tl-jump-${y.year}`} accessibilityRole="button" accessibilityLabel={String(y.year)} onPress={() => p.onJump(y.year)} style={styles.jumpRow}>
-              <Text variant="bodyStrong" tabular style={{ color: c.text.primary }}>
-                {y.year}
-              </Text>
-            </Pressable>
-          ))}
+          {/* The board: the years as a three-column grid of chips, a note, and Close. */}
+          <View style={styles.jumpGrid}>
+            {(page?.years ?? []).map((y) => (
+              <Pressable
+                key={y.year}
+                testID={`tl-jump-${y.year}`}
+                accessibilityRole="button"
+                accessibilityLabel={String(y.year)}
+                onPress={() => p.onJump(y.year)}
+                style={[styles.jumpChip, { backgroundColor: c.bg.glass, borderColor: c.bg.divider }]}
+              >
+                <Text variant="bodyStrong" tabular style={{ color: c.text.primary }}>
+                  {y.year}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          <Text variant="caption" style={{ color: c.text.secondary }}>
+            {t('tl.jumpNote')}
+          </Text>
+          <PillButton testID="tl-jump-close" label={t('common.close')} onPress={p.onCloseJump} />
         </View>
       </BottomSheet>
       {p.overlays}
@@ -669,7 +684,8 @@ const styles = StyleSheet.create({
   listItem: { gap: space.xs },
   fieldLine: { gap: 2, alignItems: 'flex-start' },
   tag: { borderWidth: 1, borderStyle: 'dashed', borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: 2 },
-  jumpRow: { minHeight: size.touchMin, justifyContent: 'center' },
+  jumpGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  jumpChip: { width: '31%', flexGrow: 1, minHeight: 46, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   dim: { opacity: 0.7 },
 });

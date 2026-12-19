@@ -26,6 +26,8 @@ export interface TextFieldProps
   leadingIcon?: IconName;
   trailing?: React.ReactNode;
   maxLength?: number;
+  /** A search-style field: no visible label (the label stays for screen readers), a rounder 46 pt box. */
+  quiet?: boolean;
   showCount?: boolean;
   // Goes on the root view. The TextInput gets `${testID}-input`.
   testID?: string;
@@ -42,6 +44,7 @@ export function TextField({
   leadingIcon,
   trailing,
   maxLength,
+  quiet = false,
   showCount = false,
   style,
   onFocus,
@@ -58,8 +61,8 @@ export function TextField({
 
   return (
     <View testID={testID} style={styles.wrapper}>
-      <FieldLabel>{label}</FieldLabel>
-      <FieldBox state={state}>
+      {quiet ? null : <FieldLabel>{label}</FieldLabel>}
+      <FieldBox state={state} style={quiet ? styles.quietBox : undefined}>
         {leadingIcon ? (
           <Icon
             name={leadingIcon}
@@ -131,6 +134,7 @@ const styles = StyleSheet.create({
     ...textStyles.body,
     paddingVertical: space.sm,
   },
+  quietBox: { borderRadius: 14, minHeight: 46 },
   errorRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',

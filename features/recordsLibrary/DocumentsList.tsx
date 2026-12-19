@@ -123,7 +123,7 @@ export function DocumentsList(p: DocumentsListProps) {
             testID="rdoc-filter"
             options={[
               { value: 'all', label: t('documents.filterAll') },
-              { value: 'pending', label: t('documents.filterPending'), badge: pendingCount },
+              { value: 'pending', label: t('documents.filterPending'), badge: pendingCount > 0 ? pendingCount : undefined },
               { value: 'verified', label: t('documents.filterVerified') },
             ]}
             value={filter}

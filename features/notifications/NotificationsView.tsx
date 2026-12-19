@@ -12,7 +12,7 @@ import { t } from '../../design/strings';
 import { doseText, type ReminderCourse } from '../../services/reminders/slots';
 import type { ReminderStatus } from '../../services/reminders/permission';
 import { ConfirmSheet } from '../security/SecurityParts';
-import { DetailLayout, NavRow, RowGroup, SectionLabel } from '../profile/ProfileParts';
+import { DetailLayout, IconChip, NavRow, RowGroup, SectionLabel } from '../profile/ProfileParts';
 import { ActionRow, AmberCard, Note, SwitchRow } from './NotificationsParts';
 import { medicinesSubtitle, screenAState, type ListedCourse } from './notificationsModel';
 
@@ -91,6 +91,7 @@ export function NotificationsView(p: NotificationsViewProps) {
           {p.morePhones ? (
             <SwitchRow
               testID="pn-phone-switch"
+              icon="phone-portrait-outline"
               title={t('pn.phone.title')}
               detail={p.thisPhoneOn ? t('pn.phone.onDetail') : p.ringingPhone ? t('pn.phone.offDetail', { phone: p.ringingPhone }) : t('pn.phone.offOther')}
               value={p.thisPhoneOn}
@@ -109,6 +110,7 @@ export function NotificationsView(p: NotificationsViewProps) {
         <RowGroup testID="pn-lock">
           <SwitchRow
             testID="pn-names-switch"
+            icon="eye-outline"
             title={t('pn.names.title')}
             detail={t(p.namesShown ? 'pn.names.on' : 'pn.names.off')}
             value={p.namesShown}
@@ -127,6 +129,7 @@ export function NotificationsView(p: NotificationsViewProps) {
         <SectionLabel>{t('pn.group.account')}</SectionLabel>
         <RowGroup testID="pn-account">
           <View style={styles.account} accessible accessibilityLabel={`${t('pn.account.title')}, ${t('pn.account.detail')}, ${t('pn.account.always')}`}>
+            <IconChip icon="shield-checkmark-outline" />
             <View style={styles.grow}>
               <Text variant="bodyStrong" style={{ color: c.text.primary }}>
                 {t('pn.account.title')}

@@ -72,7 +72,7 @@ export function SettingsView({ preferences: p, onAppearance, onUnits, notificati
             <SectionLabel>{t('settings.groupYourData')}</SectionLabel>
             <RowGroup testID="settings-your-data">
               <NavRow testID="settings-row-download" icon="download-outline" title={t('settings.downloadMyData')} subtitle={t('settings.downloadSubtitle')} onPress={account.onDownload ?? none} />
-              <NavRow testID="settings-row-consent" icon="shield-checkmark-outline" title={t('settings.consentPermissions')} subtitle={t('settings.consentSubtitle')} onPress={account.onConsent} />
+              <NavRow testID="settings-row-consent" tone="amber" icon="shield-checkmark-outline" title={t('settings.consentPermissions')} subtitle={t('settings.consentSubtitle')} onPress={account.onConsent} />
             </RowGroup>
           </View>
 
@@ -80,8 +80,8 @@ export function SettingsView({ preferences: p, onAppearance, onUnits, notificati
             <SectionLabel>{t('settings.groupCloseAccount')}</SectionLabel>
             {account.deletionWaiting ? <WaitingBanner {...account.deletionWaiting} /> : null}
             <RowGroup testID="settings-close-account">
-              <NavRow testID="settings-row-deactivate" icon="time-outline" title={t('settings.deactivateAccount')} subtitle={t('settings.deactivateSubtitle')} onPress={account.onDeactivate ?? none} />
-              <NavRow testID="settings-row-delete" icon="trash-outline" title={t('settings.deleteAccount')} subtitle={t('settings.deleteSubtitle')} destructive onPress={account.onDelete ?? none} />
+              <NavRow testID="settings-row-deactivate" tone="amber" icon="time-outline" title={t('settings.deactivateAccount')} subtitle={t('settings.deactivateSubtitle')} onPress={account.onDeactivate ?? none} />
+              <NavRow testID="settings-row-delete" tone="red" icon="trash-outline" title={t('settings.deleteAccount')} subtitle={t('settings.deleteSubtitle')} destructive onPress={account.onDelete ?? none} />
             </RowGroup>
             <Text variant="caption" style={{ color: c.text.secondary, paddingHorizontal: space.xs }} testID="settings-close-difference">
               {t('deactivate.difference')}

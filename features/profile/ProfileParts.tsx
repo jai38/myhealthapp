@@ -86,7 +86,21 @@ export function RowGroup({ children, testID }: { children: React.ReactNode; test
   );
 }
 
+/** The tinted square behind a row's icon (the board tints by kind). */
+export function IconChip({ icon, tone = 'blue' }: { icon: IconName; tone?: 'blue' | 'teal' | 'amber' | 'red' }) {
+  const { color: c } = useTheme();
+  const bg = tone === 'teal' ? c.bg.tintTeal : tone === 'amber' ? c.dose.notConfirmed.bg : tone === 'red' ? c.dose.missed.bg : c.bg.tintBlue;
+  const fg = tone === 'teal' ? c.text.teal : tone === 'amber' ? c.dose.notConfirmed.fg : tone === 'red' ? c.dose.missed.fg : c.action.blue;
+  return (
+    <View style={[styles.rowIcon, { backgroundColor: bg }]}>
+      <Icon name={icon} size="md" color={fg} />
+    </View>
+  );
+}
+
 export interface NavRowProps {
+  /** The icon chip's tint: the board tints rows by kind (D8). Blue unless said. */
+  tone?: 'blue' | 'teal' | 'amber' | 'red';
   title: string;
   subtitle?: string;
   /** A short value on the right, for rows that edit one thing (Height, Weight). */
@@ -106,15 +120,13 @@ export interface NavRowProps {
   destructive?: boolean;
 }
 
-export function NavRow({ title, subtitle, value, valueMissing, icon, onPress, testID, accessibilityLabel, subtitleTone = 'plain', destructive = false, addPill }: NavRowProps) {
+export function NavRow({ tone = 'blue', title, subtitle, value, valueMissing, icon, onPress, testID, accessibilityLabel, subtitleTone = 'plain', destructive = false, addPill }: NavRowProps) {
   const { color: c } = useTheme();
   const spoken = accessibilityLabel ?? [title, subtitle ?? value].filter(Boolean).join(', ');
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={spoken} accessibilityHint={destructive ? t('settings.destructiveHint') : undefined} onPress={onPress} style={styles.row}>
       {icon ? (
-        <View style={[styles.rowIcon, { backgroundColor: c.bg.tintBlue }]}>
-          <Icon name={icon} size="md" color={c.action.blue} />
-        </View>
+        <IconChip icon={icon} tone={tone} />
       ) : null}
       <View style={styles.rowText}>
         <Text variant="bodyStrong" style={{ color: destructive ? c.text.error : c.text.primary }} testID={`${testID}-title`}>
