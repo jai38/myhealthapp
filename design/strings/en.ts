@@ -1623,6 +1623,7 @@ export const en = {
   'reading.progress.attentionOne': '1 needs attention',
   'reading.progress.attention': '{count} need attention',
   'reading.group.details': 'Document details',
+  'reading.group.billDetails': 'Bill details',
   'reading.group.medicines': 'Medicines',
   'reading.group.tests': 'Tests & follow-ups',
   'reading.group.diagnoses': 'Diagnoses & notes',

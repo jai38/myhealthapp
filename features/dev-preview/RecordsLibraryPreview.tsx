@@ -240,7 +240,7 @@ const review = (over: Partial<ReviewDocumentProps> = {}) => (
 );
 const FLAGGED = { pages: [drawn(1), drawn(2, { sizeBytes: 60000 }), drawn(3)] };
 
-const flowNav = { back: noop, goHome: noop, openRecord: noop, openReview: noop };
+const flowNav = { back: noop, goHome: noop, openRecord: noop, openReview: noop, openReconcile: noop };
 
 /** The real reading flow over the stateful fake: what a person sees on first load of each state. */
 function Flow({ scenario, opts, offline = false, pollMs = 3600000 }: { scenario: ReadingScenario; opts?: FakeOptions; offline?: boolean; pollMs?: number }) {
@@ -324,6 +324,7 @@ export const LIBRARY_PREVIEW_STATES: Record<string, () => React.ReactElement> = 
   'rd3b-mixed': () => flow('mixedFile'),
   'rd3b-genetic': () => flow('genetic'),
   'rd3c-prescription': () => flow('prescription', SAVED),
+  'rd3c-prescription-checked': () => flow('prescription', { ...SAVED, checked: true }),
   'rd3c-no-medicines': () => flow('noMedicines', SAVED),
   'rd3c-unreadable-medicines': () => flow('unreadableMedicines', SAVED),
   'rd3c-lab': () => flow('lab', SAVED),

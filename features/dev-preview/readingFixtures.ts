@@ -48,6 +48,8 @@ export interface FakeOptions {
   down?: boolean;
   /** The type is already confirmed and the record is being checked, not yet saved (3C). */
   confirmed?: boolean;
+  /** Two medicines and the document details are already confirmed (the board's 3C with Save & Continue to Medicines). */
+  checked?: boolean;
   /** The record starts out saved (Continue Verification). */
   saved?: boolean;
   /** A reading that finishes after this many getReading calls (default: at once). */
@@ -416,6 +418,12 @@ export function fakeReadingApi(scenario: ReadingScenario, opts: FakeOptions = {}
   const refresh = () => {
     if (reading) Object.assign(reading, summarise(reading.items, reading), { counts: countsOf(reading.items, reading.sections) });
   };
+  if (reading && opts.checked) {
+    let meds = 0;
+    for (const it of reading.items) {
+      if (it.group === 'details' || (it.kind === 'medicine' && meds++ < 2)) it.state = 'confirmed';
+    }
+  }
   refresh();
 
   const fail = () => {

@@ -74,11 +74,11 @@ async function mount(withReconcile: boolean) {
 }
 
 describe('S-RX-03 buttons', () => {
-  it('with no confirmed medicine the footer is unchanged: Save Record', async () => {
+  it('with no confirmed medicine the one button is Save & Verify Later', async () => {
     await mount(true);
     await find('check-prescription');
     expect(has('check-save-continue')).toBe(false);
-    expect(id('check-save')).toHaveProp('accessibilityLabel', 'Save Record');
+    expect(id('check-save')).toHaveProp('accessibilityLabel', 'Save & Verify Later');
   });
 
   it('with a confirmed medicine: Save & Continue to Medicines, and Save Record Only', async () => {

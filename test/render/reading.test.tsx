@@ -209,7 +209,7 @@ describe.each(THEMES)('3C Check what we read (%s)', (theme) => {
     expect(id('item-it-med-1-chip')).toHaveProp('accessibilityLabel', 'Needs check');
     expect(id('check-view-original')).toBeTruthy();
     expect(id('group-medicines-count')).toBeTruthy();
-    expect(id('check-save')).toHaveProp('accessibilityLabel', 'Save Record');
+    expect(id('check-save')).toHaveProp('accessibilityLabel', 'Save & Verify Later');
     absent('check-continue-medicines');
   });
 
