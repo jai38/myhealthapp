@@ -210,8 +210,8 @@ describe.each(THEMES)('M02 shows the amounts (%s)', (theme) => {
     await screen.findByTestId('med-detail-today');
     expect(screen.getByTestId('med-dose-0800-detail')).toHaveTextContent(re('1 tablet')); // the course's own: nothing typed for 8:00
     expect(screen.getByTestId('med-dose-2100-detail')).toHaveTextContent(re('½ tablet'));
-    expect(screen.getByTestId('med-detail-amounts')).toHaveTextContent(re('9:00 PM · ½ tablet'));
-    expect(screen.getByTestId('med-detail-amounts')).not.toHaveTextContent(re('8:00 AM'));
+    expect(screen.getByTestId('med-detail-amounts')).toHaveTextContent(re('½ tablet at 9:00 PM'));
+    expect(screen.getByTestId('med-detail-amounts')).toHaveTextContent(re('at 8:00 AM'));
   });
 
   it('a medicine with no amount anywhere shows none, and no amounts row', async () => {
@@ -377,7 +377,7 @@ describe.each(THEMES)('the reminder switches use PATCH /courses/:id/reminders (%
     expect(putCalls(f)).toEqual([]);
     expect(f.courses.find((x) => x.id === 'a')!.schedule?.amounts).toEqual({ '08:00': '1 tablet', '21:00': '½ tablet' });
     await tick();
-    expect(screen.getByTestId('med-detail-amounts')).toHaveTextContent(re('9:00 PM · ½ tablet'));
+    expect(screen.getByTestId('med-detail-amounts')).toHaveTextContent(re('½ tablet at 9:00 PM'));
   });
 
   it('M02 "Every dose · Change" sends only { everyHoursReminder }', async () => {

@@ -45,7 +45,7 @@ export function DetailMenuSheet(p: DetailMenuProps) {
       <MenuRow testID="rec02-change-type" icon="swap-horizontal-outline" label={t('rec02.menu.changeType')} onPress={p.onChangeType} />
       <MenuRow testID="rec02-share" icon="share-outline" label={t('rec02.menu.share')} onPress={p.onShare} />
       {p.canSave ? <MenuRow testID="rec02-save" icon="download-outline" label={t('rec02.menu.save')} onPress={p.onSave} /> : null}
-      {/* Rename is not on the locked R-DOC-02 menu; it stays until the owner decides (see the PR). */}
+      {/* R-DOC-02 v1.1: Change Type, Share Original, Save to Files, Rename, Delete Record (red). */}
       <MenuRow testID="rec02-rename" icon="create-outline" label={t('record.rename')} onPress={p.onRename} />
       <MenuRow testID="rec02-delete" icon="trash-outline" label={t('rec02.menu.delete')} danger onPress={p.onDelete} />
     </BottomSheet>

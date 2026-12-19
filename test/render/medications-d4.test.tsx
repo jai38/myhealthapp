@@ -173,6 +173,9 @@ describe('M02 Medication Details on the board', () => {
     expect(screen.queryByTestId('med-action-delete')).toBeNull();
     await press('med-more');
     for (const a of ['editDetails', 'editSchedule', 'delete']) expect(screen.getByTestId(`med-menu-${a}`)).toBeTruthy();
+    // M02 v1.3: only these three; pause, complete and stop stay in Manage.
+    for (const a of ['pause', 'complete', 'stop']) expect(screen.queryByTestId(`med-menu-${a}`)).toBeNull();
+    expect(screen.getByText('Delete Medicine')).toBeTruthy();
   });
 
   it('How to take is one card with Instructions, Reminders and Course; Sources keep "As entered" apart; the Notes card is there', async () => {

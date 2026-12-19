@@ -42,13 +42,23 @@ export interface CaptureFlowProps {
   onCreated: (recordId: string) => void;
   /** Deletes the app's own copies of the pages (discard or done). */
   removeCopies?: (pages: readonly CapturedPage[]) => void;
+  /** Whether AI reading is on for this account (the existing switch). Absent or failing: the notice assumes on, the server default. */
+  loadAiReading?: () => Promise<boolean>;
   /** Test seam: start with these pages. */
   initial?: { selection: Selection; stage?: 'add' | 'review' };
 }
 
 const infoNotice = (title: string): CaptureNotice => ({ tone: 'info', title });
 
-export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi, editors = devicePageEditors, checkExactCopy, openSettings, onExit, onCreated, removeCopies, initial }: CaptureFlowProps) {
+export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi, editors = devicePageEditors, checkExactCopy, openSettings, onExit, onCreated, removeCopies, initial, loadAiReading }: CaptureFlowProps) {
+  const [aiReading, setAiReading] = useState<boolean | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadAiReading?.().then((on) => alive && setAiReading(on)).catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [loadAiReading]);
   const offline = useConnectivity().status === 'offline';
   const [selection, setSelection] = useState<Selection>(initial?.selection ?? EMPTY_SELECTION);
   const [removed, setRemoved] = useState<Selection | null>(null);
@@ -311,6 +321,7 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
   return (
     <AddHealthRecord
       name={name}
+      aiReading={aiReading}
       selection={selection}
       preparing={preparing}
       offline={offline}

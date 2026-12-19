@@ -2,6 +2,7 @@
 // "Testmed A 500 mg"). It stands in for the server, including the rules the app relies on: the
 // server (never the app) works out verification status and counts (D3), a reading is a draft
 // until confirmed, and saving makes no schedule, reminder or dose (D6). Nothing leaves the page.
+import { isFlaggedResult } from '../reading/typedModel';
 import { ApiError } from '../../services/api/client';
 import type { HealthRecord, HealthRecordDetail, HealthRecordsApi, SaveResult } from '../../services/records/health-records-service';
 import type {
@@ -586,7 +587,7 @@ export function fakeReadingApi(scenario: ReadingScenario, opts: FakeOptions = {}
         const kind = group === 'results' ? 'result' : group === 'lines' ? 'line' : group === 'details' ? 'details' : null;
         if (!kind) throw new ApiError(400, 'GROUP_CONFIRM_NOT_ALLOWED', 'No confirm-all for this group');
         const ids: string[] = [];
-        for (const it of r.items) if (it.group === group && it.kind === kind && it.state === 'needs_check' && !it.fields.some((f) => f.unclear)) {
+        for (const it of r.items) if (it.group === group && it.kind === kind && it.state === 'needs_check' && !it.fields.some((f) => f.unclear) && !(kind === 'result' && isFlaggedResult(it))) {
           it.state = 'confirmed';
           ids.push(it.id);
         }

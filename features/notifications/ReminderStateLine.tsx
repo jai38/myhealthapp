@@ -7,11 +7,11 @@ import { deviceTimeZone, hhmmInZone } from '../medicines/medicineFormat';
 import { reminderState } from './reminderState';
 import { useReminderStatus, useThisPhoneReminders } from './useReminderData';
 
-export function ReminderStateLine({ remindersOn, times, testID = 'reminder-state' }: { remindersOn: boolean; times: readonly string[]; testID?: string }) {
+export function ReminderStateLine({ remindersOn, times, doses, today, testID = 'reminder-state' }: { remindersOn: boolean; times: readonly string[]; doses?: readonly { date: string; time: string }[]; today?: string; testID?: string }) {
   const { color: c } = useTheme();
   const { status } = useReminderStatus();
   const { on } = useThisPhoneReminders();
-  const state = reminderState({ remindersOn, permission: status?.permission ?? null, onThisPhone: on, times, nowHhmm: hhmmInZone(Date.now(), deviceTimeZone()) });
+  const state = reminderState({ remindersOn, permission: status?.permission ?? null, onThisPhone: on, times, doses, today, nowHhmm: hhmmInZone(Date.now(), deviceTimeZone()) });
   if (!state) return null;
   if (state.kind === 'blocked') {
     return (

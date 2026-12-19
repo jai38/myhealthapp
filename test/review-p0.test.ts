@@ -67,6 +67,14 @@ describe('M02: one true reminder state', () => {
     expect(reminderState({ ...base, nowHhmm: '09:00' })?.text).toBe('Next alert on this phone · 8:00 PM');
     expect(nextSlotTime(['08:00', '20:00'], '21:00')).toBe('08:00');
   });
+  it('a weekly or every-few-days medicine names the real next dose date, from the same dates as "Next 3 doses"', () => {
+    const doses = [{ date: '2026-12-21', time: '08:00' }, { date: '2026-12-28', time: '08:00' }];
+    const text = reminderState({ ...base, times: ['08:00'], doses, today: '2026-12-19' })?.text;
+    expect(text).toMatch(/^Next alert on this phone · .*21 Dec, 8:00 AM$/);
+    // Today, later: the time alone. Today, already passed: the next dose's own date.
+    expect(reminderState({ ...base, times: ['20:00'], doses: [{ date: '2026-12-19', time: '20:00' }], today: '2026-12-19' })?.text).toBe('Next alert on this phone · 8:00 PM');
+    expect(reminderState({ ...base, nowHhmm: '09:00', times: ['08:00'], doses: [{ date: '2026-12-19', time: '08:00' }, ...doses], today: '2026-12-19' })?.text).toMatch(/21 Dec, 8:00 AM$/);
+  });
   it('alerts off for this medicine', () => {
     expect(reminderState({ ...base, remindersOn: false })).toEqual({ kind: 'off', text: 'Alerts off for this medicine' });
   });

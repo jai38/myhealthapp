@@ -38,6 +38,12 @@ describe.each(THEMES)('S-RX-01 states (%s)', (theme) => {
     expect(id('srx01-continue').props.accessibilityState?.disabled).not.toBe(true);
   });
 
+  it('D01: with pages added, names Google Gemini for reading and says Save without AI keeps them in the account only', async () => {
+    await show('srx01-pages');
+    expect(id('srx01-ai-line')).toHaveTextContent(/Read with AI: the pages are sent to Google Gemini to read them\./);
+    expect(id('srx01-noai-line')).toHaveTextContent(/Save without AI: kept in your account only/);
+  });
+
   it('10 photos: Add Page is off and the limit is said', async () => {
     await show('srx01-ten');
     expect(id('srx01-add-page').props.accessibilityState?.disabled).toBe(true);

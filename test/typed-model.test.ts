@@ -9,6 +9,8 @@ import {
   billTitleKey,
   clearUncheckedCount,
   doseFlags,
+  flaggedUncheckedCount,
+  isFlaggedResult,
   isUnreadableOther,
   maskedValue,
   printedFlag,
@@ -175,8 +177,19 @@ describe('lab results: as printed, never interpreted (v1.1)', () => {
   it('Confirm Clear Results counts only the clear, unchecked results (the unclear one is left out)', async () => {
     const r = await readingOf('lab');
     const items = activeItems(r).filter((i) => i.group === 'results');
-    expect(clearUncheckedCount(items, 'result')).toBe(5);
+    expect(clearUncheckedCount(items, 'result')).toBe(3);
     expect(items.filter((i) => i.kind === 'result')).toHaveLength(6);
+  });
+
+  it('V01-a: the clear count leaves out flagged results and results with a critical note; N, Normal, WNL, - and -- are not flags', async () => {
+    const r = await readingOf('lab');
+    const items = activeItems(r).filter((i) => i.group === 'results');
+    expect(isFlaggedResult(itemOf(r, 'it-res-2'))).toBe(true);
+    expect(isFlaggedResult(itemOf(r, 'it-res-5'))).toBe(true);
+    expect(isFlaggedResult(itemOf(r, 'it-res-1'))).toBe(false);
+    expect(flaggedUncheckedCount(items)).toBe(2);
+    const normal = { ...itemOf(r, 'it-res-2'), fields: itemOf(r, 'it-res-2').fields.map((f) => (f.key === 'flag' ? { ...f, value: 'WNL', readValue: 'WNL', userValue: null } : f)) } as typeof items[number];
+    expect(isFlaggedResult(normal)).toBe(false);
   });
 
   it('the progress line counts results, not fields or the details item', async () => {

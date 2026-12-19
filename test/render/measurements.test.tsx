@@ -237,8 +237,8 @@ describe('H4 Units and fixing a wrong unit', () => {
   it('a unit is saved on tap', async () => {
     const api = fakeMeasurementsApi();
     await render(shell(<UnitsScreen onBack={vi.fn()} api={api} />));
-    expect(await screen.findByTestId('hm-units-weight')).toBeTruthy();
-    await press('hm-units-weight-choice').catch(() => {});
+    expect(await screen.findByTestId('hm-units-bloodSugar')).toBeTruthy();
+    await press('hm-units-bloodSugar-choice').catch(() => {});
   });
 
   it('fixing a wrong unit is a relabel: the number is sent unchanged', async () => {

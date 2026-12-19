@@ -118,18 +118,36 @@ describe('Settings → Units: default height and weight units', () => {
     await AsyncStorage.clear();
     await loadPreferences();
   });
-  const mount = () => render(online(<UnitsScreen onBack={vi.fn()} api={fakeMeasurementsApi()} />));
+  const mount = (api = fakeMeasurementsApi()) => render(online(<UnitsScreen onBack={vi.fn()} api={api} />));
 
   it('offers cm or ft and in, and kg or lb; a pick is kept under the same preference keys', async () => {
     await mount();
-    expect(await screen.findByTestId('hm-units-heightUnit')).toHaveTextContent(/ft and in/);
+    expect(await screen.findByTestId('hm-units-heightUnit')).toHaveTextContent(/ft\/in/);
     expect(id('hm-units-weightUnit')).toHaveTextContent(/lb/);
-    expect(currentPreferences()).toMatchObject({ heightUnit: 'cm', weightUnit: 'kg' });
-    await fireEvent.press(within(id('hm-units-heightUnit-choice')).getByText('ft and in'));
+    expect(currentPreferences()).toMatchObject({ heightUnit: 'cm' });
+    await fireEvent.press(within(id('hm-units-heightUnit-choice')).getByText('ft/in'));
     await fireEvent.press(within(id('hm-units-weightUnit-choice')).getByText('lb'));
     await waitFor(() => expect(currentPreferences()).toMatchObject({ heightUnit: 'in', weightUnit: 'lb' }));
     const stored = JSON.parse((await AsyncStorage.getItem(PREFERENCES_KEY))!);
     expect(stored).toMatchObject({ heightUnit: 'in', weightUnit: 'lb' });
-    expect(id('hm-units-defaults-note')).toHaveTextContent(/nothing is converted/);
+    expect(screen.getByText('YOUR PROFILE')).toBeTruthy();
+    expect(screen.getByText('READINGS')).toBeTruthy();
+    expect(screen.getByText('Changes apply to new readings and entries. What you entered before stays as you entered it.')).toBeTruthy();
+    expect(screen.queryByTestId('hm-units-weight')).toBeNull();
+  });
+
+  it('Weight here is the server unit: a pick sets units.weight, keeps the profile preference in step, and converts nothing', async () => {
+    const api = fakeMeasurementsApi();
+    await mount(api);
+    const before = (await api.units()).weight;
+    const target = before === 'lb' ? 'kg' : 'lb';
+    await screen.findByTestId('hm-units-weightUnit');
+    await fireEvent.press(within(id('hm-units-weightUnit-choice')).getByText(target));
+    await waitFor(() => expect(api.calls.some((c) => c[0] === 'setUnits' && (c[1] as { weight?: string }).weight === target)).toBe(true));
+    expect((await api.units()).weight).toBe(target);
+    await waitFor(() => expect(currentPreferences()).toMatchObject({ weightUnit: target }));
+    // Only the unit was sent: no value, no converted number.
+    const sent = api.calls.filter((c) => c[0] === 'setUnits').map((c) => c[1]);
+    expect(sent).toEqual([{ weight: target }]);
   });
 });

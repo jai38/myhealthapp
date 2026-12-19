@@ -124,7 +124,6 @@ export const measurementStrings = {
   'hm.units.weight': 'Weight',
   'hm.units.bloodSugar': 'Blood sugar',
   'hm.units.temperature': 'Temperature',
-  'hm.units.footnote': 'Changes apply to new readings. Past readings stay as you entered them.',
 
   // ---- Lab results (§3, §11.1, §12.4, §13.4, §14.6, §15) ----
   'hm.lab.asPrinted': 'As printed',
