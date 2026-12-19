@@ -4,6 +4,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { GlassCard } from '../../design/components/Glass';
+import { GlassCircleButton } from '../../design/components/Actions/GlassCircleButton';
 import { Icon } from '../../design/components/Foundations/Icon';
 import type { IconName } from '../../design/components/Foundations/iconNames';
 import { Text } from '../../design/components/Foundations/Text';
@@ -40,33 +41,22 @@ export function DetailLayout({
   const { color: c } = useTheme();
   return (
     <SigninLayout testID={testID} footer={footer} scrollTo={scrollTo}>
+      {/* One row, as the boards and Documents have it: the glass back circle, the title, then the action (NEW-03). */}
       <View style={styles.topBar}>
         {onBack ? (
-          <Pressable
-            testID={`${testID}-back`}
-            accessibilityRole="button"
-            accessibilityLabel={t('common.back')}
-            onPress={onBack}
-            style={[styles.backButton, { backgroundColor: c.bg.glass, borderColor: c.bg.glassHairline }]}
-          >
-            <Icon name="chevron-back" size="md" color={c.text.primary} />
-          </Pressable>
-        ) : (
-          <View style={styles.backButton} />
-        )}
+          <GlassCircleButton testID={`${testID}-back`} icon="chevron-back" accessibilityLabel={t('common.back')} onPress={onBack} />
+        ) : null}
+        <Text variant="title1" numberOfLines={2} accessibilityRole="header" style={[styles.titleFlex, { color: c.text.primary }]}>
+          {title}
+        </Text>
         {action ? <View style={styles.topAction}>{action}</View> : null}
       </View>
       {hero}
-      <View style={styles.heading}>
-        <Text variant="title1" accessibilityRole="header" style={{ color: c.text.primary }}>
-          {title}
+      {lead ? (
+        <Text variant="body" style={{ color: c.text.secondary }}>
+          {lead}
         </Text>
-        {lead ? (
-          <Text variant="body" style={{ color: c.text.secondary }}>
-            {lead}
-          </Text>
-        ) : null}
-      </View>
+      ) : null}
       {children}
     </SigninLayout>
   );
@@ -230,7 +220,8 @@ export function AddBar({ label, onPress, testID }: { label: string; onPress: () 
 }
 
 const styles = StyleSheet.create({
-  topBar: { flexDirection: 'row', alignItems: 'center', minHeight: 48 },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 },
+  titleFlex: { flex: 1 },
   topAction: { marginLeft: 'auto' },
   backButton: { width: 44, height: 44, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
   heading: { gap: space.xs },
