@@ -20,7 +20,7 @@ import { useTheme } from '../../design/theme';
 import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
 import { t } from '../../design/strings';
 import type { Dose, TodayCompact } from '../../services/medicines/medicine-types';
-import { clock } from '../medicines/medicineFormat';
+import { clock, shownDoseTime, timeWithNote } from '../medicines/medicineFormat';
 import {
   DAY_PART_TITLE,
   ROWS_BEFORE_SHOW_ALL,
@@ -97,6 +97,7 @@ export interface TodayGroupCardProps {
   onOpen: (dose: Dose) => void;
   onMore: (dose: Dose) => void;
   formatTime: (d: Date) => string;
+  zone?: string;
   /** Doses (doseKey) with an update waiting to send. */
   unsentKeys?: ReadonlySet<string>;
 }
@@ -105,6 +106,7 @@ export interface TodayGroupCardProps {
 export function DoseRow({
   dose,
   formatTime,
+  zone,
   onOpen,
   onMore,
   unsent = false,
@@ -112,6 +114,8 @@ export function DoseRow({
 }: {
   dose: Dose;
   formatTime: (d: Date) => string;
+  /** The zone Today was asked for (the phone's). The dose shows at the moment it is due in it (D7). */
+  zone?: string;
   onOpen: (dose: Dose) => void;
   onMore?: (dose: Dose) => void;
   /** This dose has an update waiting to send (D14): "Not sent yet". */
@@ -122,7 +126,7 @@ export function DoseRow({
     <MedicineRow
       testID={testID ?? `today-row-${doseKey(dose)}`}
       name={dose.nameAsWritten || t('today.unknownMedicine')}
-      detail={doseDetail({ strength: dose.strength, amount: doseAmount(dose), time: clock(dose.displayTime) })}
+      detail={doseDetail({ strength: dose.strength, amount: doseAmount(dose), time: zone ? timeWithNote(shownDoseTime(dose, zone)) : clock(dose.displayTime) })}
       form={medicineFormFor(dose.form)}
       supplement={dose.kind === 'supplement'}
       state={doseState(dose)}
@@ -147,6 +151,7 @@ export function TodayGroupCard({
   onOpen,
   onMore,
   formatTime,
+  zone,
   unsentKeys,
 }: TodayGroupCardProps) {
   const { color: c } = useTheme();
@@ -161,7 +166,7 @@ export function TodayGroupCard({
       <GlassCard padding={0} style={styles.groupCard}>
         {shown.map((dose, i) => (
           <View key={doseKey(dose)} style={[styles.doseRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.bg.divider }]}>
-            <DoseRow dose={dose} formatTime={formatTime} onOpen={onOpen} onMore={onMore} unsent={unsentKeys?.has(doseKey(dose)) ?? false} />
+            <DoseRow dose={dose} formatTime={formatTime} zone={zone} onOpen={onOpen} onMore={onMore} unsent={unsentKeys?.has(doseKey(dose)) ?? false} />
             {doseKey(dose) === markTakenKey ? (
               <View style={styles.markTaken}>
                 <MarkTakenButton

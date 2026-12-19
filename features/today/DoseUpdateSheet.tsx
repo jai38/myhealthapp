@@ -14,7 +14,7 @@ import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { Dose, IntakeBody, SkipReason } from '../../services/medicines/medicine-types';
-import { clock } from '../medicines/medicineFormat';
+import { clock, shownDoseTime, timeWithNote } from '../medicines/medicineFormat';
 import { EMPTY_DRAFT, SKIP_REASONS, buildDoseUpdate, canSave, latestTakenTime, medicineFormFor } from './todayModel';
 import type { DoseChoice, DoseUpdateDraft, TakenWhen } from './todayModel';
 
@@ -25,6 +25,8 @@ export interface DoseUpdateSheetProps {
   offline: boolean;
   /** The clock in Today's zone, for the times on the options. */
   formatTime?: (d: Date) => string;
+  /** Today's zone (the phone's): the dose shows when it is due in it, with the schedule's own time as a note (D7). */
+  zone?: string;
   onClose: () => void;
   /** Saves the update. Throws when it was not saved; the sheet then offers Retry. */
   onSave: (dose: Dose, body: IntakeBody) => Promise<void>;
@@ -102,6 +104,7 @@ export function DoseUpdateSheet({
   nowMs,
   offline,
   formatTime,
+  zone,
   onClose,
   onSave,
   initialDraft,
@@ -125,7 +128,9 @@ export function DoseUpdateSheet({
   const scheduledMs = Date.parse(dose.scheduledAt);
   const max = latestTakenTime(nowMs);
   const name = dose.nameAsWritten || t('today.unknownMedicine');
-  const time = clock(dose.displayTime);
+  const shown = zone ? shownDoseTime(dose, zone) : null;
+  const time = shown ? shown.time : clock(dose.displayTime);
+  const timeLine = shown ? timeWithNote(shown) : time;
   const strength = (dose.strength ?? '').trim();
   const supplement = dose.kind === 'supplement';
 
@@ -182,8 +187,8 @@ export function DoseUpdateSheet({
               </Text>
               <Text variant="callout" tabular style={{ color: c.text.secondary }}>
                 {strength
-                  ? t('doseUpdate.scheduled', { dose: strength, time })
-                  : t('doseUpdate.scheduledNoDose', { time })}
+                  ? t('doseUpdate.scheduled', { dose: strength, time: timeLine })
+                  : t('doseUpdate.scheduledNoDose', { time: timeLine })}
               </Text>
             </View>
           </View>

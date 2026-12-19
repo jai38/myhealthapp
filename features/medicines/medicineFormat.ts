@@ -1,6 +1,9 @@
 // Dates and times for the medicine screens. Pure: no React, no clock reads (`nowMs` is always a
-// parameter). Schedule times are wall-clock 'HH:mm' in the schedule's own time zone (D3), so they are
-// formatted as written and never converted. "Today" is the date in the zone the app asks with.
+// parameter). Schedule times are wall-clock 'HH:mm' in the schedule's own time zone (D3). A dose is SHOWN at the
+// moment it is due in the phone's zone, because that is when the reminder rings (D7, `shownDoseTime`): Today, S07,
+// Medications and Medicine details all use it, so they cannot disagree. When the phone's zone differs from the
+// schedule's, the schedule's own wall-clock time follows as a quiet note ("7:30 AM India time"). "Today" is the
+// date in the zone the app asks with.
 import type { PartialDate } from '../../design/components/Inputs/partialDate';
 import { formatTime12 } from '../../design/components/Inputs/time';
 import { t, type StringKey } from '../../design/strings';
@@ -43,6 +46,86 @@ export function dateInZone(ms: number, timeZone: string): string {
 export function hhmmInZone(ms: number, timeZone: string): string {
   const p = partsIn(ms, timeZone);
   return `${p.hour === '24' ? '00' : p.hour}:${p.minute}`;
+}
+
+/** The instant a wall-clock date and 'HH:mm' (or '24:00') is, in a zone. */
+export function wallClockToMs(date: string, hhmmValue: string, timeZone: string): number | null {
+  const d = parseDate(date);
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmmValue);
+  if (!d || !m) return null;
+  const asUtc = Date.UTC(d.y, d.m - 1, d.d, Number(m[1]), Number(m[2]));
+  // The zone's offset at (about) that moment, then once more at the corrected moment (daylight saving edges).
+  let guess = asUtc;
+  for (let i = 0; i < 2; i++) guess = asUtc - offsetMinutesAt(guess, timeZone) * 60_000;
+  return guess;
+}
+
+/** A zone's offset from UTC at an instant, in minutes (+330 for India). */
+export function offsetMinutesAt(ms: number, timeZone: string): number {
+  const p = partsIn(ms, timeZone);
+  const wall = Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), p.hour === '24' ? 0 : Number(p.hour), Number(p.minute));
+  return Math.round((wall - Math.floor(ms / 60_000) * 60_000) / 60_000);
+}
+
+/** "India time" for +05:30 or Asia/Kolkata; "UTC+4" or "UTC-3:30" for any other offset. */
+export function zoneLabel(offsetMinutes: number, ianaZone?: string | null): string {
+  if (ianaZone === 'Asia/Kolkata' || (!ianaZone && offsetMinutes === 330)) return t('time.zone.india');
+  const sign = offsetMinutes < 0 ? '-' : '+';
+  const abs = Math.abs(offsetMinutes);
+  const h = Math.floor(abs / 60);
+  const mm = abs % 60;
+  return t('time.zone.utc', { offset: `${sign}${h}${mm ? `:${String(mm).padStart(2, '0')}` : ''}` });
+}
+
+/** The one way a time of a dose or a schedule is shown (D7): the phone's clock, and a note when the schedule's differs. */
+export interface ShownTime {
+  /** "2:00 AM", in the phone's zone: when the reminder rings. */
+  time: string;
+  /** 'YYYY-MM-DD' of that moment in the phone's zone. */
+  date: string;
+  /** "7:30 AM India time" when the schedule's zone differs from the phone's, else null. */
+  note: string | null;
+}
+
+/** Joins a shown time and its note for one line: "2:00 AM (7:30 AM India time)". */
+export function timeWithNote(shown: Pick<ShownTime, 'time' | 'note'>): string {
+  return shown.note ? t('time.withNote', { time: shown.time, note: shown.note }) : shown.time;
+}
+
+/**
+ * A dose at the moment it is due, in the phone's zone, with the schedule's own wall-clock time as a note when the two
+ * zones differ. `scheduledDate`/`scheduledTime` are the schedule's wall clock; `scheduledAt` is the instant.
+ * Never changes which dose it is or its status (rules 14 and 15).
+ */
+export function shownDoseTime(
+  dose: { scheduledDate: string; scheduledTime: string; scheduledAt: string },
+  deviceZone: string,
+  scheduleZone?: string | null,
+): ShownTime {
+  const ms = Date.parse(dose.scheduledAt);
+  if (Number.isNaN(ms)) return { time: clock(dose.scheduledTime), date: dose.scheduledDate, note: null };
+  const time = hhmmInZone(ms, deviceZone);
+  const date = dateInZone(ms, deviceZone);
+  const wallMs = wallClockToMs(dose.scheduledDate, dose.scheduledTime, 'UTC');
+  const scheduleOffset = wallMs === null ? null : Math.round((wallMs - ms) / 60_000);
+  const deviceOffset = offsetMinutesAt(ms, deviceZone);
+  const differs = scheduleOffset !== null && scheduleOffset !== deviceOffset;
+  const wall = dose.scheduledTime === '24:00' ? '00:00' : dose.scheduledTime;
+  const note = differs ? t('time.note', { time: clock(wall), zone: zoneLabel(scheduleOffset, scheduleZone) }) : null;
+  return { time: clock(time), date, note };
+}
+
+/**
+ * A schedule's own wall-clock time ("07:30" in its zone) on a given day, shown in the phone's zone. The day matters
+ * only for daylight saving. Same note rule as `shownDoseTime`.
+ */
+export function shownScheduleTime(hhmmValue: string, scheduleZone: string, deviceZone: string, onDate: string): ShownTime {
+  const ms = wallClockToMs(onDate, hhmmValue, scheduleZone);
+  if (ms === null) return { time: clock(hhmmValue), date: onDate, note: null };
+  const shownHhmm = hhmmInZone(ms, deviceZone);
+  const differs = offsetMinutesAt(ms, scheduleZone) !== offsetMinutesAt(ms, deviceZone);
+  const note = differs ? t('time.note', { time: clock(hhmmValue), zone: zoneLabel(offsetMinutesAt(ms, scheduleZone), scheduleZone) }) : null;
+  return { time: clock(shownHhmm), date: dateInZone(ms, deviceZone), note };
 }
 
 export function parseDate(date: string): { y: number; m: number; d: number } | null {
@@ -115,12 +198,13 @@ export function whenWord(date: string, today: string): string {
 }
 
 /** The next dose line: "8:00 PM", "tomorrow, 8:00 AM", "Sun, 9:00 AM", "12 Dec, 9:00 AM". */
-export function nextWhen(next: NextDose, today: string): string {
-  const time = clock(next.scheduledTime);
-  const diff = daysBetween(today, next.scheduledDate);
+export function nextWhen(next: NextDose, today: string, deviceZone: string): string {
+  const shown = shownDoseTime(next, deviceZone);
+  const time = timeWithNote(shown);
+  const diff = daysBetween(today, shown.date);
   if (diff <= 0) return time;
   if (diff === 1) return t('med.row.nextTomorrow', { time });
-  const day = diff < 7 ? weekdayName(isoWeekday(next.scheduledDate)) : shortDate(next.scheduledDate, today);
+  const day = diff < 7 ? weekdayName(isoWeekday(shown.date)) : shortDate(shown.date, today);
   return t('med.row.nextDay', { day, time });
 }
 

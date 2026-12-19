@@ -147,7 +147,7 @@ export const HEALTH_PREVIEW_STATES: Record<string, () => React.ReactElement> = {
   's04-unsaved-allergy': () => s04({ form: FILLED, draft: TYPING, unsavedAllergy: true }),
   's04-no': () => s04({ form: { ...FILLED, allergyStatus: 'NONE_KNOWN' } }),
   's04-notsure': () => s04({ form: { ...FILLED, allergyStatus: 'NOT_SURE' } }),
-  's04-imperial': () => s04({ form: formFromProfile({ ...PROFILE_NONE, heightCm: 162.56, heightUnit: 'in' }) }),
+  's04-imperial': () => s04({ form: formFromProfile({ ...PROFILE_NONE, heightCm: 162.56, heightValue: 64, heightUnit: 'in' }) }),
   's04-errors': () => s04({ form: { ...EMPTY_S04, heightText: '900', weightText: '1' }, showErrors: true }),
   's04-saving': () => s04({ form: FILLED, allergies: [PENICILLIN], status: 'saving' }),
   's04-save-failed': () => s04({ form: FILLED, allergies: [PENICILLIN], status: 'saveFailed' }),

@@ -15,7 +15,7 @@ import { radius, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t, type StringKey } from '../../design/strings';
 import type { CourseDetail, Dose } from '../../services/medicines/medicine-types';
-import { clock, hhmmInZone, shortDate } from './medicineFormat';
+import { clock, hhmmInZone, shortDate, shownDoseTime, shownScheduleTime, timeWithNote } from './medicineFormat';
 import { doseAmount } from '../today/todayModel';
 import {
   courseMeta,
@@ -268,7 +268,7 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
                   {t('med.detail.todayEmpty')}
                 </Text>
               ) : (
-                k.todaysDoses.map((d) => <DoseLine key={`${d.scheduledDate}-${d.scheduledTime}`} dose={d} formatTime={q.formatTime} />)
+                k.todaysDoses.map((d) => <DoseLine key={`${d.scheduledDate}-${d.scheduledTime}`} dose={d} formatTime={q.formatTime} zone={q.timeZone} />)
               )}
             </GlassCard>
           </View>
@@ -291,7 +291,7 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
                   label={t('med.detail.amountsTitle')}
                   value={iso.times
                     .filter((x) => iso.amounts?.[x])
-                    .map((x) => `${clock(x)} · ${iso.amounts?.[x]}`)
+                    .map((x) => `${timeWithNote(shownScheduleTime(x, iso.timeZone, q.timeZone, q.today))} · ${iso.amounts?.[x]}`)
                     .join('\n')}
                 />
               ) : null}
@@ -299,7 +299,7 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
                 testID="med-detail-reminders-row"
                 divided
                 label={t('med.detail.remindersTitle')}
-                value={iso && !iso.asNeeded && !k.whenNeeded ? scheduleTimes(iso) : t('med.detail.remindersNoneShort')}
+                value={iso && !iso.asNeeded && !k.whenNeeded ? scheduleTimes(iso, q.timeZone, q.today) : t('med.detail.remindersNoneShort')}
                 valueTestID="med-detail-schedule"
                 sub={
                   remindersOff
@@ -531,9 +531,10 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
   }
 }
 
-function scheduleTimes(s: NonNullable<CourseDetail['schedule']>): string {
+/** The schedule's times as the phone's clock says them, with the schedule's own time as a note when the zones differ (D7). */
+function scheduleTimes(s: NonNullable<CourseDetail['schedule']>, deviceZone: string, today: string): string {
   if (s.everyHours) return scheduleSummary(s);
-  return s.times.map(clock).join(' · ');
+  return s.times.map((x) => timeWithNote(shownScheduleTime(x, s.timeZone, deviceZone, today))).join(' · ');
 }
 
 /** One row of the How to take card: the label at the left, the value and a small line under it, an optional link at the right. */
@@ -584,7 +585,7 @@ function HowRow({
 }
 
 /** One of today's doses: time and group at the left, the server's word as a chip at the right with "at 8:12 AM" under it. No Taken or Skip button (T3 owns Today). */
-function DoseLine({ dose, formatTime }: { dose: Dose; formatTime: (d: Date) => string }) {
+function DoseLine({ dose, formatTime, zone }: { dose: Dose; formatTime: (d: Date) => string; zone: string }) {
   const { color: c } = useTheme();
   const stacked = useFontScale() > STACK_AT_FONT_SCALE;
   const state = doseDisplayState(dose);
@@ -594,10 +595,10 @@ function DoseLine({ dose, formatTime }: { dose: Dose; formatTime: (d: Date) => s
     <View style={[styles.entry, stacked && styles.entryStacked]} testID={`med-dose-${key}`}>
       <View style={partStyles.fill}>
         <Text variant="bodyStrong" tabular style={{ color: c.text.primary }}>
-          {clock(dose.displayTime)}
+          {shownDoseTime(dose, zone).time}
         </Text>
         <Text variant="caption" style={{ color: c.text.secondary }} testID={`med-dose-${key}-detail`}>
-          {[t(`med.detail.group.${dose.group}` as StringKey), doseAmount(dose)].filter((x) => x).join(' · ')}
+          {[t(`med.detail.group.${dose.group}` as StringKey), doseAmount(dose), shownDoseTime(dose, zone).note].filter((x) => x).join(' · ')}
         </Text>
       </View>
       <View style={styles.chipCol}>

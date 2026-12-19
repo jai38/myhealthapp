@@ -263,6 +263,7 @@ export default function HomeScreen({
                 onOpen={openRow}
                 onMore={setMenuFor}
                 formatTime={formatTime}
+                zone={zone}
               />
             ))}
             {today.compact.length > 0 ? (
@@ -317,7 +318,7 @@ export default function HomeScreen({
       <BottomSheet visible={listRow !== null} onClose={() => setListFor(null)} title={listRow?.nameAsWritten} testID="today-compact-list">
         <View style={styles.menu}>
           {listRow?.doses.map((dose) => (
-            <DoseRow key={doseKey(dose)} dose={dose} formatTime={formatTime} onOpen={openRow} unsent={unsentKeys.has(doseKey(dose))} testID={`today-list-row-${doseKey(dose)}`} />
+            <DoseRow key={doseKey(dose)} dose={dose} formatTime={formatTime} zone={zone} onOpen={openRow} unsent={unsentKeys.has(doseKey(dose))} testID={`today-list-row-${doseKey(dose)}`} />
           ))}
         </View>
       </BottomSheet>
@@ -327,6 +328,7 @@ export default function HomeScreen({
         nowMs={nowMs}
         offline={isOffline}
         formatTime={formatTime}
+        zone={zone}
         onClose={() => setUpdating(null)}
         onSave={onSave}
         initialDraft={previewSheet && updating && doseKey(updating) === previewSheet.doseId ? previewSheet.draft : undefined}

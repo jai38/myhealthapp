@@ -14,7 +14,7 @@ import { t } from '../../design/strings';
 import type { ReadingItem } from '../../services/records/reading-types';
 import type { CheckViewProps } from './checkViews';
 import { AddRow, AmountRow, DetailsCard, DoseCard, ItemCard, LineRow, PaymentRow, ResultRow, SectionNote, TextBlock, TotalCard, parts as styles, type RequiredCopy } from './checkParts';
-import { InlineNote } from './ReadingParts';
+import { InlineNote, QuietConfirm } from './ReadingParts';
 import { activeItems, formatDocumentDate, isUnresolved, sectionView } from './readingModel';
 import { BILL_LINES_SHOWN, clearUncheckedCount, isUnreadableOther, resultSections, sortDoses, writtenByLine } from './typedModel';
 import { DETAILS_FIELDS, TYPE_REVIEWS, type ReviewSection } from './typeRegistry';
@@ -55,7 +55,7 @@ export function TypedCheck(p: CheckViewProps) {
       ) : null}
 
       {showDetails ? (
-        <DetailsCard item={details} defs={detailsDefs} required={review.detailsRequired} busy={p.busy} onOpen={() => p.onOpenItem(details.id)} onConfirm={() => p.onConfirmGroup('details')} />
+        <DetailsCard item={details} defs={detailsDefs} required={review.detailsRequired} titleKey={p.type === 'medical_bill' ? 'reading.group.billDetails' : undefined} confirmInHeader={p.type === 'medical_bill'} busy={p.busy} onOpen={() => p.onOpenItem(details.id)} onConfirm={() => p.onConfirmGroup('details')} />
       ) : null}
 
       {review.restricted ? <InlineNote testID="check-genetic-stays" icon="lock-closed-outline" text={t('reading.genetic.stays')} /> : null}
@@ -229,7 +229,7 @@ function ResultsList({ s, p, items }: { s: ReviewSection; p: CheckViewProps; ite
   return (
     <View style={styles.group}>
       {clear > 0 ? (
-        <Button testID="results-confirm-clear" label={clear === 1 ? t('reading.lab.confirmClearOne') : t('reading.lab.confirmClear', { count: clear })} loading={p.busy} fullWidth onPress={() => p.onConfirmGroup(s.group.group)} />
+        <QuietConfirm testID="results-confirm-clear" label={clear === 1 ? t('reading.lab.confirmClearOne') : t('reading.lab.confirmClear', { count: clear })} loading={p.busy} onPress={() => p.onConfirmGroup(s.group.group)} />
       ) : null}
       {groups.map((g, n) => (
         <View key={g.section ?? `none-${n}`} style={styles.group} testID={`results-section-${n}`}>
@@ -273,7 +273,7 @@ function LinesList({ s, p, items }: { s: ReviewSection; p: CheckViewProps; items
         <LineRow key={i.id} item={i} onOpen={() => p.onOpenItem(i.id)} />
       ))}
       {items.length > BILL_LINES_SHOWN ? <Button testID="lines-show-all" label={all ? t('reading.bill.showFewer') : t('reading.bill.showAll', { count: items.length })} variant="secondary" fullWidth onPress={() => setAll((v) => !v)} /> : null}
-      {clear > 0 ? <Button testID="lines-confirm-all" label={t('reading.bill.confirmAll')} loading={p.busy} fullWidth onPress={() => p.onConfirmGroup(s.group.group)} /> : null}
+      {clear > 0 ? <QuietConfirm testID="lines-confirm-all" label={t('reading.bill.confirmAll')} loading={p.busy} onPress={() => p.onConfirmGroup(s.group.group)} /> : null}
     </View>
   );
 }

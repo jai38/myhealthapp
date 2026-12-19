@@ -13,7 +13,7 @@ import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { StringKey } from '../../design/strings';
 import type { ReadingItem } from '../../services/records/reading-types';
-import { Chip, InlineNote, ItemChip } from './ReadingParts';
+import { Chip, InlineNote, ItemChip, QuietConfirm } from './ReadingParts';
 import { fieldOf, formatDocumentDate, hasUnclear, isChecked, isUnresolved, itemChip, itemSubtitle, itemTitle, valueOf } from './readingModel';
 import { doseFlags, hasCriticalNote, maskedValue, printedFlag, safePaymentMode } from './typedModel';
 import type { FieldDef, GroupDef } from './typeRegistry';
@@ -30,6 +30,9 @@ export const parts = StyleSheet.create({
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   cardFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginTop: space.xs },
   detailRow: { gap: 2, minHeight: 44, justifyContent: 'center' },
+  twoCol: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.md, rowGap: 2, minHeight: 44, paddingVertical: space.xs },
+  twoColLabel: { flexShrink: 1 },
+  twoColValue: { flexShrink: 1, alignItems: 'flex-end', marginLeft: 'auto' },
   maskRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   unclearLine: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   addRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44, paddingHorizontal: space.xs, borderRadius: radius.input },
@@ -53,6 +56,8 @@ export function DetailsCard({
   onConfirm,
   required = [],
   testID = 'check-details',
+  titleKey = 'reading.group.details',
+  confirmInHeader = false,
 }: {
   item: ReadingItem;
   defs: FieldDef[];
@@ -62,6 +67,10 @@ export function DetailsCard({
   /** Fields that must hold a value or be marked not on the document before the group can be confirmed. */
   required?: string[];
   testID?: string;
+  /** "Bill details" for a bill (board R03B). */
+  titleKey?: StringKey;
+  /** The bill's board puts Confirm Details in the header, in place of the status chip. */
+  confirmInHeader?: boolean;
 }) {
   const { color: c } = useTheme();
   const [shown, setShown] = useState<Record<string, boolean>>({});
@@ -77,11 +86,15 @@ export function DetailsCard({
     <GlassCard testID={testID} style={styles.card}>
       <View style={styles.cardHead}>
         <Text variant="title3" accessibilityRole="header" style={[styles.flex, { color: c.text.primary }]}>
-          {t('reading.group.details')}
+          {t(titleKey)}
         </Text>
-        <ItemChip kind={chip} testID={`${testID}-chip`} />
+        {open && confirmInHeader ? (
+          <QuietConfirm testID={`${testID}-confirm`} label={t('reading.confirmDetails')} loading={busy} disabled={missing.length > 0} onPress={onConfirm} />
+        ) : (
+          <ItemChip kind={chip} testID={`${testID}-chip`} />
+        )}
       </View>
-      {rows.map((d) => {
+      {rows.map((d, index) => {
         const field = fieldOf(item, d.key);
         const raw = valueOf(item, d.key);
         const formatted = d.date ? formatDocumentDate(raw) ?? raw : raw;
@@ -90,28 +103,30 @@ export function DetailsCard({
         const unclear = !!field?.unclear;
         const empty = shownValue === null;
         return (
-          <View key={d.key} style={styles.maskRow}>
+          <View key={d.key} style={[styles.maskRow, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.bg.divider }]}>
             <Pressable
               testID={`${testID}-${d.key}`}
               accessibilityRole="button"
               accessibilityLabel={`${t(d.labelKey)}. ${shownValue ?? (d.date ? t('reading.details.noDate') : t('reading.details.notFound'))}${unclear ? `. ${t('reading.details.unclear')}` : ''}`}
               onPress={onOpen}
-              style={({ pressed }) => [styles.detailRow, styles.flex, pressed && styles.dim]}
+              style={({ pressed }) => [styles.twoCol, styles.flex, pressed && styles.dim]}
             >
-              <Text variant="caption" style={{ color: c.text.secondary }}>
+              <Text variant="callout" style={[styles.twoColLabel, { color: c.text.secondary }]}>
                 {t(d.labelKey)}
               </Text>
-              <Text variant="body" style={{ color: empty ? c.text.tertiary : c.text.primary }} testID={`${testID}-${d.key}-value`}>
-                {shownValue ?? (unclear ? '—' : d.date ? t('reading.details.noDate') : t('reading.details.notFound'))}
-              </Text>
-              {unclear ? (
-                <View style={styles.unclearLine}>
-                  <Icon name="alert-circle-outline" size="sm" color={c.dose.notConfirmed.fg} />
-                  <Text variant="caption" style={{ color: c.dose.notConfirmed.fg }} testID={`${testID}-${d.key}-unclear`}>
-                    {t('reading.details.unclear')}
-                  </Text>
-                </View>
-              ) : null}
+              <View style={styles.twoColValue}>
+                <Text variant="bodyStrong" style={{ color: empty ? c.text.tertiary : c.text.primary, textAlign: 'right' }} testID={`${testID}-${d.key}-value`}>
+                  {shownValue ?? (unclear ? '—' : d.date ? t('reading.details.noDate') : t('reading.details.notFound'))}
+                </Text>
+                {unclear ? (
+                  <View style={styles.unclearLine}>
+                    <Icon name="alert-circle-outline" size="sm" color={c.dose.notConfirmed.fg} />
+                    <Text variant="caption" style={{ color: c.dose.notConfirmed.fg }} testID={`${testID}-${d.key}-unclear`}>
+                      {t('reading.details.unclear')}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
             </Pressable>
             {d.masked && formatted !== null ? (
               <Button testID={`${testID}-${d.key}-show`} label={reveal ? t('reading.mask.hide') : t('reading.mask.show')} variant="text" onPress={() => setShown((m) => ({ ...m, [d.key]: !reveal }))} />
@@ -124,7 +139,7 @@ export function DetailsCard({
           {t('reading.details.typeThem')}
         </Text>
       ) : null}
-      {open ? <Button testID={`${testID}-confirm`} label={t('reading.confirmDetails')} loading={busy} disabled={missing.length > 0} fullWidth onPress={onConfirm} /> : null}
+      {open && !confirmInHeader ? <QuietConfirm testID={`${testID}-confirm`} label={t('reading.confirmDetails')} loading={busy} disabled={missing.length > 0} onPress={onConfirm} /> : null}
     </GlassCard>
   );
 }
@@ -388,7 +403,7 @@ export function TotalCard({ item, onOpen, onConfirm, busy }: { item: ReadingItem
       </Pressable>
       {unclear ? <UnclearLine testID={`item-${item.id}-unclear`} /> : null}
       <Foot item={item} />
-      {!checked ? <Button testID={`item-${item.id}-confirm`} label={unclear ? t('reading.block.fix') : t('reading.bill.confirmTotal')} loading={busy} fullWidth onPress={unclear ? onOpen : onConfirm} /> : null}
+      {!checked ? <QuietConfirm testID={`item-${item.id}-confirm`} label={unclear ? t('reading.block.fix') : t('reading.bill.confirmTotal')} loading={busy} onPress={unclear ? onOpen : onConfirm} /> : null}
     </GlassCard>
   );
 }

@@ -107,6 +107,32 @@ export function Footer({ children, testID }: { children: React.ReactNode; testID
   );
 }
 
+/**
+ * A quiet confirm: a tinted pill with link-blue words, at the right of its card (board R03 check, R03B). The screen's one
+ * primary button is the pinned Save at the bottom, so a card's Confirm never competes with it (NEW-04).
+ */
+export function QuietConfirm({ label, onPress, loading = false, disabled = false, testID }: { label: string; onPress: () => void; loading?: boolean; disabled?: boolean; testID?: string }) {
+  const { color: c } = useTheme();
+  const off = disabled || loading;
+  return (
+    <View style={styles.quietRow}>
+      <Pressable
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled: off, busy: loading }}
+        disabled={off}
+        onPress={onPress}
+        style={({ pressed }) => [styles.quiet, { backgroundColor: c.bg.tintBlue }, off && styles.quietOff, pressed && styles.quietPressed]}
+      >
+        <Text variant="bodyStrong" style={{ color: c.text.link }}>
+          {label}
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
 export function FooterButton(p: React.ComponentProps<typeof Button>) {
   return <Button fullWidth {...p} />;
 }
@@ -144,6 +170,10 @@ export const readingStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  quietRow: { alignItems: 'flex-end' },
+  quiet: { minHeight: 44, minWidth: 44, paddingHorizontal: space.lg, borderRadius: 9999, alignItems: 'center', justifyContent: 'center' },
+  quietOff: { opacity: 0.5 },
+  quietPressed: { opacity: 0.7 },
   flex: { flex: 1 },
   chip: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.xxs, paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.full },
   thumb: { borderRadius: radius.iconChip, borderWidth: 1, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },

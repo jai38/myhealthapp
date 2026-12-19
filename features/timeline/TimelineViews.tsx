@@ -12,6 +12,7 @@ import { Button } from '../../design/components/Actions/Button';
 import { ChipGroup } from '../../design/components/Inputs/ChipGroup';
 import { GlassCard, PrimaryButton } from '../../design/components/Glass';
 import { SearchField } from '../../design/components/Inputs/SearchField';
+import { GlassCircleButton } from '../../design/components/Actions/GlassCircleButton';
 import { Icon } from '../../design/components/Foundations/Icon';
 import { Text } from '../../design/components/Foundations/Text';
 import { font, radius, size, space } from '../../design/tokens';
@@ -422,24 +423,14 @@ export function TimelineView(p: TimelineViewProps) {
   children.push(
     <View key="head" style={styles.head}>
       <View style={styles.topBar}>
-        <Pressable
-          testID="tl-back"
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-          onPress={p.onBack}
-          style={[styles.backButton, { backgroundColor: c.bg.glass, borderColor: c.bg.glassHairline }]}
-        >
-          <Icon name="chevron-back" size="md" color={c.text.primary} />
-        </Pressable>
-      </View>
-      <View style={styles.heading}>
-        <Text variant="title1" accessibilityRole="header" style={{ color: c.text.primary }}>
+        <GlassCircleButton testID="tl-back" icon="chevron-back" accessibilityLabel={t('common.back')} onPress={p.onBack} />
+        <Text variant="title1" numberOfLines={2} accessibilityRole="header" style={[styles.titleFlex, { color: c.text.primary }]}>
           {t('tl.title')}
         </Text>
-        <Text variant="body" style={{ color: c.text.secondary }}>
-          {t('tl.subtitle')}
-        </Text>
       </View>
+      <Text variant="body" style={{ color: c.text.secondary }}>
+        {t('tl.subtitle')}
+      </Text>
       {p.offline && page ? (
         <Text variant="caption" style={{ color: c.text.secondary }} testID="tl-offline">
           {t('tl.offline')}
@@ -651,7 +642,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { paddingHorizontal: space.lg, paddingBottom: space.xxxl * 2 },
   head: { gap: space.md, paddingBottom: space.sm },
-  topBar: { flexDirection: 'row', alignItems: 'center', minHeight: 48 },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
+  titleFlex: { flex: 1 },
   backButton: { width: 44, height: 44, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   heading: { gap: space.xs },
   showing: { flexDirection: 'row', alignItems: 'center', gap: space.md },

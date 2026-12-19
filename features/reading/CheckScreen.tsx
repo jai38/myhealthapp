@@ -50,6 +50,9 @@ export function CheckScreen(p: CheckScreenProps) {
   const readingNow = p.reading.readingStatus === 'reading';
   const details = activeItems(p.reading).find((i) => i.group === 'details');
   const titleKey = p.type === 'medical_bill' ? billTitleKey(details ? valueOf(details, 'billType') : null) : review.titleKey;
+  const counts = progressCounts(p.type, p.reading);
+  // S-RX-03 §11: with nothing confirmed yet the one button is Save & Verify Later; otherwise Save Record.
+  const nothingConfirmed = counts.total > 0 && counts.checked === 0 && !review.saveKey;
   const blockedHint = !p.saved ? saveBlockedHint(p.type, p.reading) : null;
   return (
     <View style={styles.fill} testID="check-screen">
@@ -126,7 +129,7 @@ export function CheckScreen(p: CheckScreenProps) {
         ) : (
           <FooterButton
             testID="check-save"
-            label={p.saved ? t('summary.done') : p.offline ? t('reading.save.whenOnline') : p.save === 'failed' ? t('reading.tryAgain') : t(review.saveKey ?? 'reading.save.record')}
+            label={p.saved ? t('summary.done') : p.offline ? t('reading.save.whenOnline') : p.save === 'failed' ? t('reading.tryAgain') : t(nothingConfirmed ? 'reading.pending.saveLater' : (review.saveKey ?? 'reading.save.record'))}
             loading={p.save === 'saving'}
             disabled={(!p.saved && p.offline) || blockedHint !== null}
             onPress={p.onSave}
