@@ -11,6 +11,7 @@ import { ReadingToastHost } from '../measurements/ReadingToastHost';
 import { Screen } from '../../design/components/Foundations/Screen';
 import { Text } from '../../design/components/Foundations/Text';
 import { Button } from '../../design/components/Actions/Button';
+import { useCanWrite } from '../family/CurrentProfileProvider';
 import { UndoToast } from '../../design/components/Actions/UndoToast';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
 import { GlassCard, GroupHeader, NoticeSlot } from '../../design/components/Glass';
@@ -73,6 +74,8 @@ export default function HomeScreen({
   const [listFor, setListFor] = useState<string | null>(null);
   const [getStartedOpen, setGetStartedOpen] = useState(previewGetStarted());
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  // Phase 12: a profile that is View only records and confirms nothing, even before the new screens exist.
+  const canWrite = useCanWrite();
   const health = useHealthProfile();
   const toReview = useRecordsToReview();
   const openReviewList = () => router.push('/documents?filter=pending');
@@ -109,7 +112,7 @@ export default function HomeScreen({
   const formatTime = clockIn(zone);
   const hero = heroModel(screenState, today);
   const markTakenKeyDose = today ? markTakenDose(today) : null;
-  const markTakenKey = markTakenKeyDose ? doseKey(markTakenKeyDose) : null;
+  const markTakenKey = markTakenKeyDose && canWrite ? doseKey(markTakenKeyDose) : null;
   const listRow: TodayCompact | null = today?.compact.find((c) => c.courseId === listFor) ?? null;
 
   const notices = todayNotices({
@@ -124,7 +127,7 @@ export default function HomeScreen({
   const openAddReading = () => router.push('/measurements/add');
   const openMedicine = (dose: Dose) => router.push(medicineOpenTarget(dose.courseId, Date.now().toString()));
   // S07 opens only for a Due now or Not confirmed dose; other rows open the medicine.
-  const openRow = (dose: Dose) => (canOpenDoseUpdate(dose) ? (setListFor(null), setUpdating(dose)) : openMedicine(dose));
+  const openRow = (dose: Dose) => (canWrite && canOpenDoseUpdate(dose) ? (setListFor(null), setUpdating(dose)) : openMedicine(dose));
 
   const flashSaved = (dose: Dose) => {
     setSavedNotice(t('doseUpdate.saved', { name: dose.nameAsWritten || t('today.unknownMedicine') }));
@@ -140,6 +143,7 @@ export default function HomeScreen({
 
   // Mark as Taken: the person's explicit tap logs the current time, then offers Undo.
   const onMarkTaken = async (dose: Dose) => {
+    if (!canWrite) return;
     try {
       const saved = await markTaken(dose);
       const time = formatTime(new Date((now ?? Date.now)()));
@@ -278,7 +282,7 @@ export default function HomeScreen({
                 </GlassCard>
               </View>
             ) : null}
-            <TodayQuickActionsV4 onUpload={openUpload} onAdd={openManualAdd} onAddReading={openAddReading} disabled={isProcessing} />
+            <TodayQuickActionsV4 onUpload={openUpload} onAdd={openManualAdd} onAddReading={openAddReading} disabled={isProcessing || !canWrite} />
             {card ? <ProfileCompletionCard model={card} onPress={openProfileCard} /> : null}
           </>
         ) : null}
@@ -291,7 +295,7 @@ export default function HomeScreen({
         testID="today-row-menu"
       >
         <View style={styles.menu}>
-          {menuFor && canOpenDoseUpdate(menuFor) ? (
+          {menuFor && canWrite && canOpenDoseUpdate(menuFor) ? (
             <Button
               label={t('today.updateDose')}
               onPress={() => {

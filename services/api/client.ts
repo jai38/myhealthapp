@@ -2,6 +2,30 @@ import { z, ZodSchema } from 'zod';
 import { t } from '../../design/strings';
 import { appHeaders } from '../app-status/appHeaders';
 import { ACCOUNT_INACTIVE, gateSignalFor, reportGateSignal, responseCode } from '../app-status/gateSignal';
+import {
+  getActingProfile,
+  isOwnerOnlyPath,
+  PROFILE_HEADER,
+  reportPossibleAccessLoss,
+  viewOnlyMayCall,
+  type AccessLevel,
+} from '../profile/acting-profile';
+
+export const VIEW_ONLY = 'VIEW_ONLY';
+export const PROFILE_REQUIRED = 'PROFILE_REQUIRED';
+
+/** Which profile one request is about, worked out when it starts so a later switch cannot change it. */
+function profileFor(endpoint: string, fixed: string | null): { id: string; managed: boolean; level: AccessLevel | null } | null {
+  const acting = getActingProfile();
+  if (fixed) {
+    const managed = acting ? fixed !== acting.ownProfileId : false;
+    return { id: fixed, managed, level: acting && acting.profileId === fixed ? acting.accessLevel : null };
+  }
+  if (!acting) return null;
+  // Owner-only routes act on the login: always the person's own profile.
+  if (isOwnerOnlyPath(endpoint)) return { id: acting.ownProfileId, managed: false, level: 'OWNER' };
+  return { id: acting.profileId, managed: acting.kind === 'managed', level: acting.accessLevel };
+}
 
 // Listeners told after any request the server accepted (2xx). The offline dose queue uses this to replay "after each
 // successful request" (D14). Nothing about the request is passed on (rule 8).
@@ -51,8 +75,19 @@ export class ApiClient {
   private onUnauthorized?: () => void;
   private onAccountInactive?: ApiClientConfig['onAccountInactive'];
   private refreshSession?: ApiClientConfig['refreshSession'];
+  private config: ApiClientConfig;
+  /** When set, every request is about this profile, not the current one (the offline queue's replay). */
+  private fixedProfileId: string | null = null;
+
+  /** A client for one given profile, sharing this one's session handling. */
+  forProfile(profileId: string): ApiClient {
+    const c = new ApiClient(this.config);
+    c.fixedProfileId = profileId;
+    return c;
+  }
 
   constructor(config: ApiClientConfig) {
+    this.config = config;
     this.baseUrl = config.baseUrl;
     this.getToken = config.getToken;
     this.onUnauthorized = config.onUnauthorized;
@@ -68,13 +103,23 @@ export class ApiClient {
     const { schema, headers: customHeaders, ...fetchOptions } = options;
     const url = `${this.baseUrl}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
 
+    // Every request names the profile it is about, including the person's own (api.md, "Acting profile").
+    const target = profileFor(endpoint, this.fixedProfileId);
+    const method = (fetchOptions.method ?? 'GET').toUpperCase();
+    // View only: nothing is sent for a write, so nothing can be written (the server refuses it as well).
+    if (target?.level === 'VIEW' && !viewOnlyMayCall(method, endpoint)) {
+      throw new ApiError(403, VIEW_ONLY, t('api.viewOnly'));
+    }
+
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       Accept: 'application/json',
       'X-Timezone-Offset': String(new Date().getTimezoneOffset()),
       ...appHeaders(),
+      ...(target ? { [PROFILE_HEADER]: target.id } : {}),
       ...((customHeaders as Record<string, string>) || {}),
     };
+    const sentProfile = headers[PROFILE_HEADER] ?? null;
 
     let sentToken: string | null = null;
     if (this.getToken) {
@@ -133,7 +178,23 @@ export class ApiClient {
       // 426 and 503 MAINTENANCE put the whole app behind its gate screen (D11, ED-01 §2, §3).
       const gate = gateSignalFor(response.status, code, errorPayload?.error?.message);
       if (gate) reportGateSignal(gate);
-      throw new ApiError(response.status, code, message, errorPayload?.error?.details, errorPayload?.error?.fields);
+      // The code only is logged (rule 8). A build that sends the header on every request should never see this.
+      if (code === PROFILE_REQUIRED) console.warn(`[api] ${PROFILE_REQUIRED}`);
+      // 404 while acting for someone else: access may have been removed. The controller checks the list.
+      if (response.status === 404 && target?.managed && sentProfile) reportPossibleAccessLoss(sentProfile);
+      throw new ApiError(
+        response.status,
+        code,
+        code === VIEW_ONLY ? t('api.viewOnly') : message,
+        errorPayload?.error?.details,
+        errorPayload?.error?.fields
+      );
+    }
+
+    // A reply for another profile than the one asked is never handed on to a cache (api.md: the echoed header).
+    const echoed = response.headers?.get?.(PROFILE_HEADER);
+    if (echoed && sentProfile && echoed.toLowerCase() !== sentProfile.toLowerCase()) {
+      throw new ApiError(0, 'PROFILE_MISMATCH', t('api.networkError'));
     }
 
     successListeners.forEach((l) => {

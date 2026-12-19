@@ -1,0 +1,292 @@
+// The controller of the "current profile" (Phase 12, A1). It fills the state in `acting-profile.ts`:
+//  - defaults to the signed-in person's own profile, and goes back to it on sign-out;
+//  - remembers the last choice per account (a profile id only) and brings it back after a restart, but only once
+//    the server's managed list confirms the access is still ACTIVE;
+//  - switches to a managed profile only when that list says ACTIVE and available;
+//  - when a request for a managed profile came back 404, reads the list again and, if the access is gone, goes
+//    back to the person's own profile and leaves a notice ("You no longer have access to Mom's profile");
+//  - with `FAMILY_PROFILES_ENABLED` off the /family routes are 404: it stays on the own profile.
+// It never reads or writes a dose, a medicine or a record, and logs nothing (rule 8).
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { authService } from '../auth/auth-service';
+import { ApiError } from '../api/client';
+import { familyApi, type FamilyApi } from '../family/family-client';
+import type { ManagedProfile } from '../family/family-types';
+import {
+  getActingProfile,
+  setAccessLostHandler,
+  setActingProfile,
+  type ActingProfile,
+} from './acting-profile';
+
+/** Starts with `persisted_` so the sign-out wipe sweeps it with the other per-person caches. */
+export const CURRENT_PROFILE_KEY_PREFIX = '@myhealthapp/persisted_current_profile_';
+
+export interface KeyValueStore {
+  get(key: string): Promise<string | null>;
+  set(key: string, value: string): Promise<void>;
+  remove(key: string): Promise<void>;
+}
+
+const memory = new Map<string, string>();
+export const defaultProfileStorage: KeyValueStore = {
+  async get(key) {
+    try {
+      const v = await AsyncStorage.getItem(key);
+      if (v !== null && v !== undefined) return v;
+    } catch {
+      // fall through to memory
+    }
+    return memory.get(key) ?? null;
+  },
+  async set(key, value) {
+    memory.set(key, value);
+    try {
+      await AsyncStorage.setItem(key, value);
+    } catch {
+      // memory only
+    }
+  },
+  async remove(key) {
+    memory.delete(key);
+    try {
+      await AsyncStorage.removeItem(key);
+    } catch {
+      // nothing stored
+    }
+  },
+};
+
+export interface ProfileNotice {
+  kind: 'access_removed';
+  /** The name the profile had ("Mom"), or null when it is not known. */
+  name: string | null;
+}
+
+export interface CurrentProfileState {
+  /** null when nobody is signed in. */
+  current: ActingProfile | null;
+  /** The profiles the person manages (any status). Empty until read, and empty while the family switch is off. */
+  managed: ManagedProfile[];
+  /** null until the first answer. false: `FAMILY_PROFILES_ENABLED` is off. */
+  familyEnabled: boolean | null;
+  notice: ProfileNotice | null;
+}
+
+interface AuthLike {
+  getSession(): { userId: string; patientProfileId: string; fullName?: string } | null;
+  subscribe(listener: (session: { userId: string; patientProfileId: string; fullName?: string } | null) => void): () => void;
+}
+
+export function createCurrentProfileController(deps: {
+  auth: AuthLike;
+  family: Pick<FamilyApi, 'listManaged'>;
+  storage?: KeyValueStore;
+}) {
+  const { auth, family } = deps;
+  const storage = deps.storage ?? defaultProfileStorage;
+  const listeners = new Set<() => void>();
+  let managed: ManagedProfile[] = [];
+  let familyEnabled: boolean | null = null;
+  let notice: ProfileNotice | null = null;
+  let snapshot: CurrentProfileState = { current: null, managed, familyEnabled, notice };
+  let lastUserId: string | null = null;
+  let refreshing: Promise<void> | null = null;
+  // Bumped when the account changes, so an answer that arrives after a sign-out or another sign-in is dropped.
+  let epoch = 0;
+
+  const keyFor = (userId: string) => `${CURRENT_PROFILE_KEY_PREFIX}${userId}`;
+
+  const publish = () => {
+    snapshot = { current: getActingProfile(), managed, familyEnabled, notice };
+    listeners.forEach((l) => {
+      try {
+        l();
+      } catch {
+        // ignore
+      }
+    });
+  };
+
+  const selfOf = (s: { userId: string; patientProfileId: string; fullName?: string }): ActingProfile => ({
+    userId: s.userId,
+    ownProfileId: s.patientProfileId,
+    profileId: s.patientProfileId,
+    kind: 'self',
+    accessLevel: 'OWNER',
+    name: s.fullName ?? null,
+    grantId: null,
+  });
+
+  const managedOf = (own: ActingProfile, m: ManagedProfile): ActingProfile => ({
+    userId: own.userId,
+    ownProfileId: own.ownProfileId,
+    profileId: m.profileId,
+    kind: 'managed',
+    accessLevel: m.accessLevel,
+    name: m.name,
+    grantId: m.grantId,
+  });
+
+  const usable = (m: ManagedProfile | undefined): m is ManagedProfile => !!m && m.status === 'ACTIVE' && m.available;
+
+  const goSelf = (reason: 'removed' | 'user' | 'off'): void => {
+    const cur = getActingProfile();
+    if (!cur) return;
+    const wasManaged = cur.kind === 'managed';
+    const name = cur.name;
+    setActingProfile({ ...cur, profileId: cur.ownProfileId, kind: 'self', accessLevel: 'OWNER', grantId: null, name: auth.getSession()?.fullName ?? null });
+    void storage.remove(keyFor(cur.userId)).catch(() => {});
+    if (wasManaged && reason === 'removed') notice = { kind: 'access_removed', name };
+  };
+
+  /** Brings the current profile in line with the latest managed list: level, name, or back to self. */
+  const reconcile = (): void => {
+    const cur = getActingProfile();
+    if (!cur || cur.kind !== 'managed') return;
+    const entry = managed.find((m) => m.profileId === cur.profileId);
+    if (!usable(entry)) {
+      goSelf('removed');
+      return;
+    }
+    setActingProfile(managedOf(cur, entry));
+  };
+
+  async function refreshManaged(): Promise<void> {
+    if (refreshing) return refreshing;
+    const mine = epoch;
+    const session = auth.getSession();
+    if (!session) return;
+    refreshing = (async () => {
+      try {
+        const list = await family.listManaged();
+        if (mine !== epoch) return;
+        managed = list.profiles;
+        familyEnabled = true;
+      } catch (e) {
+        if (mine !== epoch) return;
+        if (e instanceof ApiError && e.statusCode === 404) {
+          // The family switch is off: no profiles, and the person stays on their own.
+          managed = [];
+          familyEnabled = false;
+        } else {
+          return; // offline or a server error: change nothing
+        }
+      }
+      reconcile();
+      publish();
+    })().finally(() => {
+      refreshing = null;
+    });
+    return refreshing;
+  }
+
+  async function restore(): Promise<void> {
+    const cur = getActingProfile();
+    if (!cur) return;
+    const mine = epoch;
+    let saved: string | null = null;
+    try {
+      saved = await storage.get(keyFor(cur.userId));
+    } catch {
+      saved = null;
+    }
+    if (!saved || saved === cur.ownProfileId || mine !== epoch) return;
+    await refreshManaged();
+    if (mine !== epoch) return;
+    const now = getActingProfile();
+    const entry = managed.find((m) => m.profileId === saved);
+    if (now && now.kind === 'self' && familyEnabled && usable(entry)) {
+      setActingProfile(managedOf(now, entry));
+      publish();
+    }
+  }
+
+  function syncSession(): void {
+    const session = auth.getSession();
+    const cur = getActingProfile();
+    if (!session) {
+      if (lastUserId) void storage.remove(keyFor(lastUserId)).catch(() => {});
+      lastUserId = null;
+      epoch += 1;
+      managed = [];
+      familyEnabled = null;
+      notice = null;
+      setActingProfile(null);
+      publish();
+      return;
+    }
+    if (!cur || cur.userId !== session.userId || cur.ownProfileId !== session.patientProfileId) {
+      epoch += 1;
+      managed = [];
+      familyEnabled = null;
+      notice = null;
+      lastUserId = session.userId;
+      setActingProfile(selfOf(session));
+      publish();
+      void restore();
+      return;
+    }
+    if (cur.kind === 'self' && cur.name !== (session.fullName ?? null)) {
+      setActingProfile({ ...cur, name: session.fullName ?? null });
+      publish();
+    }
+  }
+
+  const controller = {
+    getState: (): CurrentProfileState => snapshot,
+    subscribe(listener: () => void): () => void {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    /** Follows the auth service for the life of the app. Returns the stop function. */
+    start(): () => void {
+      setAccessLostHandler((profileId) => {
+        // A 404 for the profile in use: the list says whether the access is really gone (a missing record is a 404 too).
+        if (getActingProfile()?.profileId === profileId) void refreshManaged();
+      });
+      const off = auth.subscribe(() => syncSession());
+      syncSession();
+      return () => {
+        off();
+        setAccessLostHandler(null);
+      };
+    },
+    refreshManaged,
+    /** Switches to a managed profile. False when it is not open to this person right now. */
+    async switchTo(profileId: string): Promise<boolean> {
+      const cur = getActingProfile();
+      if (!cur) return false;
+      if (profileId === cur.ownProfileId) {
+        controller.switchToSelf();
+        return true;
+      }
+      await refreshManaged();
+      const now = getActingProfile();
+      const entry = managed.find((m) => m.profileId === profileId);
+      if (!now || !familyEnabled || !usable(entry)) return false;
+      setActingProfile(managedOf(now, entry));
+      void storage.set(keyFor(now.userId), profileId).catch(() => {});
+      publish();
+      return true;
+    },
+    switchToSelf(): void {
+      goSelf('user');
+      publish();
+    },
+    /** The notice is shown once. */
+    consumeNotice(): ProfileNotice | null {
+      const n = notice;
+      if (n) {
+        notice = null;
+        publish();
+      }
+      return n;
+    },
+  };
+  return controller;
+}
+
+export type CurrentProfileController = ReturnType<typeof createCurrentProfileController>;
+
+export const currentProfile: CurrentProfileController = createCurrentProfileController({ auth: authService, family: familyApi });

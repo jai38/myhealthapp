@@ -13,6 +13,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { usesSecureHardwareStore } from '../auth/secure-storage';
 import { authService } from '../auth/auth-service';
+import { currentScopeKey, subscribeScope } from '../profile/scope';
 import { EmergencyCardSchema, type EmergencyCard } from './emergency-card-types';
 
 /** Under the keychain's comfortable size (iOS warns above 2048 bytes). */
@@ -199,14 +200,27 @@ export function createCardSnapshotStore(deps: {
   };
 }
 
-export const cardSnapshot: CardSnapshotStore = createCardSnapshotStore({ storage: secureSnapshotStorage(), auth: authService });
+/**
+ * The saved card belongs to one (account, profile) (Phase 12): Mom's card is never shown as yours, nor the other
+ * way round. The "user id" the store compares is the scope key `userId:profileId`.
+ */
+export const scopedSnapshotAuth: SnapshotAuth = {
+  getSession: () => {
+    const scope = currentScopeKey();
+    return scope ? { userId: scope } : null;
+  },
+  subscribe: (listener) => subscribeScope(listener),
+  waitForInitialization: () => authService.waitForInitialization(),
+};
+
+export const cardSnapshot: CardSnapshotStore = createCardSnapshotStore({ storage: secureSnapshotStorage(), auth: scopedSnapshotAuth });
 
 /**
  * Follows the auth service for as long as the app runs: when the session ends (sign-out, expiry, deactivation,
  * account delete) or the signed-in user changes, the phone's copy is removed, whether or not any screen is
  * open. Also checks once now, for a copy left by an earlier run. Returns the unsubscribe.
  */
-export function startCardSnapshotCleanup(auth: SnapshotAuth = authService, store: CardSnapshotStore = cardSnapshot): () => void {
+export function startCardSnapshotCleanup(auth: SnapshotAuth = scopedSnapshotAuth, store: CardSnapshotStore = cardSnapshot): () => void {
   // Until the saved session is restored, "no session" would wrongly look like a sign-out and wipe the copy.
   let restored = auth.waitForInitialization === undefined;
   let stopped = false;

@@ -274,7 +274,7 @@ describe('invariants: only an explicit tap is queued (rules 14, 15)', () => {
     await replayer.replay();
     expect(recordIntake).not.toHaveBeenCalled();
     expect(Object.keys(queue).sort()).toEqual(
-      ['cancel', 'clear', 'count', 'dismissRefused', 'enqueueRecord', 'enqueueUndo', 'list', 'refused', 'settle', 'subscribe', 'syncWithSession'],
+      ['cancel', 'clear', 'count', 'dismissRefused', 'enqueueRecord', 'enqueueUndo', 'list', 'listAll', 'refused', 'settle', 'subscribe', 'syncWithSession'],
     );
   });
 

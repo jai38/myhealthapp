@@ -4,6 +4,7 @@
 // never show for another. Nothing is written to disk and nothing here is logged.
 import { authService } from '../auth/auth-service';
 import { createSessionCache } from '../auth/session-cache';
+import { subscribeActingProfile } from '../profile/acting-profile';
 import type { TodayCardReason } from '../reminders/problem';
 import type { Feed } from './notifications-types';
 
@@ -45,6 +46,8 @@ function recompute(): void {
 
 // Signing out or switching user empties the caches; the bell follows at once.
 authService.subscribe(() => recompute());
+// ...and so does switching to another profile: Mom's bell is never shown on yours (Phase 12).
+subscribeActingProfile(() => recompute());
 
 export const feedStore = {
   getFeed: (): CachedFeed | undefined => feedCache.get(FEED),

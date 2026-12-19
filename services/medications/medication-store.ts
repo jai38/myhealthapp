@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MedicationRecord, DoseLog, SkipReason, medicationService } from './medication-service';
 import { authService } from '../auth/auth-service';
+import { currentScopeKey, subscribeScope } from '../profile/scope';
 import { doseDisplayStateFor, nextSameMedicineMs } from './dose-model';
 
 export interface AdherenceCounts {
@@ -199,7 +200,8 @@ export function isFabricatedBackfillDose(dose: DoseLog, now: Date = new Date()):
 type StoreListener = () => void;
 
 class MedicationStore {
-  private currentUserId: string | null = authService.getSession()?.userId || null;
+  // The (account, profile) the stored medicines and doses belong to (Phase 12): `userId:profileId`.
+  private currentUserId: string | null = currentScopeKey();
   private meds: MedicationRecord[] = [];
   private doses: DoseLog[] = [];
   private initialized = false;
@@ -207,11 +209,11 @@ class MedicationStore {
 
   constructor() {
     this.init();
-    // React to user auth logins, signups, and logouts
-    authService.subscribe((session) => {
-      const newUserId = session?.userId || null;
-      if (newUserId !== this.currentUserId) {
-        this.switchUser(newUserId);
+    // React to sign-ins, sign-outs and a change of the current profile.
+    subscribeScope(() => {
+      const next = currentScopeKey();
+      if (next !== this.currentUserId) {
+        void this.switchUser(next);
       }
     });
   }

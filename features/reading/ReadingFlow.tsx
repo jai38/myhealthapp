@@ -48,6 +48,7 @@ import { readHint } from './typedModel';
 import { summaryModel, type SummaryModel } from './summaryModel';
 import { groupsFor, type GroupDef } from './typeRegistry';
 import { usePageImages } from './usePageImages';
+import { useCanWrite } from '../family/CurrentProfileProvider';
 
 export interface ReadingFlowNav {
   /** Back out of the flow (a saved record, nothing to lose). */
@@ -95,6 +96,8 @@ function SummaryReminder({ recordId }: { recordId: string }) {
 
 export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 3000, split }: ReadingFlowProps) {
   const offline = useConnectivity().status === 'offline';
+  // Phase 12: View only reads a record but confirms and edits nothing.
+  const canWrite = useCanWrite();
   const [load, setLoad] = useState<'loading' | 'ready' | 'failed' | 'notFound'>('loading');
   const [record, setRecord] = useState<HealthRecordDetail | null>(null);
   const [reading, setReading] = useState<Reading | null>(null);
@@ -243,6 +246,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
   // ---- The type ----------------------------------------------------------------------------------------------
 
   const confirmType = async (next: DocumentType, opts?: { removeRestriction?: boolean }, then?: () => Promise<void>) => {
+    if (!canWrite) return setError(t('family.viewOnly'));
     setBusy(true);
     setError(null);
     try {
@@ -336,6 +340,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
   };
 
   const itemCall = async (fn: () => Promise<ItemChange>, onDone?: (c: ItemChange) => void) => {
+    if (!canWrite) return setSheetError(t('family.viewOnly'));
     setSheetBusy(true);
     setSheetError(null);
     try {
@@ -374,7 +379,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
   const undoRemove = async () => {
     const gone = removed;
     setRemoved(null);
-    if (!gone) return;
+    if (!gone || !canWrite) return;
     try {
       applyChange(await api.restoreItem(id, gone, stamp.current));
     } catch (e) {
@@ -383,6 +388,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
   };
 
   const confirmGroup = async (group: string) => {
+    if (!canWrite) return setNotice(t('family.viewOnly'));
     setGroupBusy(true);
     setNotice(null);
     try {
@@ -396,6 +402,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
     }
   };
   const decide = async (group: string, decision: 'none' | 'unable') => {
+    if (!canWrite) return setNotice(t('family.viewOnly'));
     setGroupBusy(true);
     setNotice(null);
     try {
@@ -416,6 +423,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
   };
   const addItem = async (kind: string, fields: Record<string, string>, section?: string) => {
     if (!addGroup) return;
+    if (!canWrite) return setAddError(t('family.viewOnly'));
     setSheetBusy(true);
     setAddError(null);
     try {
@@ -432,6 +440,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
 
   /** Confirm Text, Confirm Total, Unable to Verify on a block, without opening its sheet. Only a tap does it. */
   const quick = async (iid: string, call: () => Promise<ItemChange>) => {
+    if (!canWrite) return setNotice(t('family.viewOnly'));
     setItemBusy(iid);
     setNotice(null);
     try {
@@ -718,7 +727,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
           suggested={reading && !reading.typeUncertain ? reading.suggestedType : null}
           hint={reading ? readHint(reading, reading.suggestedType) : null}
           mixed={keepOne ? null : (reading?.mixedFile?.segments ?? null)}
-          busy={busy}
+          busy={busy || !canWrite}
           error={error}
           note={splitNote}
           onBack={onBack}
@@ -741,7 +750,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
           record={record}
           verify={saved}
           showAll={showAll}
-          busy={groupBusy}
+          busy={groupBusy || !canWrite}
           saved={saved}
           save={save}
           offline={offline}
@@ -800,7 +809,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
           item={sheetItem}
           type={type}
           source={cropSource}
-          busy={sheetBusy}
+          busy={sheetBusy || !canWrite}
           error={sheetError}
           drafts={sheetItem ? draftsFor(sheetItem.id) : {}}
           onDrafts={(next) => sheetItem && setDrafts((m) => ({ ...m, [sheetItem.id]: next }))}
@@ -812,7 +821,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
           onAddPrevious={addPrevious}
         />
       ) : null}
-      <AddItemSheet group={addGroup} section={addSection} initial={addInitial} busy={sheetBusy} error={addError} onClose={() => setAddGroup(null)} onAdd={(kind, fields, section) => void addItem(kind, fields, section)} />
+      <AddItemSheet group={addGroup} section={addSection} initial={addInitial} busy={sheetBusy || !canWrite} error={addError} onClose={() => setAddGroup(null)} onAdd={(kind, fields, section) => void addItem(kind, fields, section)} />
       <PendingSheet visible={pendingSheet} summary={summaryForSheet} groupTitles={groupTitles} busy={save === 'saving'} onSaveLater={() => { continueTo.current = null; void doSave({}); }} onKeep={() => setPendingSheet(false)} continueCount={entry?.kind === 'medicines' ? entry.medicines : 0} onContinue={nav.openReconcile && entry?.kind === 'medicines' ? () => { continueTo.current = 'medicines'; void doSave({}); } : undefined} />
       <LeaveSheet visible={leaveSheet} busy={busy || save === 'saving'} error={leaveError} onSaveLater={saveLater} onDiscard={() => void discard()} onKeep={() => setLeaveSheet(false)} />
       <MismatchSheet visible={mismatch !== null} name={mismatch?.name ?? null} busy={decisionBusy} error={decisionError} onMine={mine} onNotMine={() => void notMine()} onClose={() => setMismatch(null)} />
