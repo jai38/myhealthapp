@@ -57,7 +57,7 @@ describe('Personal details', () => {
       await render(wrap(theme, <PersonalDetailsScreen onBack={noop} onContactSupport={noop} client={personalClient() as never} now={NOW} />));
       expect(await screen.findByTestId('personal-name')).toHaveProp('value', 'Asha Test');
       expect(id('personal-dob')).toHaveProp('accessibilityValue', { text: '14 / 03 / 1992' });
-      for (const label of [en['personal.genderMale'], en['personal.genderFemale'], en['personal.genderOther'], en['personal.genderSelfDescribe'], en['personal.genderPreferNot']]) {
+      for (const label of [en['personal.genderMale'], en['personal.genderFemale'], en['personal.genderOther'], en['personal.genderPreferNot']]) {
         expect(screen.getByText(label)).toBeTruthy();
       }
       expect(id('personal-email')).toHaveProp('value', 'asha@seed.ayoreni.test');
@@ -66,10 +66,10 @@ describe('Personal details', () => {
     });
   }
 
-  it('Self-describe shows its text field', async () => {
+  it('Other / Self-describe shows its text field', async () => {
     await render(wrap('light', <PersonalDetailsScreen onBack={noop} onContactSupport={noop} client={personalClient() as never} now={NOW} />));
     await screen.findByTestId('personal-name');
-    await act(async () => fireEvent.press(screen.getByText(en['personal.genderSelfDescribe'])));
+    await act(async () => fireEvent.press(screen.getByText(en['personal.genderOther'])));
     expect(id('personal-self')).toBeTruthy();
   });
 

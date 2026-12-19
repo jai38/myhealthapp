@@ -93,6 +93,30 @@ export function formatWait(seconds: number): string {
 
 export type Gender = 'MALE' | 'FEMALE' | 'OTHER' | 'SELF_DESCRIBE' | 'PREFER_NOT_TO_SAY';
 
+/**
+ * The gender buttons (S03 board, D9): "Other" and "Self-describe" are one button, "Other / Self-describe".
+ * The API still has both values, so the form keeps the real `Gender`: typed words send SELF_DESCRIBE with the
+ * text, an empty box sends OTHER. A stored OTHER or SELF_DESCRIBE both show the one button selected.
+ */
+export const OTHER_CHOICE = 'OTHER_OR_SELF_DESCRIBE';
+export type GenderChoice = 'MALE' | 'FEMALE' | typeof OTHER_CHOICE | 'PREFER_NOT_TO_SAY';
+
+export const isOtherGender = (g: Gender | null): boolean => g === 'OTHER' || g === 'SELF_DESCRIBE';
+
+/** The button that is selected for a gender value. */
+export const genderToChoice = (g: Gender | null): GenderChoice | null =>
+  g === null ? null : g === 'OTHER' || g === 'SELF_DESCRIBE' ? OTHER_CHOICE : g;
+
+/** The gender value that goes with the words in the box: words mean SELF_DESCRIBE, none mean OTHER. */
+export const otherGenderFor = (selfDescription: string): Gender => (selfDescription.trim() === '' ? 'OTHER' : 'SELF_DESCRIBE');
+
+/** A tap on a gender button (none selected = the tap cleared it). */
+export function genderFromChoice(choice: string | undefined, selfDescription: string): Gender | null {
+  if (choice === undefined) return null;
+  if (choice === OTHER_CHOICE) return otherGenderFor(selfDescription);
+  return choice as Gender;
+}
+
 export interface S03Form {
   fullName: string;
   /** Local calendar date of birth, or null until chosen on the wheel. */

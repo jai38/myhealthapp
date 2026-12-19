@@ -14,7 +14,7 @@ import type { StringKey } from '../../design/strings';
 import { canContinueS03, validateS03 } from './signinModel';
 import { maskMobile } from './phoneNumber';
 import type { Region } from './countries';
-import type { Gender, S03Field, S03Form } from './signinModel';
+import { genderFromChoice, genderToChoice, isOtherGender, otherGenderFor, OTHER_CHOICE, type GenderChoice, type S03Field, type S03Form } from './signinModel';
 import { CheckRow, ErrorNote, Field, FieldError, FieldLabel, InlineLink, Lead, SigninLayout, StepBar, Title } from './SigninParts';
 import { LegalPrivacySheet } from '../legal/LegalPrivacyView';
 
@@ -36,11 +36,10 @@ export interface S03Props {
   onDobOpenChange?: (open: boolean) => void;
 }
 
-const GENDERS: { value: Gender; label: StringKey }[] = [
+const GENDERS: { value: GenderChoice; label: StringKey }[] = [
   { value: 'MALE', label: 's03.genderMale' },
   { value: 'FEMALE', label: 's03.genderFemale' },
-  { value: 'OTHER', label: 's03.genderOther' },
-  { value: 'SELF_DESCRIBE', label: 's03.genderSelf' },
+  { value: OTHER_CHOICE, label: 's03.genderOther' },
   { value: 'PREFER_NOT_TO_SAY', label: 's03.genderNone' },
 ];
 
@@ -171,20 +170,24 @@ export function S03CreateAccount({ region = 'IN', phone, form, onChange, showErr
             variant="button"
             columns={2}
             options={GENDERS.map((g) => ({ value: g.value, label: t(g.label) }))}
-            selected={form.gender ? [form.gender] : []}
-            onChange={(next) => onChange({ ...form, gender: (next[0] as Gender | undefined) ?? null })}
+            selected={form.gender ? [genderToChoice(form.gender)!] : []}
+            onChange={(next) => onChange({ ...form, gender: genderFromChoice(next[0], form.genderSelfDescription) })}
           />
           {err('gender') ? (
             <FieldError message={err('gender')!} testID="s03-gender-error" />
           ) : null}
-          {form.gender === 'SELF_DESCRIBE' ? (
-            <Field
-              testID="s03-self"
-              label={t('s03.selfDescribe')}
-              value={form.genderSelfDescription}
-              onChangeText={(genderSelfDescription) => onChange({ ...form, genderSelfDescription })}
-              maxLength={60}
-            />
+          {isOtherGender(form.gender) ? (
+            <View>
+              <Field
+                testID="s03-self"
+                label={t('s03.selfDescribe')}
+                hideLabel
+                value={form.genderSelfDescription}
+                onChangeText={(genderSelfDescription) => onChange({ ...form, genderSelfDescription, gender: otherGenderFor(genderSelfDescription) })}
+                maxLength={60}
+              />
+              <Text variant="caption" style={{ color: c.text.tertiary }} testID="s03-self-hint">{t('s03.selfDescribeHint')}</Text>
+            </View>
           ) : null}
         </View>
 
