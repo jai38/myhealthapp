@@ -13,7 +13,7 @@ import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import { ReminderLine, type FinishReminderApi } from '../notifications/FinishReminder';
 import { RecordStatusChip, RowsCard, TypeTile } from './RecordsParts';
-import { TRACKING_KEY, type CheckedGroup, type CheckedRow, type DetailRow, type HistoryEvent, type MedicineLine, type Mark } from './recordDetailModel';
+import { trackingText, type CheckedGroup, type CheckedRow, type DetailRow, type HistoryEvent, type MedicineLine, type Mark } from './recordDetailModel';
 import type { RecordStatusView } from '../reading/readingModel';
 
 // ---- Status card -----------------------------------------------------------------------------------
@@ -107,7 +107,7 @@ function CheckedItem({ row, onPress }: { row: CheckedRow; onPress?: () => void }
   const sub = [row.subtitle, row.changed ? t('rec02.item.changed', { date: row.changed }) : null].filter(Boolean).join(' · ');
   const content = (
     <>
-      <TypeTile icon={row.icon} />
+      <TypeTile icon={row.icon} medicine={row.medicine} />
       <View style={styles.words}>
         <Text variant="bodyStrong" style={{ color: c.text.primary }}>
           {row.title}
@@ -206,7 +206,7 @@ export function MedicinesSection({
             key={line.id}
             testID={`rec02-med-${line.id}`}
             accessibilityRole="button"
-            accessibilityLabel={line.tracking ? `${line.name}. ${t(TRACKING_KEY[line.tracking])}` : line.name}
+            accessibilityLabel={line.tracking ? `${line.name}. ${trackingText(line)}` : line.name}
             onPress={onOpenMedicine ? () => onOpenMedicine(line) : undefined}
             style={styles.medRow}
           >
@@ -214,8 +214,8 @@ export function MedicinesSection({
               {line.name}
             </Text>
             {line.tracking ? (
-              <Text variant="chip" style={{ color: line.tracking === 'tracking' ? c.dose.taken.fg : c.text.secondary }}>
-                {t(TRACKING_KEY[line.tracking])}
+              <Text variant="chip" testID={`rec02-med-${line.id}-word`} style={{ color: line.tracking === 'tracking' && line.note?.tone !== 'status' ? c.dose.taken.fg : c.text.secondary }}>
+                {trackingText(line)}
               </Text>
             ) : null}
             {onOpenMedicine ? <Icon name="chevron-forward" size="sm" color={c.text.tertiary} /> : null}

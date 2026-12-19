@@ -5,7 +5,8 @@
 // closes). Offline, pages are kept and the upload starts by itself when the connection returns.
 import React, { useEffect, useRef, useState } from 'react';
 import { t } from '../../design/strings';
-import { healthRecordsApi } from '../../services/records/health-records-service';
+import { exactCopyCard } from '../recordsLibrary/recordsModel';
+import { healthRecordsApi, type DuplicateOf } from '../../services/records/health-records-service';
 import { useConnectivity } from '../../services/network/useConnectivity';
 import { AddHealthRecord, type AccessNote, type CaptureNotice, type UploadView } from './AddHealthRecord';
 import { ReviewDocument, type ExactCopy } from './ReviewDocument';
@@ -29,12 +30,9 @@ export interface CaptureFlowProps {
   /** Rotate, Crop and Reset on the phone (S-RX-02). Tests pass fakes. */
   editors?: PageEditors;
   /**
-   * S-RX-02 §7 exact-copy check, after the upload and before the record opens: an exact copy of a record the
-   * person already saved, or null. TODO(backend): there is no such answer yet. `GET /documents` carries each
-   * document's `sha256Checksum` but nothing links a document to its saved record, and `confirm-upload` does not say
-   * "duplicate". Wanted: `confirm-upload` (or `POST /records`) answers `duplicateOf: { recordId, title,
-   * documentType, documentDate, savedAt, pageCount }` for this person's own saved record with the same SHA-256.
-   * Until it exists, nothing is passed and no sheet shows; look-alikes are still caught at S-RX-03.
+   * S-RX-02 §7 exact-copy check, after the upload and before the record opens. By default the answer is the one the
+   * server gave on `confirm-upload` (`duplicateOf`); this seam overrides it (tests, previews). Look-alikes are caught
+   * later, at S-RX-03.
    */
   checkExactCopy?: (record: HealthRecordDetail) => Promise<ExactCopy | null>;
   openSettings: () => void;
@@ -75,6 +73,8 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
   const [editNotice, setEditNotice] = useState<string | null>(null);
   const stopped = useRef(false);
   const confirmed = useRef(new Map<string, string>());
+  // The first exact copy the server named while confirming pages; kept across Try Again like `confirmed`.
+  const exact = useRef<DuplicateOf | null>(null);
   const running = useRef(false);
   const mounted = useRef(true);
   useEffect(() => {
@@ -130,9 +130,14 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
         confirmed: confirmed.current,
         onProgress: (done, total) => mounted.current && setUpload({ kind: 'uploading', done, total }),
         isStopped: () => stopped.current,
+        onDuplicate: (d) => {
+          exact.current ??= d;
+        },
       });
-      // An exact copy of a saved record: the sheet asks before anything is read (S-RX-02 §7).
-      const copy = checkExactCopy ? await checkExactCopy(record).catch(() => null) : null;
+      // An exact copy of a saved record: the sheet asks before anything is read (S-RX-02 §7). Nothing is blocked.
+      const named = exact.current;
+      const copy = checkExactCopy ? await checkExactCopy(record).catch(() => null) : named ? exactCopyCard(named) : null;
+      exact.current = null;
       if (copy && mounted.current) {
         setUpload({ kind: 'idle' });
         setDuplicate({ copy, recordId: record.id });
@@ -219,6 +224,7 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
   // An exact copy: View Saved Record discards this upload and opens the saved one; Save as a Separate Record goes on.
   const dropNew = (recordId: string) => {
     confirmed.current.clear();
+    exact.current = null;
     void api.deleteRecord?.(recordId)?.catch(() => {});
   };
 

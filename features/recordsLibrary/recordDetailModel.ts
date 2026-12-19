@@ -19,6 +19,8 @@ export interface CheckedRow {
   subtitle: string;
   mark: Mark;
   icon: IconName;
+  /** A medicine line: its tile shows the pill (R-DOC-02 board), not a medical bag. */
+  medicine: boolean;
   /** "changed 24 Nov", when the reading kept an earlier value of this item. */
   changed: string | null;
 }
@@ -30,7 +32,6 @@ export interface CheckedGroup {
 }
 
 const KIND_ICON: Record<string, IconName> = {
-  medicine: 'medkit-outline',
   result: 'flask-outline',
   test: 'flask-outline',
   followup: 'calendar-outline',
@@ -82,6 +83,7 @@ export function checkedGroups(reading: Reading, type: DocumentType): CheckedGrou
           subtitle: isDetails ? detailsLine(item, type) : itemSubtitle(item),
           mark: markOf(item),
           icon: KIND_ICON[item.kind] ?? 'document-text-outline',
+          medicine: item.kind === 'medicine',
           changed: changed ? shortDate(changed) : null,
         };
       }),
@@ -134,7 +136,18 @@ export interface MedicineLine {
   detail: string;
   /** null when the phone doesn't know (no answer from the server): no word is shown, none is guessed. */
   tracking: Tracking | null;
+  /** More exact words for a tracked line: "Tracking · reminders on", or the course's status word. null: the plain tracking word. */
+  note: TrackingNote | null;
 }
+
+export interface TrackingNote {
+  text: string;
+  /** `tracking`: an active course (shown in the tracking colour); `status`: a paused, stopped or completed course. */
+  tone: 'tracking' | 'status';
+}
+
+/** The words a line shows: its note when it has one, else the plain tracking word. */
+export const trackingText = (line: Pick<MedicineLine, 'tracking' | 'note'>): string | null => line.note?.text ?? (line.tracking ? t(TRACKING_KEY[line.tracking]) : null);
 
 /** The decision a person made on S-RX-04, as the tracking word. `link`, `track`, `change`, `restart`, `new_course` and `keep_existing` all leave a tracked medicine. */
 export function trackingOfDecision(decision: string | null | undefined, ready: boolean): Tracking {
@@ -157,10 +170,10 @@ export function trackingOfDecision(decision: string | null | undefined, ready: b
 }
 
 /** Medicine rows for the section: active medicine items, with the tracking word from `tracking[itemId]` when known. */
-export function medicineLines(reading: Reading, tracking: Record<string, Tracking> | null): MedicineLine[] {
+export function medicineLines(reading: Reading, tracking: Record<string, Tracking> | null, notes: Record<string, TrackingNote> | null = null): MedicineLine[] {
   return reading.items
     .filter((i) => i.kind === 'medicine' && i.state !== 'removed')
-    .map((item) => ({ id: item.id, name: itemTitle(item), detail: itemSubtitle(item), tracking: tracking?.[item.id] ?? null }));
+    .map((item) => ({ id: item.id, name: itemTitle(item), detail: itemSubtitle(item), tracking: tracking?.[item.id] ?? null, note: tracking?.[item.id] === 'tracking' ? (notes?.[item.id] ?? null) : null }));
 }
 
 /** "Set Up Medicines" shows only when verified medicines have no decision yet (R-DOC-02 §3.5). */
@@ -246,6 +259,35 @@ export function trackingMap(reading: Reading, rec: Pick<Reconcile, 'ready' | 'me
     const name = itemTitle(item).trim().toLowerCase();
     const hit = lines.find((x) => x.l.lineId === item.id) ?? lines.find((x) => x.l.name.trim().toLowerCase() === name);
     if (hit) out[item.id] = trackingOfDecision(hit.l.decision?.decision ?? null, hit.ready);
+  }
+  return out;
+}
+
+
+const COURSE_STATUS_KEY: Record<string, StringKey> = { PAUSED: 'courseStatus.paused', DISCONTINUED: 'courseStatus.stopped', COMPLETED: 'courseStatus.completed' };
+
+/**
+ * "Tracking · reminders on/off" for a tracked line whose course is ACTIVE and whose `remindersOn` the server sent; for a
+ * paused, stopped or completed course its status word (ST-01) instead. A course the line does not list, or no
+ * `remindersOn`, adds nothing: the plain "Tracking" stays and nothing is guessed (rule 13).
+ */
+export function trackingNotes(reading: Reading, rec: Pick<Reconcile, 'ready' | 'medicines' | 'notReady'>): Record<string, TrackingNote> {
+  const out: Record<string, TrackingNote> = {};
+  if (!rec.ready) return out;
+  const lines = [...rec.medicines, ...rec.notReady];
+  for (const item of reading.items) {
+    if (item.kind !== 'medicine' || item.state === 'removed') continue;
+    const name = itemTitle(item).trim().toLowerCase();
+    const line = lines.find((l) => l.lineId === item.id) ?? lines.find((l) => l.name.trim().toLowerCase() === name);
+    const courseId = line?.decision?.courseId;
+    if (!line || !courseId || trackingOfDecision(line.decision?.decision ?? null, line.ready) !== 'tracking') continue;
+    const course = line.matches?.find((c) => c.courseId === courseId) ?? (line.comparison?.courseId === courseId ? line.comparison.now : undefined);
+    if (!course) continue;
+    const statusKey = COURSE_STATUS_KEY[course.status];
+    if (statusKey) out[item.id] = { text: t(statusKey), tone: 'status' };
+    else if (course.status === 'ACTIVE' && typeof line.remindersOn === 'boolean') {
+      out[item.id] = { text: t(line.remindersOn ? 'rec02.meds.trackingRemindersOn' : 'rec02.meds.trackingRemindersOff'), tone: 'tracking' };
+    }
   }
   return out;
 }

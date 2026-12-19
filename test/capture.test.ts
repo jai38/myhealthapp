@@ -98,7 +98,7 @@ describe('record upload', () => {
     let n = 0;
     const api = {
       uploadIntent: vi.fn(async () => ({ storageKey: `documents/p/${++n}`, uploadSignedUrl: `https://files.test/${n}`, expiresInSeconds: 900 })),
-      confirmUpload: vi.fn(async (i: { storageKey: string }) => `doc-${i.storageKey.split('/').pop()}`),
+      confirmUpload: vi.fn(async (i: { storageKey: string }) => ({ id: `doc-${i.storageKey.split("/").pop()}` })),
       createRecord: vi.fn(async (ids: string[]) => ({ id: 'rec-1', title: 'Health record', ids })),
       getRecord: vi.fn(),
       ...over,
@@ -142,7 +142,7 @@ describe('record upload', () => {
     const { api, run, confirmed } = setup({
       confirmUpload: vi.fn(async (i: { storageKey: string }) => {
         if (i.storageKey.endsWith('/2') && fail) throw new ApiError(0, 'NETWORK_ERROR', 'x');
-        return `doc-${i.storageKey.split('/').pop()}`;
+        return { id: `doc-${i.storageKey.split("/").pop()}` };
       }) as never,
     });
     await expect(run()).rejects.toMatchObject({ code: 'NETWORK_ERROR' });

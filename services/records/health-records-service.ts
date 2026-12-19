@@ -32,8 +32,36 @@ const UploadIntentSchema = z.object({
 });
 export type UploadIntent = z.infer<typeof UploadIntentSchema>;
 
-/** Only the id is used: the document a confirmed upload became. */
-const ConfirmedDocumentSchema = z.object({ id: z.string().min(1) });
+/** S-RX-02 section 7: this person already saved a record holding a page with the same bytes. Optional; nothing is blocked. */
+export const DuplicateOfSchema = z.object({
+  recordId: z.string().min(1),
+  title: z.string(),
+  documentType: DocumentTypeSchema.nullable().catch(null),
+  documentDate: z.string().nullable(),
+  savedAt: z.string(),
+  pageCount: z.number().int().nonnegative(),
+});
+export type DuplicateOf = z.infer<typeof DuplicateOfSchema>;
+
+/** The document a confirmed upload became, and the exact-copy answer when there is one. */
+const ConfirmedDocumentSchema = z.object({ id: z.string().min(1), duplicateOf: DuplicateOfSchema.optional().catch(undefined) });
+export interface ConfirmedUpload {
+  id: string;
+  duplicateOf?: DuplicateOf;
+}
+
+export const RECORD_LINK_RELATIONS = ['previous_version', 'newer_version', 'split_from', 'split_into', 'same_condition', 'same_medicine'] as const;
+export type RecordLinkRelation = (typeof RECORD_LINK_RELATIONS)[number];
+
+/** GET /records/:id/links: one saved record of the person's own, and how it relates to this one. */
+export const RecordLinkSchema = z.object({
+  recordId: z.string().min(1),
+  title: z.string(),
+  documentType: DocumentTypeSchema.nullable().catch(null),
+  documentDate: z.string().nullable().catch(null),
+  relation: z.enum(RECORD_LINK_RELATIONS),
+});
+export type RecordLink = z.infer<typeof RecordLinkSchema>;
 
 export const RecordPageSchema = z.object({
   id: z.string().min(1),
@@ -130,10 +158,12 @@ async function data<S extends z.ZodTypeAny>(reply: Promise<unknown>, schema: S):
 export interface HealthRecordsApi {
   /** POST /documents/upload-intent */
   uploadIntent(file: { filename: string; mimeType: UploadMimeType; fileSizeBytes: number }): Promise<UploadIntent>;
-  /** POST /documents/confirm-upload with the SHA-256 the phone computed. Returns the document id. */
-  confirmUpload(input: { storageKey: string; mimeType: UploadMimeType; clientChecksum: string }): Promise<string>;
+  /** POST /documents/confirm-upload with the SHA-256 the phone computed. Returns the document id, and `duplicateOf` when the person already saved these bytes. */
+  confirmUpload(input: { storageKey: string; mimeType: UploadMimeType; clientChecksum: string }): Promise<ConfirmedUpload>;
   /** POST /records: the confirmed documents in page order. */
   createRecord(documentIds: string[]): Promise<HealthRecordDetail>;
+  /** GET /records/:id/links: the person's own records linked to this one. A 404 or any failure is an empty list: the section just hides. */
+  getRecordLinks(id: string): Promise<RecordLink[]>;
   /** GET /records: newest first, without pages. Deleted records are left out. `pending` is Records to Review. */
   listRecords(opts?: { pending?: boolean }): Promise<HealthRecord[]>;
   /** GET /records/:id */
@@ -184,9 +214,23 @@ export function createHealthRecordsApi(client: ApiClient = api): HealthRecordsAp
   return {
     uploadIntent: (file) => data(client.post('/documents/upload-intent', file), UploadIntentSchema),
     async confirmUpload(input) {
-      return (await data(client.post('/documents/confirm-upload', input), ConfirmedDocumentSchema)).id;
+      const confirmed = await data(client.post('/documents/confirm-upload', input), ConfirmedDocumentSchema);
+      return confirmed.duplicateOf ? { id: confirmed.id, duplicateOf: confirmed.duplicateOf } : { id: confirmed.id };
     },
     createRecord: (documentIds) => data(client.post('/records', { documentIds }), HealthRecordDetailSchema),
+    async getRecordLinks(id) {
+      try {
+        // A link with a relation this app doesn't know is left out, not shown wrongly.
+        const raw = await data(client.get(`/records/${encodeURIComponent(id)}/links`), z.array(z.unknown()));
+        return raw.flatMap((x) => {
+          const link = RecordLinkSchema.safeParse(x);
+          return link.success ? [link.data] : [];
+        });
+      } catch (e) {
+        if (e instanceof ApiError && e.statusCode === 404) return [];
+        throw e;
+      }
+    },
     listRecords: (opts) => data(client.get(opts?.pending ? '/records?pending=true' : '/records'), z.array(HealthRecordSchema)),
     async getRecord(id) {
       const record = await data(client.get(`/records/${encodeURIComponent(id)}`), HealthRecordDetailSchema);
