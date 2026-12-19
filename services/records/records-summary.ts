@@ -8,6 +8,7 @@ import { api, type ApiClient } from '../api/client';
 import { replyData } from '../profile/resource-store';
 import { RecordsSummaryReplySchema, type RecordsSummaryReply } from '../conditions/conditions-types';
 import type { HealthRecord } from './health-records-service';
+import { isServerDefaultTitle } from '../../features/recordsLibrary/recordsModel';
 import { DocumentTypeSchema } from './reading-types';
 import type { MeasurementsSummary } from '../measurements/measurements-types';
 import type { TimelineSummary } from '../timeline/timeline-types';
@@ -53,7 +54,8 @@ export function recentRecord(r: RecordsSummaryReply['recent'][number]): HealthRe
   return {
     id: r.id,
     title: r.title,
-    titleIsDefault: false,
+    // The summary sends no flag: an unrenamed server title is the upload date, which is never shown (AT-R01-12).
+    titleIsDefault: isServerDefaultTitle(r.title),
     readingStatus: 'read',
     verificationStatus: r.verificationStatus,
     documentType: type.success ? type.data : null,

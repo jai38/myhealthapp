@@ -242,9 +242,12 @@ export function dateFacetLabel(d: DateFacet): string {
 /** The server's default title for a record nobody renamed: "Health record · 10 Dec 2026". */
 const SERVER_DEFAULT_TITLE = /^Health record · \d/;
 
+/** True for the server's unrenamed "Health record · <upload date>" title. Summary rows carry no flag, so R-00 infers it. */
+export const isServerDefaultTitle = (title: string): boolean => SERVER_DEFAULT_TITLE.test(title);
+
 /** A title the server sent for another record: the person's own, else the type or plain "Health record", never the upload date. */
 export function serverTitleText(title: string, documentType: DocumentType | null): string {
-  if (!SERVER_DEFAULT_TITLE.test(title)) return title;
+  if (!isServerDefaultTitle(title)) return title;
   return documentType ? typeShortName(documentType) : t('records.untitledRecord');
 }
 

@@ -17,7 +17,7 @@ import { authService, type UserSession } from '../../services/auth/auth-service'
 import { ConnectivityContext } from '../../services/network/useConnectivity';
 import type { HealthRecord } from '../../services/records/health-records-service';
 import { createSummaryApi, newestAdded, type RecordsSummary } from '../../services/records/records-summary';
-import { rowDetail } from '../../features/recordsLibrary/recordsModel';
+import { recordTitle, rowDetail } from '../../features/recordsLibrary/recordsModel';
 import { renderPreview } from './support/renderPreview';
 
 const THEMES = ['light', 'dark'] as const;
@@ -359,5 +359,38 @@ describe('tab-again (R00-OD-5)', () => {
     await fireEvent.press(id('tab-bar-records'));
     expect(heard).toHaveBeenCalledTimes(1);
     off();
+  });
+});
+
+describe('D7 NEW-01: no record row is titled by its upload date (AT-R01-12)', () => {
+  const UPLOAD_DATE_TITLE = /Health record\s*·\s*\d/;
+  const reply = (title: string, documentType: string | null) => ({
+    data: {
+      documents: { count: 2 },
+      conditions: { current: 0, notSure: 0, past: 0, toReview: 0 },
+      recent: [{ id: 'u1', title, documentType, documentDate: null, verificationStatus: 'unverified', isRestricted: false, savedAt: '2026-12-10T09:00:00Z' }],
+    },
+  });
+  const summaryFor = async (title: string, documentType: string | null) => createSummaryApi({ get: vi.fn(async () => reply(title, documentType)) } as never).getSummary();
+
+  it('an untyped record the server titled by its upload date reads plain "Health record" on Records home', async () => {
+    const s = await summaryFor('Health record · 10 Dec 2026', null);
+    expect(recordTitle(s.documents.recent[0])).toBe('Health record');
+    await home({ summary: s });
+    id("r00-recent-u1");
+    expect(screen.queryAllByText(UPLOAD_DATE_TITLE)).toHaveLength(0);
+    expect(screen.getAllByText('Health record').length).toBeGreaterThan(0);
+  });
+
+  it('a typed record reads as its type; a title the person typed is kept', async () => {
+    expect(recordTitle((await summaryFor('Health record · 10 Dec 2026', 'prescription')).documents.recent[0])).toBe('Prescription');
+    expect(recordTitle((await summaryFor('Asha Test blood report', 'laboratory_report')).documents.recent[0])).toBe('Asha Test blood report');
+  });
+
+  it('no row on Records home or the Documents list shows an upload date as its title', async () => {
+    const s = summaryOf(RECORDS);
+    await home({ summary: s });
+    expect(screen.queryAllByText(UPLOAD_DATE_TITLE)).toHaveLength(0);
+    for (const r of RECORDS) expect(recordTitle(r)).not.toMatch(UPLOAD_DATE_TITLE);
   });
 });
