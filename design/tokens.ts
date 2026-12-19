@@ -55,6 +55,8 @@ export interface ThemeColors {
     /** Hairline under the glass edge (light only; dark uses glassEdge alone). */
     glassHairline: string;
     divider: string;
+    /** Outline of a text field: 3:1 against the screen, glass and surface (WCAG 1.4.11, release review A03). */
+    fieldEdge: string;
     tintBlue: string;
     tintTeal: string;
     tabBar: string;
@@ -130,6 +132,7 @@ const lightColors: ThemeColors = {
     glassEdge: 'rgba(255,255,255,0.95)',
     glassHairline: '#E7EEF5',
     divider: '#E7EEF5',
+    fieldEdge: '#7A8CA1',
     tintBlue: '#E4F0FC',
     tintTeal: '#E6F8F3',
     tabBar: 'rgba(255,255,255,0.80)',
@@ -174,6 +177,7 @@ const darkColors: ThemeColors = {
     glassEdge: 'rgba(46,144,255,0.16)',
     glassHairline: 'rgba(46,144,255,0.16)',
     divider: 'rgba(255,255,255,0.06)',
+    fieldEdge: '#6F839B',
     tintBlue: 'rgba(46,144,255,0.14)',
     tintTeal: 'rgba(32,215,197,0.12)',
     tabBar: 'rgba(12,27,45,0.84)',

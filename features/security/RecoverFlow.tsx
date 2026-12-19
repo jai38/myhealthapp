@@ -19,7 +19,7 @@ import { A02Enter } from '../signin/SecurityScreens';
 import { S02Code } from '../signin/S02Code';
 import { DEFAULT_REGION } from '../signin/countries';
 import type { Region } from '../signin/countries';
-import { fieldDigits, formatInternational, parseMobile } from '../signin/phoneNumber';
+import { fieldDigits, maskMobile, parseMobile } from '../signin/phoneNumber';
 import { CODE_LENGTH, codeFromPaste, formatRecoveryCode } from '../signin/signinModel';
 import { PillButton } from '../signin/SigninParts';
 import { MoveConfirm, NumberEntry } from './NumberViews';
@@ -300,7 +300,7 @@ export function RecoverFlow({ oldPhone, onBack, onCreateNew, onMoved, deps: over
           onContactSupport={() => d.current.openSupport()}
           copy={{
             title: t('rec.codeTitle'),
-            subtitle: t(sent?.channel === 'SMS' ? 'rec.sentNewSms' : 'rec.sentNew', { phone: newPhone ? formatInternational(newPhone.region, newPhone.national) : '' }),
+            subtitle: t(sent?.channel === 'SMS' ? 'rec.sentNewSms' : 'rec.sentNew', { phone: newPhone ? maskMobile(newPhone.region, newPhone.national) : '' }),
             changeNumberLabel: t('cn.wrongNumber'),
             verifyLabel: t('cn.continue'),
           }}

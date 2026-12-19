@@ -149,7 +149,7 @@ describe('S01 v1.2 country picker and Terms', () => {
     await fireEvent.changeText(screen.getByTestId('s01-number'), '7911123456');
     await fireEvent.press(screen.getByTestId('s01-continue'));
     await waitFor(() => expect(client.requestCode).toHaveBeenCalledWith(expect.objectContaining({ phone: '+447911123456', channel: 'WHATSAPP' })));
-    expect(await screen.findByTestId('s02')).toHaveTextContent(/\+44 7911 123456/);
+    expect(await screen.findByTestId('s02')).toHaveTextContent(/\+44 ••••• •3456/);
   });
 
   it('India still says 10-digit', async () => {
@@ -177,7 +177,7 @@ describe('SMS backup only after WhatsApp was tried', () => {
     await fireEvent.press(screen.getByTestId('s01-continue'));
     expect(await screen.findByTestId('s01-no-whatsapp')).toHaveTextContent(/send your code by SMS instead/);
     await fireEvent.press(screen.getByTestId('s01-send-sms'));
-    expect(await screen.findByTestId('s02')).toHaveTextContent(/We sent a code by SMS to \+91 98765 43210/);
+    expect(await screen.findByTestId('s02')).toHaveTextContent(/We sent a code by SMS to \+91 ••••• •3210/);
     expect(calls).toEqual(['WHATSAPP', 'SMS']);
     expect(client.requestCode).toHaveBeenCalledTimes(2);
   });
@@ -231,7 +231,7 @@ describe('SMS backup only after WhatsApp was tried', () => {
     });
     await toS02(deps);
     expect(await screen.findByTestId('s02-no-whatsapp')).toHaveTextContent(/couldn’t deliver to this number\. We can send it by SMS/);
-    expect(screen.getByTestId('s02')).toHaveTextContent(/We tried to send a code on WhatsApp to \+91 98765 43210/);
+    expect(screen.getByTestId('s02')).toHaveTextContent(/We tried to send a code on WhatsApp to \+91 ••••• •3210/);
     expect(screen.getByTestId('s02-use-another')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('s02-send-sms'));
     await waitFor(() => expect(client.requestCode).toHaveBeenLastCalledWith(expect.objectContaining({ channel: 'SMS' })));
@@ -593,5 +593,60 @@ describe('S01 sign-in outage (A01)', () => {
   it('offers SMS only when the server says SMS is on', async () => {
     await toOutage({ requestCode: vi.fn(async () => { throw new PhoneAuthError('OTP_UNAVAILABLE', 503, { smsAvailable: true }); }) });
     expect(screen.getByTestId('s01-send-sms')).toBeTruthy();
+  });
+});
+
+describe('Release review A02 and A03', () => {
+  it('S02 masks the number except its last four digits (A02)', async () => {
+    const { deps } = makeDeps();
+    await toS02(deps);
+    const text = screen.getByTestId('s02');
+    expect(text).toHaveTextContent(/\+91 ••••• •3210/);
+    expect(text).not.toHaveTextContent(/98765/);
+  });
+
+  it('one paste of a whole message fills the code (A02)', async () => {
+    const { deps, client } = makeDeps();
+    await toS02(deps);
+    await fireEvent.changeText(screen.getByTestId('s02-code'), 'Your Ayoreni code is 123 456. Valid 10 min');
+    await waitFor(() => expect(screen.getByTestId('s02-box-5')).toHaveTextContent('6'));
+    expect(screen.getByTestId('s02-box-0')).toHaveTextContent('1');
+    expect(client.verify).not.toHaveBeenCalled();
+  });
+
+  it('going back clears the typed code, the wrong-code message and the cooldown (A02)', async () => {
+    const { deps } = makeDeps({ verify: vi.fn(async () => { throw new PhoneAuthError('WRONG_CODE', 400, { attemptsLeft: 2 }); }) });
+    await toS02(deps);
+    await fireEvent.changeText(screen.getByTestId('s02-code'), '000000');
+    await fireEvent.press(screen.getByTestId('s02-verify'));
+    await screen.findByTestId('s02-wrong');
+    await fireEvent.press(screen.getByTestId('s02-back'));
+    await screen.findByTestId('s01');
+    await fireEvent.press(screen.getByTestId('s01-continue'));
+    await screen.findByTestId('s02');
+    expect(screen.queryByTestId('s02-wrong')).toBeNull();
+    expect(screen.getByTestId('s02-box-0')).toHaveTextContent('');
+    expect(screen.getByTestId('s02-verify').props.accessibilityState?.disabled).toBe(true);
+  });
+
+  it('changing the country revalidates the typed number (A02)', async () => {
+    const { deps } = makeDeps();
+    await render(<SigninFlow deps={deps} />);
+    await fireEvent.changeText(screen.getByTestId('s01-number'), '9876543210');
+    expect(screen.queryByTestId('s01-number-error')).toBeNull();
+    await fireEvent.press(screen.getByTestId('s01-country'));
+    await fireEvent.changeText(await screen.findByTestId('country-search'), 'uk');
+    await fireEvent.press(screen.getByTestId('country-GB'));
+    expect(screen.getByTestId('s01-number-error')).toHaveTextContent('Enter a valid UK mobile number.');
+  });
+
+  it('Terms and Privacy Policy read as links (A03)', async () => {
+    const { deps } = makeDeps();
+    await render(<SigninFlow deps={deps} />);
+    for (const id of ['s01-terms-link', 's01-privacy-link']) {
+      const link = screen.getByTestId(id);
+      expect(link.props.accessibilityRole).toBe('link');
+      expect(JSON.stringify(link.props.style)).toContain('underline');
+    }
   });
 });

@@ -216,7 +216,7 @@ export function Field({ label, labelHint, hideLabel, error, leading, testID, ...
             {
               color: c.text.primary,
               backgroundColor: c.bg.surface,
-              borderColor: error ? c.text.error : c.bg.divider,
+              borderColor: error ? c.text.error : c.bg.fieldEdge,
             },
           ]}
           {...input}
@@ -282,7 +282,7 @@ export function InlineLink({ label, onPress, testID }: { label: string; onPress:
       accessibilityLabel={label}
       onPress={onPress}
       variant="caption"
-      style={{ color: c.text.link, fontWeight: '600' }}
+      style={{ color: c.text.link, fontWeight: '600', textDecorationLine: 'underline' }}
     >
       {label}
     </Text>
