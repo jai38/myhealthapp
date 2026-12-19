@@ -35,9 +35,9 @@ export function matchesSearch(c: Pick<Course, 'nameAsWritten'>, q: string): bool
 }
 
 /** "Next: 8:00 PM" for an active scheduled course; null when it has no next dose. */
-export function nextLine(c: Course, today: string): string | null {
+export function nextLine(c: Course, today: string, deviceZone: string): string | null {
   if (c.status !== 'ACTIVE' || !c.nextDose) return null;
-  return t('med.row.next', { when: nextWhen(c.nextDose, today) });
+  return t('med.row.next', { when: nextWhen(c.nextDose, today, deviceZone) });
 }
 
 export function endsLine(c: Course, today: string): string | null {

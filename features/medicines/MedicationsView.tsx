@@ -265,7 +265,7 @@ function ListBody(p: MedicationsViewProps & { courses: Course[] }) {
           <CourseRow
             key={course.id}
             course={course}
-            detailLine={[nextLine(course, p.today), endsLine(course, p.today)].filter(Boolean).join(' · ') || null}
+            detailLine={[nextLine(course, p.today, p.timeZone), endsLine(course, p.today)].filter(Boolean).join(' · ') || null}
             onPress={() => p.onOpenCourse(course)}
           />
         ),

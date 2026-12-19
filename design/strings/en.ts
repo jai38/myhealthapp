@@ -556,6 +556,10 @@ export const en = {
   'time.minute': 'Minute',
   'time.am': 'AM',
   'time.pm': 'PM',
+  'time.zone.india': 'India time',
+  'time.zone.utc': 'UTC{offset}',
+  'time.note': '{time} {zone}',
+  'time.withNote': '{time} ({note})',
   'time.invalid': 'Enter a valid time',
 
   'severity.1': 'Very mild',
