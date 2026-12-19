@@ -188,6 +188,11 @@ export function FixUnitSheet({ reading: r, isFirstOfType, work, onSave, onClose,
             <Text variant="caption" style={{ color: c.text.secondary }} testID="hm-fix-unit-current">
               {t('hm.unitFix.currentIs', { unit: unitLabel(r.unit) })}
             </Text>
+            {changed && chosen ? (
+              <Text variant="bodyStrong" style={{ color: c.text.primary }} testID="hm-fix-unit-preview">
+                {t('hm.unitFix.preview', { value: r.value, from: unitLabel(r.unit), to: unitLabel(chosen) })}
+              </Text>
+            ) : null}
             <ChipGroup
               testID="hm-fix-unit-choice"
               options={OFFERED_UNITS[r.type].map((u) => ({ value: u, label: unitLabel(u) }))}

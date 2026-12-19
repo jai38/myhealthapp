@@ -2,6 +2,7 @@
 // (intent, PUT, confirm with a checksum, then POST /records in page order).
 import { describe, expect, it, vi } from 'vitest';
 import {
+  captureCounts,
   EMPTY_SELECTION,
   MAX_PAGES,
   addFile,
@@ -162,5 +163,19 @@ describe('record upload', () => {
     const { run, confirmed } = setup({ createRecord: vi.fn(async () => { throw new ApiError(409, 'UPLOAD_ALREADY_USED', 'x'); }) as never });
     await expect(run()).rejects.toMatchObject({ statusCode: 409 });
     expect(confirmed.size).toBe(0);
+  });
+});
+
+describe('V02 counts: on this phone, waiting, uploaded', () => {
+  const page = (key: string, extra: Partial<CapturedPage> = {}): CapturedPage => ({ key, uri: `file:///${key}`, source: 'camera', mimeType: 'image/jpeg', sizeBytes: 1000, ...extra });
+  it('counts each page once, whatever has been confirmed so far', () => {
+    const s = { pages: [page('a'), page('b'), page('c')] };
+    expect(captureCounts(s, new Set())).toEqual({ onPhone: 3, waiting: 3, uploaded: 0 });
+    expect(captureCounts(s, new Set(['a', 'c']))).toEqual({ onPhone: 3, waiting: 1, uploaded: 2 });
+    expect(captureCounts(s, new Set(['a', 'b', 'c', 'gone']))).toEqual({ onPhone: 3, waiting: 0, uploaded: 3 });
+  });
+  it('a PDF counts its own pages', () => {
+    const s = { pages: [page('p', { mimeType: 'application/pdf', pdfPages: 4 })] };
+    expect(captureCounts(s, new Set())).toEqual({ onPhone: 4, waiting: 4, uploaded: 0 });
   });
 });

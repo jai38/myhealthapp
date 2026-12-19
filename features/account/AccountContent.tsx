@@ -8,6 +8,7 @@ import { useRouter } from 'expo-router';
 import { useTabBarClearance } from '../../design/components/Navigation/TabBarClearance';
 import { authService, UserSession } from '../../services/auth/auth-service';
 import { isPhoneSignInEnabled } from '../../services/config/phoneSignIn';
+import { doseQueue } from '../../services/offline/dose-queue';
 import { healthProfileStore } from '../../services/profile/health-profile-service';
 import { emergencyContactStore } from '../../services/profile/emergency-contact-service';
 import { AuthModal } from '../auth/AuthModal';
@@ -40,6 +41,8 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
   const [authModalVisible, setAuthModalVisible] = useState<boolean>(false);
   const [isConfirmingSignOut, setIsConfirmingSignOut] = useState<boolean>(false);
   const [isSigningOut, setIsSigningOut] = useState<boolean>(false);
+  // N01: dose updates made offline and not yet sent; signing out deletes them, so the sheet says so.
+  const [unsentDoses, setUnsentDoses] = useState<number>(0);
   // "Deactivate instead" on the Sign Out sheet (PR-01 §2): the same confirm and re-check as Settings.
   const [deactivating, setDeactivating] = useState<boolean>(false);
 
@@ -54,6 +57,15 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
   useEffect(() => {
     setIsConfirmingSignOut(false);
   }, [resetKey]);
+
+  useEffect(() => {
+    if (!isConfirmingSignOut) return;
+    let alive = true;
+    doseQueue.count().then((n) => alive && setUnsentDoses(n)).catch(() => alive && setUnsentDoses(0));
+    return () => {
+      alive = false;
+    };
+  }, [isConfirmingSignOut]);
 
   const handleExecuteSignOut = async () => {
     setIsSigningOut(true);
@@ -121,6 +133,7 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
             <SignOutSection
               isConfirmingSignOut={isConfirmingSignOut}
               isSigningOut={isSigningOut}
+              unsentCount={unsentDoses}
               onRequestSignOut={() => setIsConfirmingSignOut(true)}
               onCancelSignOut={() => setIsConfirmingSignOut(false)}
               onConfirmSignOut={handleExecuteSignOut}

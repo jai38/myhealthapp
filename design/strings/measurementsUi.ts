@@ -90,7 +90,8 @@ export const measurementUiStrings = {
   'hm.duplicate.body': 'Same type, value and time. Add it again only if it’s a different reading.',
 
   // Fix a wrong unit (§12.2, §14.3)
-  'hm.unitFix.body': 'This changes the label only. The number stays {value}.',
+  'hm.unitFix.body': 'Only the unit label changes. The number stays {value} and nothing is converted. Use this only if you typed the wrong unit.',
+  'hm.unitFix.preview': 'Before → after: {value} {from} → {value} {to}',
   'hm.unitFix.currentIs': 'Saved as {unit}',
   'hm.unitFix.save': 'Save Unit',
   'hm.unitFix.useFromNowTitle': 'Use {unit} from now on?',
@@ -100,7 +101,7 @@ export const measurementUiStrings = {
   'hm.units.height': 'Height',
   'hm.units.groupProfile': 'YOUR PROFILE',
   'hm.units.groupReadings': 'READINGS',
-  'hm.units.subtitle': 'Changes apply to new readings and entries. What you entered before stays as you entered it.',
+  'hm.units.subtitle': 'Changes apply to new readings and entries. What you entered before stays exactly as you entered it. Nothing is converted.',
   'hm.units.cm': 'cm',
   'hm.units.ftin': 'ft/in',
   'hm.units.kg': 'kg',

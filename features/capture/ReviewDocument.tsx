@@ -19,7 +19,7 @@ import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import { HeaderIcon } from '../recordsLibrary/RecordsParts';
 import type { UploadView } from './AddHealthRecord';
-import { canRemovePage, isPdf, pageMayBeHardToRead, pageTotal, positionText, type CapturedPage, type Selection } from './captureModel';
+import { canRemovePage, countsText, isPdf, pageMayBeHardToRead, pageTotal, positionText, type CaptureCounts, type CapturedPage, type Selection } from './captureModel';
 import type { CropBox } from './pageEdit';
 
 /** An exact copy of a record the person already saved (S-RX-02 §7). Only this person's own record is ever named. */
@@ -41,6 +41,8 @@ export interface ReviewDocumentProps {
   onIndex: (index: number) => void;
   upload: UploadView;
   offline: boolean;
+  /** V02: saved on this phone, waiting, uploaded. */
+  counts?: CaptureCounts;
   /** An edit is being made; the tools wait. */
   editing: boolean;
   onRotate: () => void;
@@ -123,6 +125,12 @@ export function ReviewDocument(p: ReviewDocumentProps) {
               </Text>
             </View>
           </View>
+        ) : null}
+
+        {p.counts ? (
+          <Text variant="caption" style={{ color: c.text.secondary }} testID="srx02-counts">
+            {countsText(p.counts)}
+          </Text>
         ) : null}
 
         <GlassCard padding={space.sm} testID="srx02-preview">

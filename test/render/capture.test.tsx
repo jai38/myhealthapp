@@ -94,18 +94,20 @@ describe.each(THEMES)('S-RX-01 states (%s)', (theme) => {
     await show('srx01-already-added');
     expect(id('srx01-message')).toHaveTextContent(/Already added/);
     expect(id('srx01-count')).toHaveTextContent(/3 pages/);
+    // V02: before the first capture and while pages are held, the screen says they are kept on this screen only.
+    expect(id('srx01-keep-note')).toHaveTextContent(/kept on this screen only until they’re uploaded/);
   });
 
   it('offline, pages kept: the note and Continue still work', async () => {
     await show('srx01-offline');
-    expect(id('srx01-offline')).toHaveTextContent(/You’re offline\. You can add pages now\. We’ll upload them when you’re back online\./);
+    expect(id('srx01-offline')).toHaveTextContent(/You’re offline\. You can add pages now\. They stay on this screen only\..*we’ll upload them when you’re back online\./);
     expect(id('srx01-continue').props.accessibilityState?.disabled).not.toBe(true);
   });
 
   it('back with pages: the discard question', async () => {
     await show('srx01-discard');
     expect(screen.getByText('Discard 3 pages?')).toBeTruthy();
-    expect(screen.getByText('The photos you took for this record won’t be kept.')).toBeTruthy();
+    expect(screen.getByText('These pages are only on this screen. If you leave now, they’re lost and can’t be brought back.')).toBeTruthy();
     expect(id('srx01-discard-confirm')).toBeTruthy();
     expect(id('srx01-keep')).toBeTruthy();
   });
@@ -192,7 +194,7 @@ describe.each(THEMES)('S-RX-02 Review Your Document states (%s)', (theme) => {
     expect(id('srx02-try-again')).toBeTruthy();
     await screen.unmount();
     await show('srx02-offline');
-    expect(id('srx02-offline')).toHaveTextContent(/We’ll upload when you’re back online/);
+    expect(id('srx02-offline')).toHaveTextContent(/we’ll upload when you’re back online\. If you leave or close it first, they’re lost\./);
     expect(id('srx02-continue')).toHaveProp('accessibilityLabel', 'Continue When Online');
     await screen.unmount();
     await show('srx02-crop');

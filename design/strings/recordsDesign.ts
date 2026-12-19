@@ -37,7 +37,7 @@ export const recordsDesignStrings = {
   'documents.filter.noMatch': 'No records match these filters.',
   'documents.filter.resetFilters': 'Reset Filters',
   'documents.pendingCount': '{count}',
-  'documents.pendingTab': 'Pending Verification, {count}',
+  'documents.pendingTab': 'Needs checking, {count}',
 
   // ---- R-DOC-02 ----
   'rec02.checked.title': 'What you checked',
@@ -203,7 +203,7 @@ export const recordsDesignStrings = {
   'srx02.cropCancel': 'Cancel',
   'srx02.cropHint': 'Drag the corners to the edges of the page.',
   'srx02.offline': 'You’re offline',
-  'srx02.offlineBody': 'We’ll upload when you’re back online. Keep this screen open, or your pages won’t be kept.',
+  'srx02.offlineBody': 'Pages stay on this screen only. Keep the app open here and we’ll upload when you’re back online. If you leave or close it first, they’re lost.',
   'srx02.dupTitle': 'You’ve already saved this document',
   'srx02.dupBody': 'This file is an exact copy of a record in your Documents.',
   'srx02.dupDated': 'Dated {date} · {pages}',

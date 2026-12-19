@@ -246,6 +246,15 @@ describe('Sign Out sheet: "Deactivate instead" (PR-01 §2)', () => {
       expect(onInstead).toHaveBeenCalledTimes(1);
     });
   }
+  it('N01: warns what is lost when dose updates are waiting, and says nothing when none are', async () => {
+    await render(withTheme('light', <SignOutSection {...props} unsentCount={2} />));
+    expect(screen.getByTestId('profile-sign-out-unsent')).toHaveTextContent('2 dose updates on this phone haven’t been sent yet. If you sign out now, they will be lost.');
+    await render(withTheme('light', <SignOutSection {...props} unsentCount={1} />));
+    expect(screen.getByTestId('profile-sign-out-unsent')).toHaveTextContent(en['edge.signOutUnsentOne']);
+    await render(withTheme('light', <SignOutSection {...props} unsentCount={0} />));
+    expect(screen.queryByTestId('profile-sign-out-unsent')).toBeNull();
+  });
+
   it('is left out for sessions that cannot deactivate', async () => {
     await render(withTheme('light', <SignOutSection {...props} />));
     expect(screen.queryByTestId('profile-sign-out-instead')).toBeNull();

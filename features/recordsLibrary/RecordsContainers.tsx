@@ -24,7 +24,7 @@ import { RecordDetail, type DetailLoad, type ThumbState } from './RecordDetail';
 import { RecordViewer } from './RecordViewer';
 import { PageUrlCache } from './pageUrls';
 import { pendingDelete, type PendingDeleteStore } from './pendingDelete';
-import { NO_FACETS, checkTitle, linkedRows, type LinkedRow, type DocumentsFacets, type DocumentsFilter } from './recordsModel';
+import { NO_FACETS, checkTitle, documentsView, linkedRows, type LinkedRow, type DocumentsFacets, type DocumentsFilter } from './recordsModel';
 import { pdfViewRange } from './viewerMath';
 import { RecordVitals, checkedVitals, type VitalItem } from './RecordVitals';
 import type { FromRecordApi } from '../../services/measurements/lab-service';
@@ -86,16 +86,26 @@ export function DocumentsScreen({
   const [records, setRecords] = useState<HealthRecord[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState<string | null>(initialSearch ? '' : null);
-  const [filter, setFilter] = useState<DocumentsFilter>(initialFilter);
+  // E02: a filter named by the route (Today's Records to Review) wins; otherwise the one kept from the last visit.
+  const [filter, setFilterState] = useState<DocumentsFilter>(initialFilter !== 'all' ? initialFilter : documentsView.get().filter);
+  const setFilter = (next: DocumentsFilter) => {
+    documentsView.set({ filter: next });
+    setFilterState(next);
+  };
   const [sort, setSort] = useState<'added' | undefined>(initialSort);
   // Filter Documents: kept while the person stays in Records, gone when the app closes (R01-OD-2).
-  const [facets, setFacets] = useState<DocumentsFacets>(NO_FACETS);
+  const [facets, setFacetsState] = useState<DocumentsFacets>(documentsView.get().facets);
+  const setFacets = (next: DocumentsFacets) => {
+    documentsView.set({ facets: next });
+    setFacetsState(next);
+  };
   useEffect(() => {
     if (!resetKey) return;
-    setFilter('all');
+    documentsView.reset();
+    setFilterState('all');
     setSearch(null);
     setSort(undefined);
-    setFacets(NO_FACETS);
+    setFacetsState(NO_FACETS);
   }, [resetKey]);
   const seq = useRef(0);
   const pending = usePendingDelete(store);
@@ -147,6 +157,8 @@ export function DocumentsScreen({
       onBack={nav.back}
       sort={sort}
       scrollToTopKey={resetKey}
+      restoreScrollY={documentsView.get().scrollY}
+      onScrollY={(y) => documentsView.set({ scrollY: y })}
       onOpenRecord={(record) => nav.openRecord(record.id)}
       onContinue={nav.openReview ? (record) => nav.openReview?.(record.id) : undefined}
       filter={filter}

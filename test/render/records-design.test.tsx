@@ -48,11 +48,11 @@ describe.each(THEMES)('R-DOC-01 on the board (%s)', (theme) => {
     expect(maybe('doc-row-b-restricted-continue')).toBeNull();
   });
 
-  it('Pending Verification carries its unique count', async () => {
+  it('Needs checking carries its unique count', async () => {
     await show('rdoc-board');
     // Prescription, lab report and hospital stay are pending; the unsaved reading record is not.
     expect(id('rdoc-filter-pending-badge')).toHaveTextContent('3');
-    expect(id('rdoc-filter-pending')).toHaveProp('accessibilityLabel', 'Pending Verification, 3');
+    expect(id('rdoc-filter-pending')).toHaveProp('accessibilityLabel', 'Needs checking, 3');
   });
 
   it('the filter icon opens Filter Documents with all nine types, Date, Sort and the live count', async () => {
@@ -80,7 +80,7 @@ describe.each(THEMES)('R-DOC-01 on the board (%s)', (theme) => {
 
   it('offline: one banner with the pending-count caveat', async () => {
     await show('rdoc-board-offline');
-    expect(id('rdoc-offline')).toHaveTextContent(/Pending count may not be up to date\./);
+    expect(id('rdoc-offline')).toHaveTextContent(/The Needs checking count may not be up to date\./);
   });
 });
 

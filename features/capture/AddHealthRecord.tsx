@@ -16,7 +16,7 @@ import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { StringKey } from '../../design/strings';
 import { HeaderIcon } from '../recordsLibrary/RecordsParts';
-import { canAddPhotos, canContinue, formatSize, isPdf, pageTotal, type CapturedPage, type Selection } from './captureModel';
+import { canAddPhotos, canContinue, countsText, formatSize, isPdf, pageTotal, type CaptureCounts, type CapturedPage, type Selection } from './captureModel';
 
 export type AccessNote = 'camera' | 'photos' | null;
 
@@ -70,6 +70,8 @@ export interface AddHealthRecordProps {
   onDismissRemoved?: () => void;
   /** The AI reading switch: true or null (unknown, the server default) is on. */
   aiReading?: boolean | null;
+  /** V02: saved on this phone, waiting, uploaded. */
+  counts?: CaptureCounts;
 }
 
 export function AddHealthRecord(p: AddHealthRecordProps) {
@@ -99,6 +101,12 @@ export function AddHealthRecord(p: AddHealthRecordProps) {
         </View>
 
         {p.offline ? <Note testID="srx01-offline" icon="cloud-offline-outline" text={t('srx01.offline')} /> : null}
+        {!p.offline ? <Note testID="srx01-keep-note" icon="information-circle-outline" text={t('srx01.keepNote')} /> : null}
+        {has && p.counts ? (
+          <Text variant="caption" style={{ color: c.text.secondary }} testID="srx01-counts">
+            {countsText(p.counts)}
+          </Text>
+        ) : null}
 
         <View style={styles.gapSm}>
           <Text variant="title1" style={{ color: c.text.primary }}>

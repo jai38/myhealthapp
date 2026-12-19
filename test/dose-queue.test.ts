@@ -231,6 +231,21 @@ describe('keyed to the user, cleared on sign-out (rules 14, 15; D12; AT-ED-11)',
     expect(storage.map.size).toBe(0);
   });
 
+  it('survives a restart for the same account and stays per account (N01)', async () => {
+    const { queue, storage } = setup('usr_q_1');
+    await queue.enqueueRecord({ ...d1, status: 'taken' }, at('08:05'));
+    await queue.enqueueRecord({ ...d2, status: 'skipped' }, at('09:05'));
+    // A restart: a new queue object over the same secure store, the same person signed in again.
+    const auth = { getSession: () => ({ userId: 'usr_q_1' }) };
+    const restarted = createDoseQueue({ storage, auth, newId: () => 'x' });
+    expect(await restarted.count()).toBe(2);
+    expect((await restarted.list()).map((i) => i.courseId)).toEqual(['crs_1', 'crs_2']);
+    // Another account on the same phone never sees it, and it is deleted rather than carried over.
+    const other = createDoseQueue({ storage, auth: { getSession: () => ({ userId: 'usr_q_2' }) }, newId: () => 'y' });
+    expect(await other.list()).toEqual([]);
+    expect(storage.map.size).toBe(0);
+  });
+
   it('nothing is queued with no one signed in', async () => {
     const { queue } = setup(null);
     expect(await queue.enqueueRecord({ ...d1, status: 'taken' }, at('08:05'))).toBeNull();
