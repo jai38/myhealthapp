@@ -12,11 +12,11 @@ import { t, type StringKey } from '../../design/strings';
 import { MONTH_KEYS } from '../profile/profileModel';
 import { Field } from '../signin/SigninParts';
 
-export function Pill({ label, testID, quiet = false }: { label: string; testID?: string; quiet?: boolean }) {
+export function Pill({ label, testID, quiet = false, amber = false }: { label: string; testID?: string; quiet?: boolean; /** "Not confirmed": the amber chip of the board (D8). */ amber?: boolean }) {
   const { color: c } = useTheme();
   return (
-    <View testID={testID} style={[styles.pill, { backgroundColor: quiet ? c.bg.glass : c.bg.tintBlue }]}>
-      <Text variant="chip" style={{ color: quiet ? c.text.secondary : c.text.primary }}>
+    <View testID={testID} style={[styles.pill, { backgroundColor: amber ? c.dose.notConfirmed.bg : quiet ? c.bg.glass : c.bg.tintBlue }]}>
+      <Text variant="chip" style={{ color: amber ? c.dose.notConfirmed.fg : quiet ? c.text.secondary : c.text.link }}>
         {label}
       </Text>
     </View>

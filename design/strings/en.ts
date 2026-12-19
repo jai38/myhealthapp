@@ -2156,6 +2156,7 @@ export const en = {
   'legalPrivacy.lead': 'Each document shows when it was last updated.',
   'legalPrivacy.draft': 'Draft, pending legal review',
   'legalPrivacy.updated': 'Updated {date}',
+  'legalPrivacy.contactSubtitle': 'Data protection officer · EU representative',
   'legalPrivacy.version': 'Version {version}',
   'legalPrivacy.updatedNotice': 'We’ve updated our Privacy Policy',
   'legalPrivacy.review': 'Review',

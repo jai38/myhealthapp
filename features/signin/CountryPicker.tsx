@@ -56,6 +56,7 @@ export function CountryPicker({ visible, selected, onSelect, onClose, initialQue
       <View style={styles.body}>
         <SearchField
           testID="country-search"
+          quiet
           value={query}
           onChangeText={setQuery}
           placeholder={t('s01.pickerSearchHint')}

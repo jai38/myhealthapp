@@ -54,6 +54,9 @@ export function CheckScreen(p: CheckScreenProps) {
   // S-RX-03 §11: with nothing confirmed yet the one button is Save & Verify Later; otherwise Save Record.
   const nothingConfirmed = counts.total > 0 && counts.checked === 0 && !review.saveKey;
   const blockedHint = !p.saved ? saveBlockedHint(p.type, p.reading) : null;
+  // S-RX-03 §11: beside Save & Verify Later, Keep Checking scrolls to the first open item.
+  const scrollRef = React.useRef<ScrollView>(null);
+  const itemsY = React.useRef(0);
   return (
     <View style={styles.fill} testID="check-screen">
       <ScreenHeader
@@ -72,7 +75,7 @@ export function CheckScreen(p: CheckScreenProps) {
           </View>
         }
       />
-      <ScrollView contentContainerStyle={readingStyles.page} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} contentContainerStyle={readingStyles.page} keyboardShouldPersistTaps="handled">
         {p.note ? <InlineNote testID="check-note" text={p.note} /> : null}
         <Text variant="body" style={{ color: c.text.secondary }} testID="check-lead">
           {p.verify && !p.showAll ? t('reading.check.leadVerify') : t(review.leadKey)}
@@ -109,7 +112,9 @@ export function CheckScreen(p: CheckScreenProps) {
         {p.notice ? <InlineNote testID="check-notice" tone="error" icon="warning-outline" text={p.notice} /> : null}
         {readingNow ? <InlineNote testID="check-reading-again" text={t('reading.readingTitle')} /> : null}
 
-        <View3C {...p} />
+        <View style={{ gap: space.lg }} onLayout={(e) => { itemsY.current = e.nativeEvent.layout.y; }}>
+          <View3C {...p} />
+        </View>
       </ScrollView>
       <Footer>
         {!p.saved && p.save === 'failed' ? <InlineNote testID="check-save-failed" tone="error" icon="warning-outline" text={t('reading.save.failed')} /> : null}
@@ -135,6 +140,16 @@ export function CheckScreen(p: CheckScreenProps) {
             onPress={p.onSave}
           />
         )}
+        {!p.saved && nothingConfirmed && !(p.reconcile && p.onSaveContinue) ? (
+          <Button
+            testID="check-keep-checking"
+            label={t('reading.pending.keep')}
+            variant="secondary"
+            fullWidth
+            disabled={p.save === 'saving'}
+            onPress={() => scrollRef.current?.scrollTo?.({ y: Math.max(0, itemsY.current - space.md), animated: true })}
+          />
+        ) : null}
       </Footer>
     </View>
   );

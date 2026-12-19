@@ -76,13 +76,21 @@ export function LegalPrivacyView({ onBack, initialDocumentId, showUpdatedNotice 
             testID={`legal-doc-${d.id}`}
             icon={d.id === 'health-data-consent' ? 'shield-checkmark-outline' : d.id === 'contact-privacy-team' ? 'mail-outline' : 'document-text-outline'}
             title={legalDocTitle(d)}
-            subtitle={t('legalPrivacy.updated', { date: d.updated })}
+            subtitle={listSubtitle(d)}
             onPress={() => setOpenId(d.id)}
           />
         ))}
       </RowGroup>
     </DetailLayout>
   );
+}
+
+/** The list's second line: the short date ("Updated 12 Dec 2026"); the privacy team row names who answers; licences have none (board PR-01 Legal). */
+function listSubtitle(d: (typeof LEGAL_DOCUMENTS)[number]): string | undefined {
+  if (d.id === 'open-source-licences') return undefined;
+  if (d.id === 'contact-privacy-team') return t('legalPrivacy.contactSubtitle');
+  const short = d.updated.replace(/^(\d+) ([A-Za-z]{3})[a-z]* (\d{4})$/, '$1 $2 $3');
+  return t('legalPrivacy.updated', { date: short });
 }
 
 /** The same view as a sheet, for the places that opened the old legal modal (sign-in and Account). */

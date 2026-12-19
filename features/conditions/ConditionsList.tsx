@@ -196,7 +196,7 @@ export function ConditionRowView({ row, onPress }: { row: ConditionRow; onPress:
           {row.nameAsTyped}
         </Text>
         <View style={styles.chips}>
-          <Pill testID={`con-row-${row.id}-certainty`} label={certaintyWord(row.certainty)} />
+          <Pill testID={`con-row-${row.id}-certainty`} label={certaintyWord(row.certainty)} amber={row.certainty === 'SUSPECTED'} />
           {row.isPrivate ? <PrivateMark testID={`con-row-${row.id}-private`} /> : null}
         </View>
         <Text variant="caption" style={{ color: c.text.secondary }} testID={`con-row-${row.id}-line`}>
