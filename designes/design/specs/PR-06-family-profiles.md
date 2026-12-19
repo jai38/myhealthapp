@@ -1,6 +1,7 @@
 # PR-06 · Family profiles — screen specification
 
-**Status:** SPEC DRAFT v1.0 2026-12-19 · for owner review · **Date:** 2026-12-19 · **Flow:** Profile → **Family & profiles** (the "Family & caregivers" row PR-01 kept hidden until built) · the **profile switcher** on every tab · the owner’s **Who can see my profile** (Privacy & Security). Plan v2 **Phase 12** (brief `ayoreni-docs/docs/phases/v2-12-family-brief.md`, owner-approved 19 Dec 2026 with the lead’s seven adjustments).
+**Status:** SPEC DRAFT v1.1 2026-12-19 · for owner review · **Date:** 2026-12-19 · **Flow:** Profile → **Family & profiles** (the "Family & caregivers" row PR-01 kept hidden until built) · the **profile switcher** on every tab · the owner’s **Who can see my profile** (Privacy & Security). Plan v2 **Phase 12** (brief `ayoreni-docs/docs/phases/v2-12-family-brief.md`, owner-approved 19 Dec 2026 with the lead’s seven adjustments).
+**v1.1 (lead decisions 19 Dec, owner-delegated; data design `v2-12-family-data-design.md`):** the app never reveals whether a number is registered (one reply + Send Invite + a Pending row); at 18 guardians have **no access** while the young adult decides; a child’s critical alert reads "not confirmed yet", never "missed" (rule 15); new edge states for a paused or closing owner and for a sole guardian deleting their account; an owner’s **Activity** list (later task); a Full-access manager’s confirmation counts as confirmed (rule 10), recorded as theirs; guardians can remove only themselves; claim refused if the young adult already has an account (merge later); the guardian sets the child’s AI-reading switch; turning the child switch off blocks only new child profiles.
 **Sources (APPROVED):** the Phase 12 brief (profiles separate from logins; alerts per link; an adult keeps control and consents from their own phone by OTP; Full access / View only; unregistered adult → invite; children up to two guardians, critical alerts always on for guardians; turning-18 handover; "Viewing: Mom" bar on every screen; notifications name the person but stay generic on the lock screen unless names are on; words Manager / Guardian / Owner; lead defaults: max 5 managed profiles, View only can’t record doses or confirm readings, Full access can do everything except account security and managing other managers); A04 (no login under 18); S03 (name, date of birth, gender incl. Other / Self-describe); S01 v1.2 (country picker, WhatsApp code); PR-01 (Profile structure; Family hidden until built); PR-04 (account security; Signed-in phones); PR-05 v1.3 (names on lock screen per phone; reminders on this phone); NB-01 (bell; "For Ravi" later); EM-01 (card per person); R-CON-01 (Keep private); DOC-08 (restricted); rules 3, 4, 8, 13, 14, 15.
 **Labels:** APPROVED · PROPOSED · OPEN.
 
@@ -22,7 +23,7 @@ Every screen uses these words with a one-line plain explanation the first time t
 Subtitle: "Profiles you look after, and people who can see yours."
 1. **YOU** — your own row: avatar · "Asha Test (you)".
 2. **PROFILES YOU MANAGE** — subtitle "Switch to any of these from the top of each tab." Rows: avatar · name ("Mom · Sunita Test") · "Full access · Manager" / "Child · Guardian" · chevron → Screen F (per-link settings).
-3. **WAITING** — requests not yet allowed: "Dad · Waiting for him to allow · sent 18 Dec" with **Resend** · **Cancel Request**; "Ravi’s second guardian · invited" ; expired: "Request expired · Send Again".
+3. **PENDING** — requests not yet allowed: "Dad · Pending · sent 18 Dec" (never says whether Dad uses Ayoreni) with **Resend** · **Send Invite** · **Cancel Request**; "Ravi’s second guardian · invited" ; expired: "Request expired · Send Again".
 4. **Add Profile** button. At the limit: "You can look after up to 5 profiles." (button disabled, PROPOSED with lead default).
 5. Link: **Who can see my profile** → Screen D.
 - **Empty (only you):** illustration-free card "Look after someone’s health" / "Manage a parent’s or child’s medicines, records and Emergency card from your phone. They stay in control of their own profile." · **Add Profile**.
@@ -39,9 +40,8 @@ Questions, one screen:
 - **How are they related to you?** — Parent · Spouse or partner · Sibling · Grandparent · Other (optional).
 - **What access are you asking for?** * — **Full access** ("Record doses, add records, keep their medicines up to date.") · **View only** ("See their medicines, records and Emergency card."). Nothing preselected.
 - **Send Request**.
-- **Registered number →** Screen B2 "**Waiting for Mom to allow**" · "We’ve asked Mom on her phone. Nothing is shared until she allows it." · "Request expires in 7 days" · **Resend** · **Cancel Request**.
-- **Not registered →** "**Mom isn’t on Ayoreni yet**" · "Invite her. When she joins with this number, she’ll see your request." · **Invite** (phone share sheet; generic text: "Asha invited you to Ayoreni, a private health app. <link>" — no health details) · **Not Now** (request kept as Waiting).
-- **Your own number / already managed / at the limit:** plain messages ("That’s your own number." / "You already manage Mom." / "You can look after up to 5 profiles.").
+- **One reply, whatever the number** (v1.1 — the app never reveals whether a number uses Ayoreni): Screen B2 "**Request sent**" · "**If Mom uses Ayoreni, she’ll get a request to allow you. Otherwise you can send her an invite.**" · "Nothing is shared until she allows it. The request expires in 7 days." · **Send Invite** (phone share sheet; generic text: "Asha invited you to Ayoreni, a private health app. <link>" — no health details) · **Done**. The request shows as **Pending** in Family & profiles (Resend · Cancel Request). If Mom joins later with that number, she sees the request.
+- **Your own number / already managed / at the limit:** plain messages (they reveal nothing about other people’s accounts) ("That’s your own number." / "You already manage Mom." / "You can look after up to 5 profiles.").
 
 ## 5. Screen C · Consent on the adult’s own phone
 Reached from the notification "**Someone wants to manage your Ayoreni profile**" (generic on the lock screen) or the bell item (NB-01 Attention).
@@ -62,6 +62,7 @@ Subtitle "People who can see or manage your health record."
 - **Remove** → "Remove Asha’s access?" / "Asha won’t see your profile any more. Your records stay as they are." · **Remove** (red). Takes effect at once.
 - **Requests waiting** section (Allow / Decline).
 - **Share my private conditions with** — per person switch (off).
+- **Activity** (later task, v1.1): "Who did what, when" — e.g. "Asha recorded a dose · 19 Dec, 8:05 AM", "Asha added a record · 18 Dec" — no health details.
 - Empty: "**Only you** can see your profile."
 - For a child’s profile viewed by a guardian, this screen shows "**Guardians**" (§8) instead; guardians can’t remove each other (managing other managers is excluded).
 
@@ -75,9 +76,10 @@ Subtitle "People who can see or manage your health record."
 ## 8. Screen F · Per-link settings (manager or guardian side)
 Opened from a row in Family & profiles. Header: avatar · "Mom · Sunita Test".
 - **Your access:** "Full access" (read-only; "Only Mom can change this.") · **Ask for Full Access** when View only (sends a request Mom allows by OTP).
-- **MY ALERTS ABOUT MOM** — subtitle "These change only your alerts, never Mom’s." Switches: **Medicine reminders** (on) · **Missed or not confirmed doses** (on) · **Records to check** (off) · **Emergency card review** (off). For a **child**: "Missed doses" is **always on** for guardians (switch shown on and disabled with "Always on for guardians").
+- **MY ALERTS ABOUT MOM** — subtitle "These change only your alerts, never Mom’s." Switches: **Medicine reminders** (on) · **Doses not confirmed yet** (on) · **Records to check** (off) · **Emergency card review** (off). For a **child**: "**Doses not confirmed yet**" is **always on** for guardians (switch shown on and disabled with "Always on for guardians"). Alerts say "**Ravi’s 8:00 AM dose isn’t confirmed yet**", never "missed" (rule 15; v1.1). The adult rows use the same wording: "Doses not confirmed yet".
 - **Lock screen:** follows your Notifications setting "Show names" (PR-05), with a link.
-- **Guardians** (child only): "You · Asha" · "Rahul Test · invited / active" · **Invite a Second Guardian** (max 2).
+- **Guardians** (child only): "You · Asha" · "Rahul Test · pending / active" · **Invite a Second Guardian** (max 2). A guardian can remove only themselves, never the other guardian (v1.1).
+- **AI reading for this child** (child only): switch set by the guardian (v1.1).
 - **Stop Managing** (red) → "Stop managing Mom’s profile?" / "You won’t see Mom’s profile any more. Mom keeps everything." For a child with one guardian, not allowed: "A child needs at least one guardian."
 
 ## 9. Screen G · Add a child (behind the child switch)
@@ -92,6 +94,8 @@ Opened from a row in Family & profiles. Header: avatar · "Mom · Sunita Test".
 - **Start Handover** (guardian, from the child’s Screen F, available from 18 or 30 days before): enter Ravi’s mobile number → Ravi gets an invite (as §4 B1).
 - **On Ravi’s phone** (signs up / in with S01–S02; A04 no longer blocks at 18): "**Take over your health record**" · "Your parents kept your health record in Ayoreni. It’s yours now." · **Continue** → OTP (already verified at sign-in) → "**Who keeps access?**" — each guardian with **Full access · View only · Remove**, **nothing preselected**; **Done**. Then Ravi is the owner; guardians become managers (or lose access) as chosen; Ravi sees Screen D like any owner.
 - Until Ravi claims, guardians keep access; the profile shows a small line "Ravi is 18 · Start Handover".
+- **While Ravi decides** (after the claim, before Done), guardians have **no access**; they see "**Ravi is taking over their profile** · You’ll get access again only if Ravi chooses." (v1.1)
+- **Ravi already has an Ayoreni account:** the claim is refused for now — "**You already have an Ayoreni account.** Taking over your old record into it isn’t available yet." (merging later; v1.1)
 
 ## 11. Naming the person (notifications, bell, Emergency card)
 - **Lock screen (names off, default):** "**Time for medicines**" (no person, no medicine) for anyone you manage; your own reminders keep PR-05 wording.
@@ -103,13 +107,15 @@ Opened from a row in Family & profiles. Header: avatar · "Mom · Sunita Test".
 ## 12. Edge states
 - **View only in another profile:** dose rows show status only (no Mark as Taken, no Snooze); Add buttons and Check Now hidden; a line under the Viewing bar on action screens: "View only · you can’t record or change anything for Mom."
 - **Removed access:** next open or next request → full screen "**You no longer have access to Mom’s profile**" · "Mom removed your access." · **OK** (returns to your profile; the row disappears; local data for Mom is deleted from this phone).
+- **Owner paused or closing** (v1.1): "**Mom’s account is paused or closing, so you can’t view it right now.**" · **OK** (the row stays, greyed: "Paused").
+- **Sole guardian deletes their account** (v1.1): the delete flow (PR-01) adds a warning before Face ID: "**Ravi’s profile will be deleted too.** You’re Ravi’s only guardian. Add a second guardian first to keep it." · **Invite a Second Guardian** · **Delete Anyway** (red).
 - **Request declined / expired / cancelled:** shown in Waiting with **Send Again**.
 - **Offline:** switching works from this phone’s copy; requests and changes need a connection (standard error + Try Again).
 - **Error:** "Couldn’t switch to Mom’s profile. Try again." (stays on the current profile).
 
 ## 13. Rules
 - Identity from the token only; the server checks access for the profile on every request; no grant → not found (rules 3, 4). Removal takes effect on the next request.
-- A manager’s actions are recorded as theirs (history "Recorded by Asha" on doses, records, readings) — PROPOSED, so the owner sees who did what.
+- A manager’s actions are recorded as theirs (history "Recorded by Asha" on doses, records, readings), so the owner sees who did what. A **Full access** manager’s confirmation of an AI draft counts as confirmed (rule 10), with their name recorded (v1.1).
 - Notifications never show health details on the lock screen unless names are on; logs hold ids only (rule 8).
 - Delivery, dismissal or snooze never mark Taken for anyone (rule 14); a manager’s alerts never change the owner’s alerts.
 - Data download and deletion stay per profile; a manager can’t delete someone else’s account.
@@ -124,14 +130,19 @@ Opened from a row in Family & profiles. Header: avatar · "Mom · Sunita Test".
 | AT-PR6-04 | In Mom’s profile on any screen | Viewing bar with name, access, Switch Back |
 | AT-PR6-05 | View only | No Mark as Taken, no Add, no Check Now |
 | AT-PR6-06 | Asha mutes reminders for Mom | Mom’s own reminders unchanged |
-| AT-PR6-07 | Child: guardian tries to mute missed doses | Not possible (always on) |
+| AT-PR6-07 | Child: guardian tries to mute "Doses not confirmed yet" | Not possible (always on) |
 | AT-PR6-08 | Lock screen, names off | "Time for medicines" (no person) |
 | AT-PR6-09 | Bell item for Mom | "For Mom · …"; tap switches profile |
 | AT-PR6-10 | Ravi turns 18 and claims | Ravi owner; chooses each guardian’s access; nothing preselected |
 | AT-PR6-11 | 6th profile | Add disabled; limit message |
 | AT-PR6-12 | Mom’s private condition | Hidden from Asha unless shared |
 | AT-PR6-13 | Manager in Mom’s profile | No Privacy & Security, Settings or Close account |
-| AT-PR6-14 | Child switch off | "A child" option hidden |
+| AT-PR6-14 | Child switch off | "A child" option hidden; existing children still reachable |
+| AT-PR6-15 | Add any number | Same reply whether or not it uses Ayoreni |
+| AT-PR6-16 | Ravi claims at 18, before Done | Guardians have no access |
+| AT-PR6-17 | Child dose unconfirmed | Guardian alert "isn’t confirmed yet", never "missed" |
+| AT-PR6-18 | Owner deactivated | Manager sees "paused or closing" |
+| AT-PR6-19 | Sole guardian deletes account | Warning with Invite a Second Guardian first |
 
 ## 15. Open items
 | ID | Question | Recommendation |
