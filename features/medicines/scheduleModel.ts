@@ -13,6 +13,7 @@ import {
   hhmm,
   isRealDate,
   isoToPartial,
+  isoWeekday,
   parseDate,
   partialToIso,
   shortDate,
@@ -351,6 +352,43 @@ export function hoursTimes(d: Pick<ScheduleDraft, 'everyHours' | 'hoursFrom' | '
   const out: string[] = [];
   for (let m = from; m <= to; m += d.everyHours * 60) out.push(hhmm(Math.floor(m / 60), m % 60));
   return out.length > 24 ? null : out;
+}
+
+/** The dose times a draft would ring at, 'HH:mm', sorted. Every-few-hours uses the times worked out from from/to. */
+export function scheduleTimesOf(d: ScheduleDraft): string[] {
+  if (d.how === 'whenNeeded') return [];
+  if (d.how === 'hours') return hoursTimes(d) ?? [];
+  return d.times.filter((x): x is Time24 => x !== null).map(timeToHhmm).sort();
+}
+
+export interface PreviewDose {
+  date: string;
+  time: string;
+}
+
+/**
+ * The next doses this draft would create, from the start date (never before `today`): every day, the chosen days of the
+ * week, or a dose day every N days counted from the start (api.md: the cadence counts from startDate). Empty when the
+ * draft is not complete enough to say, so a preview never guesses (rule 13).
+ */
+export function nextDoses(d: ScheduleDraft, today: string, count = 3): PreviewDose[] {
+  const start = partialToIso(d.start);
+  const times = scheduleTimesOf(d);
+  if (!start || !isRealDate(start) || times.length === 0 || d.how === 'whenNeeded') return [];
+  if (d.how === 'weekdays' && d.weekdays.length === 0) return [];
+  const end = endIso(d);
+  const out: PreviewDose[] = [];
+  for (let i = 0; i < 800 && out.length < count; i += 1) {
+    const date = addDays(start, i);
+    if (end && date > end) break;
+    if (date < today) continue;
+    if (d.how === 'weekdays' && !d.weekdays.includes(isoWeekday(date))) continue;
+    if (d.how === 'interval' && i % Math.max(2, d.intervalDays) !== 0) continue;
+    for (const time of times) {
+      if (out.length < count) out.push({ date, time });
+    }
+  }
+  return out;
 }
 
 // ---- The request ---------------------------------------------------------------------------------

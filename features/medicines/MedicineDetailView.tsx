@@ -2,6 +2,7 @@
 // only), history chips and the Manage actions. A view: the container owns the data.
 // There is no Taken or Skip here: a dose is recorded only on Today (T3) or by Log a Dose, and only by
 // an explicit tap. Paused, stopped, finished and not-started courses show no dose chips at all (ST-01).
+import { ReminderStateLine } from '../notifications/ReminderStateLine';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Skeleton } from '../../design/components/Feedback/Skeleton';
@@ -323,6 +324,7 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
                     <Text variant="caption" style={{ color: c.text.secondary }} testID="med-detail-reminders">
                       {iso.remindersOn ? t('pn.m02.switchOn') : t('pn.m02.switchOff')}
                     </Text>
+                    <ReminderStateLine testID="med-detail-reminder-state" remindersOn={iso.remindersOn} times={iso.times} />
                     {iso.everyHours ? (
                       <View style={styles.everyLine} testID="med-detail-every">
                         <Text variant="caption" style={{ color: c.text.secondary }}>

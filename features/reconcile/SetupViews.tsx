@@ -23,7 +23,9 @@ import { amountAt, withAddedSlot, withAmount, withoutSlot, type ScheduleDraft } 
 import { TimeAmountField } from '../medicines/TimeAmountField';
 import { formatDocumentDate, typeName } from '../reading/readingModel';
 import type { DocumentType } from '../../services/records/reading-types';
-import { draftEnd, draftLine, fromPrescription, lineTitle, oddFrequency, timesLine, trackingMissing, verifiedValue } from './reconcileModel';
+import { dayPattern, draftEnd, draftLine, fromPrescription, lineTitle, timesLine, trackingMissing, verifiedValue } from './reconcileModel';
+import { NextDosesPreview } from '../medicines/NextDosesPreview';
+import { Stepperish } from '../medicines/ScheduleView';
 import { ActionButton, FieldRow, Frame, Note } from './ReconcileParts';
 
 // ---- 4B -----------------------------------------------------------------------------------------------------------
@@ -57,7 +59,12 @@ export function SetupView(p: SetupViewProps) {
   const [removed, setRemoved] = useState(0);
   const set = (patch: Partial<ScheduleDraft>) => p.onDraft({ ...d, ...patch });
   const whenNeeded = d.how === 'whenNeeded';
-  const missing = trackingMissing(d, p.today);
+  const pattern = dayPattern(line.fields);
+  const choose = pattern === 'choose';
+  // M01: a weekly, alternate-day or unclear prescription starts with no pattern; Track stays off until one is chosen.
+  const [showDays, setShowDays] = useState(d.how === 'weekdays' && d.weekdays.length > 0);
+  const chosen: 'weekdays' | 'interval' | null = d.how === 'interval' ? 'interval' : d.how === 'weekdays' && (showDays || d.weekdays.length > 0) ? 'weekdays' : null;
+  const missing = pattern === 'unsupported' ? t('rx4.b.unsupported') : choose && chosen === null ? t('rx4.b.needPattern') : trackingMissing(d, p.today);
   const changing = p.decision === 'change' || p.decision === 'restart';
   const timing = verifiedValue(line.fields, 'timing');
   const freq = verifiedValue(line.fields, 'frequency');
@@ -140,7 +147,8 @@ export function SetupView(p: SetupViewProps) {
             <Text variant="caption" style={{ color: c.text.secondary }}>
               {t('rx4.b.timesNote')}
             </Text>
-            {oddFrequency(freq) ? <Note testID="rx4-odd" icon="alert-circle-outline" tone="caution" text={t('rx4.b.oddFrequency', { freq: freq as string })} /> : null}
+            {choose ? <Note testID="rx4-odd" icon="alert-circle-outline" tone="caution" text={t('rx4.b.oddFrequency', { freq: freq as string })} /> : null}
+            {pattern === 'unsupported' ? <Note testID="rx4-unsupported" icon="alert-circle-outline" tone="caution" text={t('rx4.b.unsupportedWhy')} /> : null}
             {d.times.map((tm, i) => (
               <View key={`${removed}-${i}`} style={styles.slot}>
                 <View style={styles.flex}>
@@ -169,17 +177,42 @@ export function SetupView(p: SetupViewProps) {
               </View>
             ))}
             {d.times.length < 12 ? <ActionButton testID="rx4-time-add" label={t('rx4.b.addTime')} onPress={() => set(withAddedSlot(d))} /> : null}
-            <ChipGroup
-              testID="rx4-days"
-              label={`${t('rx4.b.days')} · ${t('rx4.b.daysNote')}`}
-              multi
-              options={[1, 2, 3, 4, 5, 6, 7].map((n) => ({ value: String(n), label: weekdayName(n) }))}
-              selected={d.weekdays.map(String)}
-              onChange={(next) => {
-                const days = next.map(Number).sort();
-                set({ weekdays: days, how: days.length > 0 ? 'weekdays' : 'daily' });
-              }}
-            />
+            {choose ? (
+              <ChipGroup
+                testID="rx4-pattern"
+                label={t('rx4.b.pattern')}
+                options={[
+                  { value: 'weekdays', label: t('rx4.b.patternDays') },
+                  { value: 'interval', label: t('med.m03.often.interval') },
+                ]}
+                selected={chosen ? [chosen] : []}
+                onChange={(next) => {
+                  const v = next[next.length - 1];
+                  if (v === 'interval') set({ how: 'interval' });
+                  else if (v === 'weekdays') {
+                    setShowDays(true);
+                    set({ how: 'weekdays' });
+                  }
+                }}
+              />
+            ) : null}
+            {chosen === 'interval' ? (
+              <Stepperish testID="rx4-interval" value={d.intervalDays} min={2} max={30} label={t('med.m03.often.days')} onChange={(n) => set({ intervalDays: n })} />
+            ) : null}
+            {!choose || chosen === 'weekdays' ? (
+              <ChipGroup
+                testID="rx4-days"
+                label={choose ? t('rx4.b.days') : `${t('rx4.b.days')} · ${t('rx4.b.daysNote')}`}
+                multi
+                options={[1, 2, 3, 4, 5, 6, 7].map((n) => ({ value: String(n), label: weekdayName(n) }))}
+                selected={d.weekdays.map(String)}
+                onChange={(next) => {
+                  const days = next.map(Number).sort();
+                  // Only a prescription that says daily (or nothing unusual) may fall back to every day.
+                  set({ weekdays: days, how: days.length > 0 || choose ? 'weekdays' : 'daily' });
+                }}
+              />
+            ) : null}
           </View>
         )}
 
@@ -199,13 +232,15 @@ export function SetupView(p: SetupViewProps) {
           </View>
         )}
 
+        {whenNeeded || pattern === 'unsupported' ? null : <NextDosesPreview draft={d} today={p.today} testID="rx4-next-doses" />}
+
         <Switch
           testID="rx4-reminders"
           label={t('rx4.b.reminders')}
           value={whenNeeded ? false : d.remindersOn}
           disabled={whenNeeded}
           onValueChange={(remindersOn) => set({ remindersOn })}
-          helper={d.remindersOn && !whenNeeded ? t('rx4.b.remindersOnHelper') : t('rx4.b.remindersOffHelper')}
+          helper={d.remindersOn && !whenNeeded ? t('med.m03.remindersOnHelper') : t('rx4.b.remindersOffHelper')}
         />
         <Note testID="rx4-reminders-note" text={t('rx4.b.remindersNote')} />
       </GlassCard>

@@ -9,6 +9,7 @@
 //   leaves them out); a status this app does not know is never offered Taken or Skip.
 // - "Other time" is never later than now.
 import type { DoseDisplayState } from '../../design/status';
+import { t } from '../../design/strings';
 import type { StringKey } from '../../design/strings';
 import type { Dose, IntakeBody, SkipReason, Today, TodayCompact } from '../../services/medicines/medicine-types';
 import { clock, hhmmInZone } from '../medicines/medicineFormat';
@@ -154,7 +155,16 @@ export interface HeroModel {
 export function heroModel(state: TodayScreenState, today: Today | null): HeroModel {
   if (!today || state === 'nothingDue') return { headlineKey: 'today.nothingDueTitle', lines: [], taken: 0, total: 0 };
   const { hero } = today;
-  if (state === 'allDone') return { headlineKey: 'today.heroAllDone', lines: [], taken: hero.taken, total: hero.total };
+  if (state === 'allDone') {
+    // Recorded is not Taken (rule 15): "All done ✓" only when every dose was Taken. Otherwise say what was recorded.
+    if (hero.taken === hero.total) return { headlineKey: 'today.heroAllDone', lines: [], taken: hero.taken, total: hero.total };
+    const skipped = allDoses(today).filter((d) => d.status === 'SKIPPED').length;
+    const missed = allDoses(today).filter((d) => d.status === 'MISSED').length;
+    const parts = [t('today.recorded.taken', { count: String(hero.taken) })];
+    if (skipped > 0) parts.push(t('today.recorded.skipped', { count: String(skipped) }));
+    if (missed > 0) parts.push(t('today.recorded.missed', { count: String(missed) }));
+    return { headlineKey: 'today.heroAllRecorded', lines: [{ key: 'today.recordedLine', params: { parts: parts.join(', ') } }], taken: hero.taken, total: hero.total };
+  }
   const lines: HeroModel['lines'] = [];
   if (hero.nextDose) lines.push({ key: 'today.heroNext', params: { name: hero.nextDose.nameAsWritten, time: clock(hero.nextDose.displayTime) } });
   if (hero.needsConfirming > 0) {

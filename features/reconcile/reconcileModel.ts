@@ -212,7 +212,14 @@ function actionLabel(decision: Decision, line: Pick<Line, 'labels' | 'asNeeded'>
 export function lineActions(line: Line): LineAction[] {
   if (isSettled(line)) return [];
   const recordedOnly = line.decision?.decision === 'record_only';
-  return ORDER.filter((d) => line.allowedDecisions.includes(d) && !(recordedOnly && d === 'record_only')).map((decision) => ({ decision, label: actionLabel(decision, line) }));
+  // A changing dose can't be held by one schedule: no course is offered, only Record Only and Decide Later (M01).
+  const noCourse = dayPattern(line.fields) === 'unsupported' ? new Set<Decision>(['track', 'change', 'restart', 'new_course']) : null;
+  return ORDER.filter((d) => line.allowedDecisions.includes(d) && !(recordedOnly && d === 'record_only') && !noCourse?.has(d)).map((decision) => ({ decision, label: actionLabel(decision, line) }));
+}
+
+/** Why a line offers no Track: its dose or pattern changes over time. */
+export function cannotTrack(line: Pick<Line, 'fields'>): boolean {
+  return dayPattern(line.fields) === 'unsupported';
 }
 
 /** Whether this decision needs a 4B form before it can be confirmed. */
@@ -302,6 +309,32 @@ export function oddFrequency(frequency: string | null): boolean {
   return !!frequency && slotCount(frequency) === null;
 }
 
+/** Wording that changes the dose or the pattern over time ("2 tablets then 1", "taper", "increase"): no single schedule holds it. */
+const CHANGING = /\b(then|taper\w*|tapering|increas\w*|decreas\w*|reduc\w*|titrat\w*|step\s?(up|down)|followed by|thereafter|gradually|alternating doses)\b/;
+/** "every 8 hours": several doses a day, so the person picks the clock times; not a days pattern. */
+const HOURLY = /\b(hour|hours|hourly|hrly|hrs)\b/;
+
+/** Named days, a weekend, a fortnight, "every second day": the prescription picks the days, so the count of doses a day says nothing about them. */
+const NAMED_DAYS = /\b((mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(day|sday|nesday|rsday|urday)?s?|weekends?|weekdays?|fortnight\w*|fortnightly|biweekly|every (second|third|fourth|fifth|two|three|four|five|six|seven|\d+(st|nd|rd|th)) days?|alt(ernate)? days?)\b/;
+
+export type DayPattern =
+  /** Plainly every day, or nothing unusual: a blank days list means every day. */
+  | 'daily'
+  /** Weekly, alternate days, every N days, or unclear: the person must choose the days or the interval. */
+  | 'choose'
+  /** Changing doses: no course can hold it. Record Only or Decide Later. */
+  | 'unsupported';
+
+/** What the prescription says about which days, read from the confirmed or typed values only (rule 13). */
+export function dayPattern(fields: Fields): DayPattern {
+  const text = ['frequency', 'duration', 'instructions', 'amount', 'timing'].map((k) => verifiedValue(fields, k)).filter((x): x is string => x !== null).map(fold).join(' | ');
+  if (CHANGING.test(text)) return 'unsupported';
+  const freq = verifiedValue(fields, 'frequency');
+  if (!freq) return 'daily';
+  if (HOURLY.test(fold(freq)) && !/\b(week|weekly|month|monthly|alternate|every other)\b/.test(fold(freq))) return 'daily';
+  return oddFrequency(freq) || NAMED_DAYS.test(fold(freq)) ? 'choose' : 'daily';
+}
+
 /** "For 8 weeks", "7 days": a plain length only. Anything else is null. */
 export function parseDuration(text: string | null): { n: number; unit: DurationUnit } | null {
   if (!text) return null;
@@ -324,6 +357,8 @@ export function newTrackingDraft(line: Pick<Line, 'asNeeded' | 'fields' | 'label
     d.how = 'whenNeeded';
     return d;
   }
+  // M01: a weekly, alternate-day or unclear prescription never starts as "every day": no day is picked, so Track stays off until the person chooses.
+  if (dayPattern(line.fields) === 'choose') d.how = 'weekdays';
   d.times = Array.from({ length: slotCount(verifiedValue(line.fields, 'frequency')) ?? 1 }, () => null);
   // D14: per-time amounts start empty: the prescription gives no per-time rule, so nothing is guessed. The person may type them.
   d.amounts = d.times.map(() => '');
@@ -649,6 +684,8 @@ export interface ResultLine {
   id: string;
   group: 'medicines' | 'tests' | 'reminders';
   text: string;
+  /** Reminder lines: the dose times, for the shared reminder-state line. */
+  times?: string[];
 }
 
 export interface ResultView {
@@ -698,11 +735,11 @@ export function resultView(data: Reconcile, choices: Choices, results: LineResul
         break;
       case 'track':
         add('medicines', c?.draft?.how === 'whenNeeded' ? t('rx4.r.trackedNeeded', { name }) : t('rx4.r.tracked', { name, schedule: sched, date: shortDate(start, today) }));
-        if (c?.draft?.remindersOn) out.lines.push({ id: `${r.lineId}-rem`, group: 'reminders', text: t('rx4.r.reminderSetting', { name, times: draftTimes(c.draft).map(clock).join(', ') }) });
+        if (c?.draft?.remindersOn) out.lines.push({ id: `${r.lineId}-rem`, group: 'reminders', text: t('rx4.r.reminderSetting', { name, times: draftTimes(c.draft).map(clock).join(', ') }), times: draftTimes(c.draft) });
         break;
       case 'change':
         add('medicines', t('rx4.r.changed', { name, schedule: sched, date: shortDate(start, today) }));
-        if (c?.draft?.remindersOn) out.lines.push({ id: `${r.lineId}-rem`, group: 'reminders', text: t('rx4.r.reminderSetting', { name, times: draftTimes(c.draft).map(clock).join(', ') }) });
+        if (c?.draft?.remindersOn) out.lines.push({ id: `${r.lineId}-rem`, group: 'reminders', text: t('rx4.r.reminderSetting', { name, times: draftTimes(c.draft).map(clock).join(', ') }), times: draftTimes(c.draft) });
         break;
       case 'restart':
         add('medicines', t('rx4.r.restarted', { name, schedule: sched, date: shortDate(start, today) }));

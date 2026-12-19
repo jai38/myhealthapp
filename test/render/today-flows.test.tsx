@@ -64,7 +64,7 @@ describe.each(['light', 'dark'] as const)('every Today state renders (%s)', (the
     if (state === 'newUser' || state === 'newUserComplete' || state === 'toReview-newUser') expect(await screen.findByTestId('s05')).toBeTruthy();
     if (state === 'error') expect(screen.getByTestId('today-notice-error')).toBeTruthy();
     if (state === 'loading') expect(screen.getByTestId('today-loading')).toBeTruthy();
-    if (state === 'allDone') expect(screen.getByTestId('today-hero')).toHaveTextContent(txt('All done for today ✓'));
+    if (state === 'allDone') expect(screen.getByTestId('today-hero')).toHaveTextContent(txt('All of today’s doses are recorded'));
     if (state === 'nothingDue') expect(screen.getByTestId('today-hero')).toHaveTextContent(txt(t('today.nothingDueTitle')));
   });
 });

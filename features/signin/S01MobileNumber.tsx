@@ -8,12 +8,13 @@ import { Text } from '../../design/components/Foundations/Text';
 import { radius, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
+import { SUPPORT_EMAIL } from '../../services/config/support';
 import { canContinueS01 } from './signinModel';
 import { CountryPicker } from './CountryPicker';
 import { countryName, countryShortName, dialCode } from './countries';
 import type { Region } from './countries';
 import { formatNational } from './phoneNumber';
-import { BrandBlock, CheckRow, ErrorNote, Field, InfoNote, InlineLink, Lead, SigninLayout } from './SigninParts';
+import { BrandBlock, CheckRow, ErrorNote, Field, InfoNote, InlineLink, Lead, LinkButton, SigninLayout } from './SigninParts';
 import { S01Illustration, useKeyboardOpen } from './S01Illustration';
 import { LegalPrivacySheet } from '../legal/LegalPrivacyView';
 import type { LegalDocumentId } from '../legal/LegalPrivacyView';
@@ -36,6 +37,9 @@ export interface S01Props {
   sendingBy?: 'WHATSAPP' | 'SMS';
   onContinue: () => void;
   onSendSms?: () => void;
+  /** A01: ask the server again (the outage note's Check Again). */
+  onCheckAgain?: () => void;
+  onContactSupport?: () => void;
   /** Control the country sheet from outside (the dev preview opens it). */
   pickerOpen?: boolean;
   onPickerOpenChange?: (open: boolean) => void;
@@ -58,6 +62,8 @@ export function S01MobileNumber({
   sendingBy = 'WHATSAPP',
   onContinue,
   onSendSms,
+  onCheckAgain,
+  onContactSupport,
   pickerOpen,
   onPickerOpenChange,
   pickerQuery,
@@ -71,9 +77,11 @@ export function S01MobileNumber({
   const open = pickerOpen ?? localOpen;
   const setOpen = onPickerOpenChange ?? setLocalOpen;
   const sending = status === 'sending';
-  const showSms = status === 'noWhatsapp' && smsOffered;
+  const outage = status === 'unavailable';
+  const showSms = (status === 'noWhatsapp' || outage) && smsOffered;
   // "No WhatsApp on this number": without SMS, Continue stays off until the number changes.
-  const enabled = canContinueS01(phone, termsAccepted) && !sending && (status !== 'noWhatsapp' || showSms);
+  // A sign-in outage is the server's, not the number's: Continue stays off until Check Again says it is over.
+  const enabled = canContinueS01(phone, termsAccepted) && !sending && ((status !== 'noWhatsapp' && !outage) || showSms);
   const invalidText = region === 'IN' ? t('s01.invalid') : t('s01.invalidCountry', { country: countryShortName(region) });
   const footer = showSms || (sending && sendingBy === 'SMS') ? (
     <PrimaryButton
@@ -163,8 +171,12 @@ export function S01MobileNumber({
           </View>
         ) : null}
         {status === 'unavailable' ? (
-          <View style={styles.note}>
-            <InfoNote testID="s01-unavailable" body={t('s01.unavailable')} />
+          <View style={styles.note} testID="s01-unavailable-block">
+            <InfoNote testID="s01-unavailable" title={t('s01.unavailableTitle')} body={t('s01.unavailable', { email: SUPPORT_EMAIL })} />
+            <View style={styles.outageActions}>
+              <LinkButton testID="s01-check-again" label={t('s01.checkAgain')} onPress={() => onCheckAgain?.()} />
+              <LinkButton testID="s01-contact-support" label={t('s01.contactSupport')} onPress={() => onContactSupport?.()} />
+            </View>
           </View>
         ) : null}
         {status === 'countryUnsupported' ? (
@@ -196,4 +208,5 @@ const styles = StyleSheet.create({
   heading: { gap: space.xs },
   cc: { minWidth: 84, height: 52, borderRadius: radius.input, borderWidth: 1.5, paddingHorizontal: space.sm, flexDirection: 'row', gap: space.xs, alignItems: 'center', justifyContent: 'center' },
   note: { marginTop: space.md },
+  outageActions: { flexDirection: 'row', justifyContent: 'space-around', marginTop: space.xs },
 });

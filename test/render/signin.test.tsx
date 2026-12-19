@@ -552,3 +552,46 @@ describe('D2: sign-in and onboarding back on the design', () => {
     expect(screen.getByTestId('a02-copy').props.accessibilityLabel).toBe('Copy Code');
   });
 });
+
+describe('S01 sign-in outage (A01)', () => {
+  const outage = () => new PhoneAuthError('OTP_UNAVAILABLE', 503, {});
+  async function toOutage(over: Partial<SigninDeps['client']>) {
+    const made = makeDeps(over);
+    await render(<SigninFlow deps={made.deps} />);
+    await fireEvent.changeText(screen.getByTestId('s01-number'), '9876543210');
+    await fireEvent.press(screen.getByTestId('s01-terms'));
+    await fireEvent.press(screen.getByTestId('s01-continue'));
+    await screen.findByTestId('s01-unavailable');
+    return made;
+  }
+
+  it('turns Continue off, says so plainly, keeps the number and shows the support address', async () => {
+    await toOutage({ requestCode: vi.fn(async () => { throw outage(); }) });
+    expect(screen.getByTestId('s01-continue').props.accessibilityState?.disabled).toBe(true);
+    expect(screen.getByTestId('s01-unavailable-block')).toHaveTextContent(/Sign-in is temporarily unavailable/);
+    expect(screen.getByTestId('s01-unavailable-block')).toHaveTextContent(/support@ayoreni.com/);
+    expect(screen.getByTestId('s01-number').props.value).toContain('98765');
+    expect(screen.queryByTestId('s01-invalid')).toBeNull();
+    expect(screen.queryByTestId('s01-send-sms')).toBeNull();
+    // Typing doesn't clear a server outage.
+    await fireEvent.changeText(screen.getByTestId('s01-number'), '9876543211');
+    expect(screen.getByTestId('s01-continue').props.accessibilityState?.disabled).toBe(true);
+  });
+
+  it('Check Again asks the server again and moves on when it is back; Contact Support opens mail', async () => {
+    const requestCode = vi.fn()
+      .mockRejectedValueOnce(outage())
+      .mockResolvedValueOnce({ requestId: 'req-2', codeLength: 6, expiresInSeconds: 600, resendAfterSeconds: 30, channel: 'WHATSAPP' });
+    const { deps } = await toOutage({ requestCode });
+    await fireEvent.press(screen.getByTestId('s01-contact-support'));
+    expect(deps.openSupport).toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('s01-check-again'));
+    await screen.findByTestId('s02');
+    expect(requestCode).toHaveBeenCalledTimes(2);
+  });
+
+  it('offers SMS only when the server says SMS is on', async () => {
+    await toOutage({ requestCode: vi.fn(async () => { throw new PhoneAuthError('OTP_UNAVAILABLE', 503, { smsAvailable: true }); }) });
+    expect(screen.getByTestId('s01-send-sms')).toBeTruthy();
+  });
+});

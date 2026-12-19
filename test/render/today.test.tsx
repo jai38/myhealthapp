@@ -96,9 +96,11 @@ describe('S06 Today', () => {
     expect(screen.getAllByTestId('today-mark-taken')).toHaveLength(1);
   });
 
-  it('all done: "All done for today ✓", no Mark as Taken', async () => {
+  it('all recorded with a skipped dose: says recorded and counts, never "All done ✓" (M05)', async () => {
     await renderPreview('today', 'allDone');
-    expect(await hero()).toHaveTextContent(/All done for today ✓/);
+    expect(await hero()).toHaveTextContent(/All of today’s doses are recorded/);
+    expect(await hero()).toHaveTextContent(/2 taken, 1 skipped/);
+    expect(await hero()).not.toHaveTextContent(/All done/);
     expect(screen.queryByTestId('today-mark-taken')).toBeNull();
   });
 
