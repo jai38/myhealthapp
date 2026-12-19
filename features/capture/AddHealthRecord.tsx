@@ -68,6 +68,8 @@ export interface AddHealthRecordProps {
   /** "Page removed · Undo" after a remove, until dismissed. */
   undoRemoved?: () => void;
   onDismissRemoved?: () => void;
+  /** The AI reading switch: true or null (unknown, the server default) is on. */
+  aiReading?: boolean | null;
 }
 
 export function AddHealthRecord(p: AddHealthRecordProps) {
@@ -228,6 +230,16 @@ export function AddHealthRecord(p: AddHealthRecordProps) {
             progress={p.upload.total > 0 ? p.upload.done / p.upload.total : 0}
             label={p.upload.done >= p.upload.total ? t('srx01.saving') : t('srx01.uploading', { page: p.upload.done + 1, total: p.upload.total })}
           />
+        ) : null}
+        {has && p.upload.kind !== 'uploading' ? (
+          <View style={styles.aiNote} testID="srx01-ai-note">
+            <Text variant="caption" style={{ color: c.text.secondary }} testID="srx01-ai-line">
+              {p.aiReading === false ? t('srx01.aiOffLine') : t('srx01.aiOnLine')}
+            </Text>
+            <Text variant="caption" style={{ color: c.text.secondary }} testID="srx01-noai-line">
+              {t('srx01.noAiLine')}
+            </Text>
+          </View>
         ) : null}
         {p.upload.kind === 'failed' ? (
           <View style={[styles.note, { backgroundColor: c.dose.missed.bg }]} accessibilityRole="alert" testID="srx01-failed">
@@ -496,6 +508,7 @@ const styles = StyleSheet.create({
   pdfBadge: { width: 48, height: 58, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   removeFile: { width: size.touchMin, height: size.touchMin, borderRadius: size.touchMin / 2, alignItems: 'center', justifyContent: 'center' },
   link: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: size.touchMin, alignSelf: 'flex-start' },
+  aiNote: { gap: space.xs },
   note: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, padding: space.md, borderRadius: radius.input },
   noteRow: { alignItems: 'center' },
   tip: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

@@ -57,7 +57,21 @@ export function resultSections(items: ReadingItem[]): ResultGroup[] {
 
 /** How many results are clear and unchecked: what "Confirm N Clear Results" will confirm (LAB-OD-02). */
 export function clearUncheckedCount(items: ReadingItem[], kind: string): number {
-  return items.filter((i) => i.kind === kind && i.state === 'needs_check' && !hasUnclear(i) && !i.fields.some((x) => x.source === 'unable')).length;
+  return items.filter((i) => i.kind === kind && i.state === 'needs_check' && !hasUnclear(i) && !i.fields.some((x) => x.source === 'unable') && !(kind === 'result' && isFlaggedResult(i))).length;
+}
+
+const NORMAL_FLAGS = new Set(['n', 'normal', 'wnl', '-', '--']);
+
+/** A lab result the backend leaves out of bulk confirm (V01-a): a printed flag that isn't a "normal" marker, or a critical note. */
+export function isFlaggedResult(item: ReadingItem): boolean {
+  const flag = valueOf(item, 'flag');
+  if (flag !== null && !NORMAL_FLAGS.has(flag.trim().toLowerCase())) return true;
+  return valueOf(item, 'criticalNote') !== null;
+}
+
+/** Unchecked results that need the person's own look: flagged or critical, unchecked. */
+export function flaggedUncheckedCount(items: ReadingItem[]): number {
+  return items.filter((i) => i.kind === 'result' && i.state === 'needs_check' && isFlaggedResult(i)).length;
 }
 
 /** The flag exactly as the report printed it. Nothing is added: no arrow, no colour for high or low. */

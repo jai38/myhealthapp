@@ -16,7 +16,7 @@ import type { CheckViewProps } from './checkViews';
 import { AddRow, AmountRow, DetailsCard, DoseCard, ItemCard, LineRow, PaymentRow, ResultRow, SectionNote, TextBlock, TotalCard, parts as styles, type RequiredCopy } from './checkParts';
 import { InlineNote, QuietConfirm } from './ReadingParts';
 import { activeItems, formatDocumentDate, isUnresolved, sectionView } from './readingModel';
-import { BILL_LINES_SHOWN, clearUncheckedCount, isUnreadableOther, resultSections, sortDoses, writtenByLine } from './typedModel';
+import { BILL_LINES_SHOWN, clearUncheckedCount, flaggedUncheckedCount, isUnreadableOther, resultSections, sortDoses, writtenByLine } from './typedModel';
 import { DETAILS_FIELDS, TYPE_REVIEWS, type ReviewSection } from './typeRegistry';
 
 const COPY: Record<string, RequiredCopy> = { results: 'results', doses: 'doses', medicines: 'meds' };
@@ -226,10 +226,16 @@ function ResultsList({ s, p, items }: { s: ReviewSection; p: CheckViewProps; ite
   const { color: c } = useTheme();
   const groups = resultSections(items);
   const clear = clearUncheckedCount(items, 'result');
+  const flagged = flaggedUncheckedCount(items);
   return (
     <View style={styles.group}>
       {clear > 0 ? (
         <QuietConfirm testID="results-confirm-clear" label={clear === 1 ? t('reading.lab.confirmClearOne') : t('reading.lab.confirmClear', { count: clear })} loading={p.busy} onPress={() => p.onConfirmGroup(s.group.group)} />
+      ) : null}
+      {flagged > 0 ? (
+        <Text variant="caption" style={{ color: c.text.secondary }} testID="results-flagged-note">
+          {t('reading.lab.flaggedNote')}
+        </Text>
       ) : null}
       {groups.map((g, n) => (
         <View key={g.section ?? `none-${n}`} style={styles.group} testID={`results-section-${n}`}>

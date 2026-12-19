@@ -124,15 +124,19 @@ describe.each(THEMES)('Laboratory report (%s)', (theme) => {
     expect(text('item-it-res-3-value')).toBe('—');
   });
 
-  it('Confirm 5 Clear Results confirms only the clear ones; the unclear result stays unchecked', async () => {
+  it('Confirm 3 Clear Results confirms only the clear ones; flagged, critical and unclear results stay unchecked', async () => {
     const { api } = await mount('lab', {}, theme);
-    expect(await find('results-confirm-clear')).toHaveProp('accessibilityLabel', 'Confirm 5 Clear Results');
+    expect(await find('results-confirm-clear')).toHaveProp('accessibilityLabel', 'Confirm 3 Clear Results');
+    expect(await find('results-flagged-note')).toBeTruthy();
     await press('results-confirm-clear');
     await waitFor(() => expect(called(api, 'confirmGroup:results')).toBe(true));
     await waitFor(() => expect(chip('it-res-1')).toBe('Confirmed'));
     expect(chip('it-res-4')).toBe('Confirmed');
+    expect(chip('it-res-2')).not.toBe('Confirmed');
+    expect(chip('it-res-5')).not.toBe('Confirmed');
+    expect(id('results-flagged-note')).toBeTruthy();
     expect(id('item-it-res-3-chip')).toHaveProp('accessibilityLabel', 'Needs attention');
-    expect(text('check-progress')).toMatch(/^5 of 6 results checked · 1 needs attention$/);
+    expect(text('check-progress')).toMatch(/^3 of 6 results checked · 1 needs attention$/);
     absent('results-confirm-clear');
   });
 
