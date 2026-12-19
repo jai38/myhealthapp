@@ -40,12 +40,12 @@ describe('Android build config (S03, S04)', () => {
 describe('release bundle (S01)', () => {
   const load = (nodeEnv: string) => {
     const prev = process.env.NODE_ENV;
-    process.env.NODE_ENV = nodeEnv;
+    (process.env as Record<string, string | undefined>).NODE_ENV = nodeEnv;
     try {
       delete require.cache[require.resolve('../metro.config.js')];
       return require('../metro.config.js').resolver.blockList as RegExp | RegExp[] | undefined;
     } finally {
-      process.env.NODE_ENV = prev;
+      (process.env as Record<string, string | undefined>).NODE_ENV = prev;
       delete require.cache[require.resolve('../metro.config.js')];
     }
   };

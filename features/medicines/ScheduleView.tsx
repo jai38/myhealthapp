@@ -53,6 +53,7 @@ import {
   timesValue,
   scheduleTimesOf,
   unitForForm,
+  nextDoses,
   unitLabel,
   withAddedSlot,
   withAmount,
@@ -475,7 +476,7 @@ function Page3(p: ScheduleViewProps) {
         {row(t('med.m03.sum.reminders'), d.remindersOn && d.how !== 'whenNeeded' ? t('med.m03.sum.remindersOn') : t('med.m03.sum.remindersOff'), 2, 'reminders')}
         {d.how === 'whenNeeded' ? null : (
           <View style={styles.sumNote}>
-            <ReminderStateLine testID="med-reminder-state" remindersOn={d.remindersOn} times={scheduleTimesOf(d)} />
+            <ReminderStateLine testID="med-reminder-state" remindersOn={d.remindersOn} times={scheduleTimesOf(d)} doses={nextDoses(d, p.today, 10)} today={p.today} />
           </View>
         )}
       </GlassCard>

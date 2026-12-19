@@ -18,6 +18,7 @@ import { t, type StringKey } from '../../design/strings';
 import type { CourseDetail, Dose } from '../../services/medicines/medicine-types';
 import { clock, hhmmInZone, shortDate, shownDoseTime, shownScheduleTime, timeWithNote } from './medicineFormat';
 import { doseAmount } from '../today/todayModel';
+import { draftFromCourse, nextDoses } from './scheduleModel';
 import {
   courseMeta,
   detailActions,
@@ -324,7 +325,7 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
                     <Text variant="caption" style={{ color: c.text.secondary }} testID="med-detail-reminders">
                       {iso.remindersOn ? t('pn.m02.switchOn') : t('pn.m02.switchOff')}
                     </Text>
-                    <ReminderStateLine testID="med-detail-reminder-state" remindersOn={iso.remindersOn} times={iso.times} />
+                    <ReminderStateLine testID="med-detail-reminder-state" remindersOn={iso.remindersOn} times={iso.times} doses={nextDoses(draftFromCourse(k, q.today), q.today, 10)} today={q.today} />
                     {iso.everyHours ? (
                       <View style={styles.everyLine} testID="med-detail-every">
                         <Text variant="caption" style={{ color: c.text.secondary }}>

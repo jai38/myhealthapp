@@ -380,6 +380,7 @@ export const medicineStrings = {
   'med.next3.title': 'Next 3 doses',
   'med.next3.line': '{day}, {date} · {time}',
   'rs.next': 'Next alert on this phone · {time}',
+  'rs.nextOn': 'Next alert on this phone · {day} {date}, {time}',
   'rs.off': 'Alerts off for this medicine',
   'rs.blocked': 'Notifications are blocked · Open Settings',
   'rs.otherPhone': 'Rings on your other phone',
