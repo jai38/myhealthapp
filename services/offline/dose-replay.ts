@@ -7,7 +7,9 @@
 // (409 INTAKE_EXISTS, 404, any other 4xx) removes it from the queue and makes it a refused item the person sees:
 // the server's entry wins and nothing is dropped without saying so (ED-01 §6).
 import { ApiError } from '../api/client';
-import { medicinesApi, type MedicinesApi } from '../medicines/medicines-service';
+import { api as appApi } from '../api/client';
+import { createMedicinesApi, medicinesApi, type MedicinesApi } from '../medicines/medicines-service';
+import { getActingProfile } from '../profile/acting-profile';
 import type { IntakeBody } from '../medicines/medicine-types';
 import { doseQueue, type DoseQueue, type QueuedDose, type RefusedReason } from './dose-queue';
 
@@ -42,7 +44,12 @@ export function classify(e: unknown): 'later' | RefusedReason {
   return 'rejected';
 }
 
-export function createReplayer(deps: { queue?: DoseQueue; api: () => ReplayApi; now?: () => Date }) {
+/** The API for one profile: an entry is sent to the profile it was tapped on, whichever one is current now. */
+export function replayApiFor(profileId: string | null): ReplayApi {
+  return profileId ? createMedicinesApi(appApi.forProfile(profileId)) : medicinesApi;
+}
+
+export function createReplayer(deps: { queue?: DoseQueue; api: (profileId: string | null) => ReplayApi; now?: () => Date }) {
   const queue = deps.queue ?? doseQueue;
   const now = deps.now ?? (() => new Date());
   let running: Promise<ReplayResult> | null = null;
@@ -54,10 +61,11 @@ export function createReplayer(deps: { queue?: DoseQueue; api: () => ReplayApi; 
 
   const run = async (): Promise<ReplayResult> => {
     const result: ReplayResult = { sent: 0, refused: 0, waiting: false };
-    const api = deps.api();
     for (;;) {
-      const [head] = await queue.list();
+      const [head] = await (queue.listAll ?? queue.list)();
       if (!head) return result;
+      // Sent to the profile it was tapped on; an entry from before Phase 12 is the person's own.
+      const api = deps.api(head.profileId ?? getActingProfile()?.ownProfileId ?? null);
       try {
         if (head.kind === 'undo') await api.deleteIntake(head.entryId as string);
         else await api.recordIntake(head.courseId, bodyFor(head));
@@ -114,4 +122,4 @@ export function createReplayer(deps: { queue?: DoseQueue; api: () => ReplayApi; 
 export type Replayer = ReturnType<typeof createReplayer>;
 
 /** The app's one replayer, over the real API. */
-export const doseReplayer: Replayer = createReplayer({ api: () => medicinesApi });
+export const doseReplayer: Replayer = createReplayer({ api: replayApiFor });

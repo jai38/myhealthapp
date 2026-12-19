@@ -901,6 +901,11 @@ export const en = {
   'api.networkError': 'Network connection unavailable or failed',
   'api.sessionExpired': 'Session expired or unauthorized',
   'api.httpError': 'HTTP {status} Error',
+  'api.viewOnly': 'You have view only access to this profile. You can look, but not change anything.',
+
+  'family.viewOnly': 'View only. You cannot change this profile.',
+  'family.accessRemoved': "You no longer have access to {name}'s profile",
+  'family.accessRemovedNoName': 'You no longer have access to that profile',
 
   'auth.loginFailed': 'Login failed. Please check your credentials.',
   'auth.signupFailed': 'Registration failed. Please try again.',

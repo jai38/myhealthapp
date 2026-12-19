@@ -2,7 +2,10 @@
 // cannot reach the server is kept here: Mark as Taken, Skip, Missed (S07) and Undo (rule 14). Nothing creates an
 // entry by itself: not a reminder, a delivered or snoozed notification, a reload or a replay (rules 14, 15).
 //
-// Storage is the secure store (chunked, this device only), keyed to the signed-in user. An entry holds a course id,
+// Storage is the secure store (chunked, this device only), keyed to the signed-in user, and each entry to the
+// PROFILE it was tapped on (Phase 12): `list()` and `refused()` show only the current profile's, so nothing tapped
+// on Mom's profile appears on yours. Switching profile never drops an entry; the replay sends each one to its own
+// profile. An entry without a profile (saved before Phase 12) is the person's own. An entry holds a course id,
 // the dose's date and time, the status, the tap time and a `clientEntryId`: no names, no reasons beyond the code
 // the server already knows (rule 8). It is cleared by the D12 wipe and never dropped by age.
 //
@@ -17,6 +20,7 @@ import {
 } from '../security/default-wipe-steps';
 import { registerUnsentCounter, registerWipeStep } from '../security/local-wipe';
 import type { SnapshotStorage } from '../emergency/card-snapshot';
+import { getActingProfile } from '../profile/acting-profile';
 
 export const CHUNK = 1500;
 const VERSION = 1;
@@ -39,6 +43,8 @@ export interface QueuedDose {
   entryId?: string;
   /** When the person tapped (ISO). Tap order is the order of the list. */
   tappedAt: string;
+  /** The profile the tap was about. Missing: the person's own (saved before Phase 12). */
+  profileId?: string;
 }
 
 export type RefusedReason = 'exists' | 'gone' | 'rejected';
@@ -51,6 +57,7 @@ export interface RefusedDose {
   scheduledTime: string;
   reason: RefusedReason;
   at: string;
+  profileId?: string;
 }
 
 interface Payload {
@@ -89,8 +96,10 @@ export type RecordInput = DoseKeyParts & {
 };
 
 export interface DoseQueue {
-  /** What waits to be sent, in tap order, for the signed-in person only. */
+  /** What waits to be sent, in tap order, for the signed-in person and the CURRENT profile only. */
   list(): Promise<QueuedDose[]>;
+  /** Everything that waits for the signed-in person, every profile. The replay sends from this. */
+  listAll(): Promise<QueuedDose[]>;
   /** Updates the server refused that the person has not yet seen. */
   refused(): Promise<RefusedDose[]>;
   /** How many wait: a number only (rule 8). Readable after the session has ended, until the wipe clears it. */
@@ -111,13 +120,35 @@ export interface DoseQueue {
   subscribe(listener: () => void): () => void;
 }
 
+/** Which profile is current, and the person's own. null: no profile in play (signed out, or a test without one). */
+export interface QueueScope {
+  profileId: string;
+  ownProfileId: string;
+}
+const actingScope = (): QueueScope | null => {
+  const a = getActingProfile();
+  return a ? { profileId: a.profileId, ownProfileId: a.ownProfileId } : null;
+};
+
 export function createDoseQueue(deps: {
   storage: SnapshotStorage;
   auth: QueueAuth;
   newId: () => string;
   chunkSize?: number;
+  scope?: () => QueueScope | null;
 }): DoseQueue {
   const { storage, auth } = deps;
+  const scope = deps.scope ?? actingScope;
+  /** The profile an entry belongs to; an entry from before Phase 12 is the person's own. */
+  const profileOf = (i: { profileId?: string }): string | null => i.profileId ?? scope()?.ownProfileId ?? null;
+  const inScope = (i: { profileId?: string }): boolean => {
+    const sc = scope();
+    return sc === null || profileOf(i) === sc.profileId;
+  };
+  const stamp = (): { profileId?: string } => {
+    const sc = scope();
+    return sc ? { profileId: sc.profileId } : {};
+  };
   const chunkSize = deps.chunkSize ?? CHUNK;
   const listeners = new Set<() => void>();
   const emit = () => listeners.forEach((l) => l());
@@ -198,8 +229,9 @@ export function createDoseQueue(deps: {
   const empty = (userId: string): Payload => ({ v: VERSION, userId, items: [], refused: [] });
 
   return {
-    list: () => serial(async () => (await mine())?.items ?? []),
-    refused: () => serial(async () => (await mine())?.refused ?? []),
+    list: () => serial(async () => ((await mine())?.items ?? []).filter(inScope)),
+    listAll: () => serial(async () => (await mine())?.items ?? []),
+    refused: () => serial(async () => ((await mine())?.refused ?? []).filter(inScope)),
     count: () =>
       serial(async () => {
         const p = await readPayload();
@@ -221,9 +253,10 @@ export function createDoseQueue(deps: {
           ...(input.actualAt ? { actualAt: input.actualAt } : {}),
           ...(input.skipReason ? { skipReason: input.skipReason } : {}),
           tappedAt: tappedAt.toISOString(),
+          ...stamp(),
         };
         // A change to a dose that is still queued rewrites it in place. A new id: the old body may not match.
-        const at = p.items.findIndex((i) => i.kind === 'record' && sameDose(i, input));
+        const at = p.items.findIndex((i) => i.kind === 'record' && sameDose(i, input) && inScope(i));
         if (at >= 0) p.items[at] = entry;
         else p.items.push(entry);
         await writePayload(p);
@@ -236,7 +269,7 @@ export function createDoseQueue(deps: {
         const session = auth.getSession();
         if (!session) return 'none';
         const p = (await mine()) ?? empty(session.userId);
-        const at = p.items.findIndex((i) => i.kind === 'record' && sameDose(i, input));
+        const at = p.items.findIndex((i) => i.kind === 'record' && sameDose(i, input) && inScope(i));
         if (at >= 0) {
           p.items.splice(at, 1);
           await writePayload(p);
@@ -251,6 +284,7 @@ export function createDoseQueue(deps: {
           scheduledTime: input.scheduledTime,
           entryId: input.entryId,
           tappedAt: tappedAt.toISOString(),
+          ...stamp(),
         });
         await writePayload(p);
         emit();
@@ -261,7 +295,7 @@ export function createDoseQueue(deps: {
       serial(async () => {
         const p = await mine();
         if (!p) return false;
-        const at = p.items.findIndex((i) => i.kind === 'record' && sameDose(i, dose));
+        const at = p.items.findIndex((i) => i.kind === 'record' && sameDose(i, dose) && inScope(i));
         if (at < 0) return false;
         p.items.splice(at, 1);
         await writePayload(p);
@@ -284,6 +318,7 @@ export function createDoseQueue(deps: {
             scheduledTime: item.scheduledTime,
             reason: outcome.refused,
             at: at.toISOString(),
+            ...(item.profileId ? { profileId: item.profileId } : {}),
           });
         }
         await writePayload(p);

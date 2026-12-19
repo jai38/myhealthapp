@@ -4,7 +4,10 @@
 // ever records one (rules 14 and 15). Medicine names never leave the phone.
 import { AppState } from 'react-native';
 import { authService } from '../auth/auth-service';
-import { medicinesApi } from '../medicines/medicines-service';
+import { api as appApi } from '../api/client';
+import { createMedicinesApi, medicinesApi } from '../medicines/medicines-service';
+import { getActingProfile } from '../profile/acting-profile';
+import { profileNamedBy, switchForTap } from '../profile/tap-profile';
 import { notificationsApi } from '../notifications/notifications-client';
 import type { Course } from '../medicines/medicine-types';
 import { onCoursesChanged } from './changes';
@@ -51,8 +54,14 @@ function deviceZone(): string {
   }
 }
 
-async function loadActiveCourses(): Promise<ReminderCourse[]> {
-  const list = await medicinesApi.listCourses('scheduled', 'all');
+/**
+ * Phase 12: this phone rings only for its OWNER's own medicines. The request names the person's own profile
+ * whatever profile is current, so switching to Mom's never schedules her doses here. What a manager needs to know
+ * about Mom's doses comes from the server's follow-up push, not from a local schedule.
+ */
+export async function loadActiveCourses(): Promise<ReminderCourse[]> {
+  const own = getActingProfile()?.ownProfileId;
+  const list = await (own ? createMedicinesApi(appApi.forProfile(own)) : medicinesApi).listCourses('scheduled', 'all');
   return list.courses as Course[];
 }
 
@@ -206,7 +215,13 @@ export interface ServerPushPlaces {
   centre?: () => void;
   /** POST /notifications/:id/read. Best effort. Defaults to the app's own client. */
   markRead?: (notificationId: string) => Promise<unknown>;
+  /**
+   * Phase 12: makes `profileId` the current profile before the tap opens its place. Resolves false when that
+   * profile is not open to this person any more (nothing is then opened). Without it, no switch is made.
+   */
+  switchProfile?: (profileId: string) => Promise<boolean>;
 }
+
 
 /**
  * Reacts to the person's own action on a reminder. Snooze schedules the same notification once, 15 minutes
@@ -220,6 +235,16 @@ export async function handleReminderResponse(res: ResponseLike, openToday: () =>
 
   const content = res.notification?.request?.content;
   const data = (content?.data ?? null) as { type?: string; courseIds?: unknown; recordId?: unknown; notificationId?: unknown } | null;
+  // A tap (not Snooze, not a dismiss) on something of ours first moves to the profile it is about.
+  const isTap = res.actionIdentifier !== ACTION_SNOOZE && !(res.actionIdentifier && res.actionIdentifier.endsWith('.DISMISS'));
+  const ours =
+    !!data &&
+    (data.type === 'record_reminder' ||
+      data.type === TYPE_DOSE ||
+      data.type === TYPE_KEEP_GOING ||
+      typeof data.notificationId === 'string' ||
+      profileNamedBy(data) !== null);
+  if (ours && isTap && !(await switchForTap(data, places.switchProfile))) return;
   // D13: a record-checking reminder opens that record (the app lock comes first, as for any open). It changes nothing.
   if (data?.type === 'record_reminder') {
     if (res.actionIdentifier && res.actionIdentifier.endsWith('.DISMISS')) return;
@@ -238,6 +263,12 @@ export async function handleReminderResponse(res: ResponseLike, openToday: () =>
       // A read that could not be sent is not retried.
     }
     (data.type === 'new_phone' ? places.phones : places.centre)?.();
+    return;
+  }
+  // Phase 12: a follow-up push about someone else's dose carries `{ type, patientProfileId }` only. After the switch it
+  // opens the Notification centre, where the item names the person. Nothing is recorded by it (rules 14, 15).
+  if (data && profileNamedBy(data) !== null && data.type !== TYPE_DOSE && data.type !== TYPE_KEEP_GOING) {
+    if (isTap) places.centre?.();
     return;
   }
   if (!data || (data.type !== TYPE_DOSE && data.type !== TYPE_KEEP_GOING)) return; // not one of ours

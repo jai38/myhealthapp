@@ -1,0 +1,120 @@
+// The app's side of every /family route and POST /auth/claim (api.md, "Family flows"). Identity is the token's:
+// these routes are owner-only, so the API client sends the person's own profile id on them whatever the current
+// profile is. No screen calls this yet (Phase 12 A1). Nothing here logs a name, a number or a code (rule 8).
+import { z } from 'zod';
+import { api as defaultApi, ApiError, type ApiClient } from '../api/client';
+import {
+  AccessChangeSchema,
+  AccessListSchema,
+  ActivityListSchema,
+  AiReadingSchema,
+  AlertChangeSchema,
+  ClaimResultSchema,
+  ConsentCodeSchema,
+  ConsentResultSchema,
+  CreatedChildSchema,
+  DeletionWarningSchema,
+  GrantStatusReplySchema,
+  IncomingRequestSchema,
+  InviteReplySchema,
+  ManagedListSchema,
+  RequestCancelSchema,
+  type AccessList,
+  type ActivityList,
+  type AlertLevel,
+  type ClaimResult,
+  type ConsentCode,
+  type DeletionWarning,
+  type FamilyAccessLevel,
+  type IncomingRequest,
+  type InviteReply,
+  type ManagedList,
+  type NewChildInput,
+} from './family-types';
+
+export interface FamilyApi {
+  /** GET /family/managed. 404 when `FAMILY_PROFILES_ENABLED` is off. */
+  listManaged(): Promise<ManagedList>;
+  /** POST /family/requests: the reply is the same for any number (no lookup). */
+  requestAdult(phone: string, accessLevel: FamilyAccessLevel): Promise<InviteReply>;
+  /** GET /family/requests/incoming */
+  incomingRequests(): Promise<IncomingRequest[]>;
+  /** POST /family/requests/:grantId/consent/code: a code to the consenting person's own number. */
+  consentCode(grantId: string, installId: string, channel?: 'SMS' | 'WHATSAPP'): Promise<ConsentCode>;
+  /** POST /family/requests/:grantId/consent */
+  consent(grantId: string, body: { requestId: string; code: string; noticeVersion: string }): Promise<{ grantId: string; status: 'ACTIVE'; accessLevel: FamilyAccessLevel }>;
+  /** POST /family/requests/:grantId/decline */
+  decline(grantId: string): Promise<{ grantId: string; status: string }>;
+  /** DELETE /family/requests/:requestId: the sender withdraws a waiting request. */
+  cancelRequest(requestId: string): Promise<{ requestId: string; status: string }>;
+  /** PATCH /family/access/:grantId: raising to FULL needs `requestId` and `code`. */
+  changeAccess(grantId: string, body: { accessLevel: FamilyAccessLevel; requestId?: string; code?: string }): Promise<{ grantId: string; accessLevel: FamilyAccessLevel }>;
+  /** DELETE /family/access/:grantId: the owner removes a manager. */
+  removeAccess(grantId: string): Promise<{ grantId: string; status: string }>;
+  /** DELETE /family/grants/:grantId: the person ends their own link. */
+  stopManaging(grantId: string): Promise<{ grantId: string; status: string }>;
+  /** GET /family/access?profileId= */
+  listAccess(profileId?: string): Promise<AccessList>;
+  /** GET /family/access/activity */
+  accessActivity(limit?: number): Promise<ActivityList>;
+  /** POST /family/children/consent/code */
+  childConsentCode(installId: string, channel?: 'SMS' | 'WHATSAPP'): Promise<ConsentCode>;
+  /** POST /family/children. 404 when the child switch is off. */
+  createChild(input: NewChildInput): Promise<{ profileId: string; grantId: string; name: string; role: 'GUARDIAN'; accessLevel: 'FULL' }>;
+  /** POST /family/children/:profileId/guardians */
+  inviteGuardian(profileId: string, phone: string): Promise<InviteReply>;
+  /** PUT /family/children/:profileId/ai-reading */
+  setChildAiReading(profileId: string, enabled: boolean): Promise<{ profileId: string; enabled: boolean; changedAt: string }>;
+  /** POST /family/children/:profileId/handover (from the 18th birthday). */
+  startHandover(profileId: string, phone: string): Promise<InviteReply>;
+  /** POST /family/access/:grantId/decision: the new owner keeps or removes a former guardian. */
+  decideFormerGuardian(grantId: string, decision: 'KEEP' | 'REMOVE', accessLevel?: FamilyAccessLevel): Promise<unknown>;
+  /** GET /family/deletion-warning: show before POST /account/deletion. */
+  deletionWarning(): Promise<DeletionWarning>;
+  /** PATCH /family/grants/:grantId: the person's own alerts for that link. */
+  setAlertLevel(grantId: string, alertLevel: AlertLevel): Promise<{ grantId: string; alertLevel: AlertLevel }>;
+  /** PUT /auth/devices/current/lock-screen-names */
+  setLockScreenNames(enabled: boolean): Promise<unknown>;
+  /** POST /auth/claim: a new session. The caller saves it through the auth service. */
+  claim(dateOfBirth: string): Promise<ClaimResult>;
+}
+
+async function data<S extends z.ZodTypeAny>(reply: Promise<unknown>, schema: S): Promise<z.output<S>> {
+  const parsed = z.object({ data: schema }).safeParse(await reply);
+  if (!parsed.success) throw new ApiError(422, 'SCHEMA_VALIDATION_ERROR', 'API response did not match expected schema');
+  return parsed.data.data as z.output<S>;
+}
+
+const enc = encodeURIComponent;
+
+export function createFamilyApi(client: Pick<ApiClient, 'get' | 'post' | 'put' | 'patch' | 'delete'> = defaultApi): FamilyApi {
+  return {
+    listManaged: () => data(client.get('/family/managed'), ManagedListSchema),
+    requestAdult: (phone, accessLevel) => data(client.post('/family/requests', { phone, accessLevel }), InviteReplySchema),
+    incomingRequests: () => data(client.get('/family/requests/incoming'), z.array(IncomingRequestSchema)),
+    consentCode: (grantId, installId, channel) =>
+      data(client.post(`/family/requests/${enc(grantId)}/consent/code`, { installId, ...(channel ? { channel } : {}) }), ConsentCodeSchema),
+    consent: (grantId, body) => data(client.post(`/family/requests/${enc(grantId)}/consent`, body), ConsentResultSchema),
+    decline: (grantId) => data(client.post(`/family/requests/${enc(grantId)}/decline`), GrantStatusReplySchema),
+    cancelRequest: (requestId) => data(client.delete(`/family/requests/${enc(requestId)}`), RequestCancelSchema),
+    changeAccess: (grantId, body) => data(client.patch(`/family/access/${enc(grantId)}`, body), AccessChangeSchema),
+    removeAccess: (grantId) => data(client.delete(`/family/access/${enc(grantId)}`), GrantStatusReplySchema),
+    stopManaging: (grantId) => data(client.delete(`/family/grants/${enc(grantId)}`), GrantStatusReplySchema),
+    listAccess: (profileId) => data(client.get(profileId ? `/family/access?profileId=${enc(profileId)}` : '/family/access'), AccessListSchema),
+    accessActivity: (limit) => data(client.get(limit ? `/family/access/activity?limit=${limit}` : '/family/access/activity'), ActivityListSchema),
+    childConsentCode: (installId, channel) =>
+      data(client.post('/family/children/consent/code', { installId, ...(channel ? { channel } : {}) }), ConsentCodeSchema),
+    createChild: (input) => data(client.post('/family/children', input), CreatedChildSchema),
+    inviteGuardian: (profileId, phone) => data(client.post(`/family/children/${enc(profileId)}/guardians`, { phone }), InviteReplySchema),
+    setChildAiReading: (profileId, enabled) => data(client.put(`/family/children/${enc(profileId)}/ai-reading`, { enabled }), AiReadingSchema),
+    startHandover: (profileId, phone) => data(client.post(`/family/children/${enc(profileId)}/handover`, { phone }), InviteReplySchema),
+    decideFormerGuardian: (grantId, decision, accessLevel) =>
+      data(client.post(`/family/access/${enc(grantId)}/decision`, { decision, ...(accessLevel ? { accessLevel } : {}) }), z.unknown()),
+    deletionWarning: () => data(client.get('/family/deletion-warning'), DeletionWarningSchema),
+    setAlertLevel: (grantId, alertLevel) => data(client.patch(`/family/grants/${enc(grantId)}`, { alertLevel }), AlertChangeSchema),
+    setLockScreenNames: (enabled) => data(client.put('/auth/devices/current/lock-screen-names', { enabled }), z.unknown()),
+    claim: (dateOfBirth) => data(client.post('/auth/claim', { dateOfBirth }), ClaimResultSchema),
+  };
+}
+
+export const familyApi: FamilyApi = createFamilyApi();

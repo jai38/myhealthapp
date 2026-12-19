@@ -1,8 +1,8 @@
-// An in-memory cache that belongs to one signed-in person. It is emptied when the session ends or the
-// signed-in user changes, and every read and write is checked against the current user as well, so
+// An in-memory cache that belongs to one signed-in person AND one profile (Phase 12: the profile the person is
+// acting on). It is emptied when the session ends, the signed-in user changes or the current profile changes, and every read and write is checked against the current user as well, so
 // one person's doses or medicines can never be shown to another on the same phone. Nothing is
 // written to disk. The clearing is not left to a screen.
-import { authService } from './auth-service';
+import { currentScopeKey, subscribeScope } from '../profile/scope';
 
 export interface SessionCache<T> {
   get(key: string): T | undefined;
@@ -12,12 +12,13 @@ export interface SessionCache<T> {
 
 export function createSessionCache<T>(): SessionCache<T> {
   const entries = new Map<string, T>();
-  // The user the entries belong to. null means nobody is signed in: a sign-in as anyone clears them.
-  let owner: string | null = authService.getSession()?.userId ?? null;
+  // The (account, profile) the entries belong to. null means nobody is signed in: a sign-in as anyone clears them.
+  const scope = currentScopeKey;
+  let owner: string | null = scope();
 
-  // Re-check on every access: the user may have changed between two events.
+  // Re-check on every access: the user or the profile may have changed between two events.
   const sync = (): void => {
-    const current = authService.getSession()?.userId ?? null;
+    const current = scope();
     if (current !== owner) {
       entries.clear();
       owner = current;
@@ -25,7 +26,7 @@ export function createSessionCache<T>(): SessionCache<T> {
   };
 
   // Signing out or switching user clears at once, whether or not any screen is mounted.
-  authService.subscribe(() => {
+  subscribeScope(() => {
     sync();
   });
 
