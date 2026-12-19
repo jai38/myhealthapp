@@ -29,6 +29,8 @@ import { useTheme } from '../../design/theme';
 import { t, type StringKey } from '../../design/strings';
 import type { FoodTiming, Kind } from '../../services/medicines/medicine-types';
 import { clock } from './medicineFormat';
+import { ReminderStateLine } from '../notifications/ReminderStateLine';
+import { NextDosesPreview } from './NextDosesPreview';
 import { LabelledSteps, NoteCard, PageHeader, PinnedFooter, partStyles } from './MedicineParts';
 import { TimeAmountField } from './TimeAmountField';
 import {
@@ -49,6 +51,7 @@ import {
   startEndValue,
   timeToHhmm,
   timesValue,
+  scheduleTimesOf,
   unitForForm,
   unitLabel,
   withAddedSlot,
@@ -470,7 +473,13 @@ function Page3(p: ScheduleViewProps) {
         {instructions ? row(t('med.m03.sum.instructions'), instructions, 2, 'instructions') : null}
         {row(t('med.m03.sum.startEnd'), startEndValue(d, p.today), 2, 'startend')}
         {row(t('med.m03.sum.reminders'), d.remindersOn && d.how !== 'whenNeeded' ? t('med.m03.sum.remindersOn') : t('med.m03.sum.remindersOff'), 2, 'reminders')}
+        {d.how === 'whenNeeded' ? null : (
+          <View style={styles.sumNote}>
+            <ReminderStateLine testID="med-reminder-state" remindersOn={d.remindersOn} times={scheduleTimesOf(d)} />
+          </View>
+        )}
       </GlassCard>
+      <NextDosesPreview draft={d} today={p.today} testID="med-next-doses" />
 
       {p.mode === 'add' ? (
         p.duplicate.kind === 'none' ? (
@@ -544,7 +553,7 @@ function Page3Footer(p: ScheduleViewProps) {
 
 // ---- Sheets ----------------------------------------------------------------------------------------
 
-function Stepperish({ value, onChange, label, min, max, testID }: { value: number; onChange: (n: number) => void; label: string; min: number; max: number; testID: string }) {
+export function Stepperish({ value, onChange, label, min, max, testID }: { value: number; onChange: (n: number) => void; label: string; min: number; max: number; testID: string }) {
   const { color: c } = useTheme();
   return (
     <View style={styles.stepRow}>
@@ -699,6 +708,7 @@ const styles = StyleSheet.create({
   sumHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg },
   sumTile: { width: 40, height: 40, borderRadius: radius.iconChip, alignItems: 'center', justifyContent: 'center' },
   stepper: { paddingHorizontal: space.lg },
+  sumNote: { paddingHorizontal: space.lg, paddingBottom: space.md },
   gap2: { gap: space.sm },
   footer: { gap: space.sm },
   buttons: { flexDirection: 'row', gap: space.md, alignItems: 'center' },

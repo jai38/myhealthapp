@@ -27,6 +27,7 @@ import {
   isSettled,
   labelViews,
   lineActions,
+  cannotTrack,
   lineMeta,
   lineTitle,
   primaryCourse,
@@ -147,6 +148,11 @@ function MedicineCard({ line, p }: { line: Line; p: ReviewListProps }) {
       ) : (
         <>
           {needsDoctor ? <Checkbox testID={`rx4-doctor-${id}`} label={t('rx4.doctorChecked')} checked={doctorOk} onChange={(v) => h.doctor(id, v)} /> : null}
+          {!settled && cannotTrack(line) ? (
+            <Text variant="caption" style={{ color: c.text.secondary }} testID={`rx4-cannot-track-${id}`}>
+              {t('rx4.b.unsupportedWhy')}
+            </Text>
+          ) : null}
           {actions.length > 0 ? (
             <ChipRow testID={`rx4-actions-${id}`}>
               {actions.map((a, i) => (

@@ -11,6 +11,7 @@ import { Text } from '../../design/components/Foundations/Text';
 import { size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
+import { ReminderStateLine } from '../notifications/ReminderStateLine';
 import { Frame, ActionButton, Note, rxStyles } from './ReconcileParts';
 import type { ResultLine, ResultView } from './reconcileModel';
 
@@ -132,7 +133,7 @@ export function ResultScreen(p: ResultScreenProps) {
       ) : null}
       {rem.length > 0 ? (
         <Group testID="rx4-result-reminders" title={t('rx4.r.group.reminders')} icon="notifications-outline" lines={rem}>
-          <Note testID="rx4-result-reminder-note" text={t('rx4.r.reminderNote')} />
+          <ReminderStateLine testID="rx4-result-reminder-state" remindersOn times={rem.flatMap((l) => l.times ?? [])} />
         </Group>
       ) : null}
       {tests.length > 0 ? <Group testID="rx4-result-tests" title={t('rx4.r.group.tests')} icon="clipboard-outline" lines={tests} /> : null}

@@ -35,6 +35,7 @@ import {
   needsCurrentUse,
   needsSetup,
   newTrackingDraft,
+  dayPattern,
   primaryCourse,
   resultView,
   trackingMissing,
@@ -367,6 +368,8 @@ export default function ReconcileFlow({ recordId, nav, api = reconcileApi, medic
     const line = lineOf(setup.lineId);
     // A past start is allowed only for a medicine the person already took.
     if (trackingMissing(setup.draft, today, true) !== null) return;
+    // M01: a changing dose never becomes a course, and a non-daily prescription needs a chosen pattern.
+    if (line && (dayPattern(line.fields) === 'unsupported' || (dayPattern(line.fields) === 'choose' && setup.draft.how === 'daily'))) return;
     setChoice(setup.lineId, {
       decision: setup.decision,
       draft: setup.draft,
