@@ -43,6 +43,8 @@
 | Baseline | Design system, S01–S07, A01–A04 (commit `8c62eb0`) | 2026-11-22 |
 Not locked: landing page (owner's review).
 
+**19 Dec 2026 versioned changes (owner, LOCKED):** R-DOC-02 v1.1 ⋯ menu with Rename · M03 v1.2 Unit chips (nothing preselected) + amount at each time · M04 v1.1 Unit chips · R-00 v1.2 search bar · S-RX-04 v1.2 no More chip · M02 v1.3 ⋯ menu (Edit Details, Edit Schedule, Delete) + Amount row + Remind me switch (active scheduled only) · HM-01 v1.4 Units: Your profile (height, weight) + Readings. Live canvas files are patched in place by `claude-design/generators/patch-2026-12-19.py` (run on files downloaded from the canvas).
+
 ## 4. Key decisions to remember (cross-cutting)
 **Statuses (ST-01):** doses Upcoming · Due now (2 h, or until the same medicine's next dose) · Taken (explicit tap only) · Skipped · Missed (user only) · Not confirmed. Snooze has no word ("Reminder again at …"). Courses Active · Paused · Stopped · Completed (auto the day after the user-set end date; Extend Course) · **Prescribed, not started** (was "Not in daily list"); label **When needed** (was "As needed"). Reminder notifications: Snooze 15 min only, generic lock-screen text.
 

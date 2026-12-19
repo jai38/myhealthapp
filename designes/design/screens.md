@@ -260,7 +260,7 @@ Spec: `specs/R-CON-01-medical-conditions.md`. Records → Medical Conditions (Ph
 Spec: `specs/NB-01-notification-centre.md`. Today bell (count, 9+) → Notifications: NEEDS YOUR ATTENTION (records to check, doctors’ words to review, card review, reminders blocked, download ready, new phone, recovery code used — done automatically when completed) and UPDATES (Today · This week · Earlier). No medicine reminders, no marketing; swipe to dismiss; Mark All Read; all caught up state.
 
 
-### Design updates 19 Dec 2026 (owner decisions via lead, after the 18 Dec audit) — design REVIEW
+### Design updates 19 Dec 2026 (owner decisions via lead, after the 18 Dec audit) — design APPROVED 2026-12-19 ("Approve updates") · LOCKED
 Versioned changes on locked boards, published to the canvas: R-DOC-02 v1.1 (⋯ menu with Rename) · M03 v1.2 (Unit chips, nothing preselected; amount at each time) · M04 v1.1 (Unit chips) · R-00 v1.2 (search bar) · S-RX-04 v1.2 (no More chip; all actions as chips) · M02 v1.3 (⋯ menu Edit Details / Edit Schedule / Delete; Amount row; Remind me switch) · HM-01 v1.4 / PR-01 v1.4 note (Units: height and weight units). S03 gender and the M03 allergy tick / time-zone note already match.
 
 ## Profile
