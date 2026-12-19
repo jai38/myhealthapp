@@ -18,7 +18,7 @@ import { shareCard, type ShareDeps, type ShareKind, type ShareOutcome } from '..
 import { deviceShareDeps, type ImageTarget } from '../../services/emergency/share-device';
 import { ErrorNote } from '../signin/SigninParts';
 import { shareHtml } from './shareHtml';
-import { DEFAULT_SHARE_OPTIONS, buildShareModel, type ShareModel, type ShareOptions } from './shareModel';
+import { DEFAULT_SHARE_OPTIONS, buildShareModel, sharePreviewLines, type ShareModel, type ShareOptions } from './shareModel';
 
 /** The words above the ticks. The contact sentence goes when the contact is left off. */
 export function confirmText(kind: ShareKind, includeContact: boolean): string {
@@ -54,7 +54,7 @@ export function ShareCardSheet({ visible, card, onClose, makeDeps = deviceShareD
       live.current = false;
     };
   }, []);
-  // A fresh sheet each time it opens: the ticks start on again.
+  // A fresh sheet each time it opens: the contact and the date of birth start off.
   useEffect(() => {
     if (visible) {
       setStep(startAt);
@@ -92,6 +92,19 @@ export function ShareCardSheet({ visible, card, onClose, makeDeps = deviceShareD
               <Text variant="body" style={{ color: c.text.primary }} testID="share-confirm-text">
                 {confirmText(kind, options.includeContact)}
               </Text>
+              <View testID="share-preview" accessibilityLabel={t('ecard.share.previewTitle')} style={[styles.preview, { borderColor: c.bg.divider, backgroundColor: c.bg.glass }]}>
+                <Text variant="overline" style={{ color: c.text.secondary }}>
+                  {t('ecard.share.previewTitle')}
+                </Text>
+                {sharePreviewLines(model).map((l) => (
+                  <Text key={l.id} variant="caption" testID={`share-preview-${l.id}`} style={{ color: c.text.primary }}>
+                    {l.text}
+                  </Text>
+                ))}
+                <Text variant="caption" style={{ color: c.text.secondary }}>
+                  {t('ecard.share.previewCopies')}
+                </Text>
+              </View>
               <TickRow testID="share-tick-contact" label={t('ecard.share.includeContact')} checked={options.includeContact} onChange={(includeContact) => setOptions((o) => ({ ...o, includeContact }))} />
               <TickRow testID="share-tick-dob" label={t('ecard.share.includeDob')} checked={options.includeDob} onChange={(includeDob) => setOptions((o) => ({ ...o, includeDob }))} />
               {step === 'failed' ? <ErrorNote testID="share-failed" body={t('ecard.share.failed')} /> : null}
@@ -247,6 +260,7 @@ const styles = StyleSheet.create({
   body: { gap: space.md, paddingBottom: space.lg },
   flex: { flex: 1 },
   how: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderWidth: 1, borderRadius: radius.card, padding: space.lg, minHeight: 64 },
+  preview: { borderWidth: 1, borderRadius: radius.card, padding: space.md, gap: space.xs },
   tick: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 },
   // Drawn off the screen so it can be captured; never seen.
   offscreen: { position: 'absolute', left: -10000, top: 0 },

@@ -3,7 +3,7 @@
 // permission). Synthetic data only ("Asha Test", "Testmed", "Testflutter"); no network.
 import { describe, expect, it, vi } from 'vitest';
 import { cardAsShown, medicalIdFields, medicalIdText } from '../features/emergency/medicalIdModel';
-import { DEFAULT_SHARE_OPTIONS, buildShareModel, shareModelText } from '../features/emergency/shareModel';
+import { DEFAULT_SHARE_OPTIONS, buildShareModel, shareModelText, sharePreviewLines } from '../features/emergency/shareModel';
 import { shareHtml } from '../features/emergency/shareHtml';
 import { shareCard, type ShareDeps } from '../services/emergency/share-card';
 import { cleanPhone, devicePicker, pickedFrom } from '../services/profile/contact-picker';
@@ -84,7 +84,7 @@ describe('the Share Card model (EM-01 §7)', () => {
   const build = (card: EmergencyCard, over: Partial<typeof DEFAULT_SHARE_OPTIONS> = {}) => buildShareModel(card, { ...DEFAULT_SHARE_OPTIONS, ...over }, CARD_NOW, ZONE);
 
   it('AT-EM-10: has the logo title, the sections in the card’s order, the source line and the date', () => {
-    const m = build(setCard());
+    const m = build(setCard(), { includeDob: true });
     expect(m.title).toBe('Emergency card');
     expect(m.sections.map((s) => s.id)).toEqual(['allergies', 'medicines', 'conditions', 'implants']);
     expect(m.footer).toBe('Information added or confirmed by Asha Test. Made on 11 Dec 2026 with Ayoreni.');
@@ -106,7 +106,25 @@ describe('the Share Card model (EM-01 §7)', () => {
     const text = shareModelText(off);
     expect(text).not.toMatch(/Ravi Test|\+919876501234|Emergency contact|No emergency contact|Brother/);
     expect(shareHtml(off)).not.toMatch(/Ravi Test|\+919876501234|Brother/);
-    expect(shareModelText(build(setCard()))).toMatch(/Ravi Test/);
+    expect(shareModelText(build(setCard(), { includeContact: true }))).toMatch(/Ravi Test/);
+  });
+
+  it('D02: the contact\'s number and the date of birth are off unless the person turns them on', () => {
+    expect(DEFAULT_SHARE_OPTIONS).toEqual({ includeContact: false, includeDob: false });
+    const m = build(setCard());
+    expect(m.contact).toBeNull();
+    expect(m.born).toBeNull();
+    expect(shareModelText(m)).not.toMatch(/Ravi Test|\+919876501234|1992|Born/);
+  });
+
+  it('D02: the preview lines come from the same model as the file, so they match what is shared', () => {
+    const off = sharePreviewLines(build(setCard())).map((l) => l.text).join('\n');
+    expect(off).toMatch(/Date of birth: not included/);
+    expect(off).toMatch(/Emergency contact: not included/);
+    expect(off).not.toMatch(/Ravi Test|9876501234|1992/);
+    const on = sharePreviewLines(build(setCard(), { includeContact: true, includeDob: true })).map((l) => l.text).join('\n');
+    expect(on).toMatch(/Ravi Test/);
+    expect(on).toMatch(/Born 12 Mar 1992/);
   });
 
   it('with Include date of birth off there is no date of birth or age, and the gender stays', () => {

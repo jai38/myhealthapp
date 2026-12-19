@@ -23,7 +23,8 @@ export interface ShareOptions {
   includeContact: boolean;
   includeDob: boolean;
 }
-export const DEFAULT_SHARE_OPTIONS: ShareOptions = { includeContact: true, includeDob: true };
+// Release review D02: the contact's number and the date of birth leave the phone only when the person ticks them.
+export const DEFAULT_SHARE_OPTIONS: ShareOptions = { includeContact: false, includeDob: false };
 
 export type ShareKind = 'image' | 'pdf';
 
@@ -134,3 +135,26 @@ export function shareModelText(m: ShareModel): string {
   return parts.filter((p): p is string => !!p).join('\n');
 }
 
+
+export interface SharePreviewLine {
+  id: string;
+  /** "Emergency contact: Not included" or "Allergies: 2". */
+  text: string;
+}
+
+/**
+ * The "What leaves your phone" lines. Read from the model that the image and the PDF are drawn from, so the
+ * preview can never say something the file does not (release review D02).
+ */
+export function sharePreviewLines(m: ShareModel): SharePreviewLine[] {
+  const lines: SharePreviewLine[] = [
+    { id: 'person', text: t('ecard.share.previewPerson', { name: m.name ?? t('ecard.share.previewNoName'), blood: m.bloodGroup }) },
+    ...m.sections.map((s) => ({ id: s.id, text: t('ecard.share.previewCount', { section: s.title, count: String(s.lines.length) }) })),
+    { id: 'dob', text: m.born ? t('ecard.share.previewDobOn', { born: m.born }) : t('ecard.share.previewDobOff') },
+    {
+      id: 'contact',
+      text: m.contact ? t('ecard.share.previewContactOn', { name: m.contact.name ?? '', phone: m.contact.phone ?? '' }).trim() : t('ecard.share.previewContactOff'),
+    },
+  ];
+  return lines;
+}

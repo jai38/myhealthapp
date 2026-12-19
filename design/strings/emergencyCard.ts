@@ -149,6 +149,16 @@ export const emergencyCardStrings = {
   'ecard.share.unavailable': 'Sharing isn’t available on this phone.',
   'ecard.share.dialogTitle': 'Emergency card',
   'ecard.share.imageLabel': 'Your emergency card, as it will be shared',
+  // Release review D02: what leaves the phone, read from the same model as the file.
+  'ecard.share.previewTitle': 'What will be shared',
+  'ecard.share.previewPerson': '{name} · Blood group: {blood}',
+  'ecard.share.previewNoName': 'No name',
+  'ecard.share.previewCount': '{section}: {count} shown',
+  'ecard.share.previewDobOn': 'Date of birth included: {born}',
+  'ecard.share.previewDobOff': 'Date of birth: not included',
+  'ecard.share.previewContactOn': 'Emergency contact included: {name} {phone}',
+  'ecard.share.previewContactOff': 'Emergency contact: not included',
+  'ecard.share.previewCopies': 'A copy you send stays with whoever gets it, even if you change your card later.',
 
   // ---- Emergency contact: Pick from contacts (T14) ----
   'em.pick': 'Pick from Contacts',

@@ -187,9 +187,19 @@ describe.each(THEMES)('Share Card (%s)', (theme) => {
     expect(id('share-how-image')).toHaveProp('accessibilityLabel', 'As an image');
     expect(id('share-how-pdf')).toHaveProp('accessibilityLabel', 'As a PDF');
     await press('share-how-image');
+    // D02: both start off. The preview says so, and the image holds neither.
+    expect(id('share-tick-contact')).toHaveProp('accessibilityState', expect.objectContaining({ checked: false }));
+    expect(id('share-tick-dob')).toHaveProp('accessibilityState', expect.objectContaining({ checked: false }));
+    expect(id('share-preview-contact')).toHaveTextContent('Emergency contact: not included');
+    expect(id('share-preview-dob')).toHaveTextContent('Date of birth: not included');
+    expect(maybeImg('share-image-born')).toBeNull();
+    expect(maybeImg('share-image-contact')).toBeNull();
+    await press('share-tick-contact');
+    await press('share-tick-dob');
     expect(id('share-confirm-text')).toHaveTextContent('This image shows your health details. Anyone you send it to can keep and forward it. It includes your emergency contact’s number.', { exact: false });
-    expect(id('share-tick-contact')).toHaveProp('accessibilityState', expect.objectContaining({ checked: true }));
-    expect(id('share-tick-dob')).toHaveProp('accessibilityState', expect.objectContaining({ checked: true }));
+    expect(id('share-preview-contact')).toHaveTextContent('Ravi Test', { exact: false });
+    expect(id('share-preview-dob')).toHaveTextContent('Born 12 Mar 1992', { exact: false });
+    expect(img('share-image-contact')).toBeTruthy();
     // The image: logo area, title, source line and date, drawn light whatever the theme.
     expect(img('share-image-title')).toHaveTextContent('Emergency card', { exact: false });
     expect(img('share-image-footer')).toHaveTextContent('Information added or confirmed by Asha Test. Made on 11 Dec 2026 with Ayoreni.', { exact: false });
@@ -203,6 +213,7 @@ describe.each(THEMES)('Share Card (%s)', (theme) => {
     const { spy } = await mountCardWithShare({ theme });
     await press('ecard-share');
     await press('share-how-image');
+    await press('share-tick-contact');
     await press('share-tick-contact');
     expect(id('share-tick-contact')).toHaveProp('accessibilityState', expect.objectContaining({ checked: false }));
     expect(id('share-confirm-text')).toHaveTextContent('This image shows your health details. Anyone you send it to can keep and forward it.', { exact: false });
@@ -219,6 +230,8 @@ describe.each(THEMES)('Share Card (%s)', (theme) => {
     await mountCardWithShare({ theme });
     await press('ecard-share');
     await press('share-how-image');
+    await press('share-tick-dob');
+    expect(img('share-image-born')).toBeTruthy();
     await press('share-tick-dob');
     expect(maybeImg('share-image-born')).toBeNull();
     expect(within(img('share-image')).queryByText(/1992|Born/, HIDDEN)).toBeNull();
@@ -238,6 +251,7 @@ describe.each(THEMES)('Share Card (%s)', (theme) => {
     await press('ecard-share');
     await press('share-how-pdf');
     expect(id('share-confirm-text')).toHaveTextContent('This PDF shows your health details.', { exact: false });
+    await press('share-tick-contact');
     await press('share-go');
     await waitFor(() => expect(spy.calls).toEqual(['pdf', 'share:pdf', 'remove:card.pdf']));
     expect(spy.html[0]).toContain('Penicillin');
