@@ -13,11 +13,11 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="width: 2266px; height: 3596px; box-sizing: border-box; padding: 48px; background: #E9EEF4; font-family: 'Plus Jakarta Sans', sans-serif; color: #0F172A; display: flex; flex-direction: column; gap: 56px">
+<div style="width: 2708px; height: 3596px; box-sizing: border-box; padding: 48px; background: #E9EEF4; font-family: 'Plus Jakarta Sans', sans-serif; color: #0F172A; display: flex; flex-direction: column; gap: 56px">
   <div style="display: flex; flex-direction: column; gap: 16px">
     <div style="font-size: 22px; line-height: 32px; font-weight: 700; letter-spacing: -0.02em">Light · full scroll</div>
     <div style="display: flex; gap: 40px">
-      <sc-for list="{{light}}" as="it" hint-placeholder-count="5">
+      <sc-for list="{{light}}" as="it" hint-placeholder-count="6">
         <div style="display: flex; flex-direction: column; gap: 10px; width: 402px">
           <div style="font-size: 15px; line-height: 24px; font-weight: 600; color: #5B6B7F">{{it.label}}</div>
           <div style="width: 402px; height: 1640px; border-radius: 44px; overflow: hidden; box-shadow: 0 20px 50px rgba(20,60,120,0.16)">
@@ -30,7 +30,7 @@ body{margin:0}
   <div style="display: flex; flex-direction: column; gap: 16px">
     <div style="font-size: 22px; line-height: 32px; font-weight: 700; letter-spacing: -0.02em">Dark · full scroll</div>
     <div style="display: flex; gap: 40px">
-      <sc-for list="{{dark}}" as="it" hint-placeholder-count="5">
+      <sc-for list="{{dark}}" as="it" hint-placeholder-count="6">
         <div style="display: flex; flex-direction: column; gap: 10px; width: 402px">
           <div style="font-size: 15px; line-height: 24px; font-weight: 600; color: #5B6B7F">{{it.label}}</div>
           <div style="width: 402px; height: 1640px; border-radius: 44px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.30)">
@@ -42,10 +42,10 @@ body{margin:0}
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2266,"height":3596}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2708,"height":3596}}'>
 class Component extends DCLogic {
   renderVals() {
-    const states = [{"state": "paused", "label": "Paused from a summary \u00b7 Sources"}, {"state": "stopped", "label": "Stopped \u00b7 Start a New Course"}, {"state": "asneeded", "label": "As needed \u00b7 Log a Dose"}, {"state": "reaction", "label": "Reaction on record"}, {"state": "corrected", "label": "Prescription corrected"}];
+    const states = [{"state": "paused", "label": "Paused from a summary \u00b7 Sources"}, {"state": "stopped", "label": "Stopped \u00b7 Start a New Course"}, {"state": "asneeded", "label": "As needed \u00b7 Log a Dose"}, {"state": "reaction", "label": "Reaction on record"}, {"state": "corrected", "label": "Prescription corrected"}, {"state": "menu", "label": "\u22ef menu \u00b7 Edit Details, Edit Schedule, Delete (v1.3)"}];
     return {
       light: states.map((s) => ({ ...s, theme: 'light' })),
       dark: states.map((s) => ({ ...s, theme: 'dark' }))

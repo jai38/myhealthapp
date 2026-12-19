@@ -198,14 +198,16 @@ width:402px;height:874px;background:var(--bg);overflow:hidden;position:relative;
 <p class="sht">Delete this prescription?</p><p class="shs">The original and everything you checked will be removed from Ayoreni.</p>
 <div class="dl2"><p><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"></rect><path d="M9.5 10l4.5 4.5"></path></svg><span>Medicines you track from it <b>keep running</b>. You can stop them in Medications.</span></p><p><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"></path></svg><span>2 linked records stay. Only the link is removed.</span></p></div>
 <div class="sbtns"><button class="btn red" type="button">Delete</button><button class="btn2" type="button">Cancel</button></div></div></sc-if>
+<sc-if value="{{isMenu}}" hint-placeholder-val="{{ false }}"><div style="position:absolute;inset:0;background:rgba(7,17,31,.18);z-index:30"></div><div role="menu" style="position:absolute;top:108px;right:16px;width:236px;border-radius:16px;background:var(--card);border:1px solid var(--bd);box-shadow:0 16px 40px rgba(0,0,0,.22);backdrop-filter:blur(30px);z-index:31;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:center;height:50px;padding:0 16px;font-size:16px;font-weight:600;color:var(--t1);">Change Type</div><div style="display:flex;justify-content:space-between;align-items:center;height:50px;padding:0 16px;font-size:16px;font-weight:600;color:var(--t1);border-top:1px solid var(--hair);">Share Original</div><div style="display:flex;justify-content:space-between;align-items:center;height:50px;padding:0 16px;font-size:16px;font-weight:600;color:var(--t1);border-top:1px solid var(--hair);">Save to Files</div><div style="display:flex;justify-content:space-between;align-items:center;height:50px;padding:0 16px;font-size:16px;font-weight:600;color:var(--t1);border-top:1px solid var(--hair);">Rename</div><div style="display:flex;justify-content:space-between;align-items:center;height:50px;padding:0 16px;font-size:16px;font-weight:600;color:#D0101F;border-top:1px solid var(--hair);">Delete Record</div></div></sc-if>
 <div class="home"></div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"state":{"editor":"enum","options":["partial","verified","edit","affected","reminder","changetype","delete","restricted"],"default":"partial"},"$preview":{"width":402,"height":874}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"state":{"editor":"enum","options":["partial","verified","edit","affected","reminder","changetype","delete","restricted","menu"],"default":"partial"},"$preview":{"width":402,"height":874}}'>
 class Component extends DCLogic {
   renderVals() {
     const t = this.props.theme ?? 'light';
-    const s = this.props.state ?? 'partial';
+    const s0 = this.props.state ?? 'partial';
+    const s = s0 === 'menu' ? 'verified' : s0;
     const ver = s === 'verified', aff = s === 'affected';
     return {
       rootCls: 'rd' + (t === 'dark' ? ' dark' : ''),
@@ -215,7 +217,7 @@ class Component extends DCLogic {
       hasRem: s === 'partial',
       isAffected: aff, notAffected: !aff,
       histTxt: aff ? 'Dose for Amlodipine changed 24 Nov — needs checking again' : 'Saved 22 Nov · 3 items checked 22 Nov',
-      isEdit: s === 'edit', isRemind: s === 'reminder', isType: s === 'changetype', isDel: s === 'delete'
+      isMenu: s0 === 'menu', isEdit: s === 'edit', isRemind: s === 'reminder', isType: s === 'changetype', isDel: s === 'delete'
     };
   }
 }
