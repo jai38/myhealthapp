@@ -536,3 +536,33 @@ export { daysBetween };
 export function startBody(d: ScheduleDraft, timeZone: string): StartCourseBody {
   return { schedule: scheduleInput(d, timeZone) };
 }
+
+// ---- M03: adding a time to the medicine the person already takes ---------------------------------------------
+
+export type AddTimeBlock = 'cadence' | 'noTimes' | 'sameTimes';
+
+/**
+ * The existing course's schedule with the new draft's times added (PUT /courses/:id/schedule). Only when both repeat the
+ * same way on fixed times: a different cadence is a different medicine plan, and is never merged silently. The existing
+ * end date, reminders switch and per-time amounts stay as they are; a new time keeps its own amount when that differs
+ * from the existing medicine's.
+ */
+export function mergeNewTimes(existing: CourseDetail, d: ScheduleDraft, today: string, timeZone: string): { ok: true; input: ScheduleInput } | { ok: false; reason: AddTimeBlock } {
+  const ex = draftFromCourse(existing, today);
+  const fixed = (h: HowOften) => h === 'daily' || h === 'weekdays' || h === 'interval';
+  const sameDays = [...ex.weekdays].sort().join() === [...d.weekdays].sort().join();
+  if (!existing.schedule || !fixed(ex.how) || ex.how !== d.how || !sameDays || (d.how === 'interval' && ex.intervalDays !== d.intervalDays)) return { ok: false, reason: 'cadence' };
+  const wanted = d.times.map((tm, i) => ({ tm, i })).filter((x): x is { tm: Time24; i: number } => x.tm !== null);
+  if (wanted.length === 0) return { ok: false, reason: 'noTimes' };
+  const have = ex.times.map((tm, i) => ({ tm, a: amountAt(ex, i) })).filter((x): x is { tm: Time24; a: string } => x.tm !== null);
+  const keys = new Set(have.map((x) => timeToHhmm(x.tm)));
+  const ownAmount = amountText(d);
+  const added = wanted
+    .filter((x) => !keys.has(timeToHhmm(x.tm)))
+    .map((x) => ({ tm: x.tm, a: amountAt(d, x.i).trim() || (ownAmount !== '' && ownAmount !== (existing.amountPerDose ?? '').trim() ? ownAmount : '') }));
+  if (added.length === 0) return { ok: false, reason: 'sameTimes' };
+  const all = [...have, ...added];
+  ex.times = all.map((x) => x.tm);
+  ex.amounts = all.map((x) => x.a);
+  return { ok: true, input: { ...scheduleInput(ex, timeZone), endDate: existing.schedule.endDate ?? undefined } };
+}

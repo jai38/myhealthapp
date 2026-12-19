@@ -552,7 +552,10 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
           region={region}
           onRegionChange={(next) => {
             setRegion(next);
-            if (s01 !== 'sending' && s01 !== 'unavailable') setS01('idle');
+            // A02: a new country re-reads what is typed with that country's rules.
+            const digits = phoneField ? fieldDigits(phoneField, next).digits : '';
+            setPhoneField(digits);
+            if (s01 !== 'sending' && s01 !== 'unavailable') setS01(digits && !parseMobile(digits, next) ? 'invalid' : 'idle');
           }}
           phone={phoneField}
           onPhoneChange={(text) => {
@@ -592,8 +595,17 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
           resendSecondsLeft={state.sentAtMs === null ? 0 : resendSecondsLeft(state.sentAtMs, state.resendAfterSeconds, nowMs)}
           onResend={(channel) => state.phone && void sendCode(toPhone(state.region, state.phone), channel, 'S02')}
           onVerify={() => void verify(code)}
-          onBack={() => dispatch({ type: 'BACK' })}
+          onBack={() => {
+            // A02: nothing from this code attempt is kept: not the digits, the error, nor a cooldown.
+            setCode('');
+            setS02({ kind: 'idle' });
+            setCooldownEndsAt(null);
+            dispatch({ type: 'BACK' });
+          }}
           onChangeNumber={() => {
+            setCode('');
+            setS02({ kind: 'idle' });
+            setCooldownEndsAt(null);
             setPhoneField(state.phone ?? '');
             setRegion(state.region);
             dispatch({ type: 'CHANGE_NUMBER' });

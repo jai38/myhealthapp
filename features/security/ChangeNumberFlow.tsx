@@ -18,7 +18,7 @@ import { A02Enter, A02Show } from '../signin/SecurityScreens';
 import { S02Code } from '../signin/S02Code';
 import { DEFAULT_REGION } from '../signin/countries';
 import type { Region } from '../signin/countries';
-import { fieldDigits, formatInternational, parseMobile, splitE164 } from '../signin/phoneNumber';
+import { fieldDigits, formatInternational, maskMobile, parseMobile, splitE164 } from '../signin/phoneNumber';
 import { CODE_LENGTH, codeFromPaste, formatRecoveryCode } from '../signin/signinModel';
 import { deviceRecheck } from './PrivacySecurityFlow';
 import type { RecheckResult } from './PrivacySecurityFlow';
@@ -472,7 +472,7 @@ export function ChangeNumberFlow({ deps: overrides, onExit }: ChangeNumberFlowPr
           copy={{
             stepLabel: t('cn.step2'),
             title: t('cn.codeTitle'),
-            subtitle: t(sent?.channel === 'SMS' ? 'cn.sentNewSms' : 'cn.sentNew', { phone: newPhone ? formatInternational(newPhone.region, newPhone.national) : '' }),
+            subtitle: t(sent?.channel === 'SMS' ? 'cn.sentNewSms' : 'cn.sentNew', { phone: newPhone ? maskMobile(newPhone.region, newPhone.national) : '' }),
             changeNumberLabel: t('cn.wrongNumber'),
             verifyLabel: t('cn.continue'),
           }}

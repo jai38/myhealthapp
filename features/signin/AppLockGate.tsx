@@ -25,6 +25,8 @@ export function AppLockGate({ children, initiallyLocked = false, unlock = unlock
   const enabled = useRef(false);
   // When the app went to the background, or null when that move did not count (opened UI, or not left at all).
   const leftAt = useRef<number | null>(null);
+  // The app was left for something Ayoreni opened: the lock waits a short grace, then applies on return (S06).
+  const leftForOwnUi = useRef(false);
   const prompting = useRef(false);
 
   useEffect(() => {
@@ -34,12 +36,14 @@ export function AppLockGate({ children, initiallyLocked = false, unlock = unlock
     });
     const sub = AppState.addEventListener('change', (next) => {
       if (next === 'background') {
-        // Something Ayoreni opened (camera, picker, share sheet, phone settings) doesn't start the timer.
-        leftAt.current = isAyoreniOpenedUiActive() ? null : Date.now();
+        // Something Ayoreni opened (camera, picker, share sheet, phone settings) doesn't lock as the app leaves,
+        // but the time away is still counted, so the lock is checked when the person comes back.
+        leftForOwnUi.current = isAyoreniOpenedUiActive();
+        leftAt.current = Date.now();
       }
       if (next !== 'active') {
         // "Right away" locks as the app leaves, before anything can be seen in the app switcher.
-        if (next === 'background' && leftAt.current !== null) {
+        if (next === 'background' && !leftForOwnUi.current) {
           void Promise.all([isAppLockOn(), getLockAfter()]).then(([on, choice]) => {
             enabled.current = on;
             if (on && choice === 'now') {
@@ -52,10 +56,12 @@ export function AppLockGate({ children, initiallyLocked = false, unlock = unlock
       }
       // Back in the foreground. Re-read, so turning the lock on or off in Profile takes effect without a restart.
       const left = leftAt.current;
+      const ownUi = leftForOwnUi.current;
       leftAt.current = null;
+      leftForOwnUi.current = false;
       void Promise.all([isAppLockOn(), getLockAfter()]).then(([on, choice]) => {
         enabled.current = on;
-        if (shouldLockOnReturn({ enabled: on, choice, leftAt: left, now: Date.now() })) {
+        if (shouldLockOnReturn({ enabled: on, choice, leftAt: left, now: Date.now(), ownUi })) {
           setFailed(false);
           setLocked(true);
         }

@@ -114,3 +114,38 @@ describe('with app lock off', () => {
     expect(locked()).toBe(false);
   });
 });
+
+describe('Release review S06: the lock is re-checked on return from our own pickers', () => {
+  const awayInOwnUi = (ms: number) =>
+    act(async () => {
+      await withAyoreniOpenedUi(async () => {
+        emitAppState('background');
+        await Promise.resolve();
+        later(ms);
+        emitAppState('active');
+      });
+    });
+
+  it('a quick trip to the camera or share sheet still does not lock', async () => {
+    await awayInOwnUi(20_000);
+    await settle();
+    expect(locked()).toBe(false);
+  });
+
+  it('a long stay in a picker locks on return, so no health data is left showing', async () => {
+    await awayInOwnUi(10 * 60_000);
+    await settle();
+    expect(locked()).toBe(true);
+  });
+
+  it('with Lock after 5 minutes, 4 minutes in a picker opens and 6 locks', async () => {
+    await setLockAfter('5m');
+    await awayInOwnUi(4 * 60_000);
+    await settle();
+    expect(locked()).toBe(false);
+    await act(async () => { await vi.advanceTimersByTimeAsync(1500); });
+    await awayInOwnUi(6 * 60_000);
+    await settle();
+    expect(locked()).toBe(true);
+  });
+});

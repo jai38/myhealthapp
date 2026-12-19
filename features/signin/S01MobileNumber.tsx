@@ -106,15 +106,17 @@ export function S01MobileNumber({
       {notice}
       <BrandBlock tagline={t('s01.tagline')} compact={keyboardOpen} />
       {keyboardOpen ? null : <S01Illustration />}
-      <View style={styles.heading}>
-        <Text variant="display" align="center" style={{ color: c.text.primary }}>
-          {t('s01.title')}
-        </Text>
-        <Text variant="display" align="center" style={{ color: c.action.blue }}>
-          {t('s01.titleAccent')}
-        </Text>
-        <Lead>{t('s01.lead')}</Lead>
-      </View>
+      {keyboardOpen ? null : (
+        <View style={styles.heading} testID="s01-heading">
+          <Text variant="display" align="center" style={{ color: c.text.primary }}>
+            {t('s01.title')}
+          </Text>
+          <Text variant="display" align="center" style={{ color: c.action.blue }}>
+            {t('s01.titleAccent')}
+          </Text>
+          <Lead>{t('s01.lead')}</Lead>
+        </View>
+      )}
       <GlassCard>
         <Text variant="title3" style={{ color: c.text.primary }}>
           {t('s01.cardTitle')}
@@ -141,7 +143,7 @@ export function S01MobileNumber({
               accessibilityRole="button"
               accessibilityLabel={t('s01.countryButton', { country: countryName(region), code: dialCode(region) })}
               onPress={() => !sending && setOpen(true)}
-              style={[styles.cc, { backgroundColor: c.bg.surface, borderColor: c.bg.divider }]}
+              style={[styles.cc, { backgroundColor: c.bg.surface, borderColor: c.bg.fieldEdge }]}
             >
               <Text variant="bodyStrong" tabular style={{ color: c.text.primary }} testID="s01-country-code">
                 {dialCode(region)}

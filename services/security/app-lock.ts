@@ -54,17 +54,25 @@ export function shouldLockOnReturn({
   choice,
   leftAt,
   now,
+  ownUi = false,
 }: {
   enabled: boolean;
   choice: LockAfter;
   leftAt: number | null;
   now: number;
+  /** The app was left for something Ayoreni opened (camera, picker, share sheet): a short grace, not a free pass. */
+  ownUi?: boolean;
 }): boolean {
   if (!enabled || leftAt === null) return false;
   // A clock that moved backwards is not proof the person was away briefly: lock.
   if (now < leftAt) return true;
-  return now - leftAt >= lockAfterMs(choice);
+  // S06: the grace for Ayoreni's own pickers is brief. Once the chosen time has passed, and the grace with it, lock.
+  const wait = ownUi ? Math.max(lockAfterMs(choice), OWN_UI_GRACE_AWAY_MS) : lockAfterMs(choice);
+  return now - leftAt >= wait;
 }
+
+/** The longest a person can be in the camera, a picker or the share sheet before the lock applies on return. */
+export const OWN_UI_GRACE_AWAY_MS = 60_000;
 
 // Leaving for something Ayoreni opened (the camera, a picker, the share sheet, the phone's settings) doesn't
 // start the timer (PR-04 Screen B, AT-PR4-03 and 11). Anything else the person switches to does.

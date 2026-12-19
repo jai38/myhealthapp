@@ -268,3 +268,18 @@ export function sameNameCourse(courses: readonly Course[], name: string): Course
   if (n === '') return null;
   return courses.find((c) => c.nameAsWritten.trim().toLowerCase() === n) ?? null;
 }
+
+function norm(v: string | null | undefined): string {
+  return (v ?? '').toLowerCase().replace(/\s+/g, '');
+}
+
+/**
+ * M03 (release review): an ACTIVE course that is the same medicine as the one being added: the same name, form and
+ * strength, each compared as written without case or spaces. A missing form or strength matches only a missing one:
+ * "500 mg" is never assumed to be the same as "no strength given".
+ */
+export function sameMedicineCourse(courses: readonly Course[], d: { name: string; form: string | null; strength: string | null }): Course | null {
+  const n = norm(d.name);
+  if (n === '') return null;
+  return courses.find((c) => c.status === 'ACTIVE' && norm(c.nameAsWritten) === n && norm(c.form) === norm(d.form) && norm(c.strength) === norm(d.strength)) ?? null;
+}

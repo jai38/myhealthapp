@@ -2,6 +2,7 @@
 // confirmations (§7), and Delete with its consequences (§8). Views only.
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
 import { Button } from '../../design/components/Actions/Button';
 import { Icon } from '../../design/components/Foundations/Icon';
@@ -13,6 +14,7 @@ import { t } from '../../design/strings';
 import type { DocumentType } from '../../services/records/reading-types';
 import { typeName } from '../reading/readingModel';
 import { typeShortName } from './recordsModel';
+import type { ShareScope } from './recordDetailModel';
 
 export function MenuRow({ icon, label, danger = false, onPress, testID }: { icon: IconName; label: string; danger?: boolean; onPress: () => void; testID: string }) {
   const { color: c } = useTheme();
@@ -103,21 +105,88 @@ export function TypePickSheet({ visible, current, onPick, onClose }: { visible: 
   );
 }
 
-/** Share Original and Save to Files, after a confirmation (§7). Only the original file leaves the app. */
-export function OriginalSheet({ mode, busy, error, onConfirm, onCancel }: { mode: 'share' | 'save' | null; busy: boolean; error: string | null; onConfirm: () => void; onCancel: () => void }) {
+export interface OriginalPreviewPage {
+  id: string;
+  /** The page's picture link once loaded; null while loading or when it failed. */
+  uri: string | null;
+}
+
+/**
+ * Share Original and Save to Files, after a confirmation (§7). The whole original file leaves the app, so the
+ * sheet says so, previews every page, and for one part of a split file says the other parts go too (V04).
+ */
+export function OriginalSheet({
+  mode,
+  busy,
+  error,
+  scope,
+  previewPages,
+  onPreviewPdf,
+  onConfirm,
+  onCancel,
+}: {
+  mode: 'share' | 'save' | null;
+  busy: boolean;
+  error: string | null;
+  scope?: ShareScope | null;
+  previewPages?: OriginalPreviewPage[];
+  onPreviewPdf?: () => void;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
   const { color: c } = useTheme();
+  const split = !!scope?.splitPart;
+  const goKey = mode === 'save' ? (split ? 'rec02.save.goWhole' : 'rec02.save.go') : split ? 'rec02.share.goWhole' : 'rec02.share.go';
   return (
     <BottomSheet visible={mode !== null} onClose={onCancel} title={t(mode === 'save' ? 'rec02.save.title' : 'rec02.share.title')} testID="rec02-original-sheet">
       <View style={styles.body}>
         <Text variant="body" style={{ color: c.text.secondary }}>
           {t(mode === 'save' ? 'rec02.save.body' : 'rec02.share.body')}
         </Text>
+        {scope ? (
+          <View testID="rec02-original-preview" style={styles.body}>
+            <Text variant="bodyStrong" style={{ color: c.text.primary }}>
+              {t('rec02.share.previewTitle')}
+            </Text>
+            {scope.isPdf ? (
+              <View style={styles.body}>
+                <Text variant="callout" style={{ color: c.text.primary }} testID="rec02-original-pdf">
+                  {scope.pageCount === 1 ? t('rec02.share.previewPdfOne') : t('rec02.share.previewPdf', { count: scope.pageCount })}
+                </Text>
+                {onPreviewPdf ? <Button testID="rec02-original-preview-pdf" label={t('rec02.share.previewPdfOpen')} variant="secondary" onPress={onPreviewPdf} /> : null}
+              </View>
+            ) : (
+              <View style={styles.thumbs}>
+                {(previewPages ?? []).map((page, i) => (
+                  <View key={page.id} testID={`rec02-original-page-${i + 1}`} accessible accessibilityLabel={t('rec02.share.previewPageLabel', { page: i + 1 })} style={[styles.thumb, { backgroundColor: c.bg.surface, borderColor: c.bg.divider }]}>
+                    {page.uri ? <Image source={{ uri: page.uri }} cachePolicy="none" contentFit="cover" style={styles.thumbImage} /> : null}
+                    <Text variant="chip" tabular style={{ color: c.text.primary }}>
+                      {i + 1}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            )}
+            {split && scope.range ? (
+              <View testID="rec02-original-split" style={[styles.consequences, { backgroundColor: c.bg.tintBlue }]}>
+                <Text variant="callout" style={{ color: c.text.primary }}>
+                  {scope.range.total !== null
+                    ? t('rec02.share.splitNoteTotal', { from: scope.range.from, to: scope.range.to, total: scope.range.total })
+                    : t('rec02.share.splitNote', { from: scope.range.from, to: scope.range.to })}
+                </Text>
+                <Text variant="callout" style={{ color: c.text.primary }}>
+                  {t('rec02.share.splitNoPick')}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
         {error ? (
           <Text variant="callout" style={{ color: c.text.error }} accessibilityRole="alert" testID="rec02-original-error">
             {error}
           </Text>
         ) : null}
-        <Button testID="rec02-original-go" label={t(mode === 'save' ? 'rec02.save.go' : 'rec02.share.go')} fullWidth disabled={busy} onPress={onConfirm} />
+        <Button testID="rec02-original-go" label={t(goKey)} fullWidth disabled={busy} onPress={onConfirm} />
         <Button testID="rec02-original-cancel" label={t('common.cancel')} variant="text" fullWidth onPress={onCancel} />
       </View>
     </BottomSheet>
@@ -125,11 +194,11 @@ export function OriginalSheet({ mode, busy, error, onConfirm, onCancel }: { mode
 }
 
 /** §8: "Delete this prescription?" and what stays, only where it is true. */
-export function DeleteSheet({ visible, type, trackedKept, linkedCount, onConfirm, onCancel }: { visible: boolean; type: DocumentType | null; trackedKept: boolean; linkedCount: number; onConfirm: () => void; onCancel: () => void }) {
+export function DeleteSheet({ visible, type, trackedKept, trackedNames = [], linkedCount, onConfirm, onCancel }: { visible: boolean; type: DocumentType | null; trackedKept: boolean; /** The medicines that keep running, by name (V04). */ trackedNames?: string[]; linkedCount: number; onConfirm: () => void; onCancel: () => void }) {
   const { color: c } = useTheme();
   const title = type ? t('rec02.delete.title', { type: typeShortName(type).toLowerCase() }) : t('rec02.delete.titleGeneric');
   const consequences: { icon: IconName; text: string }[] = [];
-  if (trackedKept) consequences.push({ icon: 'medkit-outline', text: t('rec02.delete.tracked') });
+  if (trackedKept) consequences.push({ icon: 'medkit-outline', text: trackedNames.length > 0 ? t('rec02.delete.trackedNames', { names: trackedNames.join(', ') }) : t('rec02.delete.tracked') });
   if (linkedCount > 0) consequences.push({ icon: 'link-outline', text: linkedCount === 1 ? t('rec02.delete.linkedOne') : t('rec02.delete.linked', { count: linkedCount }) });
   return (
     <BottomSheet visible={visible} onClose={onCancel} title={title} testID="rec02-delete-dialog">
@@ -161,6 +230,9 @@ const styles = StyleSheet.create({
   body: { gap: space.md, paddingBottom: space.lg },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: size.touchMin, paddingVertical: space.sm },
   consequences: { gap: space.sm, padding: space.md, borderRadius: radius.input },
+  thumbs: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  thumb: { width: 64, height: 84, borderRadius: radius.input, borderWidth: 1, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' },
+  thumbImage: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   line: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   dim: { opacity: 0.7 },
 });

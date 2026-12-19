@@ -34,6 +34,7 @@ import {
   medicineLines,
   needsSetUp,
   restrictedRows,
+  shareScope,
   type Tracking,
   type TrackingNote,
 } from './recordDetailModel';
@@ -277,7 +278,15 @@ export function RecordDetail(p: RecordDetailProps) {
         onConfirm={p.onConfirmType ?? (() => undefined)}
         onCancel={p.onCancelType ?? (() => undefined)}
       />
-      <OriginalSheet mode={p.originalMode ?? null} busy={!!p.originalBusy} error={p.originalError ?? null} onConfirm={p.onConfirmOriginal ?? (() => undefined)} onCancel={p.onCancelOriginal ?? (() => undefined)} />
+      <OriginalSheet
+        mode={p.originalMode ?? null}
+        scope={p.originalMode ? shareScope(r) : null}
+        previewPages={r.pages.map((page) => {
+          const thumb = p.thumbs[page.id];
+          return { id: page.id, uri: thumb?.state === 'ready' ? thumb.uri : null };
+        })}
+        onPreviewPdf={r.fileType === 'PDF' ? p.onOpenPdf : undefined}
+        busy={!!p.originalBusy} error={p.originalError ?? null} onConfirm={p.onConfirmOriginal ?? (() => undefined)} onCancel={p.onCancelOriginal ?? (() => undefined)} />
       {p.reminder ? p.reminder.sheet : null}
 
       <BottomSheet
@@ -304,6 +313,7 @@ export function RecordDetail(p: RecordDetailProps) {
         visible={p.deleteOpen}
         type={r.typeConfirmed ? r.documentType : null}
         trackedKept={meds.some((m) => m.tracking === 'tracking')}
+        trackedNames={meds.filter((m) => m.tracking === 'tracking').map((m) => m.name)}
         linkedCount={p.linked?.length ?? 0}
         onConfirm={p.onConfirmDelete}
         onCancel={p.onCancelDelete}

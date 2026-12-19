@@ -81,6 +81,8 @@ describe('Download my data: the estimate, the genetic switch, Request (AT-PR1-07
       expect(await screen.findByTestId('download-estimate')).toHaveTextContent('About 180 MB · Wi-Fi recommended');
       expect(screen.getByTestId('download-genetic').props.accessibilityState.checked).toBe(false);
       expect(screen.getByText(/Adds 2 genetic or restricted records/)).toBeTruthy();
+      // D02: the screen says plainly what the file leaves out.
+      expect(screen.getByTestId('download-left-out-text')).toHaveTextContent(/Genetic reports and other restricted records/);
       expect(s.client.requestExport).not.toHaveBeenCalled();
     });
   }
@@ -103,6 +105,7 @@ describe('Download my data: the estimate, the genetic switch, Request (AT-PR1-07
     await open('light', s);
     await fireEvent.press(await screen.findByTestId('download-genetic'));
     expect(screen.getByTestId('download-genetic').props.accessibilityState.checked).toBe(true);
+    expect(screen.getByTestId('download-left-out-text')).toHaveTextContent('Nothing is left out.');
     await fireEvent.press(screen.getByTestId('download-request'));
     await waitFor(() => expect(s.client.requestExport).toHaveBeenCalledWith(true));
   });

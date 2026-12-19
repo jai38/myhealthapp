@@ -109,3 +109,23 @@ describe('withAyoreniOpenedUi (AT-PR4-11)', () => {
     expect(isAyoreniOpenedUiActive()).toBe(false);
   });
 });
+
+describe('Release review S06: own pickers get a brief grace only', () => {
+  const back = (choice: 'now' | '1m' | '5m', awayMs: number) =>
+    shouldLockOnReturn({ enabled: true, choice, leftAt: T0, now: T0 + awayMs, ownUi: true });
+
+  it('Right away: 20 seconds in the camera opens, 61 seconds locks', () => {
+    expect(back('now', 20_000)).toBe(false);
+    expect(back('now', 61_000)).toBe(true);
+  });
+
+  it('never waits less than the chosen time, and never lets a long stay through', () => {
+    expect(back('5m', 4 * 60_000)).toBe(false);
+    expect(back('5m', 5 * 60_000)).toBe(true);
+    expect(back('1m', 61_000)).toBe(true);
+  });
+
+  it('a clock that went backwards locks', () => {
+    expect(shouldLockOnReturn({ enabled: true, choice: 'now', leftAt: T0, now: T0 - 1, ownUi: true })).toBe(true);
+  });
+});

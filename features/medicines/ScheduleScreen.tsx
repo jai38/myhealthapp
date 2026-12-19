@@ -4,11 +4,11 @@
 // Nothing is sent until Confirm, and no time is ever filled in for the person (B1, D5).
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { t } from '../../design/strings';
+import { t, type StringKey } from '../../design/strings';
 import { ApiError } from '../../services/api/client';
 import { authService } from '../../services/auth/auth-service';
 import { medicinesApi, type MedicinesApi } from '../../services/medicines/medicines-service';
-import type { Course, CourseTab } from '../../services/medicines/medicine-types';
+import type { Course, CourseTab, ScheduleInput } from '../../services/medicines/medicine-types';
 import { turnOnReminders } from '../../services/reminders';
 import { useConnectivity } from '../../services/network/useConnectivity';
 import { firstName as firstNameOf } from '../healthProfile/healthProfileModel';
@@ -18,9 +18,9 @@ import { ReactionNotice, noticeTone, useAllergyMatches } from './reactionNotice'
 import { deviceTimeZone } from './medicineFormat';
 import { todayFor } from './medicineModel';
 import { medicineNotice, type MedicineNoticeStore } from './medicineNotice';
-import { sameNameCourse } from './recordModel';
-import { createBody, startBody, draftFromCourse, draftIsDirty, emptyDraft, scheduleInput, type ScheduleDraft } from './scheduleModel';
-import { ScheduleView, type DuplicateCheck, type SchedulePage } from './ScheduleView';
+import { sameMedicineCourse, sameNameCourse } from './recordModel';
+import { createBody, startBody, draftFromCourse, draftIsDirty, emptyDraft, mergeNewTimes, scheduleInput, timeToHhmm, type ScheduleDraft } from './scheduleModel';
+import { ScheduleView, type DuplicateCheck, type DuplicateGate, type SchedulePage } from './ScheduleView';
 import { Skeleton } from '../../design/components/Feedback/Skeleton';
 import { View } from 'react-native';
 import { ChangedElsewhereBanner, RefreshLoseSheet, isChangedElsewhere, useChangedElsewhere } from '../system/ChangedElsewhere';
@@ -136,19 +136,43 @@ export function ScheduleContainer({
     void loadCourse();
   }, [loadCourse]);
 
-  // The same-name check runs when the Review page opens (M03 §4.2): any status, same name only.
+  // The duplicate check runs when the Review page opens (M03 §4.2). An active medicine with the same name, form and
+  // strength is a choice (add a time, or keep it separate); the same name alone is information; a check that
+  // cannot be made says so and waits for the person's tick.
   const checkedFor = useRef<string | null>(null);
+  const [recheck, setRecheck] = useState(0);
+  const [dupChoice, setDupChoice] = useState<'addTime' | 'separate' | null>(null);
+  const [failedAck, setFailedAck] = useState(false);
+  const [mergeInput, setMergeInput] = useState<{ courseId: string; name: string; updatedAt: string; input: ScheduleInput } | null>(null);
   useEffect(() => {
     if (mode !== 'add' || page !== 3 || !draft) return;
-    const key = draft.name.trim().toLowerCase();
+    const key = `${draft.name.trim().toLowerCase()}|${draft.form ?? ''}|${draft.strength.trim().toLowerCase()}|${[...draft.times.map((x) => (x ? timeToHhmm(x) : ''))].join(',')}|${draft.how}|${recheck}`;
     if (checkedFor.current === key) return;
     checkedFor.current = key;
     setDuplicate({ kind: 'checking' });
+    setDupChoice(null);
+    setFailedAck(false);
+    setMergeInput(null);
     void (async () => {
       try {
         const tabs: CourseTab[] = ['scheduled', 'paused', 'history'];
         const lists = await Promise.all(tabs.map((tab) => api.listCourses(tab, 'all')));
         const all: Course[] = lists.flatMap((l) => l.courses);
+        const formText = draft.form ? t(`med.form.${draft.form}` as StringKey) : null;
+        const same = sameMedicineCourse(all, { name: draft.name, form: formText, strength: draft.strength.trim() === '' ? null : draft.strength });
+        if (same) {
+          const existing = await api.getCourse(same.id, timeZone);
+          if (checkedFor.current !== key) return;
+          const merged = mergeNewTimes(existing, draft, today, timeZone);
+          if (merged.ok) setMergeInput({ courseId: same.id, name: same.nameAsWritten, updatedAt: existing.updatedAt, input: merged.input });
+          setDuplicate({
+            kind: 'match',
+            courseId: same.id,
+            status: t(STATUS_WORD[same.status] ?? 'courseStatus.active'),
+            addTimeBlocked: merged.ok ? null : t(merged.reason === 'cadence' ? 'med.m03.dup.blockCadence' : merged.reason === 'noTimes' ? 'med.m03.dup.blockNoTimes' : 'med.m03.dup.blockSame'),
+          });
+          return;
+        }
         const found = sameNameCourse(all, draft.name);
         if (checkedFor.current !== key) return;
         setDuplicate(found ? { kind: 'found', courseId: found.id, status: t(STATUS_WORD[found.status] ?? 'courseStatus.active') } : { kind: 'none' });
@@ -156,7 +180,17 @@ export function ScheduleContainer({
         if (checkedFor.current === key) setDuplicate({ kind: 'failed' });
       }
     })();
-  }, [mode, page, draft, api]);
+  }, [mode, page, draft, api, recheck, timeZone, today]);
+  const dupGate: DuplicateGate = {
+    choice: dupChoice,
+    onChoice: setDupChoice,
+    ack: failedAck,
+    onAck: setFailedAck,
+    onRetry: () => {
+      checkedFor.current = null;
+      setRecheck((n) => n + 1);
+    },
+  };
 
   const back = () => {
     if (page === 3) return setPage(2);
@@ -173,7 +207,13 @@ export function ScheduleContainer({
     setSaving(true);
     setSaveFailed(null);
     try {
-      if (mode === 'add') {
+      if (mode === 'add' && duplicate.kind === 'match' && dupChoice === 'addTime') {
+        // M03: the new time joins the medicine the person already takes (PUT /courses/:id/schedule); nothing new is made.
+        if (!mergeInput) throw new Error('no merge');
+        await api.editSchedule(mergeInput.courseId, mergeInput.input, mergeInput.updatedAt);
+        notices.set({ message: t('med.m03.dup.timeAdded', { name: mergeInput.name }) });
+        nav.openCourse(mergeInput.courseId);
+      } else if (mode === 'add') {
         const made = await api.createCourse(createBody(draft, timeZone));
         notices.set({ message: t('med.m03.added', { name: made.nameAsWritten }) });
         nav.leave();
@@ -242,6 +282,7 @@ export function ScheduleContainer({
       saveFailed={saveFailed}
       offline={offline}
       duplicate={duplicate}
+      dupGate={dupGate}
       onViewDuplicate={nav.viewCourse}
       reactionTick={tickRequired ? { checked: checkedWithDoctor, onChange: setCheckedWithDoctor } : null}
       reactionSlot={<ReactionNotice matches={reactionMatches} onView={(id) => nav.viewReaction?.(id)} />}

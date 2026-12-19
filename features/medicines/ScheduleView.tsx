@@ -70,7 +70,23 @@ import {
 export type SchedulePage = 1 | 2 | 3;
 
 /** What the same-name check found on the Review page. */
-export type DuplicateCheck = { kind: 'checking' } | { kind: 'none' } | { kind: 'failed' } | { kind: 'found'; status: string; courseId: string };
+export type DuplicateCheck =
+  | { kind: 'checking' }
+  | { kind: 'none' }
+  | { kind: 'failed' }
+  | { kind: 'found'; status: string; courseId: string }
+  /** An active medicine with the same name, form and strength: the person chooses (M03). */
+  | { kind: 'match'; status: string; courseId: string; addTimeBlocked: string | null };
+
+/** The person's answer to a duplicate, and what it blocks. Owned by the container. */
+export interface DuplicateGate {
+  choice: 'addTime' | 'separate' | null;
+  onChoice: (c: 'addTime' | 'separate') => void;
+  /** The comparison failed: the person ticks to add anyway. */
+  ack: boolean;
+  onAck: (v: boolean) => void;
+  onRetry: () => void;
+}
 
 export interface ScheduleViewProps {
   page: SchedulePage;
@@ -88,6 +104,7 @@ export interface ScheduleViewProps {
   offline: boolean;
   duplicate: DuplicateCheck;
   onViewDuplicate: (courseId: string) => void;
+  dupGate?: DuplicateGate;
   /** Phase 7 hook: the reaction warning for a recorded reaction. Always null in this phase. */
   reactionSlot?: React.ReactNode;
   /** M03-OD-1 v1.1: the "I’ve checked with my doctor or pharmacist" tick, only for a match that is not a side effect. Null otherwise. */
@@ -106,6 +123,66 @@ export interface ScheduleViewProps {
 }
 
 const stepNames = () => [t('med.m03.step.medicine'), t('med.m03.step.schedule'), t('med.m03.step.review')];
+
+/** Confirm waits while a duplicate is unresolved: checking, a choice not made yet, or a failed check not accepted (M03). */
+function dupBlocked(p: ScheduleViewProps): boolean {
+  if (p.mode !== 'add') return false;
+  if (p.duplicate.kind === 'checking') return true;
+  if (p.duplicate.kind === 'match') return !p.dupGate || p.dupGate.choice === null;
+  if (p.duplicate.kind === 'failed') return !p.dupGate || !p.dupGate.ack;
+  return false;
+}
+
+function DuplicateChoice({ dup, name, gate, onView }: { dup: Extract<DuplicateCheck, { kind: 'match' }>; name: string; gate: DuplicateGate; onView: (id: string) => void }) {
+  const { color: c } = useTheme();
+  const blocked = dup.addTimeBlocked;
+  const options: { key: 'addTime' | 'separate'; label: string; hint: string; disabled: boolean }[] = [
+    { key: 'addTime', label: t('med.m03.dup.addTime'), hint: blocked ?? t('med.m03.dup.addTimeHint'), disabled: blocked !== null },
+    { key: 'separate', label: t('med.m03.dup.separate'), hint: t('med.m03.dup.separateHint'), disabled: false },
+  ];
+  return (
+    <View testID="med-dup-match" style={styles.gap2}>
+      <NoteCard
+        tone="caution"
+        icon="information-circle-outline"
+        title={t('med.m03.dup.matchTitle', { name })}
+        body={`${dup.status} · ${t('med.m03.dup.matchBody')}`}
+        action={{ label: t('med.m03.dup.view'), onPress: () => onView(dup.courseId), testID: 'med-dup-view' }}
+      />
+      {options.map((o) => {
+        const selected = gate.choice === o.key;
+        return (
+          <Pressable
+            key={o.key}
+            testID={`med-dup-choice-${o.key}`}
+            accessibilityRole="radio"
+            accessibilityLabel={o.label}
+            accessibilityHint={o.hint}
+            accessibilityState={{ selected, disabled: o.disabled }}
+            disabled={o.disabled}
+            onPress={() => gate.onChoice(o.key)}
+            style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md, minHeight: 48, padding: space.md, borderRadius: radius.input, borderWidth: 1.5, borderColor: selected ? c.action.blue : c.bg.fieldEdge, opacity: o.disabled ? 0.7 : 1 }}
+          >
+            <Icon name={selected ? 'radio-button-on' : 'radio-button-off'} size="md" color={selected ? c.action.blue : c.text.secondary} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text variant="bodyStrong" style={{ color: c.text.primary }}>
+                {o.label}
+              </Text>
+              <Text variant="caption" style={{ color: c.text.secondary }} testID={`med-dup-hint-${o.key}`}>
+                {o.hint}
+              </Text>
+            </View>
+          </Pressable>
+        );
+      })}
+      {gate.choice === null ? (
+        <Text variant="caption" style={{ color: c.text.secondary }} testID="med-dup-choose">
+          {t('med.m03.dup.chooseFirst')}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
 
 export function ScheduleView(p: ScheduleViewProps) {
   const title = p.mode === 'edit' ? t('med.m03.titleEdit') : p.mode === 'start' ? (p.page === 3 ? t('med.m03.reviewStartTitle', { name: p.draft.name.trim() }) : t('med.m03.titleStart')) : p.mode === 'new' ? t('med.m03.titleNew') : p.page === 3 ? t('med.m03.reviewTitle') : t('med.m03.title');
@@ -494,8 +571,13 @@ function Page3(p: ScheduleViewProps) {
             body={t('med.m03.dup.someBody', { status: p.duplicate.status })}
             action={{ label: t('med.m03.dup.view'), onPress: () => p.onViewDuplicate((p.duplicate as { courseId: string }).courseId), testID: 'med-dup-view' }}
           />
+        ) : p.duplicate.kind === 'match' && p.dupGate ? (
+          <DuplicateChoice dup={p.duplicate} name={d.name.trim()} gate={p.dupGate} onView={p.onViewDuplicate} />
         ) : p.duplicate.kind === 'failed' ? (
-          <NoteCard testID="med-dup-failed" icon="information-circle-outline" title={t('med.m03.dup.failed')} />
+          <View style={styles.gap2}>
+            <NoteCard testID="med-dup-failed" tone="caution" icon="alert-circle-outline" title={t('med.m03.dup.failed')} action={{ label: t('med.m03.dup.failedRetry'), onPress: () => p.dupGate?.onRetry(), testID: 'med-dup-retry' }} />
+            {p.dupGate ? <Checkbox testID="med-dup-ack" label={t('med.m03.dup.failedTick')} checked={p.dupGate.ack} onChange={p.dupGate.onAck} /> : null}
+          </View>
         ) : (
           <NoteCard testID="med-dup-checking" icon="time-outline" title={t('med.m03.dup.checking')} />
         )
@@ -547,7 +629,7 @@ function Page3Footer(p: ScheduleViewProps) {
   const confirmLabel = p.mode === 'edit' ? t('med.m03.confirmEdit') : p.mode === 'start' ? t('med.m03.confirmStart') : p.mode === 'new' ? t('med.m03.confirmNew') : t('med.m03.confirm');
   return (
     <PinnedFooter back={{ label: t('med.m03.back'), onPress: () => p.onPage(2), testID: 'med-m03-back' }}>
-      <PrimaryButton testID="med-m03-confirm" label={p.saving ? t('med.m03.saving') : confirmLabel} onPress={p.onConfirm} disabled={p.saving || p.offline || (p.reactionTick ? !p.reactionTick.checked : false)} />
+      <PrimaryButton testID="med-m03-confirm" label={p.saving ? t('med.m03.saving') : p.mode === 'add' && p.dupGate?.choice === 'addTime' ? t('med.m03.dup.addTimeGo') : confirmLabel} onPress={p.onConfirm} disabled={p.saving || p.offline || (p.reactionTick ? !p.reactionTick.checked : false) || dupBlocked(p)} />
     </PinnedFooter>
   );
 }

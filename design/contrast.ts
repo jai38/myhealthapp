@@ -152,6 +152,9 @@ export function themeContrastPairs(name: ThemeName): ContrastPair[] {
     // The viewer: its text and icons on its near-black backdrop (D19).
     p('text.onViewer', c.text.onViewer, 'bg.viewer', c.bg.viewer),
     p('text.onViewerSecondary', c.text.onViewerSecondary, 'bg.viewer', c.bg.viewer),
+    p('bg.fieldEdge', c.bg.fieldEdge, 'bg.screen', screen, MIN_UI),
+    p('bg.fieldEdge', c.bg.fieldEdge, 'bg.glass', glass, MIN_UI),
+    p('bg.fieldEdge', c.bg.fieldEdge, 'bg.surface', surface, MIN_UI),
     p('action.blue', c.action.blue, 'bg.screen', screen, MIN_UI),
     p('action.blue', c.action.blue, 'bg.glass', glass, MIN_UI),
   );

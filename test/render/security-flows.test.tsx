@@ -277,7 +277,7 @@ describe('Change number (P01)', () => {
     expect(client.verifyCurrent).toHaveBeenCalledWith({ requestId: 'req-1', code: '123456' });
     await sendNew();
     expect(client.requestNewNumber).toHaveBeenCalledWith({ newPhone: '+919812345678', installId: expect.any(String), channel: 'WHATSAPP', changeToken: 'ct' });
-    expect(await screen.findByText('Sent to your new number +91 98123 45678')).toBeTruthy();
+    expect(await screen.findByText('Sent to your new number +91 ••••• •5678')).toBeTruthy();
     await enterCode('new');
     // The code is not checked until Change Number: nothing has changed yet.
     expect(await screen.findByTestId('cn-confirm')).toBeTruthy();

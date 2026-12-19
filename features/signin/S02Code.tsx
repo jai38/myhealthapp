@@ -9,8 +9,8 @@ import { Text } from '../../design/components/Foundations/Text';
 import { radius, size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
-import { CODE_LENGTH, formatCountdown, formatWait } from './signinModel';
-import { formatInternational } from './phoneNumber';
+import { CODE_LENGTH, codeFromPaste, formatCountdown, formatWait } from './signinModel';
+import { maskMobile } from './phoneNumber';
 import type { Region } from './countries';
 import type { OtpChannel } from '../../services/auth/phone-auth-client';
 import { BackBar, ErrorNote, FieldError, HeroIcon, InfoNote, Lead, LinkButton, PillButton, SigninLayout, StepLabel, Title } from './SigninParts';
@@ -96,7 +96,8 @@ export function S02Code({
   const canResend = resendSecondsLeft === 0 && !busy && !cooldown;
   // SMS is offered only once WhatsApp was tried: after the timer, or when WhatsApp couldn't deliver.
   const offerSms = smsAvailable;
-  const full = formatInternational(region, phone);
+  // A02: the number is never shown in full on this screen, only its last four digits.
+  const full = maskMobile(region, phone);
   const subtitle = noWhatsapp
     ? offerSms
       ? t('s02.triedWhatsapp', { phone: full })
@@ -184,11 +185,11 @@ export function S02Code({
               testID="s02-code"
               accessibilityLabel={t('s02.title')}
               value={code}
-              onChangeText={(text) => onCodeChange(text.replace(/\D/g, '').slice(0, CODE_LENGTH))}
+              onChangeText={(text) => onCodeChange(codeFromTyped(text))}
               keyboardType="number-pad"
               textContentType="oneTimeCode"
               autoComplete="sms-otp"
-              maxLength={CODE_LENGTH}
+              // No maxLength: a longer paste ("Your code is 123 456") must reach onChangeText whole.
               editable={!busy}
               autoFocus
               caretHidden
@@ -293,6 +294,13 @@ export function S02Code({
       )}
     </SigninLayout>
   );
+}
+
+/** Typing keeps the first six digits; a longer paste is read as a message holding one six-digit code. */
+export function codeFromTyped(text: string): string {
+  const digits = text.replace(/\D/g, '');
+  if (digits.length <= CODE_LENGTH) return digits;
+  return codeFromPaste(text) ?? digits.slice(0, CODE_LENGTH);
 }
 
 /** The text with `part` in bold (the phone number on the subtitle). */

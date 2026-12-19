@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   contrastRatio,
   contrastPairs,
+  themeContrastPairs,
   forbiddenPairs,
   meetsTouchTarget,
   MIN_TOUCH,
@@ -67,5 +68,15 @@ describe('meetsTouchTarget', () => {
 
   it('uses the 48 point minimum', () => {
     expect(MIN_TOUCH).toBe(48);
+  });
+});
+
+describe('text field outline (release review A03)', () => {
+  it('meets 3:1 on the screen, glass and surface in both themes', () => {
+    for (const name of ['light', 'dark'] as const) {
+      const pairs = themeContrastPairs(name).filter((p) => p.name.includes('bg.fieldEdge'));
+      expect(pairs).toHaveLength(3);
+      for (const p of pairs) expect(contrastRatio(p.fg, p.bg), p.name).toBeGreaterThanOrEqual(3);
+    }
   });
 });

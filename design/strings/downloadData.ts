@@ -3,7 +3,11 @@
 // Merged into the catalog in en.ts. Only words the person reads. No health data in any of it (rule 8).
 export const downloadDataStrings = {
   'download.title': 'Download my data',
-  'download.lead': 'A copy of everything in your account, in one file.',
+  'download.lead': 'A copy of your account data in one file. Anything left out is listed below.',
+  // Release review D02: say plainly what is not in the file.
+  'download.leftOutTitle': 'Not in this file',
+  'download.leftOutGenetic': 'Genetic reports and other restricted records. Turn on “Include genetic reports” to add them.',
+  'download.leftOutNone': 'Nothing is left out.',
   'download.includeOriginals': 'Your original files',
   'download.includeOriginalsBody': 'Prescriptions, reports, photos',
   'download.includeData': 'Data files (JSON, CSV)',
