@@ -15,7 +15,7 @@ import { DobWheel } from '../signin/S03CreateAccount';
 import { ErrorNote, Field, LinkButton } from '../signin/SigninParts';
 import { ChangedElsewhereBanner, RefreshLoseSheet } from '../system/ChangedElsewhere';
 import { DetailLayout, LoadingBlock } from '../profile/ProfileParts';
-import type { Gender } from '../signin/signinModel';
+import { genderFromChoice, genderToChoice, isOtherGender, otherGenderFor, OTHER_CHOICE, type GenderChoice } from '../signin/signinModel';
 import { nameChanged, validatePersonal, type PersonalForm, type Ymd } from './personalModel';
 
 export type PersonalLoad = 'loading' | 'ready' | 'failed';
@@ -48,11 +48,10 @@ export interface PersonalDetailsViewProps {
   dobOpen?: boolean;
 }
 
-const GENDERS: { value: Gender; label: StringKey }[] = [
+const GENDERS: { value: GenderChoice; label: StringKey }[] = [
   { value: 'MALE', label: 'personal.genderMale' },
   { value: 'FEMALE', label: 'personal.genderFemale' },
-  { value: 'OTHER', label: 'personal.genderOther' },
-  { value: 'SELF_DESCRIBE', label: 'personal.genderSelfDescribe' },
+  { value: OTHER_CHOICE, label: 'personal.genderOther' },
   { value: 'PREFER_NOT_TO_SAY', label: 'personal.genderPreferNot' },
 ];
 
@@ -153,23 +152,27 @@ export function PersonalDetailsView(p: PersonalDetailsViewProps) {
               <ChipGroup
                 testID="personal-gender"
                 options={GENDERS.map((g) => ({ value: g.value, label: t(g.label) }))}
-                selected={p.form.gender ? [p.form.gender] : []}
-                onChange={(next) => p.onChange({ ...p.form, gender: (next[0] as Gender | undefined) ?? null })}
+                selected={p.form.gender ? [genderToChoice(p.form.gender)!] : []}
+                onChange={(next) => p.onChange({ ...p.form, gender: genderFromChoice(next[0], p.form.genderSelfDescription) })}
               />
               {err('gender') ? (
                 <Text variant="caption" style={{ color: c.text.error }} testID="personal-gender-error">
                   {err('gender')}
                 </Text>
               ) : null}
-              {p.form.gender === 'SELF_DESCRIBE' ? (
-                <Field
-                  testID="personal-self"
-                  label={t('personal.selfDescribe')}
-                  value={p.form.genderSelfDescription}
-                  onChangeText={(genderSelfDescription) => p.onChange({ ...p.form, genderSelfDescription })}
-                  maxLength={60}
-                  error={err('genderSelfDescription')}
-                />
+              {isOtherGender(p.form.gender) ? (
+                <View>
+                  <Field
+                    testID="personal-self"
+                    label={t('personal.selfDescribe')}
+                    hideLabel
+                    value={p.form.genderSelfDescription}
+                    onChangeText={(genderSelfDescription) => p.onChange({ ...p.form, genderSelfDescription, gender: otherGenderFor(genderSelfDescription) })}
+                    maxLength={60}
+                    error={err('genderSelfDescription')}
+                  />
+                  <Text variant="caption" style={{ color: c.text.tertiary }} testID="personal-self-hint">{t('personal.selfDescribeHint')}</Text>
+                </View>
               ) : null}
             </View>
 

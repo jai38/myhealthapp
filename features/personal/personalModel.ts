@@ -23,7 +23,9 @@ export const GENDER_VALUES: readonly Gender[] = ['MALE', 'FEMALE', 'OTHER', 'SEL
 /** The saved details are what the server last said; a field it left out stays empty (rule 13). */
 export function formFromAccount(a: Pick<Account, 'fullName' | 'dateOfBirth' | 'gender' | 'genderSelfDescription' | 'email'>): PersonalForm {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(a.dateOfBirth ?? '');
-  const gender = (GENDER_VALUES as readonly string[]).includes(a.gender ?? '') ? (a.gender as Gender) : null;
+  const known = (GENDER_VALUES as readonly string[]).includes(a.gender ?? '') ? (a.gender as Gender) : null;
+  // One "Other / Self-describe" button (D9): a stored SELF_DESCRIBE with no words is the same as OTHER.
+  const gender = known === 'SELF_DESCRIBE' && (a.genderSelfDescription ?? '').trim() === '' ? 'OTHER' : known;
   return {
     fullName: a.fullName ?? '',
     dateOfBirth: m ? { year: Number(m[1]), month: Number(m[2]), day: Number(m[3]) } : null,
