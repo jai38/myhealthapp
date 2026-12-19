@@ -23,6 +23,7 @@ import {
   lastUsedLabel,
   phonesSubtitle,
   recoverySubtitle,
+  dateWithYear,
   shortDate,
   signedInLabel,
 } from './securityModel';
@@ -266,7 +267,7 @@ export interface RecoveryViewProps {
 export function RecoveryView(p: RecoveryViewProps) {
   const { color: c } = useTheme();
   const state = p.info?.state ?? 'set';
-  const made = shortDate(p.info?.madeAt, p.now);
+  const made = dateWithYear(p.info?.madeAt);
   const used = shortDate(p.info?.usedAt, p.now);
   const amber = state !== 'set';
   const body =

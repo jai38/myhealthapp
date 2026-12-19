@@ -128,6 +128,12 @@ export function shownScheduleTime(hhmmValue: string, scheduleZone: string, devic
   return { time: clock(shownHhmm), date: dateInZone(ms, deviceZone), note };
 }
 
+/** A schedule's times joined for one line, each shown in the phone's zone (one formatter, D8). Raw wall clock when no zone is known. */
+export function shownTimesLine(times: readonly string[], scheduleZone: string | null | undefined, deviceZone: string | null | undefined, onDate: string): string {
+  if (!scheduleZone || !deviceZone) return times.map(clock).join(' · ');
+  return times.map((x) => timeWithNote(shownScheduleTime(x, scheduleZone, deviceZone, onDate))).join(' · ');
+}
+
 export function parseDate(date: string): { y: number; m: number; d: number } | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   if (!m) return null;

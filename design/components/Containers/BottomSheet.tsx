@@ -64,7 +64,7 @@ export function BottomSheet({ visible, onClose, title, children, confirm, dismis
           />
           {confirm ? (
             <View style={styles.header}>
-              <HeaderAction label={t('common.cancel')} onPress={onClose} color={c.text.link} testID={testID && `${testID}-cancel`} />
+              <HeaderAction label={t('common.cancel')} onPress={onClose} color={c.text.secondary} testID={testID && `${testID}-cancel`} />
               <Text
                 variant="title3"
                 align="center"

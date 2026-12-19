@@ -4,7 +4,7 @@ import { t } from '../../design/strings';
 import type { Course, Schedule, ScheduleInput } from '../../services/medicines/medicine-types';
 import type { ReminderPermission, ReminderStatus } from '../../services/reminders/permission';
 import { deliveryProblem, type ReminderProblem } from '../../services/reminders/problem';
-import { clock } from '../medicines/medicineFormat';
+import { shownTimesLine } from '../medicines/medicineFormat';
 
 /** A course the reminder screens list: active and on a schedule with times (PR-05 section 3). */
 export type ListedCourse = Pick<Course, 'id' | 'nameAsWritten' | 'strength' | 'status' | 'whenNeeded' | 'schedule'>;
@@ -40,9 +40,9 @@ export function settingsRowSubtitle(permission: ReminderPermission | null, names
 }
 
 /** Screen B's times line: "8:00 AM · 8:00 PM", or "Every 6 hours" for an every-few-hours medicine. */
-export function timesLine(s: Schedule): string {
+export function timesLine(s: Schedule, zones?: { deviceZone: string; today: string }): string {
   if (s.everyHours) return t('pn.b.hours', { n: s.everyHours.hours });
-  return s.times.map(clock).join(' · ');
+  return shownTimesLine(s.times, zones ? s.timeZone : null, zones?.deviceZone, zones?.today ?? '');
 }
 
 export function isEveryHours(s: Schedule | null): s is Schedule & { everyHours: NonNullable<Schedule['everyHours']> } {

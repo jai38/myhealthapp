@@ -361,7 +361,7 @@ const styles = StyleSheet.create({
   status: { gap: space.sm, alignItems: 'flex-start' },
   actions: { flexDirection: 'row', alignItems: 'center', gap: space.sm, alignSelf: 'stretch' },
   primary: { flex: 1 },
-  remind: { minHeight: size.touchMin, paddingHorizontal: space.md, justifyContent: 'center', borderRadius: radius.full },
+  remind: { minHeight: size.touchMin, paddingHorizontal: space.sm, flexShrink: 0, justifyContent: 'center', borderRadius: radius.full },
   section: { gap: space.sm },
   sectionLoose: { gap: space.lg },
   sectionTitle: { gap: 2 },

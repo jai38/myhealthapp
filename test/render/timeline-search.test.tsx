@@ -205,13 +205,20 @@ describe('the Condition filter', () => {
     expect(maybe('tl-picker-con-3')).toBeNull;
     expect(textOf(id('tl-condition-name'))).toBe('Asthma');
     expect(textOf(id('tl-condition-headline'))).toBe('Since 2010 · Doctor confirmed');
-    expect(textOf(id('tl-condition-counts'))).toContain('6 doctor visits');
-    expect(textOf(id('tl-condition-counts'))).toContain('2 hospital stays');
-    expect(textOf(id('tl-condition-counts'))).toContain('4 medicines');
-    expect(textOf(id('tl-condition-counts'))).toContain('3 tests');
-    expect(textOf(id('tl-condition-counts'))).toContain('1 vaccination');
-    expect(textOf(id('tl-condition-counts'))).toContain('2 prescriptions');
-    expect(textOf(id('tl-condition-counts'))).toContain('1 other document');
+    expect(id('tl-condition-count-visits').props.accessibilityLabel).toContain('6 doctor visits');
+    expect(textOf(id('tl-condition-count-visits'))).toBe('6doctor visits');
+    expect(id('tl-condition-count-hospitalStays').props.accessibilityLabel).toContain('2 hospital stays');
+    expect(textOf(id('tl-condition-count-hospitalStays'))).toBe('2hospital stays');
+    expect(id('tl-condition-count-medicines').props.accessibilityLabel).toContain('4 medicines');
+    expect(textOf(id('tl-condition-count-medicines'))).toBe('4medicines');
+    expect(id('tl-condition-count-tests').props.accessibilityLabel).toContain('3 tests');
+    expect(textOf(id('tl-condition-count-tests'))).toBe('3tests');
+    expect(id('tl-condition-count-vaccinations').props.accessibilityLabel).toContain('1 vaccination');
+    expect(textOf(id('tl-condition-count-vaccinations'))).toBe('1vaccination');
+    expect(id('tl-condition-count-prescriptions').props.accessibilityLabel).toContain('2 prescriptions');
+    expect(textOf(id('tl-condition-count-prescriptions'))).toBe('2prescriptions');
+    expect(id('tl-condition-count-otherDocuments').props.accessibilityLabel).toContain('1 other document');
+    expect(textOf(id('tl-condition-count-otherDocuments'))).toBe('1other document');
     expect(textOf(id('tl-condition-more'))).toBe('2 more records mention Asthma · Review');
     expect(textOf(id('tl-condition-chip'))).toContain('Condition: Asthma');
     await press('tl-condition-more');
@@ -384,7 +391,8 @@ describe('dev preview states, in light and dark and at the largest text', () => 
       await until(() => maybe('tl-search') !== null && maybe('tl-loading') === null);
       await settleAll();
       if (state === 'tlc-condition-card') {
-        expect(textOf(id('tl-condition-counts'))).toContain('6 doctor visits');
+        expect(id('tl-condition-count-visits').props.accessibilityLabel).toContain('6 doctor visits');
+    expect(textOf(id('tl-condition-count-visits'))).toBe('6doctor visits');
         expect(id('tl-condition-count-visits').props.accessibilityRole).toBe('button');
       }
       expect(maybe('tl-search')).not.toBeNull();

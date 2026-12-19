@@ -18,6 +18,7 @@ import {
   isoWeekday,
   nextWhen,
   shortDate,
+  shownTimesLine,
   weekdayName,
   whenWord,
 } from './medicineFormat';
@@ -225,13 +226,14 @@ export function entryRow(e: IntakeEntry, today: string, timeZone: string, format
 
 // ---- Schedule summary -------------------------------------------------------------------------
 
-export function scheduleSummary(s: Schedule | null): string {
+/** `zones` shows the times in the phone's zone (D8); without it they read as the schedule's own wall clock. */
+export function scheduleSummary(s: Schedule | null, zones?: { deviceZone: string; today: string }): string {
   if (!s) return '';
   if (s.asNeeded) return t('med.m03.often.whenNeeded');
   if (s.everyHours) {
     return t('med.m03.often.hoursValue', { n: s.everyHours.hours, from: clock(s.everyHours.from), to: clock(s.everyHours.to) });
   }
-  const times = s.times.map(clock).join(' · ');
+  const times = shownTimesLine(s.times, zones ? s.timeZone : null, zones?.deviceZone, zones?.today ?? '');
   if (s.intervalDays) return `${t('med.m03.often.intervalValue', { n: s.intervalDays })} · ${times}`;
   if (s.days.length > 0) {
     const days = [...s.days].sort().map(weekdayName).join(', ');

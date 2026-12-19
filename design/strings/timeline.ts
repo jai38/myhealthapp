@@ -10,6 +10,7 @@ export const timelineStrings = {
   'tl.searchPlaceholder': 'Doctor, hospital, medicine or test',
   'tl.searchClear': 'Clear',
   'tl.jumpToYear': 'Jump to year',
+  'tl.jumpNote': 'Only years with events are shown.',
   'tl.backToTop': 'Back to top',
   'tl.notice.needChecking': '{count} need checking',
   'tl.notice.noDate': '{count} have no date',

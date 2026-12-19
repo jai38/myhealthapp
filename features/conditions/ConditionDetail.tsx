@@ -183,7 +183,7 @@ function Body(p: ConditionDetailViewProps & { detail: Condition }) {
       {l.notice ? <InfoNote testID="con-detail-notice" body={l.notice} /> : null}
       <View style={styles.chips} testID="con-detail-chips" accessible accessibilityLabel={[statusWord(d.status), certaintyWord(d.certainty), d.isPrivate ? t('con.private') : null].filter(Boolean).join(', ')}>
         <Pill testID="con-detail-status" label={statusWord(d.status)} />
-        <Pill testID="con-detail-certainty" label={certaintyWord(d.certainty)} />
+        <Pill testID="con-detail-certainty" label={certaintyWord(d.certainty)} amber={d.certainty === 'SUSPECTED'} />
         {d.isPrivate ? <PrivateMark testID="con-detail-private" /> : null}
       </View>
 

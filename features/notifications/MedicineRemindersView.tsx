@@ -8,6 +8,7 @@ import { GlassCard, PrimaryButton } from '../../design/components/Glass';
 import { size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
+import { dateInZone, deviceTimeZone } from '../medicines/medicineFormat';
 import { courseMeta } from '../medicines/medicineModel';
 import { CautionNote, ErrorNote, InfoNote, LinkButton, PillButton } from '../signin/SigninParts';
 import { DetailLayout, EmptyBlock, LoadingBlock } from '../profile/ProfileParts';
@@ -37,9 +38,11 @@ export interface MedicineRemindersViewProps {
 function CourseRow({ course, busy, reactivated, offline, onToggle, onOpen }: { course: ListedCourse; busy: boolean; reactivated: boolean; offline: boolean; onToggle: (on: boolean) => void; onOpen: () => void }) {
   const { color: c } = useTheme();
   const s = course.schedule!;
+  const zone = deviceTimeZone();
+  const zones = { deviceZone: zone, today: dateInZone(Date.now(), zone) };
   const on = reactivated ? false : s.remindersOn;
   const meta = courseMeta({ strength: course.strength, form: null });
-  const spoken = [course.nameAsWritten, meta, timesLine(s)].filter(Boolean).join(', ');
+  const spoken = [course.nameAsWritten, meta, timesLine(s, zones)].filter(Boolean).join(', ');
   return (
     <View testID={`pn-b-row-${course.id}`} style={styles.row}>
       <Pressable accessibilityRole="button" accessibilityLabel={spoken} testID={`pn-b-open-${course.id}`} onPress={onOpen} style={styles.words}>
@@ -52,7 +55,7 @@ function CourseRow({ course, busy, reactivated, offline, onToggle, onOpen }: { c
           </Text>
         ) : null}
         <Text variant="caption" tabular style={{ color: c.text.secondary }} testID={`pn-b-times-${course.id}`}>
-          {timesLine(s)}
+          {timesLine(s, zones)}
         </Text>
       </Pressable>
       <Icon name="chevron-forward" size="sm" color={c.text.tertiary} />

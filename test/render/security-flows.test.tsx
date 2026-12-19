@@ -138,7 +138,7 @@ describe('Privacy & Security flow', () => {
       await fireEvent.press(screen.getByTestId('a02-continue'));
       await waitFor(() => expect(client.confirmRecoveryCode).toHaveBeenCalledTimes(1));
       expect(await screen.findByTestId('ps-recovery-toast')).toBeTruthy();
-      expect(screen.getByTestId('ps-recovery-made')).toHaveTextContent('Made on 7 Dec.');
+      expect(screen.getByTestId('ps-recovery-made')).toHaveTextContent('Made on 7 Dec 2026.');
     });
     it('a cancelled re-check makes nothing (AT-PR4-09)', async () => {
       const { deps, client } = privacy({}, async () => 'cancelled');

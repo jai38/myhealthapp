@@ -7,6 +7,7 @@ import type { IconName } from '../../design/components/Foundations/iconNames';
 import { Text } from '../../design/components/Foundations/Text';
 import { radius, size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
+import { IconChip } from '../profile/ProfileParts';
 import { PillButton } from '../signin/SigninParts';
 import type { Tone } from './notificationsModel';
 
@@ -58,6 +59,7 @@ export function AmberCard({
 
 /** A row with a title, a sentence under it and a switch. The switch is the control; the words are its label. */
 export function SwitchRow({
+  icon,
   title,
   detail,
   detailTone = 'plain',
@@ -67,6 +69,7 @@ export function SwitchRow({
   testID,
   accessibilityLabel,
 }: {
+  icon?: IconName;
   title: string;
   detail?: string;
   detailTone?: Tone;
@@ -79,6 +82,7 @@ export function SwitchRow({
   const { color: c } = useTheme();
   return (
     <View style={[styles.row, disabled && styles.dim]}>
+      {icon ? <IconChip icon={icon} /> : null}
       <View style={styles.flex}>
         <Text variant="bodyStrong" style={{ color: c.text.primary }}>
           {title}

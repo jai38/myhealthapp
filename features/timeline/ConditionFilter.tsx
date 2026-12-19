@@ -83,8 +83,12 @@ export function ConditionCardView({
                   onPress={() => onAddType(p.filter)}
                   style={[styles.count, { backgroundColor: on ? c.bg.tintBlue : c.bg.glass, borderColor: on ? c.text.link : c.bg.divider }]}
                 >
-                  <Text variant="bodyStrong" style={{ color: on ? c.text.link : c.text.primary }}>
-                    {p.text}
+                  {/* A number tile (R-TL-01 board): the count big, its words small under it. */}
+                  <Text variant="title2" tabular style={{ color: on ? c.text.link : c.text.primary }}>
+                    {p.text.split(' ')[0]}
+                  </Text>
+                  <Text variant="caption" align="center" style={{ color: on ? c.text.link : c.text.secondary }}>
+                    {p.text.split(' ').slice(1).join(' ')}
                   </Text>
                 </Pressable>
               );
@@ -225,7 +229,7 @@ const styles = StyleSheet.create({
   cardBody: { gap: space.sm },
   headRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.sm },
   counts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  count: { minHeight: size.touchMin, justifyContent: 'center', paddingHorizontal: space.md, borderRadius: radius.full, borderWidth: 1 },
+  count: { minHeight: size.touchMin, flexGrow: 1, flexBasis: '22%', minWidth: 72, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xs, paddingVertical: space.sm, borderRadius: radius.md, borderWidth: 1 },
   more: { minHeight: size.touchMin, justifyContent: 'center' },
   privateMark: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   sheet: { gap: space.xs, paddingVertical: space.sm },

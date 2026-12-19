@@ -76,7 +76,7 @@ describe('PR-04 Screen B: App lock', () => {
 describe('PR-04 Screen C: Recovery code', () => {
   it('set up: made date and a quiet Make a New Code', async () => {
     await show('ps-recovery-set');
-    expect(text('ps-recovery-made')).toHaveTextContent('Made on 21 Nov.');
+    expect(text('ps-recovery-made')).toHaveTextContent('Made on 21 Nov 2026.');
     expect(screen.getByText(/Ayoreni can’t show your code again/)).toBeTruthy();
     expect(text('ps-recovery-make')).toHaveProp('accessibilityLabel', 'Make a New Code');
   });
