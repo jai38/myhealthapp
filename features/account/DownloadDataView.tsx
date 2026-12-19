@@ -103,6 +103,17 @@ export function DownloadDataView(p: DownloadDataViewProps) {
                 <Switch testID="download-genetic" label={t('download.genetic')} helper={geneticHelp(p.geneticCount)} value={p.includeGenetic} onValueChange={p.onGenetic} disabled={busy} />
               </View>
             </GlassCard>
+            <View testID="download-left-out" accessible accessibilityLabel={`${t('download.leftOutTitle')}. ${p.includeGenetic ? t('download.leftOutNone') : t('download.leftOutGenetic')}`} style={[styles.estimate, { backgroundColor: c.bg.glass }]}>
+              <Icon name={p.includeGenetic ? 'checkmark' : 'eye-off-outline'} size="sm" color={c.text.secondary} />
+              <View style={styles.words}>
+                <Text variant="bodyStrong" style={{ color: c.text.primary }}>
+                  {t('download.leftOutTitle')}
+                </Text>
+                <Text variant="caption" style={{ color: c.text.secondary }} testID="download-left-out-text">
+                  {p.includeGenetic ? t('download.leftOutNone') : t('download.leftOutGenetic')}
+                </Text>
+              </View>
+            </View>
             <View style={[styles.estimate, { backgroundColor: c.bg.tintBlue }]}>
               <Icon name="download-outline" size="sm" color={c.action.blue} />
               <View style={styles.words}>
