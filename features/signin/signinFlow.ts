@@ -33,6 +33,10 @@ export type SigninStep =
   | 'NOT_MINE'
   /** After Delete Instead or Keep Deletion: the account is deleted for good on the date. */
   | 'CLOSING'
+  /** Phase 12: a turning-18 handover waits for this number: date of birth and the handover code (before S03). */
+  | 'CLAIM'
+  /** Phase 12: after the claim, "Who keeps access" for each former guardian. */
+  | 'KEEP'
   | 'DONE';
 
 import type { Region } from './countries';
@@ -67,6 +71,8 @@ export interface SigninState {
   actionToken: string | null;
   /** D4: when the account is deleted for good (ISO), on the Restore prompt and after Delete Instead or Keep Deletion. */
   purgeAfter: string | null;
+  /** Where "Not now" on the claim goes (what sign-in would have shown next). */
+  claimNext: SigninStep | null;
 }
 
 export const INITIAL_SIGNIN: SigninState = {
@@ -85,6 +91,7 @@ export const INITIAL_SIGNIN: SigninState = {
   recovered: false,
   actionToken: null,
   purgeAfter: null,
+  claimNext: null,
 };
 
 export type SigninEvent =
@@ -101,7 +108,10 @@ export type SigninEvent =
   | { type: 'CHANGE_NUMBER' }
   /** The server says whether SMS may be offered for this number (a later poll can change it). */
   | { type: 'SMS_AVAILABILITY'; value: boolean }
-  | { type: 'SIGNED_IN'; isNewUser: boolean; profileComplete: boolean; recoveryCodeUsed?: boolean; recovered?: boolean }
+  | { type: 'SIGNED_IN'; isNewUser: boolean; profileComplete: boolean; recoveryCodeUsed?: boolean; recovered?: boolean; claimAvailable?: boolean }
+  | { type: 'CLAIM_SKIPPED' }
+  | { type: 'CLAIMED' }
+  | { type: 'KEEP_DONE' }
   | { type: 'OPEN_RECOVER' }
   | { type: 'SECOND_FACTOR'; secondFactorToken: string; withoutCode: WithoutCode }
   | { type: 'SUPPORT_REQUIRED' }
@@ -125,11 +135,11 @@ export type SigninEvent =
 
 /** Where a signed-in user goes next. */
 function afterSignIn(state: SigninState, e: Extract<SigninEvent, { type: 'SIGNED_IN' }>): SigninState {
-  const base = { ...state, secondFactorToken: null, isNewUser: e.isNewUser, recoveryCodeUsed: Boolean(e.recoveryCodeUsed), recovered: Boolean(e.recovered) };
-  if (!e.profileComplete) return { ...base, step: 'S03' };
-  // The recovery code was spent signing in: it no longer works, so make a new one now.
-  if (e.recoveryCodeUsed) return { ...base, step: 'A02_SHOW' };
-  return { ...base, step: 'DONE' };
+  const base = { ...state, secondFactorToken: null, isNewUser: e.isNewUser, recoveryCodeUsed: Boolean(e.recoveryCodeUsed), recovered: Boolean(e.recovered), claimNext: null };
+  const next: SigninStep = !e.profileComplete ? 'S03' : e.recoveryCodeUsed ? 'A02_SHOW' : 'DONE';
+  // A handover waits for this number: the claim comes first, before the account is filled in (it needs an empty one).
+  if (e.claimAvailable && !e.profileComplete) return { ...base, step: 'CLAIM', claimNext: next };
+  return { ...base, step: next };
 }
 
 export function signinReducer(state: SigninState, e: SigninEvent): SigninState {
@@ -154,6 +164,13 @@ export function signinReducer(state: SigninState, e: SigninEvent): SigninState {
       return state.step === 'S02' || state.step === 'A02_ENTER' || state.step === 'RECOVER' || state.step === 'REACTIVATE' || state.step === 'RESTORE'
         ? afterSignIn({ ...state, actionToken: null, purgeAfter: null }, e)
         : state;
+    case 'CLAIM_SKIPPED':
+      return state.step === 'CLAIM' ? { ...state, step: state.claimNext ?? 'S03', claimNext: null } : state;
+    case 'CLAIMED':
+      return state.step === 'CLAIM' ? { ...state, step: 'KEEP', claimNext: null, isNewUser: false } : state;
+    case 'KEEP_DONE':
+      // Like a new account: the app lock offer, then the recovery code (a handed-over profile has neither yet).
+      return state.step === 'KEEP' ? { ...state, step: 'A01_OFFER', isNewUser: true } : state;
     case 'OPEN_RECOVER':
       return state.step === 'S02' ? { ...state, step: 'RECOVER' } : state;
     case 'SECOND_FACTOR':
