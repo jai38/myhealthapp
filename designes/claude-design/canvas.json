@@ -741,6 +741,41 @@
       "w": 4034,
       "h": 2064,
       "title": "NB-01 · states (light / dark)"
+    },
+    "FPFamily.dc.html": {
+      "x": 0,
+      "y": 137516,
+      "w": 402,
+      "h": 874,
+      "title": "PR-06 · Family profiles"
+    },
+    "FPStatesA.dc.html": {
+      "x": 482,
+      "y": 137516,
+      "w": 5802,
+      "h": 2064,
+      "title": "PR-06 · states A · Family, add, consent (light / dark)"
+    },
+    "FPStatesB.dc.html": {
+      "x": 482,
+      "y": 139700,
+      "w": 5360,
+      "h": 2064,
+      "title": "PR-06 · states B · Who can see, switching (light / dark)"
+    },
+    "FPStatesC.dc.html": {
+      "x": 482,
+      "y": 141884,
+      "w": 4918,
+      "h": 2064,
+      "title": "PR-06 · states C · Per-person settings, child, handover (light / dark)"
+    },
+    "FPStatesD.dc.html": {
+      "x": 482,
+      "y": 144068,
+      "w": 4034,
+      "h": 2064,
+      "title": "PR-06 · states D · Handover, edge states (light / dark)"
     }
   },
   "createdOnFiles": {
@@ -1069,6 +1104,13 @@
       "text": "Today · NB-01 Notification centre (v1.2) · design APPROVED 2026-12-05 · LOCKED",
       "kind": "title1",
       "maxW": 4516
+    },
+    "t48": {
+      "x": 0,
+      "y": 137256,
+      "text": "Profile · PR-06 Family profiles (v1.3) · spec APPROVED 2026-12-20 · design REVIEW",
+      "kind": "title1",
+      "maxW": 6284
     }
   },
   "order": [
@@ -1176,7 +1218,12 @@
     "EMStatesA.dc.html",
     "EMStatesB.dc.html",
     "NBCentre.dc.html",
-    "NBStates.dc.html"
+    "NBStates.dc.html",
+    "FPFamily.dc.html",
+    "FPStatesA.dc.html",
+    "FPStatesB.dc.html",
+    "FPStatesC.dc.html",
+    "FPStatesD.dc.html"
   ],
   "pages": [
     {
