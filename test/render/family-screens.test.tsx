@@ -514,7 +514,7 @@ describe('Per-link settings and child extras', () => {
     await fireEvent.press(id('link-stop-button'));
     await fireEvent.press(id('link-stop-sheet-risk'));
     await waitFor(() => id('link-stop-note'));
-    expect(allText()).toContain('Riya needs at least one guardian. Your second guardian must accept first.');
+    expect(allText()).toContain('A child needs at least one guardian.');
     void api;
   });
 

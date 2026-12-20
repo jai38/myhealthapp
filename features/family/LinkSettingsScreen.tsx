@@ -236,7 +236,7 @@ export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profile
                     <SwitchRow
                       testID="link-alert-notconfirmed"
                       title={t('fam.alert.notConfirmed')}
-                      detail={locked ? t('fam.alert.alwaysOn') : t('fam.alert.notConfirmedSub', { name: first })}
+                      detail={locked ? (child && guardian ? t('fam.link.guardianLocked') : t('fam.alert.alwaysOn')) : t('fam.alert.notConfirmedSub', { name: first })}
                       value={locked ? true : four ? four.dosesNotConfirmed : sw.notConfirmed}
                       disabled={locked}
                       onValueChange={(v) => (four ? void setSwitch({ dosesNotConfirmed: v }) : void setLevel(switchesToLevel({ ...sw, notConfirmed: v })))}
@@ -248,11 +248,6 @@ export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profile
                       <SwitchRow testID="link-alert-emergency" title={t('fam.alert.emergency')} detail={t('fam.alert.emergencySub', { name: first })} value={four.emergencyCardReview} onValueChange={(v) => void setSwitch({ emergencyCardReview: v })} />
                     ) : null}
                   </RowGroup>
-                  {child && guardian ? (
-                    <Text variant="caption" style={{ color: c.text.secondary }} testID="link-guardian-locked">
-                      {t('fam.link.guardianLocked')}
-                    </Text>
-                  ) : null}
                 </Section>
               ) : null}
 
@@ -310,7 +305,7 @@ export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profile
                   ) : null}
 
                   <Section title={t('fam.kid.turnsTitle').toUpperCase()} testID="link-turns">
-                    <PrimaryButton testID="link-handover" label={t('fam.kid.handoverOpen')} onPress={() => nav.toHandover(p.profileId)} disabled={p.dependent?.canHandOver !== true} disabledReason={opens ? t('fam.link.availableFrom', { date: dateWord(opens), name: first }) : undefined} />
+                    <PrimaryButton testID="link-handover" label={t('fam.kid.handoverOpen')} onPress={() => nav.toHandover(p.profileId)} disabled={p.dependent?.canHandOver !== true} />
                     {p.dependent?.canHandOver !== true && opens ? (
                       <Text variant="caption" style={{ color: c.text.secondary }} testID="link-handover-when">
                         {t('fam.link.availableFrom', { date: dateWord(opens), name: first })}
@@ -320,15 +315,16 @@ export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profile
                 </>
               ) : null}
 
-              <Section title={t('fam.link.stopTitle')} testID="link-stop">
+              {/* PF-02: red text, no section label (PR-06 "momlink"). PF-03: the reason shows once. */}
+              <View style={styles.stack} testID="link-stop">
                 {stopNote ? <ErrorNote body={stopNote} testID="link-stop-note" /> : null}
-                <PrimaryButton testID="link-stop-button" label={t('fam.link.stop')} onPress={() => setStopOpen(true)} disabled={sole} disabledReason={t('fam.link.soleGuardian', { name: first })} />
+                <LinkButton tone="danger" testID="link-stop-button" label={t('fam.link.stop')} onPress={() => setStopOpen(true)} disabled={sole} />
                 {sole ? (
                   <Text variant="caption" style={{ color: c.text.secondary }} testID="link-sole">
                     {t('fam.link.soleGuardian', { name: first })}
                   </Text>
                 ) : null}
-              </Section>
+              </View>
 
               <ConfirmSheet
                 visible={stopOpen}

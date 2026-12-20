@@ -233,7 +233,7 @@ export const familyStrings = {
   'fam.link.stopConfirmTitle': 'Stop managing {name}’s profile?',
   'fam.link.stopConfirmBody': 'You won’t see {name}’s profile any more. {name} keeps everything.',
   'fam.link.stopConfirm': 'Stop Managing',
-  'fam.link.soleGuardian': '{name} needs at least one guardian. Your second guardian must accept first.',
+  'fam.link.soleGuardian': 'A child needs at least one guardian.',
   'fam.link.stopFailed': 'You are still managing this profile. Try again.',
   'fam.link.paused': 'Their account is paused or closing. You cannot open it now.',
 
