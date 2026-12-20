@@ -151,8 +151,8 @@ YOU=sec('YOU','',per('AT','','Asha Test (you)','Your own profile',chev=False))
 MANAGED=sec('PROFILES YOU MANAGE','Switch to any of these from the top of each tab.',
   per('ST','m','Mom · Sunita Test','Manager · Full access')+per('RT','r','Ravi · Ravi Test','Child · Guardian'))
 PENDING=sec('PENDING','Nothing is shared until they allow it.',
-  per('D','d','Dad <span class="pend">Pending</span>','Sent 18 Dec · expires 25 Dec',chev=False,acts=P2('Resend')+P2('Send Invite')+P2('Cancel Request'))+
-  per('+','d','Ravi’s guardian invite <span class="pend">Pending</span>','+91 •••••• 4567 · sent 19 Dec',chev=False,acts=P2('Resend')+P2('Cancel Request'))+
+  per('D','d','Dad <span class="pend">Pending</span>','Sent 18 Dec · expires 25 Dec',chev=False,acts=P2('Send Invite')+P2('Cancel Request'))+
+  per('+','d','Second guardian for Ravi <span class="pend">Pending</span>','+91 •••••• 4567 · invited 19 Dec',chev=False,acts=P2('Cancel Invite'))+
   per('G','d','Grandma','Request expired',chev=False,acts=P2('Send Again')))
 ADD=lambda off=False: f'<button class="btn{" off" if off else ""}" type="button" style="margin-top: 18px">{I["plus"]}Add Profile</button>'
 WHOLINK='<div class="gc" style="margin-top: 12px">'+pr('eye','Who can see my profile','Only you',cls='lnk')+'</div>'
@@ -179,15 +179,16 @@ I['info']=ic('<circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5h.0
 SENT='<div class="hero2">'+BIG('tickb')+'<h2>Request sent</h2><p>If Mom uses Ayoreni, she’ll get a request to allow you. Otherwise you can send her an invite.</p></div>'+note('info','info','Nothing is shared until she allows it','The request expires in 7 days. You’ll find it under Pending in Family &amp; profiles.')
 # ---------- C · consent on the adult's phone ----------
 def consent(full=True,ask=False):
+    rel='' if ask else '<p class="lab">How do you know Asha? <span style="color: var(--t2); font-weight: 500">(optional, only you see it)</span></p><div class="chips">'+''.join(f'<span>{t}</span>' for t in ['Child','Partner','Sibling','Other'])+'</div>'
     t='Asha asks for Full access' if ask else 'Asha Test wants to manage your profile'
     fa=f'<div class="rdr"><span class="rd{" on" if full else ""}"></span><span>Full access<div class="bul"><span>See your medicines, records and Emergency card</span><span>Record doses and add records for you</span><span>They can’t change your phone number, recovery code or delete your account</span></div></span></div>'
     vo=f'<div class="rdr"><span class="rd{"" if full else " on"}"></span><span>View only<div class="bul"><span>See your medicines, records and Emergency card</span><span>They can’t change anything</span></div></span></div>'
     opts=fa if ask else fa+vo
     q='What will they be able to do?' if not ask else 'What changes'
-    sub='Asha asked for Full access. You can choose View only instead.' if not ask else 'Asha has View only now.'
-    return f'''<div style="display: flex; gap: 12px; align-items: center; margin: 4px 4px 0">{av("AT")}<div><b style="display: block; font-size: 22px; line-height: 27px; letter-spacing: -.02em">{t}</b><small style="display: block; font-size: 14px; color: var(--t2); margin-top: 3px">From +91 •••••• 3210 · Your daughter</small></div></div>
+    sub='Asha asked for Full access. You can choose less.' if not ask else 'Asha has View only now.'
+    return f'''<div style="display: flex; gap: 12px; align-items: center; margin: 4px 4px 0">{av("AT")}<div><b style="display: block; font-size: 22px; line-height: 27px; letter-spacing: -.02em">{t}</b><small style="display: block; font-size: 14px; color: var(--t2); margin-top: 3px">From +91 •••••• 3210</small></div></div>{rel}
 <p class="mon">{q.upper()}</p><p class="msub">{sub}</p><div class="gc">{opts}</div>
-<div class="note n-info">{I["ok"]}<span><b>You stay in control</b>Remove access any time in Privacy &amp; Security → Who can see my profile. Conditions you’ve kept private stay hidden unless you share them.</span></div>'''
+<p class="hint" style="margin-top: 10px"><b style="color: var(--t1)">You stay in control.</b> Remove access any time in Who can see my profile. Conditions you’ve kept private stay hidden unless you share them.</p>'''
 def otp(title,sub,n=3):
     boxes=''.join(f'<span class="{"f" if i==n else ""}">{d}</span>' for i,d in enumerate(['4','8','1','','','']))
     return f'<div class="hero" style="margin-top: 8px">{BIG("chat")}<h2>{title}</h2><p>{sub}</p></div><div class="otp">{boxes}</div><p class="hint" style="margin-top: 14px">Didn’t get it? Resend in 0:24 · or get a text message instead</p>'
@@ -195,9 +196,9 @@ DONEC='<div class="hero2">'+av('AT')+'<h2>Asha can now see your profile</h2><p>F
 DECL='<div class="scrim"></div><div class="sheet" role="dialog" aria-label="Decline request"><div class="grab"></div><p class="sht">Decline Asha’s request?</p><p class="shs">Asha won’t see your profile. We won’t tell her you declined.</p><div class="ckr">'+'<span class="bx2"></span><span>Don’t let this number ask again<small style="display: block; color: var(--t2); font-size: 13px">You can undo this in Who can see my profile.</small></span></div><div class="sbtns"><button class="btn red" type="button" style="background: #D0101F; box-shadow: none">Decline</button><button class="btn2" type="button">Cancel</button></div></div>'
 # ---------- D · Who can see my profile (Mom is the owner here) ----------
 WHOSUB='<p class="sub" style="margin: 0 4px 4px; font-size: 15px">People who can see or manage your health record.</p>'
-PEOPLE=sec('PEOPLE WITH ACCESS','',per('AT','','Asha Test','Manager · Full access · since 19 Dec',chev=False,acts=P2('Change')+P2('Remove',True))+per('RT','r','Ravi Test','Manager · View only · since 2 Dec',chev=False,acts=P2('Change')+P2('Remove',True)))
+PEOPLE=sec('PEOPLE WITH ACCESS','',per('AT','','Asha Test','Manager · Full access · since 19 Dec',chev=False,acts=P2('Change')+P2('Remove',True))+per('KT','m','Kiran Test','Manager · View only · since 2 Dec',chev=False,acts=P2('Change')+P2('Remove',True)))
 REQS=sec('REQUESTS FOR YOU','',per('MT','m','Meena Test','Asks for View only · From +91 •••••• 5512',chev=False,acts=P2('Allow')+P2('Decline')))
-PRIVSH=sec('SHARE MY PRIVATE CONDITIONS WITH','Off means they can’t see conditions you’ve kept private.',swr('Asha Test','',on=False)+swr('Ravi Test','',on=False))
+PRIVSH=sec('SHARE MY PRIVATE CONDITIONS WITH','Off means they can’t see conditions you’ve kept private.',swr('Asha Test','',on=False)+swr('Kiran Test','',on=False))
 BLOCKED=sec('NUMBERS YOU’VE BLOCKED','These numbers can’t send you requests.',per('#','d','+91 •••••• 1122','Blocked 19 Dec',chev=False,val=P2('Unblock')))
 WHO=WHOSUB+REQS+PEOPLE+PRIVSH+BLOCKED
 WHOEMPTY=WHOSUB+'<div class="gc" style="margin-top: 16px; padding: 22px 18px; text-align: center"><span style="width: 52px; height: 52px; border-radius: 16px; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; background: var(--btint); color: var(--act)">'+I['lock']+'</span><b style="display: block; font-size: 18px">Only you can see your profile</b><p style="font-size: 14px; line-height: 20px; color: var(--t2); margin-top: 6px">If someone asks to manage your profile, you’ll get a request here to allow or decline.</p></div>'
@@ -212,6 +213,7 @@ def doses(view_only=False,mine=False):
     return ('<p class="mon">MORNING</p><div class="gc"><div class="dose">'+T('--ttint','--tl')+f'<span class="tx"><b>Testmed A 500 mg</b><small><span class="ok">Taken 8:05 AM</span>{by}</small></span></div>'
       +'<div class="dose">'+T('--ambb','--amb')+'<span class="tx"><b>Testmed C 5 mg</b><small>½ tablet · 7:30 AM · not confirmed yet</small></span>'+mk+'</div></div>'
       +'<p class="mon">AFTERNOON</p><div class="gc"><div class="dose">'+T('--btint','--act')+'<span class="tx"><b>Testmed B 10 mg</b><small>1 tablet · due 1:00 PM</small></span></div></div>')
+TIPSW='<div class="note n-info" style="margin: 0 0 8px">'+I['info']+'<span><b>Tap your picture to switch between profiles</b>You now look after Mom. Your own profile is always one tap away.</span></div>'
 MYTODAY='<p class="sub" style="margin: 0 4px 6px; font-size: 15px">Saturday, 20 December</p>'+doses(mine=True)
 SWITCHSHEET='<div class="scrim"></div><div class="sheet" role="dialog" aria-label="Switch profile"><div class="grab"></div><p class="sht">Switch profile</p><div class="gc" style="margin-top: 14px">'+per('AT','','Asha (you)','Your profile',val='<span class="tk2">'+CHK+'</span>',chev=False)+per('ST','m','Mom','Full access',chev=False)+per('RT','r','Ravi','Child · Guardian',chev=False)+'</div><div class="gc" style="margin-top: 10px">'+pr('card','Your Emergency card',tile='r')+pr('fam','Family &amp; profiles')+'</div></div>'
 TIP='<div class="note n-info" style="margin: 0 0 8px">'+I['info']+'<span><b>You’re now looking at Mom’s profile</b>Everything you do here is for Mom. Tap Switch Back to return to yours.</span></div>'
@@ -220,6 +222,9 @@ VOLINE='<div class="vo">'+I['eye']+'<span>View only · you can’t record or cha
 VOTODAY=VOLINE+doses(True)
 SWERR='<div class="note n-err" style="margin: 0 0 8px">'+I['alrg']+'<span><b>Couldn’t switch to Mom’s profile</b>Check your connection and try again.<br><span class="pl2" style="margin-top: 8px; background: var(--card)">Try Again</span></span></div>'+MYTODAY
 MOMPROF='<div class="phd"><span class="av m" style="width: 52px; height: 52px; font-size: 19px">ST</span><span class="tx"><b>Sunita Test</b><small>62 years · Female</small></span></div>'+grp('MOM’S HEALTH',[pr('body','Health Details','158 cm · 64 kg · Blood group O+'),pr('alrg','Allergies &amp; Reactions','1 allergy',tile='a'),pr('cont','Emergency contact','Asha Test · Daughter',tile='t')])+'<p class="hint" style="margin-top: 14px">Only Mom can change her name, date of birth, phone number and account settings.</p>'
+MOMREC=('<div class="inp" style="height: 46px; border-radius: 999px; gap: 8px; color: var(--t3)">'+I['search']+'Search Mom’s records</div>'
+ +'<p class="mon">DECEMBER 2026</p><div class="gc">'+pr('doc','Prescription · Dr. Rao','18 Dec · 3 medicines · <span style="color: var(--amb); font-weight: 600">Not checked yet</span>')+pr('doc','Lab Report · City Diagnostics','12 Dec · 8 results · Added by Asha')+'</div>'
+ +'<p class="mon">NOVEMBER 2026</p><div class="gc">'+pr('doc','Discharge summary · City Hospital','28 Nov · Checked by Asha')+pr('doc','Vaccination · City Clinic','3 Nov · 1 dose')+'</div>')
 BELL='<div class="gc">'+''.join(f'<div class="bell"><span class="tile{" a" if a else ""}" style="width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex: none; background: var({"--ambb" if a else "--btint"}); color: var({"--amb" if a else "--act"})">{I[i]}</span><span class="tx">{"<span class=\"for\">"+f+"</span>" if f else ""}<b>{t}</b><small>{s}</small></span></div>' for i,f,t,s,a in [
  ('pill','For Ravi','Ravi’s 8:00 AM dose isn’t confirmed yet','8:30 AM',True),
  ('doc','For Mom','Your prescription is ready to check','Yesterday',False),
@@ -241,11 +246,11 @@ VOLINK=(linkhead('MT','m','Dad · Mohan Test','You manage this profile')
 CONSRCPT=pr('ok','Parental consent','Given 2 Dec 2026 · +91 •••••• 7788',chev=False)
 RAVILINK=(linkhead('RT','r','Ravi · Ravi Test','Child · 17 years · You’re a guardian')
  +sec('MY ALERTS ABOUT RAVI','These change only your alerts.',swr('Medicine reminders','When it’s time for Ravi’s medicines')+swr('Doses not confirmed yet','Always on for guardians',dis=True)+swr('Records to check','',on=False)+swr('Emergency card review','',on=False))
- +sec('GUARDIANS','Up to two. You can remove only yourself.',per('AT','','You · Asha Test','Guardian',chev=False)+per('+','d','+91 •••••• 4567 <span class="pend">Pending</span>','Invited 19 Dec',chev=False,acts=P2('Resend')+P2('Cancel Invite'))))
+ +sec('GUARDIANS','Up to two. You can remove only yourself.',per('AT','','You · Asha Test','Guardian',chev=False)+per('+','d','+91 •••••• 4567 <span class="pend">Pending</span>','Invited 19 Dec',chev=False,acts=P2('Cancel Invite'))))
 RAVILINK2=(sec('AI READING FOR RAVI','',swr('Let Ayoreni read Ravi’s documents','Off until you turn it on',on=False))
  +sec('RAVI’S DATA','',pr('dl','Download Ravi’s data','A copy of Ravi’s records and files')+CONSRCPT)
  +sec('TURNING 18','',pr('cake','Start Handover','Available from 1 Feb 2027, 30 days before Ravi turns 18',chev=False,cls='grey'))
- +'<button class="so" type="button" style="color: var(--err)">Stop Managing</button><p class="hint" style="text-align: center; margin-top: 0">Ravi needs at least one guardian. Your second guardian must accept first.</p>')
+ +'<button class="so" type="button" disabled style="color: var(--t3); opacity: .6">Stop Managing</button><p class="hint" style="text-align: center; margin-top: 0">Ravi needs at least one guardian. Your second guardian must accept first.</p>')
 STOP='<div class="scrim"></div><div class="sheet" role="dialog" aria-label="Stop managing"><div class="grab"></div><p class="sht">Stop managing Mom’s profile?</p><p class="shs">You won’t see Mom’s profile any more. Mom keeps everything, and we’ll let her know.</p><div class="sbtns"><button class="btn" type="button" style="background: #D0101F; box-shadow: none">Stop Managing</button><button class="btn2" type="button">Cancel</button></div></div>'
 # ---------- G · add a child ----------
 CHILD=f'''<p class="lab">What’s your child’s name?</p><div class="inp">Ravi Test</div>
@@ -274,16 +279,16 @@ def claim(err=''):
      +(f'<p class="err">{err}</p>' if err else ''))
 KEEPS=('<p class="sub" style="margin: 0 4px 10px; font-size: 15px">Choose for each person. You can change this later in Who can see my profile.</p>'
  +'<div class="gc">'+''.join(f'<div class="per" style="flex-wrap: wrap">{av(i,c)}<span class="tx"><b>{n}</b><small>Guardian until now</small></span><div class="three" style="flex-basis: 100%"><span>Full access</span><span>View only</span><span class="rm">Remove</span></div></div>' for i,c,n in [('AT','','Asha Test'),('RK','m','Rahul Test')])+'</div>'
- +note('info','info','Until you tap Done','Your guardians can’t see your profile.'))
+ +note('info','info','Until you tap Done','Your guardians can’t see your profile.')+'<p class="hint" style="text-align: center; margin-top: 14px">Choose for each person to continue.</p>')
 TAKING='<div class="hero2">'+av('RT','r')+'<h2>Ravi is taking over their profile</h2><p>You’ll get access again only if Ravi chooses.</p></div>'
 HASACCT='<div class="hero2">'+BIG('info')+'<h2>You already have an Ayoreni account</h2><p>Taking over your old record into it isn’t available yet. Your parent can keep looking after your old record until it is.</p></div>'
 # ---------- edges ----------
 REMOVED='<div class="hero2">'+av('ST','m')+'<h2>You no longer have access to Mom’s profile</h2><p>Mom removed your access. Mom’s details and reminders have been removed from this phone.</p></div>'
-PAUSED='<div class="hero2">'+av('ST','m')+'<h2>Mom’s account is paused or closing</h2><p>So you can’t view it right now.</p></div>'
+PAUSED='<div class="hero2">'+av('ST','m')+'<h2>Mom’s profile isn’t available</h2><p>You can’t view Mom’s profile right now because her account is paused or closing.</p></div>'
 SOLE='<div class="scrim"></div><div class="sheet" role="dialog" aria-label="Ravi’s profile"><div class="grab"></div><p class="sht">Ravi’s profile will be deleted too</p><p class="shs">You’re Ravi’s only guardian. Add a second guardian first to keep it.</p><div class="sbtns"><button class="btn" type="button">Invite a Second Guardian</button><button class="btn2" type="button" style="color: var(--err)">Delete Anyway</button><button class="btn2" type="button">Cancel</button></div></div>'
 SETT=g['g']['settings']()
 I['clock']=ic('<circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>',18)
-HCODE=('<div class="hero" style="margin-top: 4px">'+BIG('key')+'<h2>Give this code to Ravi</h2><p>It won’t be shown again.</p></div>'
+HCODE=('<div class="hero" style="margin-top: 4px">'+BIG('key')+'<h2>Give this code to Ravi</h2><p>It won’t be shown again. Give it only to Ravi: anyone with this code and Ravi’s date of birth can take over.</p></div>'
  +'<div class="code"><b>K7QF-29XD</b><button class="pl2" type="button">'+I['copy']+'&nbsp;Copy Code</button></div>'
  +note('info','clock','Ravi can take over from 3 Mar, 9:40 PM','Because Ravi has two guardians, there’s a 24-hour wait. The code works for 14 days.'))
 MOMV=('Mom','ST','Full access'); MOMVO=('Dad','MT','View only'); RAVV=('Ravi','RT','Guardian')
@@ -310,10 +315,11 @@ S=[
  ('whoremove','D · Remove access',scr('whoremove',WT,WHO,over=REMOVE)),
  ('whoempty','D · Only you',scr('whoempty',WT,WHOEMPTY)),
  # E
- ('today','E · Today · switcher top left',scr('today','Today',MYTODAY,nav=NAVT,back=False,switch=('AT',''),right=TODAYR)),
+ ('today','E · Today · switcher tip (first time)',scr('today','Today',TIPSW+MYTODAY,nav=NAVT,back=False,switch=('AT',''),right=TODAYR)),
  ('switch','E · Switch profile',scr('switch','Today',MYTODAY,nav=NAVT,back=False,switch=('AT',''),right=TODAYR,over=SWITCHSHEET)),
  ('momtoday','E · Viewing Mom · first time',scr('momtoday','Today',MOMTODAY,nav=NAVT,back=False,switch=('ST','m'),right=TODAYR,view=MOMV)),
  ('votoday','E · View only (Dad)',scr('votoday','Today',VOTODAY,nav=NAVT,back=False,switch=('MT','m'),right=TODAYR,view=MOMVO)),
+ ('momrec','E · Mom’s Records · switcher + search',scr('momrec','Records',MOMREC,nav=nav('Records'),back=False,switch=('ST','m'),view=MOMV)),
  ('momprof','E · Mom’s Profile tab',scr('momprof','Profile',MOMPROF,nav=NAVP,back=False,switch=('ST','m'),view=MOMV)),
  ('switcherr','E · Couldn’t switch',scr('switcherr','Today',SWERR,nav=NAVT,back=False,switch=('AT',''),right=TODAYR)),
  ('bell','Bell · “For Mom” items',scr('bell','Notifications',BELL)),
