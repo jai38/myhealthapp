@@ -314,7 +314,7 @@ export const familyStrings = {
   'fam.nb.requestDetail': '{access}',
   'fam.nb.removedTitle': 'Your access to {name}’s profile was removed',
   'fam.nb.turns18Title': '{name} turns 18',
-  'fam.nb.turns18Detail': 'Hand over their profile.',
+  'fam.nb.turns18Detail': '{name} can then take over their own profile.',
   'fam.nb.claimed.claimed': '{name} took over their profile',
   'fam.nb.claimed.started': '{by} started handing over {name}’s profile',
   'fam.nb.claimed.startedYou': 'You started handing over {name}’s profile',
@@ -322,6 +322,7 @@ export const familyStrings = {
   'fam.nb.claimed.objected': '{by} objected to handing over {name}’s profile',
   'fam.nb.claimed.cancelled': 'The handover of {name}’s profile was cancelled after too many tries',
   'fam.nb.notConfirmed': '{name}’s dose isn’t confirmed yet',
+  'fam.nb.notConfirmedAt': '{name}’s {time} dose isn’t confirmed yet',
 
   // ---- Lock-screen names ----
   'fam.lock.title': 'Names of people',

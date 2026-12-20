@@ -209,16 +209,20 @@ export interface RowContext {
   zone: string;
   /** Course names by id, looked up on this phone. */
   courseNames: ReadonlyMap<string, string>;
+  /** PF-07: profileId to the label the person gave a profile they manage ("Mom"). */
+  profileLabels?: ReadonlyMap<string, string>;
 }
 
 /** PR-06 "For Ravi": the item is about another profile. Today only the "dose isn't confirmed yet" item carries that name (params.name). */
-export function forNameOf(item: Pick<NotificationItem, 'type' | 'params'>): string | null {
-  return item.type === 'family_not_confirmed' ? (param(item, 'name') ?? param(item, 'profileName')) : null;
+export function forNameOf(item: Pick<NotificationItem, 'type' | 'params'>, labels?: ReadonlyMap<string, string>): string | null {
+  if (item.type !== 'family_not_confirmed') return null;
+  const id = param(item, 'profileId');
+  return (id ? labels?.get(id) : undefined) ?? param(item, 'name') ?? param(item, 'profileName');
 }
 
 export function rowOf(item: NotificationItem, ctx: RowContext): RowModel {
   // A family item names the person; the server's own text is kept when `params` has no name to build it from.
-  const family = familyRowText(item);
+  const family = familyRowText(item, ctx.profileLabels);
   const named = family?.title ?? courseTitle(item, item.courseId ? ctx.courseNames.get(item.courseId) : null);
   const actions = item.done ? [] : item.actions.map((a) => KNOWN_ACTIONS[a]).filter((a): a is QuickAction => a !== undefined);
   if (item.done) {
@@ -252,7 +256,7 @@ export function rowOf(item: NotificationItem, ctx: RowContext): RowModel {
     actions,
     hasMenu: true,
     asksBeforeDismiss: item.group === 'attention',
-    forName: forNameOf(item),
+    forName: forNameOf(item, ctx.profileLabels),
   };
 }
 

@@ -88,9 +88,10 @@ export function CentreContainer({ nav, deps }: { nav: CentreNav; deps?: FeedDeps
     }, [refresh]),
   );
 
-  const { ctx } = feed;
   // Owner-only items (new phone, recovery code, family requests) never show on someone else's profile.
-  const { isManaged } = useCurrentProfile();
+  const { isManaged, managed } = useCurrentProfile();
+  const labels = useMemo(() => new Map<string, string>(managed.flatMap((m) => (m.displayName ? [[m.profileId, m.displayName] as [string, string]] : []))), [managed]);
+  const ctx = useMemo(() => ({ ...feed.ctx, profileLabels: labels }), [feed.ctx, labels]);
   const attention = useMemo(() => visibleOnProfile(feed.feed?.attention ?? [], isManaged).map((i) => rowOf(i, ctx)), [feed.feed, ctx, isManaged]);
   const updates = useMemo(() => groupUpdates(visibleOnProfile(feed.feed?.updates ?? [], isManaged), ctx), [feed.feed, ctx, isManaged]);
   const phone = feed.phoneProblem ? phoneRow(feed.phoneProblem) : null;

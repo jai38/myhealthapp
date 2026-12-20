@@ -604,6 +604,8 @@ function DoseLine({ dose, formatTime, zone }: { dose: Dose; formatTime: (d: Date
   const state = doseDisplayState(dose);
   const sub = chipSubLine(state, formatTime);
   const key = dose.scheduledTime.replace(':', '');
+  // PF-06: "by Asha" when a manager recorded it (the server sends who; never worked out here).
+  const by = dose.entry?.status === 'taken' && dose.entry.recordedBy && !dose.entry.recordedBy.isYou ? dose.entry.recordedBy.name : null;
   return (
     <View style={[styles.entry, stacked && styles.entryStacked]} testID={`med-dose-${key}`}>
       <View style={partStyles.fill}>
@@ -619,6 +621,11 @@ function DoseLine({ dose, formatTime, zone }: { dose: Dose; formatTime: (d: Date
         {sub ? (
           <Text variant="chip" tabular style={{ color: c.text.tertiary }} testID={`med-dose-${key}-sub`}>
             {sub}
+          </Text>
+        ) : null}
+        {by ? (
+          <Text variant="chip" style={{ color: c.text.tertiary }} testID={`med-dose-${key}-by`}>
+            {t('fam.by', { name: by })}
           </Text>
         ) : null}
       </View>
