@@ -113,6 +113,8 @@ const SignedInSchema = z.object({
   expiresAt: z.number(),
   deviceId: z.string(),
   recoveryCodeUsed: z.boolean().optional(),
+  // Phase 12: a turning-18 handover waits for this number (POST /auth/claim). Absent otherwise.
+  claimAvailable: z.boolean().optional(),
 });
 const SecondFactorSchema = z.object({
   status: z.literal('SECOND_FACTOR_REQUIRED'),
