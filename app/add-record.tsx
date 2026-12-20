@@ -9,7 +9,7 @@ import { accountSecurity } from '../services/auth/account-security-client';
 import { withAyoreniOpenedUi } from '../services/security/app-lock';
 import { ViewOnlyGate } from '../features/family/ViewOnlyGate';
 
-const loadAiReading = () => accountSecurity.account().then((a) => a.aiReading?.enabled ?? true);
+const loadAiReading = () => accountSecurity.account().then((a) => a.aiReading?.enabled ?? false);
 
 // S-RX-01 Add Health Record, the one entry for every upload (Today, Get Started, Documents).
 // Continue uploads the pages, creates the record and opens it.

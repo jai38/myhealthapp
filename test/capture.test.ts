@@ -16,7 +16,7 @@ import {
   removeAt,
   type CapturedPage,
 } from '../features/capture/captureModel';
-import { genericFileName, runRecordUpload, UploadRejected, type UploadDeps } from '../features/capture/recordUpload';
+import { genericFileName, putHeaders, runRecordUpload, UploadAlreadyDone, UploadPutError, UploadRejected, type UploadDeps } from '../features/capture/recordUpload';
 import { ApiError } from '../services/api/client';
 import type { HealthRecordsApi } from '../services/records/health-records-service';
 
@@ -127,6 +127,35 @@ describe('record upload', () => {
     expect(confirmCalls[0]).toMatchObject({ mimeType: 'image/jpeg', clientChecksum: 'ab'.repeat(32) });
     expect((api.createRecord as ReturnType<typeof vi.fn>).mock.calls[0]![0]).toEqual(['doc-1', 'doc-2']);
     expect(progress.at(-1)).toBe(2);
+  });
+
+  it('M2: sends exactly the intent\'s uploadHeaders on the PUT; an older server without the field still works', async () => {
+    const heads: (Record<string, string> | undefined)[] = [];
+    let n = 0;
+    const withHeaders = {
+      uploadIntent: vi.fn(async () => ({ storageKey: `documents/p/${++n}`, uploadSignedUrl: `https://files.test/${n}`, expiresInSeconds: 900, uploadHeaders: { 'Content-Type': 'image/jpeg', 'If-None-Match': '*' } })),
+    };
+    const a = setup(withHeaders as never);
+    const deps = { readBytes: async () => new Uint8Array([1]), sha256: async () => 'ab'.repeat(32), put: async (_u: string, _b: Uint8Array, _m: string, h?: Record<string, string>) => { heads.push(h); } };
+    await runRecordUpload({ pages: sel.pages, api: a.api, deps, confirmed: new Map(), onProgress: () => {} });
+    expect(heads[0]).toEqual({ 'Content-Type': 'image/jpeg', 'If-None-Match': '*' });
+    // What goes on the wire: exactly those headers when present, else just the page's Content-Type.
+    expect(putHeaders('image/png', heads[0])).toEqual({ 'Content-Type': 'image/jpeg', 'If-None-Match': '*' });
+    expect(putHeaders('image/png', undefined)).toEqual({ 'Content-Type': 'image/png' });
+    const old = setup();
+    await old.run();
+    expect(old.puts).toHaveLength(2);
+  });
+
+  it('M2: storage answering 412 means the link was already used: its own error, nothing confirmed', async () => {
+    const { api, run, confirmed } = setup();
+    const deps: UploadDeps = { readBytes: async () => new Uint8Array([1]), sha256: async () => 'ab'.repeat(32), put: async () => { throw new UploadPutError(412); } };
+    await expect(runRecordUpload({ pages: sel.pages, api, deps, confirmed, onProgress: () => {} })).rejects.toBeInstanceOf(UploadAlreadyDone);
+    expect(api.confirmUpload).not.toHaveBeenCalled();
+    // Another status stays the plain, retryable network error.
+    const other: UploadDeps = { ...deps, put: async () => { throw new UploadPutError(403); } };
+    await expect(runRecordUpload({ pages: sel.pages, api, deps: other, confirmed, onProgress: () => {} })).rejects.toBeInstanceOf(UploadPutError);
+    void run;
   });
 
   it('sends generic file names and no patient id', async () => {

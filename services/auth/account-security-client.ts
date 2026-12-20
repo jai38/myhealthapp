@@ -118,7 +118,7 @@ export function createAccountSecurityClient(deps: SecurityDeps = defaultDeps) {
       return authed((token) => phoneAuthClient.grantHealthDataConsent(token, version, f));
     },
     /** Withdraw and Deactivate: the server records the withdrawal and deactivates the account in one step. */
-    withdrawHealthDataConsent(): Promise<void> {
+    withdrawHealthDataConsent(): Promise<{ purgeAfter?: string }> {
       return authed((token) => phoneAuthClient.withdrawHealthDataConsent(token, f));
     },
     setAiReading(enabled: boolean): Promise<AiReading> {
@@ -160,8 +160,8 @@ export function createAccountSecurityClient(deps: SecurityDeps = defaultDeps) {
       return authed((token) => phoneAuthClient.exportDownloadUrl(token, exportId, f));
     },
     /** A02 "show": makes a new code (the old one stops working at once). Shown once. */
-    makeRecoveryCode(): Promise<string> {
-      return authed((token) => phoneAuthClient.createRecoveryCode(token, f));
+    makeRecoveryCode(changeToken?: string): Promise<string> {
+      return authed((token) => phoneAuthClient.createRecoveryCode(token, f, changeToken));
     },
     /** The person ticked "I've saved my recovery code" and went on. Clears "unconfirmed". */
     async confirmRecoveryCode(): Promise<void> {

@@ -4,6 +4,8 @@
 import React from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 import { Text } from '../../design/components/Foundations/Text';
+import { BottomSheet } from '../../design/components/Containers/BottomSheet';
+import { PrimaryButton } from '../../design/components/Glass';
 import { space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
@@ -15,7 +17,7 @@ import { ConfirmSheet } from '../security/SecurityParts';
 import { consentDate, isOlderThanCurrent } from '../consent/consentModel';
 
 export type ConsentLoad = 'loading' | 'ready' | 'failed';
-export type ConsentWork = 'idle' | 'working' | 'failed';
+export type ConsentWork = 'idle' | 'working' | 'failed' | 'outdated';
 
 export interface ConsentViewProps {
   load: ConsentLoad;
@@ -24,6 +26,9 @@ export interface ConsentViewProps {
   /** The consent text version this app holds. */
   currentVersion: string;
   aiWork: ConsentWork;
+  /** After a withdrawal: the date the data is deleted ("5 Jan 2027"), shown before this phone signs out. */
+  withdrawnOn?: string | null;
+  onWithdrawnOk?: () => void;
   withdrawOpen: boolean;
   withdrawWork: ConsentWork;
   aiOffOpen: boolean;
@@ -67,8 +72,8 @@ export function ConsentView(p: ConsentViewProps) {
   const health = a?.healthDataConsent;
   const terms = a?.termsConsent;
   const older = isOlderThanCurrent(health?.version, p.currentVersion);
-  // No AI_READING row means on, as the server counts it (D7).
-  const aiOn = a?.aiReading?.enabled ?? true;
+  // No AI_READING row means off, as the server counts it (EG-01).
+  const aiOn = a?.aiReading?.enabled ?? false;
   const aiDate = consentDate(a?.aiReading?.changedAt);
   const aiText = aiOn
     ? aiDate ? t('consentPrefs.aiOnSince', { date: aiDate }) : t('consentPrefs.aiOn')
@@ -107,6 +112,7 @@ export function ConsentView(p: ConsentViewProps) {
                     <InfoNote testID="consent-newer" body={t('consentPrefs.newerText')} />
                     <LinkButton testID="consent-agree-again" label={t('consentPrefs.agreeAgain')} onPress={p.onAgreeAgain} />
                     {p.agreeWork === 'failed' ? <ErrorNote testID="consent-agree-failed" body={t('reconsent.failed')} /> : null}
+                    {p.agreeWork === 'outdated' ? <ErrorNote testID="consent-agree-outdated" body={t('notice.updateApp')} /> : null}
                   </View>
                 ) : null}
                 <LinkButton testID="consent-withdraw" label={t('consentPrefs.withdrawHealth')} onPress={p.onAskWithdraw} tone="danger" />
@@ -144,6 +150,7 @@ export function ConsentView(p: ConsentViewProps) {
               </View>
             </RowGroup>
             {p.aiWork === 'failed' ? <ErrorNote testID="consent-ai-failed" body={t('consentPrefs.aiFailed')} /> : null}
+            {p.aiWork === 'outdated' ? <ErrorNote testID="consent-ai-outdated" body={t('notice.updateApp')} /> : null}
           </View>
 
           {p.permissions ? (
@@ -171,6 +178,14 @@ export function ConsentView(p: ConsentViewProps) {
         riskIsMain
       />
       {p.withdrawWork === 'failed' ? <ErrorNote testID="consent-withdraw-failed" body={t('consentPrefs.withdrawFailed')} /> : null}
+      <BottomSheet visible={Boolean(p.withdrawnOn)} dismissable={false} onClose={() => p.onWithdrawnOk?.()} title={t('consentPrefs.withdrawnTitle')} testID="consent-withdrawn-sheet">
+        <View style={styles.stack}>
+          <Text variant="body" style={{ color: c.text.secondary }} testID="consent-withdrawn-body">
+            {t('consentPrefs.withdrawnBody', { date: p.withdrawnOn ?? '' })}
+          </Text>
+          <PrimaryButton testID="consent-withdrawn-ok" label={t('consentPrefs.withdrawnOk')} onPress={() => p.onWithdrawnOk?.()} />
+        </View>
+      </BottomSheet>
       <ConfirmSheet
         testID="consent-ai-sheet"
         visible={p.aiOffOpen}

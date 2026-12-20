@@ -410,6 +410,8 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
         setShowErrors(false);
         setS03('idle');
         dispatch({ type: 'UNDER_18' });
+      } else if (e instanceof PhoneAuthError && e.code === 'UNKNOWN_NOTICE_VERSION') {
+        setS03('updateApp');
       } else {
         setS03('saveFailed');
       }

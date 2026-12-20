@@ -42,7 +42,7 @@ export const personalConsentStrings = {
   'consentPrefs.aiReading': 'AI reading of documents',
   'consentPrefs.aiOn': 'On. Ayoreni reads your documents and you check what it found.',
   'consentPrefs.aiOnSince': 'On since {date}. Ayoreni reads your documents and you check what it found.',
-  'consentPrefs.aiOff': 'Off. Documents are saved without reading. One already being read will finish.',
+  'consentPrefs.aiOff': 'Off. Documents are saved without reading. Switch it on to have them read.',
   'consentPrefs.aiOffSince': 'Off since {date}. Documents are saved without reading. One already being read will finish.',
   'consentPrefs.aiFailed': 'Couldn’t change this. Check your connection and try again.',
   'consentPrefs.groupPhone': 'THIS PHONE',
@@ -63,6 +63,9 @@ export const personalConsentStrings = {
   'reconsent.read': 'Read the consent',
   'reconsent.agree': 'I Agree',
   'reconsent.decline': 'I Don’t Agree',
+  'consentPrefs.withdrawnTitle': 'Consent withdrawn',
+  'consentPrefs.withdrawnBody': 'Your account is deactivated. Your data will be deleted on {date} unless you give consent again before then.',
+  'consentPrefs.withdrawnOk': 'OK',
   'reconsent.failed': 'Couldn’t save your answer. Check your connection and try again.',
   'reconsent.declineTitle': 'Withdraw health data consent?',
 

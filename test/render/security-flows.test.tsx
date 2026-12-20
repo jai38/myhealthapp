@@ -37,7 +37,10 @@ function privacy(over: Partial<PrivacyDeps['client']> = {}, recheck: PrivacyDeps
     devices: vi.fn(async () => devices),
     signOutDevice: vi.fn(async (id: string) => { devices = devices.filter((d) => d.id !== id); }),
     signOutOtherDevices: vi.fn(async () => { devices = devices.filter((d) => d.current); return 2; }),
-    makeRecoveryCode: vi.fn(async () => CODE),
+    makeRecoveryCode: vi.fn(async (_changeToken?: string) => CODE),
+    startChange: vi.fn(async () => sent()),
+    verifyCurrent: vi.fn(async () => ({ changeToken: 'ct-1', expiresInSeconds: 600 })),
+    deliveryOf: vi.fn(async () => ({ delivery: 'SENT' as const })),
     confirmRecoveryCode: vi.fn(async () => { recovery = { state: 'set', madeAt: '2026-12-07T09:00:00Z' }; }),
     ...over,
   };
@@ -55,6 +58,9 @@ function privacy(over: Partial<PrivacyDeps['client']> = {}, recheck: PrivacyDeps
     lock,
     recheck: vi.fn(recheck),
     writeClipboard: vi.fn(async () => true),
+    installId: async () => 'install-1',
+    readClipboard: async () => '',
+    pollMs: 60000,
     phone: () => '+919876543210',
     now: () => NOW,
     openPhoneSettings: vi.fn(),
@@ -62,6 +68,11 @@ function privacy(over: Partial<PrivacyDeps['client']> = {}, recheck: PrivacyDeps
   return { deps, client, lock, recheck: deps.recheck as ReturnType<typeof vi.fn> };
 }
 const onExit = () => {};
+/** H1: replacing a code asks for a code sent to the current number first (the existing OTP page). */
+async function passProof() {
+  await fireEvent.changeText(await screen.findByTestId('s02-code'), '123456');
+  await fireEvent.press(screen.getByTestId('s02-verify'));
+}
 
 describe('Privacy & Security flow', () => {
   it('loads Screen A from the account, the phones and the lock', async () => {
@@ -130,7 +141,12 @@ describe('Privacy & Security flow', () => {
       await fireEvent.press(await screen.findByTestId('ps-recovery-make'));
       expect(client.makeRecoveryCode).not.toHaveBeenCalled();
       await fireEvent.press(screen.getByTestId('ps-recovery-sheet-risk'));
+      // H1: a code to the current number first, then the new code is made with its change token.
+      await passProof();
       expect(await screen.findByTestId('a02-code')).toHaveTextContent(CODE);
+      expect(client.startChange).toHaveBeenCalledTimes(1);
+      expect(client.verifyCurrent).toHaveBeenCalledWith({ requestId: 'req-1', code: '123456' });
+      expect(client.makeRecoveryCode).toHaveBeenCalledWith('ct-1');
       expect(recheck).toHaveBeenCalledWith('Confirm it’s you to make a new recovery code');
       expect(screen.queryByTestId('a02-back')).toBeNull();
       expect(screen.getByTestId('a02-continue').props.accessibilityState?.disabled).toBe(true);
@@ -155,12 +171,37 @@ describe('Privacy & Security flow', () => {
       expect(await screen.findByTestId('a02-code')).toBeTruthy();
       expect(client.makeRecoveryCode).toHaveBeenCalled();
     });
+    it('403 FRESH_PROOF_REQUIRED on the call runs the proof step, then retries with the token', async () => {
+      let n = 0;
+      const { deps, client } = privacy({
+        account: vi.fn(async () => ({ phone: '+919876543210', profileComplete: true, hasRecoveryCode: true })) as never,
+        makeRecoveryCode: vi.fn(async (token?: string) => {
+          if (!token && n++ === 0) throw new PhoneAuthError('FRESH_PROOF_REQUIRED', 403);
+          return CODE;
+        }) as never,
+      });
+      await render(<PrivacySecurityFlow deps={deps} onExit={onExit} onChangeNumber={onExit} initialScreen="recovery" />);
+      await fireEvent.press(await screen.findByTestId('ps-recovery-make'));
+      await fireEvent.press(screen.getByTestId('ps-recovery-sheet-risk'));
+      await passProof();
+      expect(await screen.findByTestId('a02-code')).toHaveTextContent(CODE);
+      expect(client.makeRecoveryCode).toHaveBeenLastCalledWith('ct-1');
+    });
+    it('a first code needs no proof: no code is sent to the number', async () => {
+      const { deps, client } = privacy({ account: vi.fn(async () => ({ phone: '+919876543210', profileComplete: true, hasRecoveryCode: false })) as never });
+      await render(<PrivacySecurityFlow deps={deps} onExit={onExit} onChangeNumber={onExit} initialScreen="recovery" />);
+      await fireEvent.press(await screen.findByTestId('ps-recovery-make'));
+      expect(await screen.findByTestId('a02-code')).toBeTruthy();
+      expect(client.startChange).not.toHaveBeenCalled();
+      expect(client.makeRecoveryCode).toHaveBeenCalledWith(undefined);
+    });
     it('a failed confirm keeps A02 up with a message; Continue can be tried again', async () => {
       let n = 0;
       const { deps, client } = privacy({ confirmRecoveryCode: vi.fn(async () => { if (n++ === 0) throw new PhoneAuthError('NETWORK', 0); }) as never });
       await render(<PrivacySecurityFlow deps={deps} onExit={onExit} onChangeNumber={onExit} initialScreen="recovery" />);
       await fireEvent.press(await screen.findByTestId('ps-recovery-make'));
       await fireEvent.press(screen.getByTestId('ps-recovery-sheet-risk'));
+      await passProof();
       await fireEvent.press(await screen.findByTestId('a02-saved'));
       await fireEvent.press(screen.getByTestId('a02-continue'));
       expect(await screen.findByTestId('a02-error')).toBeTruthy();
@@ -376,6 +417,16 @@ describe('Change number (P01)', () => {
     await fireEvent.changeText(screen.getByTestId('a02-input'), 'K7QF29XDM4PN8RWC');
     await fireEvent.press(screen.getByTestId('a02-submit'));
     expect(await screen.findByTestId('cn-cant')).toBeTruthy();
+  });
+
+  it('H1: a recovery code made in the last 24 hours (409 RECOVERY_CODE_TOO_NEW) says so in plain words', async () => {
+    const { deps } = change({ verifyCurrent: vi.fn(async () => { throw new PhoneAuthError('RECOVERY_CODE_TOO_NEW', 409); }) as never });
+    await render(<ChangeNumberFlow deps={deps} onExit={onExit} />);
+    await fireEvent.press(await screen.findByTestId('cn-dont-have'));
+    await fireEvent.press(screen.getByTestId('cn-use-recovery'));
+    await fireEvent.changeText(screen.getByTestId('a02-input'), 'K7QF29XDM4PN8RWC');
+    await fireEvent.press(screen.getByTestId('a02-submit'));
+    expect(await screen.findByTestId('a02-error')).toHaveTextContent(/less than 24 hours old, so it can’t be used yet/);
   });
 
   it('a wrong recovery code says so with the tries left; too many says locked', async () => {

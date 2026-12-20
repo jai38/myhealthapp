@@ -29,6 +29,8 @@ const UploadIntentSchema = z.object({
   storageKey: z.string().min(1),
   uploadSignedUrl: z.string().min(1),
   expiresInSeconds: z.number().int().positive(),
+  /** M2: the headers the signed URL signs (Content-Type, If-None-Match: *). Absent on an older server. */
+  uploadHeaders: z.record(z.string(), z.string()).optional().catch(undefined),
 });
 export type UploadIntent = z.infer<typeof UploadIntentSchema>;
 

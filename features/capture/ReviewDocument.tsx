@@ -216,10 +216,10 @@ export function ReviewDocument(p: ReviewDocumentProps) {
         {p.upload.kind === 'failed' ? (
           <View style={[styles.failed, { backgroundColor: c.dose.missed.bg }]} testID="srx02-failed" accessibilityRole="alert">
             <Text variant="bodyStrong" style={{ color: c.text.error }}>
-              {t(p.upload.rejected ? 'srx01.rejectedTitle' : 'srx01.failedTitle')}
+              {t(p.upload.rejected ? 'srx01.rejectedTitle' : p.upload.alreadyUploaded ? 'srx01.alreadyTitle' : 'srx01.failedTitle')}
             </Text>
             <Text variant="caption" style={{ color: c.text.primary }}>
-              {t(p.upload.rejected ? 'srx01.rejectedBody' : 'srx01.failedBody')}
+              {t(p.upload.rejected ? 'srx01.rejectedBody' : p.upload.alreadyUploaded ? 'srx01.alreadyBody' : 'srx01.failedBody')}
             </Text>
           </View>
         ) : null}

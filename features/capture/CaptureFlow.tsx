@@ -15,7 +15,7 @@ import { ReviewDocument, type ExactCopy } from './ReviewDocument';
 import { devicePageEditors, type CropBox, type PageEditors } from './pageEdit';
 import type { HealthRecordDetail } from '../../services/records/health-records-service';
 import { EMPTY_SELECTION, MAX_PAGES, addFile, addImages, canRemovePage, captureCounts, fileProblemText, removeAt, replaceAt, type CapturedPage, type Selection } from './captureModel';
-import { runRecordUpload, UploadRejected, UploadStopped, type UploadApi, type UploadDeps } from './recordUpload';
+import { runRecordUpload, UploadAlreadyDone, UploadRejected, UploadStopped, type UploadApi, type UploadDeps } from './recordUpload';
 import type { PickOutcome } from './captureDevice';
 
 export interface CapturePickers {
@@ -163,7 +163,7 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
     } catch (error) {
       if (error instanceof UploadStopped) {
         if (mounted.current) setUpload({ kind: 'idle' });
-      } else if (mounted.current) setUpload({ kind: 'failed', rejected: error instanceof UploadRejected });
+      } else if (mounted.current) setUpload({ kind: 'failed', rejected: error instanceof UploadRejected, alreadyUploaded: error instanceof UploadAlreadyDone });
     } finally {
       running.current = false;
     }

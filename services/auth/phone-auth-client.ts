@@ -33,6 +33,11 @@ export type PhoneAuthErrorCode =
   | 'EXPORT_IN_PROGRESS'
   | 'EXPORT_NOT_READY'
   | 'EXPORT_EXPIRED'
+  | 'FRESH_PROOF_REQUIRED'
+  | 'RECOVERY_CODE_TOO_NEW'
+  | 'UNKNOWN_NOTICE_VERSION'
+  | 'CONSENT_REQUIRED'
+  | 'AI_READING_OFF'
   | 'NETWORK'
   | 'SERVER';
 
@@ -80,6 +85,11 @@ const KNOWN: ReadonlySet<string> = new Set<PhoneAuthErrorCode>([
   'EXPORT_IN_PROGRESS',
   'EXPORT_NOT_READY',
   'EXPORT_EXPIRED',
+  'FRESH_PROOF_REQUIRED',
+  'RECOVERY_CODE_TOO_NEW',
+  'UNKNOWN_NOTICE_VERSION',
+  'CONSENT_REQUIRED',
+  'AI_READING_OFF',
 ]);
 
 const RequestCodeSchema = z.object({
@@ -393,8 +403,9 @@ export const phoneAuthClient = {
     }
   },
   /** A02 "show": the code is shown once. */
-  async createRecoveryCode(token: string, doFetch?: Fetch): Promise<string> {
-    const r = await call('/auth/recovery-code', { method: 'POST', token }, z.object({ recoveryCode: z.string() }), doFetch);
+  /** H1: replacing a code that exists needs `changeToken` (a code sent to the current number). 403 FRESH_PROOF_REQUIRED without it. */
+  async createRecoveryCode(token: string, doFetch?: Fetch, changeToken?: string): Promise<string> {
+    const r = await call('/auth/recovery-code', { method: 'POST', token, ...(changeToken ? { body: { changeToken } } : {}) }, z.object({ recoveryCode: z.string() }), doFetch);
     return r.recoveryCode;
   },
   /**
@@ -414,9 +425,10 @@ export const phoneAuthClient = {
     const r = await call('/auth/account/consents/health-data', { method: 'POST', body: { version }, token }, z.object({ healthDataConsent: ConsentRecordSchema }), doFetch);
     return r.healthDataConsent;
   },
-  /** D7: withdraw health data consent. The server deactivates the account in the same step. */
-  async withdrawHealthDataConsent(token: string, doFetch?: Fetch): Promise<void> {
-    await call('/auth/account/consents/health-data/withdraw', { method: 'POST', body: {}, token }, z.object({ accountState: z.string() }), doFetch);
+  /** D7: withdraw health data consent. The server deactivates the account in the same step and starts a 30-day deletion clock (`purgeAfter`, EG-03). */
+  async withdrawHealthDataConsent(token: string, doFetch?: Fetch): Promise<{ purgeAfter?: string }> {
+    const r = await call('/auth/account/consents/health-data/withdraw', { method: 'POST', body: {}, token }, z.object({ accountState: z.string(), purgeAfter: z.string().optional() }), doFetch);
+    return { purgeAfter: r.purgeAfter };
   },
   /** D7: AI reading on or off. */
   async setAiReading(token: string, enabled: boolean, doFetch?: Fetch): Promise<AiReading> {

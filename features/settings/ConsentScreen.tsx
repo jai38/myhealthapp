@@ -5,6 +5,11 @@ import { accountSecurity, type AccountSecurityClient } from '../../services/auth
 import type { Account } from '../../services/auth/phone-auth-client';
 import { openPhoneSettingsScreen, readPhonePermissions, type PhonePermissions } from '../../services/security/phone-permissions';
 import { HEALTH_DATA_CONSENT_VERSION } from '../consent/consentModel';
+import { purgeDateText } from '../account/closeAccountModel';
+import { PhoneAuthError } from '../../services/auth/phone-auth-client';
+
+/** The server doesn't know the version this app sent (400 UNKNOWN_NOTICE_VERSION): the app is out of date. */
+const isOutdated = (e: unknown) => e instanceof PhoneAuthError && e.code === 'UNKNOWN_NOTICE_VERSION';
 import { ConsentView, type ConsentLoad, type ConsentWork } from './ConsentView';
 
 export interface ConsentScreenProps {
@@ -24,6 +29,7 @@ export function ConsentScreen({ onBack, onWithdrawn, client = accountSecurity, r
   const [aiOffOpen, setAiOffOpen] = useState(false);
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [withdrawWork, setWithdrawWork] = useState<ConsentWork>('idle');
+  const [withdrawnOn, setWithdrawnOn] = useState<string | null>(null);
   const [agreeWork, setAgreeWork] = useState<ConsentWork>('idle');
   const alive = useRef(true);
 
@@ -57,18 +63,19 @@ export function ConsentScreen({ onBack, onWithdrawn, client = accountSecurity, r
         setAccount((a) => (a ? { ...a, aiReading } : a));
         setAiWork('idle');
       })
-      .catch(() => alive.current && setAiWork('failed'));
+      .catch((e) => alive.current && setAiWork(isOutdated(e) ? 'outdated' : 'failed'));
   };
 
   const withdraw = () => {
     setWithdrawWork('working');
     client
       .withdrawHealthDataConsent()
-      .then(async () => {
+      .then((r) => {
         if (!alive.current) return;
         setWithdrawOpen(false);
         setWithdrawWork('idle');
-        await onWithdrawn?.();
+        // Say when the data goes before this phone signs out (EG-03).
+        setWithdrawnOn(purgeDateText(r?.purgeAfter, Date.now()));
       })
       .catch(() => {
         if (!alive.current) return;
@@ -86,7 +93,7 @@ export function ConsentScreen({ onBack, onWithdrawn, client = accountSecurity, r
         setAccount((a) => (a ? { ...a, healthDataConsent } : a));
         setAgreeWork('idle');
       })
-      .catch(() => alive.current && setAgreeWork('failed'));
+      .catch((e) => alive.current && setAgreeWork(isOutdated(e) ? 'outdated' : 'failed'));
   };
 
   return (
@@ -96,6 +103,8 @@ export function ConsentScreen({ onBack, onWithdrawn, client = accountSecurity, r
       permissions={permissions}
       currentVersion={HEALTH_DATA_CONSENT_VERSION}
       aiWork={aiWork}
+      withdrawnOn={withdrawnOn}
+      onWithdrawnOk={() => void onWithdrawn?.()}
       withdrawOpen={withdrawOpen}
       withdrawWork={withdrawWork}
       aiOffOpen={aiOffOpen}
