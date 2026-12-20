@@ -77,7 +77,7 @@ export function CheckScreen(p: CheckScreenProps) {
       />
       <ScrollView ref={scrollRef} contentContainerStyle={readingStyles.page} keyboardShouldPersistTaps="handled">
         {p.note ? <InlineNote testID="check-note" text={p.note} /> : null}
-        <Text variant="body" style={{ color: c.text.secondary }} testID="check-lead">
+        <Text variant="callout" style={{ color: c.text.secondary }} testID="check-lead">
           {p.verify && !p.showAll ? t('reading.check.leadVerify') : t(review.leadKey)}
         </Text>
 
@@ -93,9 +93,11 @@ export function CheckScreen(p: CheckScreenProps) {
           </Pressable>
         </View>
 
-        <View style={styles.tools}>
-          {p.verify ? <Button testID="check-toggle-all" label={p.showAll ? t('reading.check.showLeft') : t('reading.check.showAll')} variant="text" onPress={p.onToggleShowAll} /> : null}
-        </View>
+        {p.verify ? (
+          <View style={styles.tools}>
+            <Button testID="check-toggle-all" label={p.showAll ? t('reading.check.showLeft') : t('reading.check.showAll')} variant="text" onPress={p.onToggleShowAll} />
+          </View>
+        ) : null}
         {/* A progress card with a bar, not a plain line (board R03 check, B-SRX03-01). */}
         <GlassCard testID="check-progress-card" style={styles.progressCard}>
           <Text variant="callout" tabular style={{ color: c.text.primary }} testID="check-progress" accessibilityLiveRegion="polite">
@@ -103,11 +105,6 @@ export function CheckScreen(p: CheckScreenProps) {
           </Text>
           <ProgressBar testID="check-progress-bar" progress={progressFraction(p.type, p.reading)} />
         </GlassCard>
-        {review.disclaimerKey ? (
-          <Text variant="callout" style={{ color: c.text.secondary }} testID="check-disclaimer">
-            {t(review.disclaimerKey)}
-          </Text>
-        ) : null}
 
         {p.notice ? <InlineNote testID="check-notice" tone="error" icon="warning-outline" text={p.notice} /> : null}
         {readingNow ? <InlineNote testID="check-reading-again" text={t('reading.readingTitle')} /> : null}
@@ -115,6 +112,12 @@ export function CheckScreen(p: CheckScreenProps) {
         <View style={{ gap: space.lg }} onLayout={(e) => { itemsY.current = e.nativeEvent.layout.y; }}>
           <View3C {...p} />
         </View>
+        {/* B-SRX-HDR: the disclaimer follows the items, so the first one is on the first screen. */}
+        {review.disclaimerKey ? (
+          <Text variant="callout" style={{ color: c.text.secondary }} testID="check-disclaimer">
+            {t(review.disclaimerKey)}
+          </Text>
+        ) : null}
       </ScrollView>
       <Footer>
         {!p.saved && p.save === 'failed' ? <InlineNote testID="check-save-failed" tone="error" icon="warning-outline" text={t('reading.save.failed')} /> : null}
@@ -165,7 +168,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   headRight: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   originalPill: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 32, paddingHorizontal: space.md, borderRadius: 9999 },
-  progressCard: { gap: space.sm },
+  progressCard: { gap: space.xs, paddingVertical: space.sm },
   flex: { flex: 1 },
   typeRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   linkButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.sm },

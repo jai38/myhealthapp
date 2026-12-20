@@ -171,7 +171,7 @@ export function ScreenHeader({
             <Icon name={titleIcon} size="sm" color={c.action.blue} />
           </View>
         ) : null}
-        <Text variant={large ? 'display' : center ? 'title3' : 'title1'} numberOfLines={center ? 1 : 2} accessibilityRole="header" style={[styles.headerTitle, { color: c.text.primary }]}>
+        <Text variant={large ? 'display' : center ? 'title3' : 'title2'} numberOfLines={center ? 1 : 2} accessibilityRole="header" style={[styles.headerTitle, { color: c.text.primary }]}>
           {title}
         </Text>
       </View>

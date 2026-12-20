@@ -24,7 +24,7 @@ import { RecordDetail, type DetailLoad, type ThumbState } from './RecordDetail';
 import { RecordViewer } from './RecordViewer';
 import { PageUrlCache } from './pageUrls';
 import { pendingDelete, type PendingDeleteStore } from './pendingDelete';
-import { NO_FACETS, checkTitle, documentsView, linkedRows, type LinkedRow, type DocumentsFacets, type DocumentsFilter } from './recordsModel';
+import { NO_FACETS, checkTitle, recordTitle, documentsView, linkedRows, type LinkedRow, type DocumentsFacets, type DocumentsFilter } from './recordsModel';
 import { pdfViewRange } from './viewerMath';
 import { RecordVitals, checkedVitals, type VitalItem } from './RecordVitals';
 import type { FromRecordApi } from '../../services/measurements/lab-service';
@@ -503,7 +503,7 @@ export function RecordDetailScreen({
         onCloseMenu={() => setMenuOpen(false)}
         onAskRename={() => {
           setMenuOpen(false);
-          setRenameValue(record?.title ?? '');
+          setRenameValue(record ? recordTitle(record) : '');
           setRenameError(null);
           setRenameOpen(true);
         }}

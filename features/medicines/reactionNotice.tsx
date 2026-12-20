@@ -3,7 +3,8 @@
 // never says a medicine is safe. The SERVER decides what matches (`GET /patient/allergies/match`);
 // the app keeps no copy of that rule. A failed or offline check shows nothing, never "no allergy".
 import React, { useEffect, useState } from 'react';
-import { t } from '../../design/strings';
+import { t, type StringKey } from '../../design/strings';
+import type { CourseDetail } from '../../services/medicines/medicine-types';
 import type { HealthProfileApi } from '../../services/profile/health-profile-service';
 import type { AllergyMatch } from '../../services/profile/health-profile-types';
 import { NoteCard } from './MedicineParts';
@@ -78,4 +79,17 @@ export function ReactionNotice({ matches, onView }: { matches: readonly AllergyM
       action={{ label: t('pr2.warn.view'), onPress: () => onView(first.allergyId), testID: 'med-reaction-view' }}
     />
   );
+}
+
+const REACTION_CERTAINTY: Record<string, StringKey> = { SUSPECTED: 'pr2.chip.suspected', CONFIRMED: 'pr2.chip.confirmed' };
+const REACTION_KIND: Record<string, StringKey> = { ALLERGY: 'pr2.chip.allergy', SIDE_EFFECT: 'pr2.chip.sideEffect', NOT_SURE: 'pr2.chip.notSure' };
+
+/** M02-05: what the server already sends about the recorded reaction ("Suspected · Allergy"). Nothing is guessed; no text when it sends none. */
+export function reactionLine(details: CourseDetail['reactionDetails']): string {
+  const d = details[0];
+  if (!d) return '';
+  return [d.certainty ? REACTION_CERTAINTY[d.certainty] : null, d.kind ? REACTION_KIND[d.kind] : null]
+    .filter((k): k is StringKey => k !== null && k !== undefined)
+    .map((k) => t(k))
+    .join(' · ');
 }

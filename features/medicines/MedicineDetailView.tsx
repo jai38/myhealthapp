@@ -14,6 +14,7 @@ import { DoseChip, GlassCard, PrimaryButton, RadioOptionRow } from '../../design
 import { StatusPill } from '../../design/components/Trust/StatusPill';
 import { radius, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
+import { reactionLine } from './reactionNotice';
 import { useCanWrite } from '../family/CurrentProfileProvider';
 import { t, type StringKey } from '../../design/strings';
 import type { CourseDetail, Dose } from '../../services/medicines/medicine-types';
@@ -595,19 +596,6 @@ function HowRow({
       ) : null}
     </View>
   );
-}
-
-const REACTION_CERTAINTY: Record<string, StringKey> = { SUSPECTED: 'pr2.chip.suspected', CONFIRMED: 'pr2.chip.confirmed' };
-const REACTION_KIND: Record<string, StringKey> = { ALLERGY: 'pr2.chip.allergy', SIDE_EFFECT: 'pr2.chip.sideEffect', NOT_SURE: 'pr2.chip.notSure' };
-
-/** M02-05: what the server already sends about the recorded reaction ("Suspected · Allergy"). Nothing is guessed; no text when it sends none. */
-function reactionLine(details: CourseDetail['reactionDetails']): string {
-  const d = details[0];
-  if (!d) return '';
-  return [d.certainty ? REACTION_CERTAINTY[d.certainty] : null, d.kind ? REACTION_KIND[d.kind] : null]
-    .filter((k): k is StringKey => k !== null && k !== undefined)
-    .map((k) => t(k))
-    .join(' · ');
 }
 
 /** One of today's doses: time and group at the left, the server's word as a chip at the right with "at 8:12 AM" under it. No Taken or Skip button (T3 owns Today). */
