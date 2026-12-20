@@ -111,7 +111,7 @@ export function ConsentCodeStep({ send, onConfirm, confirmLabel, phoneMasked, no
       {issued && (phase === 'ready' || phase === 'confirming') ? (
         <>
           <Text variant="body" style={{ color: c.text.secondary }} testID={`${testID}-lead`}>
-            {phoneMasked ? t(issued.channel === 'SMS' ? 'fam.code.subSms' : 'fam.code.subWhatsapp', { phone: phoneMasked }) : t('fam.code.sub', { n: length })}
+            {phoneMasked ? t(issued.channel === 'SMS' ? 'fam.code.subSms' : 'fam.code.subWhatsapp', { phone: phoneMasked }) : t(issued.channel === 'SMS' ? 'fam.code.subNoPhoneSms' : 'fam.code.subNoPhoneWhatsapp', { n: length })}
           </Text>
           {note ? (
             <Text variant="caption" style={{ color: c.text.secondary }} testID={`${testID}-note`}>

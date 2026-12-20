@@ -36,7 +36,7 @@ export interface ChildForm {
 }
 export const EMPTY_CHILD: ChildForm = { fullName: '', dateOfBirth: null, gender: null, genderSelfDescription: '', declared: false, displayName: '', relationship: null };
 
-export type ChildField = 'fullName' | 'dateOfBirth' | 'gender' | 'genderSelfDescription';
+export type ChildField = 'fullName' | 'dateOfBirth' | 'gender' | 'genderSelfDescription' | 'relationship';
 
 /** What is wrong with step 1, by field. Empty when it can go on. */
 export function childDetailErrors(f: ChildForm, today: DateParts): Partial<Record<ChildField, string>> {
@@ -45,6 +45,8 @@ export function childDetailErrors(f: ChildForm, today: DateParts): Partial<Recor
   if (!isChildDob(f.dateOfBirth, today)) e.dateOfBirth = t('fam.child.errDob');
   if (f.gender === null) e.gender = t('fam.child.errGender');
   else if (f.gender === 'SELF_DESCRIBE' && f.genderSelfDescription.trim() === '') e.genderSelfDescription = t('fam.child.errSelf');
+  // PF-11: Parent or Legal guardian is required for a child (PR-06 §9).
+  if (f.relationship === null) e.relationship = t('fam.child.errRelation');
   return e;
 }
 
@@ -163,7 +165,7 @@ export function AddChildScreen({ nav, now = Date.now, installId = getInstallId, 
               />
             ) : null}
           </View>
-          <CallThemFields testID="child" name={form.displayName} onName={(displayName) => setForm({ ...form, displayName })} relation={form.relationship} onRelation={(relationship) => setForm({ ...form, relationship })} options={CHILD_RELATIONS} nameOptional />
+          <CallThemFields testID="child" name={form.displayName} onName={(displayName) => setForm({ ...form, displayName })} relation={form.relationship} onRelation={(relationship) => setForm({ ...form, relationship })} options={CHILD_RELATIONS} nameOptional relationRequired namePlaceholder={t('fam.child.namePlaceholder')} relationError={err('relationship')} />
           <View style={styles.stack}>
             <FieldLabel label={t('fam.child.consentTitle')} />
             <GlassCard testID="child-consent-box">
