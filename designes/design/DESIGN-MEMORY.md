@@ -24,6 +24,7 @@
 ## 3. Locked to date (newest first)
 | Area | Screen / spec | Locked |
 |---|---|---|
+| Profile | **PR-06 Family profiles** v1.3 (help `help/family-profiles.md`; design approved by the lead for the owner, Phase 12 delegation 20 Dec) | 2026-12-20 |
 | Today | **NB-01 Notification centre** v1.2 (help `help/notification-centre.md`) | 2026-12-05 |
 | Profile | **EM-01 Emergency card** v1.3 + **PR-03 v1.2 Implants and devices** (help `help/emergency-card.md`) | 2026-12-05 |
 | Records | **R-TL-01 Medical Timeline** v1.4 (help `help/medical-timeline.md`) | 2026-12-05 |
@@ -83,6 +84,8 @@ Not locked: landing page (owner's review).
 
 **Records:** R-00 shows only working sections; Documents opens directly until a second section ships (Health Measurements makes Records home appear).
 
+**Family profiles (PR-06):** words Owner / Manager / Guardian (max 2) / Full access / View only. Profile → ACCOUNT "Family & profiles"; Privacy & Security "Who can see my profile". Avatar switcher top left of every tab header; violet (#5B3FD6) "Viewing: Mom" bar on every screen with Switch Back, used nowhere else. Adding any number gives one reply (never reveals an account); declines never shown (look like expiry after 7 days); consent by WhatsApp code on the adult's phone, adult can only lower access. Managers never see security rows, security alerts, restricted records or private conditions unless shared; units/language follow the viewer's phone. Child: declaration + code, "Doses not confirmed yet" always on ("isn't confirmed yet", never "missed"), AI reading starts off. Turning 18: Start Handover from 30 days before, claim from the birthday, 8-character code shown once (14 days), 24-hour wait + Object with two guardians, DOB + code (3 tries), "Who keeps access?" nothing preselected. Limit 5 incl. pending.
+
 ## 5. Open items / waiting
 - Legal review: sensitive-record lists (DOC-05/06/07/09), DOC-08 genetic release gate and prenatal reports.
 - Clinical sign-off: HM-01 typo ranges; M03-OD-1 reaction policy; S-RX-04 reaction override.
@@ -91,7 +94,8 @@ Not locked: landing page (owner's review).
 - Clinical sign-off: R-CON-01 condition name list, "Often means" abbreviation list (shared with S-RX-03 link sheet), remission / comes-and-goes wording.
 - Legal: R-CON-01 sensitive conditions defaulting to private; PR-05 always-on account alerts as necessary service messages; PR-04 removed-phone retention (90 days).
 - **Owner tasks:** TRAI DLT registration (sender ID + templates) and SMS provider before SMS is switched on; WhatsApp template for the new-phone alert; phone-maker battery help articles (Help & support) before launch.
-- Not yet designed: family profiles, languages.
+- Not yet designed: languages.
+- Legal: PR6-OD-1 parental consent wording and receipt (child profiles stay behind the server switch until signed off).
 
 ## 6. Next
-**Family profiles**, then languages. EU sign-in question is settled (S01/S02 v1.2).
+Phase 12 family screens are locked; next is Universal search, then Quick Add + Symptoms, Health Plan, languages. EU sign-in question is settled (S01/S02 v1.2).

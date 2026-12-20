@@ -8,3 +8,4 @@ Plain-language explanations and worked examples collected while designing screen
 | `medical-timeline.md` | Records → Medical Timeline | `specs/R-TL-01-medical-timeline.md` |
 | `emergency-card.md` | Profile → ✚ Emergency (and Health Details → Implants) | `specs/EM-01-emergency-card.md`, `specs/PR-03-health-details.md` v1.2 |
 | `notification-centre.md` | Today → bell | `specs/NB-01-notification-centre.md` |
+| `family-profiles.md` | Profile → Family & profiles (switcher, Viewing bar, children, turning 18) | `specs/PR-06-family-profiles.md` v1.3 |
