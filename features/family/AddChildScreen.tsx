@@ -13,7 +13,7 @@ import { getInstallId } from '../../services/auth/install-id';
 import { genderFromChoice, genderToChoice, isOtherGender, OTHER_CHOICE, otherGenderFor } from '../signin/signinModel';
 import { CheckRow, ErrorNote, Field, FieldError, FieldLabel, HeroIcon } from '../signin/SigninParts';
 import { ConsentCodeStep } from './ConsentCodeStep';
-import { useFamilyApi, useLoad } from './FamilyApiContext';
+import { useFamilyApi } from './FamilyApiContext';
 import { authService } from '../../services/auth/auth-service';
 import { maskPhone } from '../profile/profileModel';
 import { FamilyScreen } from './FamilyParts';
@@ -30,12 +30,10 @@ export interface ChildForm {
   gender: Gender | null;
   genderSelfDescription: string;
   declared: boolean;
-  /** PARENT or LEGAL_GUARDIAN; nothing preselected. Sent only when the server stores it (TODO(B3)). */
-  relation: 'PARENT' | 'LEGAL_GUARDIAN' | null;
 }
-export const EMPTY_CHILD: ChildForm = { fullName: '', dateOfBirth: null, gender: null, genderSelfDescription: '', declared: false, relation: null };
+export const EMPTY_CHILD: ChildForm = { fullName: '', dateOfBirth: null, gender: null, genderSelfDescription: '', declared: false };
 
-export type ChildField = 'fullName' | 'dateOfBirth' | 'gender' | 'genderSelfDescription' | 'relation';
+export type ChildField = 'fullName' | 'dateOfBirth' | 'gender' | 'genderSelfDescription';
 
 /** What is wrong with step 1, by field. Empty when it can go on. */
 export function childDetailErrors(f: ChildForm, today: DateParts): Partial<Record<ChildField, string>> {
@@ -44,7 +42,6 @@ export function childDetailErrors(f: ChildForm, today: DateParts): Partial<Recor
   if (!isChildDob(f.dateOfBirth, today)) e.dateOfBirth = t('fam.child.errDob');
   if (f.gender === null) e.gender = t('fam.child.errGender');
   else if (f.gender === 'SELF_DESCRIBE' && f.genderSelfDescription.trim() === '') e.genderSelfDescription = t('fam.child.errSelf');
-  if (f.relation === null) e.relation = t('fam.child.errRelation');
   return e;
 }
 
@@ -62,14 +59,11 @@ export function AddChildScreen({ nav, now = Date.now, installId = getInstallId, 
   const today = todayParts(now());
   // Step 1 is the questions, step 2 the code (an older caller's step 3 is the code too).
   const [step, setStep] = useState<1 | 2>(start?.step && start.step >= 2 ? 2 : 1);
-  const features = useLoad(async () => (await api.listManaged().catch(() => null))?.features);
-  const relationAsked = features.state.status === 'ready' && features.state.data?.labels === true;
   const [form, setForm] = useState<ChildForm>(start?.form ?? EMPTY_CHILD);
   const [shown, setShown] = useState(false);
   const [created, setCreated] = useState<{ profileId: string; name: string } | null>(null);
   const [fatal, setFatal] = useState<string | null>(null);
   const errors = childDetailErrors(form, today);
-  if (!relationAsked) delete errors.relation;
   const detailsOk = Object.keys(errors).length === 0 && form.declared;
   const err = (f: ChildField) => (shown ? (errors[f] ?? null) : null);
 
@@ -98,7 +92,6 @@ export function AddChildScreen({ nav, now = Date.now, installId = getInstallId, 
         gender: form.gender ?? 'PREFER_NOT_TO_SAY',
         ...(form.gender === 'SELF_DESCRIBE' ? { genderSelfDescription: form.genderSelfDescription.trim() } : {}),
         guardianDeclaration: true,
-        ...(relationAsked && form.relation ? { guardianRelationship: form.relation } : {}),
         noticeVersion: FAMILY_NOTICE_VERSION,
         requestId,
         code,
@@ -165,19 +158,6 @@ export function AddChildScreen({ nav, now = Date.now, installId = getInstallId, 
               />
             ) : null}
           </View>
-          {relationAsked ? (
-            <View style={styles.stack}>
-              <FieldLabel label={t('fam.child.relation')} />
-              <ChipGroup
-                testID="child-relation"
-                variant="button"
-                options={[{ value: 'PARENT', label: t('fam.child.parent') }, { value: 'LEGAL_GUARDIAN', label: t('fam.child.legalGuardian') }]}
-                selected={form.relation ? [form.relation] : []}
-                onChange={(next) => setForm({ ...form, relation: (next[next.length - 1] as ChildForm['relation']) ?? null })}
-              />
-              {err('relation') ? <FieldError message={err('relation')!} testID="child-relation-error" /> : null}
-            </View>
-          ) : null}
           <View style={styles.stack}>
             <FieldLabel label={t('fam.child.consentTitle')} />
             <GlassCard testID="child-consent-box">

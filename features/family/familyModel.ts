@@ -120,6 +120,7 @@ export type ClaimOutcome =
   | { kind: 'wrong'; attemptsLeft: number }
   | { kind: 'cancelled' }
   | { kind: 'expired' }
+  | { kind: 'notYet'; availableOn: string | null }
   | { kind: 'exists' }
   | { kind: 'none' }
   | { kind: 'missing' }
@@ -135,10 +136,12 @@ export function claimOutcome(e: unknown): ClaimOutcome {
       return { kind: 'wrong', attemptsLeft: Number(errorDetails(e).attemptsLeft ?? 0) };
     case 'CLAIM_CANCELLED':
       return { kind: 'cancelled' };
-    // TODO(B3): the code lasted 14 days and the 3-tries lock; the code name for an expired code is assumed.
-    case 'HANDOVER_EXPIRED':
-    case 'CODE_EXPIRED':
+    case 'HANDOVER_CODE_EXPIRED':
       return { kind: 'expired' };
+    case 'NOT_YET_18': {
+      const on = errorDetails(e).availableOn;
+      return { kind: 'notYet', availableOn: typeof on === 'string' ? on : null };
+    }
     case 'CLAIM_ACCOUNT_EXISTS':
       return { kind: 'exists' };
     case 'HANDOVER_CODE_REQUIRED':
@@ -160,6 +163,8 @@ export function claimOutcomeText(o: ClaimOutcome): string {
       return t('fam.claim.cancelled');
     case 'expired':
       return t('fam.claim.expired');
+    case 'notYet':
+      return t('fam.claim.cooling', { when: dateWord(o.availableOn) || t('fam.claim.birthday') });
     case 'exists':
       return t('fam.claim.exists');
     case 'none':
@@ -246,6 +251,9 @@ export const OWNER_ONLY_TYPES: readonly string[] = [
   'download_ready',
   'family_request',
   'family_access_removed',
+  'family_schedule_changed',
+  'family_full_access_request',
+  'family_emergency_shared',
 ];
 
 /** On a managed profile, the owner-only items are left out even if a server sent them. */
@@ -253,7 +261,7 @@ export function visibleOnProfile<T extends Pick<NotificationItem, 'type'>>(items
   return managed ? items.filter((i) => !OWNER_ONLY_TYPES.includes(i.type)) : [...items];
 }
 
-export const FAMILY_TYPES = ['family_request', 'family_access_removed', 'family_turns_18', 'family_claimed', 'family_not_confirmed'] as const;
+export const FAMILY_TYPES = ['family_request', 'family_access_removed', 'family_turns_18', 'family_claimed', 'family_not_confirmed', 'family_schedule_changed', 'family_full_access_request', 'family_emergency_shared'] as const;
 export const isFamilyType = (type: string): boolean => (FAMILY_TYPES as readonly string[]).includes(type);
 
 export function param(item: { params?: Record<string, unknown> | null }, key: string): string | null {
@@ -289,6 +297,10 @@ export function familyRowText(item: Pick<NotificationItem, 'type' | 'title' | 'd
           return { title: t('fam.nb.claimed.objected', { by: by || t('fam.ho.pendingByOtherNoName'), name }), detail: item.detail };
         case 'cancelled':
           return { title: t('fam.nb.claimed.cancelled', { name }), detail: item.detail };
+        case 'wrong_tries':
+          return { title: t('fam.nb.claimed.wrongTries'), detail: t('fam.nb.claimed.wrongTriesDetail') };
+        case 'account_exists':
+          return { title: t('fam.nb.claimed.accountExists', { name }), detail: item.detail };
         default:
           return null;
       }

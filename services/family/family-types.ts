@@ -19,25 +19,18 @@ export const InviteReplySchema = z.object({
 });
 export type InviteReply = z.infer<typeof InviteReplySchema>;
 
-/**
- * Optional fields that backend P12-B3 adds (blocked numbers, ask for Full access, per-link alert switches, the
- * relationship label, resend, attribution, paused, the parental consent receipt). Every one is optional: while a field is
- * absent the screen hides the element that needs it and shows nothing in its place. Search for TODO(B3).
- */
+/** The four per-link alert switches (B3: PATCH /family/grants/:grantId takes these booleans or an alertLevel, never both). */
 export const AlertSwitchesSchema = z.object({
-  reminders: z.boolean(),
-  notConfirmed: z.boolean(),
-  records: z.boolean(),
-  emergencyReview: z.boolean(),
+  medicineReminders: z.boolean(),
+  dosesNotConfirmed: z.boolean(),
+  recordsToCheck: z.boolean(),
+  emergencyCardReview: z.boolean(),
 });
 export type AlertSwitches = z.infer<typeof AlertSwitchesSchema>;
-export const FamilyFeaturesSchema = z.object({
-  /** "What do you call them?" and "How are they related to you?" are stored (sent requests and managed profiles carry `label`). */
-  labels: z.boolean().optional(),
-  /** Adding a child is allowed on this server (the child switch). False hides "A child". */
-  children: z.boolean().optional(),
-});
-export type FamilyFeatures = z.infer<typeof FamilyFeaturesSchema>;
+
+/** Who did it, for "by Asha" (B3 attribution). Shown only when it is not you. */
+export const ActorSchema = z.object({ name: z.string(), isYou: z.boolean(), isProfileOwner: z.boolean() });
+export type Actor = z.infer<typeof ActorSchema>;
 
 export const IncomingRequestSchema = z.object({
   grantId: z.string(),
@@ -47,18 +40,10 @@ export const IncomingRequestSchema = z.object({
   expiresAt: z.string(),
   requester: z.object({
     name: z.string(),
-    /** TODO(B3): the last 4 digits of the requester's number, so the adult can tell who it is. */
+    /** Not sent by the server yet (B3 did not add it): the "From ••3210" line shows only when it arrives. */
     phoneLast4: z.string().nullish(),
-    /** TODO(B3): how the requester says they are related ("Your daughter"). */
-    relationship: z.string().nullish(),
   }),
   profile: z.object({ name: z.string() }).nullable(),
-  /** TODO(B3): true when this is a View-only manager asking for Full access ("Asha asks for Full access"). */
-  askingFull: z.boolean().optional(),
-  /** TODO(B3): the server can block a number when declining. */
-  canBlock: z.boolean().optional(),
-  /** TODO(B3): the owner's own label for the requester ("How do you know Asha?") can be saved with the consent. */
-  canLabel: z.boolean().optional(),
 });
 export type IncomingRequest = z.infer<typeof IncomingRequestSchema>;
 
@@ -73,7 +58,7 @@ export const ConsentCodeSchema = z.object({
 });
 export type ConsentCode = z.infer<typeof ConsentCodeSchema>;
 
-export const ConsentResultSchema = z.object({ grantId: z.string(), status: z.literal('ACTIVE'), accessLevel: AccessLevelSchema });
+export const ConsentResultSchema = z.object({ grantId: z.string(), status: z.literal('ACTIVE'), accessLevel: AccessLevelSchema }).passthrough();
 export const GrantStatusReplySchema = z.object({ grantId: z.string(), status: z.string() });
 export const RequestCancelSchema = z.object({ requestId: z.string(), status: z.string() });
 export const AccessChangeSchema = z.object({ grantId: z.string(), accessLevel: AccessLevelSchema });
@@ -91,14 +76,12 @@ export const ManagedProfileSchema = z.object({
   /** False while the owner is deactivated or waiting for deletion. */
   available: z.boolean(),
   consentedAt: z.string().nullable(),
-  /** TODO(B3): the manager's own name for this person ("Mom"). Shown before the real name. */
-  label: z.string().nullish(),
-  /** TODO(B3): the owner's account is paused. Same effect as `available: false`. */
+  /** B3: the manager's own alert switches for this link, whether a guardian's are locked, and the Full-access ask. */
+  alerts: AlertSwitchesSchema.optional(),
+  guardianAlertsLocked: z.boolean().optional(),
   paused: z.boolean().optional(),
-  /** TODO(B3): the manager's own alert switches for this link. Absent: only the existing alert level is offered. */
-  alertSwitches: AlertSwitchesSchema.optional(),
-  /** TODO(B3): the parental consent receipt for a child (date and the guardian's masked number). */
-  consentReceipt: z.object({ at: z.string(), phoneMasked: z.string().nullish() }).nullish(),
+  canAskForFullAccess: z.boolean().optional(),
+  fullAccessRequestedAt: z.string().nullish(),
   dependent: z
     .object({
       dateOfBirth: z.string(),
@@ -107,6 +90,9 @@ export const ManagedProfileSchema = z.object({
       aiReadingEnabled: z.boolean(),
       guardianCount: z.number(),
       soleGuardian: z.boolean(),
+      /** B3: Start Handover opens on `handoverStartsOn` (30 days before 18); the child can claim from `claimableFrom` (the birthday). */
+      handoverStartsOn: z.string().nullish(),
+      claimableFrom: z.string().nullish(),
     })
     .nullable(),
 });
@@ -120,20 +106,34 @@ export const SentRequestSchema = z.object({
   profileId: z.string().nullable(),
   expiresAt: z.string(),
   shareText: z.string(),
-  /** TODO(B3): "Dad" (the label the sender gave), the date it was sent, a status that includes EXPIRED, and Resend after 2 days. */
-  label: z.string().nullish(),
+  /** B3: when it was sent, whether Cancel and Resend are offered (Resend 2 days after sending). */
+  status: z.literal('PENDING').optional(),
   sentAt: z.string().nullish(),
-  status: z.enum(['PENDING', 'EXPIRED', 'CANCELLED']).optional(),
   canResend: z.boolean().optional(),
+  resendAvailableAt: z.string().nullish(),
+  canCancel: z.boolean().optional(),
 });
 
 export type SentRequest = z.infer<typeof SentRequestSchema>;
+
+/** B3: requests that expired or were cancelled in the last 30 days ("Request expired · Send Again"). A decline looks like EXPIRED. */
+export const ClosedRequestSchema = z.object({
+  requestId: z.string(),
+  kind: z.enum(['ADULT_MANAGE', 'SECOND_GUARDIAN']),
+  status: z.enum(['EXPIRED', 'CANCELLED']),
+  phoneMasked: z.string(),
+  accessLevel: AccessLevelSchema,
+  profileId: z.string().nullable(),
+  sentAt: z.string().nullish(),
+  closedAt: z.string().nullish(),
+});
+export type ClosedRequest = z.infer<typeof ClosedRequestSchema>;
 
 export const ManagedListSchema = z.object({
   profiles: z.array(ManagedProfileSchema),
   sentRequests: z.array(SentRequestSchema),
   limits: z.object({ maxProfiles: z.number(), used: z.number(), canAdd: z.boolean() }),
-  features: FamilyFeaturesSchema.optional(),
+  closedRequests: z.array(ClosedRequestSchema).optional(),
 });
 export type ManagedList = z.infer<typeof ManagedListSchema>;
 
@@ -154,14 +154,18 @@ export const AccessEntrySchema = z.object({
   canChange: z.boolean().default(false),
   canRemove: z.boolean().default(false),
   needsDecision: z.boolean().default(false),
-  /** TODO(B3): the owner's own label for this person ("Daughter"), and whether this guardian started a handover. */
-  relationshipLabel: z.string().nullish(),
+  /** B3, owner side only: the owner's own label for this person, and an open ask for Full access. */
+  relationship: z.string().nullish(),
+  asksForFullAccess: z.boolean().optional(),
+  fullAccessRequestedAt: z.string().nullish(),
 });
 export type AccessEntry = z.infer<typeof AccessEntrySchema>;
-/** TODO(B3): a number the owner blocked when declining ("+91 •••••• 1122 · blocked 19 Dec"). */
+/** GET /family/blocked: a number the owner blocked when declining. */
 export const BlockedNumberSchema = z.object({ blockId: z.string(), phoneMasked: z.string(), blockedAt: z.string() });
 export type BlockedNumber = z.infer<typeof BlockedNumberSchema>;
-export const AccessListSchema = z.object({ profileId: z.string(), isOwner: z.boolean(), entries: z.array(AccessEntrySchema), blocked: z.array(BlockedNumberSchema).optional() });
+export const AccessListSchema = z.object({ profileId: z.string(), isOwner: z.boolean(), entries: z.array(AccessEntrySchema) });
+export const ConsentReceiptSchema = z.object({ grantId: z.string(), consentedAt: z.string(), phoneMasked: z.string().nullish(), noticeVersion: z.string().nullish(), declarationAcceptedAt: z.string().nullish(), method: z.string().nullish() });
+export type ConsentReceipt = z.infer<typeof ConsentReceiptSchema>;
 export type AccessList = z.infer<typeof AccessListSchema>;
 
 export const ActivityListSchema = z.array(
@@ -228,8 +232,6 @@ export interface NewChildInput {
   gender: string;
   genderSelfDescription?: string;
   guardianDeclaration: true;
-  /** TODO(B3): how the guardian is related; sent only when the server says it stores it. */
-  guardianRelationship?: 'PARENT' | 'LEGAL_GUARDIAN';
   noticeVersion: string;
   requestId: string;
   code: string;

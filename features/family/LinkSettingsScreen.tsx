@@ -10,7 +10,7 @@ import { Text } from '../../design/components/Foundations/Text';
 import { space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
-import type { AccessEntry, AlertLevel, AlertSwitches, HandoverStatus, ManagedProfile } from '../../services/family/family-types';
+import type { AccessEntry, AlertLevel, AlertSwitches, ConsentReceipt, HandoverStatus, ManagedProfile } from '../../services/family/family-types';
 import { DEFAULT_REGION, type Region } from '../signin/countries';
 import { parseMobile } from '../signin/phoneNumber';
 import { ConfirmSheet } from '../security/SecurityParts';
@@ -34,6 +34,7 @@ interface Loaded {
   guardians: AccessEntry[];
   pendingInvites: { requestId: string; phoneMasked: string; sentAt?: string | null }[];
   handover: HandoverStatus;
+  receipt: ConsentReceipt | null;
 }
 
 export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profileId: string }) {
@@ -45,28 +46,30 @@ export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profile
     const profile = list.profiles.find((p) => p.profileId === profileId) ?? null;
     let guardians: AccessEntry[] = [];
     let handover: HandoverStatus = { status: 'NONE' };
+    let receipt: ConsentReceipt | null = null;
     if (profile && isChildProfile(profile) && canOpenProfile(profile)) {
       guardians = (await api.listAccess(profileId).catch(() => null))?.entries ?? [];
       handover = await api.handoverStatus(profileId).catch((): HandoverStatus => ({ status: 'NONE' }));
+      receipt = await api.consentReceipt(profileId).catch(() => null);
     }
     const pendingInvites = list.sentRequests.filter((r) => r.kind === 'SECOND_GUARDIAN' && r.profileId === profileId).map((r) => ({ requestId: r.requestId, phoneMasked: r.phoneMasked, sentAt: r.sentAt }));
-    return { profile, guardians, pendingInvites, handover };
+    return { profile, guardians, pendingInvites, handover, receipt };
   });
   const lockNames = useLockScreenNames(api, state.status === 'ready' && state.data.profile !== null);
 
   const [alerts, setAlerts] = useState<AlertLevel | null>(null);
-  const [switches, setSwitches] = useState<AlertSwitches | null>(null);
+  const [switches, setSwitches] = useState<Partial<AlertSwitches>>({});
   const [ai, setAi] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [stopOpen, setStopOpen] = useState(false);
   const [stopNote, setStopNote] = useState<string | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [objectOpen, setObjectOpen] = useState(false);
-  const [asked, setAsked] = useState(false);
+  const [asked, setAsked] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
 
   const title = state.status === 'ready' && state.data.profile ? profileTitle(state.data.profile) : t('fam.manage.title');
-  const hero = state.status === 'ready' && state.data.profile ? <Avatar name={state.data.profile.label ?? state.data.profile.name} kind={isChildProfile(state.data.profile) ? 'child' : 'adult'} size={56} testID="link-avatar" /> : undefined;
+  const hero = state.status === 'ready' && state.data.profile ? <Avatar name={state.data.profile.name} kind={isChildProfile(state.data.profile) ? 'child' : 'adult'} size={56} testID="link-avatar" /> : undefined;
 
   return (
     <FamilyScreen testID="link-screen" title={title} onBack={nav.back} hero={hero}>
@@ -76,16 +79,17 @@ export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profile
           if (!p) return <ErrorNote body={t('fam.notFound')} testID="link-gone" />;
           const child = isChildProfile(p);
           const guardian = p.role === 'GUARDIAN';
-          const first = (p.label ?? p.name).split(' ')[0] ?? p.name;
+          const first = p.name.split(' ')[0] ?? p.name;
           const open = canOpenProfile(p);
           const alertLevel = alerts ?? p.alertLevel;
           const aiOn = ai ?? p.dependent?.aiReadingEnabled ?? false;
           const sole = child && p.dependent?.soleGuardian === true;
           const age = child ? ageYears(p.dependent?.dateOfBirth) : null;
           const sw = levelToSwitches(alertLevel);
-          const swFull: AlertSwitches | null = p.alertSwitches && api.setAlertSwitches ? (switches ?? p.alertSwitches) : null;
+          const four: AlertSwitches | null = p.alerts ? { ...p.alerts, ...switches } : null;
+          const locked = p.guardianAlertsLocked === true || (guardian && child);
           const turnsIn = child ? daysUntil(p.dependent?.turnsEighteenOn) : null;
-          const opens = child ? handoverOpensOn(p.dependent?.turnsEighteenOn) : null;
+          const opens = child ? (p.dependent?.handoverStartsOn ?? handoverOpensOn(p.dependent?.turnsEighteenOn)) : null;
 
           const setLevel = async (level: AlertLevel) => {
             const before = alerts ?? p.alertLevel;
@@ -98,12 +102,12 @@ export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profile
               setError(t('fam.link.alertsFailed'));
             }
           };
-          const setAllSwitches = async (next: AlertSwitches) => {
-            const before = switches ?? p.alertSwitches ?? null;
-            setSwitches(next);
+          const setSwitch = async (patch: Partial<AlertSwitches>) => {
+            const before = switches;
+            setSwitches({ ...switches, ...patch });
             setError(null);
             try {
-              await api.setAlertSwitches?.(p.grantId, next);
+              await api.setAlertSwitches(p.grantId, patch);
             } catch {
               setSwitches(before);
               setError(t('fam.link.alertsFailed'));
@@ -134,7 +138,7 @@ export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profile
           const askFull = async () => {
             setError(null);
             try {
-              await api.askFullAccess?.(p.grantId);
+              await api.askFullAccess(p.grantId);
               setAsked(true);
             } catch (e) {
               setError(familyErrorText(e));
@@ -206,8 +210,8 @@ export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profile
               {!child ? (
                 <Section title={t('fam.link.accessTitle')} subtitle={t('fam.link.accessSub', { name: first })} testID="link-access">
                   <PersonRow testID="link-access-row" icon="shield-checkmark-outline" tone="teal" name={accessWord(p.accessLevel)} subtitle={t(`fam.accessHelp.${p.accessLevel}`)} />
-                  {p.accessLevel === 'VIEW' && api.askFullAccess && open ? (
-                    asked ? <InfoNote body={t('fam.link.askedFull', { name: first })} testID="link-asked" /> : <PrimaryButton testID="link-ask-full" label={t('fam.link.askFull')} onPress={() => void askFull()} />
+                  {p.accessLevel === 'VIEW' && p.canAskForFullAccess === true && open ? (
+                    asked ?? !!p.fullAccessRequestedAt ? <InfoNote body={t('fam.link.askedFull', { name: first })} testID="link-asked" /> : <PrimaryButton testID="link-ask-full" label={t('fam.link.askFull')} onPress={() => void askFull()} />
                   ) : null}
                 </Section>
               ) : null}
@@ -219,22 +223,22 @@ export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profile
                       testID="link-alert-reminders"
                       title={t('fam.alert.reminders')}
                       detail={t('fam.alert.remindersSub', { name: first })}
-                      value={swFull ? swFull.reminders : sw.reminders}
-                      onValueChange={(v) => (swFull ? void setAllSwitches({ ...swFull, reminders: v }) : void setLevel(switchesToLevel({ ...sw, reminders: v })))}
+                      value={four ? four.medicineReminders : sw.reminders}
+                      onValueChange={(v) => (four ? void setSwitch({ medicineReminders: v }) : void setLevel(switchesToLevel({ ...sw, reminders: v })))}
                     />
                     <SwitchRow
                       testID="link-alert-notconfirmed"
                       title={t('fam.alert.notConfirmed')}
-                      detail={guardian && child ? t('fam.alert.alwaysOn') : t('fam.alert.notConfirmedSub', { name: first })}
-                      value={guardian && child ? true : swFull ? swFull.notConfirmed : sw.notConfirmed}
-                      disabled={guardian && child}
-                      onValueChange={(v) => (swFull ? void setAllSwitches({ ...swFull, notConfirmed: v }) : void setLevel(switchesToLevel({ ...sw, notConfirmed: v })))}
+                      detail={locked ? t('fam.alert.alwaysOn') : t('fam.alert.notConfirmedSub', { name: first })}
+                      value={locked ? true : four ? four.dosesNotConfirmed : sw.notConfirmed}
+                      disabled={locked}
+                      onValueChange={(v) => (four ? void setSwitch({ dosesNotConfirmed: v }) : void setLevel(switchesToLevel({ ...sw, notConfirmed: v })))}
                     />
-                    {swFull ? (
-                      <SwitchRow testID="link-alert-records" title={t('fam.alert.records')} detail={t('fam.alert.recordsSub', { name: first })} value={swFull.records} onValueChange={(v) => void setAllSwitches({ ...swFull, records: v })} />
+                    {four ? (
+                      <SwitchRow testID="link-alert-records" title={t('fam.alert.records')} detail={t('fam.alert.recordsSub', { name: first })} value={four.recordsToCheck} onValueChange={(v) => void setSwitch({ recordsToCheck: v })} />
                     ) : null}
-                    {swFull ? (
-                      <SwitchRow testID="link-alert-emergency" title={t('fam.alert.emergency')} detail={t('fam.alert.emergencySub', { name: first })} value={swFull.emergencyReview} onValueChange={(v) => void setAllSwitches({ ...swFull, emergencyReview: v })} />
+                    {four ? (
+                      <SwitchRow testID="link-alert-emergency" title={t('fam.alert.emergency')} detail={t('fam.alert.emergencySub', { name: first })} value={four.emergencyCardReview} onValueChange={(v) => void setSwitch({ emergencyCardReview: v })} />
                     ) : null}
                   </RowGroup>
                   {child && guardian ? (
@@ -284,9 +288,9 @@ export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profile
                     </RowGroup>
                   </Section>
 
-                  {p.consentReceipt ? (
+                  {data.receipt ? (
                     <Section title={t('fam.kid.consentTitle')} testID="link-receipt">
-                      <PersonRow testID="link-receipt-row" icon="shield-checkmark-outline" tone="teal" name={t('fam.kid.consentGiven')} subtitle={`${dateWord(p.consentReceipt.at)}${p.consentReceipt.phoneMasked ? ` · ${p.consentReceipt.phoneMasked}` : ''}`} />
+                      <PersonRow testID="link-receipt-row" icon="shield-checkmark-outline" tone="teal" name={t('fam.kid.consentGiven')} subtitle={`${dateWord(data.receipt.consentedAt)}${data.receipt.phoneMasked ? ` · ${data.receipt.phoneMasked}` : ''}`} />
                     </Section>
                   ) : null}
 

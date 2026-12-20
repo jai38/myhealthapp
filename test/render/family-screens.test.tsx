@@ -456,26 +456,27 @@ describe('Per-link settings and child extras', () => {
     expect(allText()).toContain('Always on for guardians');
   });
 
-  it('shows all four alert switches when the server sends them, and sends only my switches', async () => {
-    const sw = { reminders: true, notConfirmed: true, records: false, emergencyReview: false };
-    const { api } = await mount(<LinkSettingsScreen nav={nav()} profileId={FAKE_MOM.profileId} />, { b3: true, profiles: [{ ...FAKE_MOM, alertSwitches: sw }] });
+  it('shows all four alert switches when the server sends them, and sends only the one that changed', async () => {
+    const alerts = { medicineReminders: true, dosesNotConfirmed: true, recordsToCheck: false, emergencyCardReview: false };
+    const { api } = await mount(<LinkSettingsScreen nav={nav()} profileId={FAKE_MOM.profileId} />, { profiles: [{ ...FAKE_MOM, alerts }] });
     const set = vi.spyOn(api, 'setAlertSwitches');
     await waitFor(() => id('link-alert-records'));
     await act(async () => id('link-alert-records').props.onValueChange(true));
-    await waitFor(() => expect(set).toHaveBeenCalledWith('grant-mom-0001', { ...sw, records: true }));
+    await waitFor(() => expect(set).toHaveBeenCalledWith('grant-mom-0001', { recordsToCheck: true }));
   });
 
-  it('asks for Full access from a View-only link only when the server can take the ask', async () => {
+  it('asks for Full access from a View-only link only when the server says it can be asked', async () => {
     const view: ManagedProfile = { ...FAKE_MOM, accessLevel: 'VIEW' };
     await mount(<LinkSettingsScreen nav={nav()} profileId={view.profileId} />, { profiles: [view] });
     await waitFor(() => id('link-access-row'));
     expect(maybe('link-ask-full')).toBeNull();
     await cleanup();
-    const { api } = await mount(<LinkSettingsScreen nav={nav()} profileId={view.profileId} />, { b3: true, profiles: [view] });
+    const { api } = await mount(<LinkSettingsScreen nav={nav()} profileId={view.profileId} />, { profiles: [{ ...view, canAskForFullAccess: true }] });
     const ask = vi.spyOn(api, 'askFullAccess');
     await waitFor(() => id('link-ask-full'));
     await fireEvent.press(id('link-ask-full'));
     await waitFor(() => expect(ask).toHaveBeenCalledWith('grant-mom-0001'));
+    await waitFor(() => id('link-asked'));
   });
 
   it('shows the access level but offers no way to change it', async () => {

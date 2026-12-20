@@ -5,7 +5,7 @@
 // A guardian invitation for a child reads the same way.
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { PrimaryButton } from '../../design/components/Glass';
+import { GlassCard, PrimaryButton } from '../../design/components/Glass';
 import { Text } from '../../design/components/Foundations/Text';
 import { radius, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
@@ -13,7 +13,6 @@ import { t } from '../../design/strings';
 import { getInstallId } from '../../services/auth/install-id';
 import type { FamilyAccessLevel, IncomingRequest } from '../../services/family/family-types';
 import { ChipGroup } from '../../design/components/Inputs/ChipGroup';
-import { ConfirmSheet } from '../security/SecurityParts';
 import { maskPhone } from '../profile/profileModel';
 import { authService } from '../../services/auth/auth-service';
 import { CheckRow, ErrorNote, FieldLabel, HeroIcon, LinkButton } from '../signin/SigninParts';
@@ -30,9 +29,9 @@ import { useCurrentProfile } from './CurrentProfileProvider';
 export type Stage = 'read' | 'code' | 'allowed' | 'declined';
 
 const FEELINGS = ['child', 'partner', 'sibling', 'other'] as const;
+const FEELING_CODE = { child: 'CHILD', partner: 'PARTNER', sibling: 'SIBLING', other: 'OTHER' } as const;
 
 export function requestTitle(r: IncomingRequest): string {
-  if (r.askingFull) return t('fam.req.askFull', { name: r.requester.name });
   return r.role === 'GUARDIAN' && r.profile ? t('fam.req.guardian', { name: r.requester.name, child: r.profile.name }) : t('fam.req.manage', { name: r.requester.name });
 }
 
@@ -101,8 +100,8 @@ function RequestDetail({ request: r, nav, installId, onAnswered, startStage }: {
   const [feeling, setFeeling] = useState<string | null>(null);
   const [declineOpen, setDeclineOpen] = useState(false);
   const [block, setBlock] = useState(false);
+  const [declared, setDeclared] = useState(false);
   const guardian = r.role === 'GUARDIAN';
-  const asking = r.askingFull === true;
   const first = r.requester.name.split(' ')[0] ?? r.requester.name;
   const myNumber = maskPhone(authService.getSession()?.phone) ?? undefined;
 
@@ -111,7 +110,7 @@ function RequestDetail({ request: r, nav, installId, onAnswered, startStage }: {
     setBusy(true);
     setError(null);
     try {
-      if (r.canBlock && block) await api.decline(r.grantId, { block: true });
+      if (block) await api.decline(r.grantId, { blockNumber: true });
       else await api.decline(r.grantId);
       setStage('declined');
     } catch (e) {
@@ -138,7 +137,7 @@ function RequestDetail({ request: r, nav, installId, onAnswered, startStage }: {
     );
   }
 
-  const canLower = !guardian && !asking && r.accessLevel === 'FULL';
+  const canLower = !guardian && r.accessLevel === 'FULL';
   return (
     <View style={styles.stack}>
       <Avatar name={r.requester.name} kind="adult" size={64} />
@@ -148,36 +147,46 @@ function RequestDetail({ request: r, nav, installId, onAnswered, startStage }: {
       {r.requester.phoneLast4 ? (
         <Text variant="caption" style={{ color: c.text.secondary }} testID="request-from">
           {t('fam.req.from', { last4: r.requester.phoneLast4 })}
-          {r.requester.relationship ? ` · ${r.requester.relationship}` : ''}
         </Text>
       ) : null}
       {error ? <ErrorNote body={error} testID="request-error" /> : null}
 
       {stage === 'read' ? (
         <>
-          {r.canLabel && !asking && !guardian ? (
+          {!guardian ? (
             <View style={styles.stack}>
               <FieldLabel label={t('fam.req.howKnow', { name: first })} hint={t('fam.req.howKnowHint')} />
               <ChipGroup testID="request-feeling" options={FEELINGS.map((k) => ({ value: k, label: t(`fam.req.feel.${k}`) }))} selected={feeling ? [feeling] : []} onChange={(n) => setFeeling(n[n.length - 1] === feeling ? null : (n[n.length - 1] ?? null))} />
             </View>
           ) : null}
-          <Section title={asking ? t('fam.req.whatChanges') : t('fam.req.whatAble')} subtitle={asking ? t('fam.req.askingNow', { name: first }) : canLower ? t('fam.req.askedFull', { name: first }) : undefined} testID="request-access">
+          <Section title={t('fam.req.whatAble')} subtitle={canLower ? t('fam.req.askedFull', { name: first }) : undefined} testID="request-access">
             {canLower ? (
               <>
                 <LevelCard testID="request-level-FULL" level="FULL" selected={level === 'FULL'} onPress={() => setLevel('FULL')} />
                 <LevelCard testID="request-level-VIEW" level="VIEW" selected={level === 'VIEW'} onPress={() => setLevel('VIEW')} />
               </>
             ) : (
-              <LevelCard testID="request-level" level={asking ? 'FULL' : r.accessLevel} selected onPress={() => undefined} />
+              <LevelCard testID="request-level" level={r.accessLevel} selected onPress={() => undefined} />
             )}
           </Section>
+          {guardian ? (
+            <View style={styles.stack} testID="request-declaration">
+              <FieldLabel label={t('fam.child.consentTitle')} />
+              <GlassCard>
+                <Text variant="body" style={{ color: c.text.secondary }}>
+                  {t('fam.child.consentPlaceholder')}
+                </Text>
+              </GlassCard>
+              <CheckRow testID="request-declare" large checked={declared} onToggle={() => setDeclared(!declared)} label={t('fam.child.declaration', { name: r.profile?.name.split(' ')[0] ?? t('fam.child.theirName') })} />
+            </View>
+          ) : null}
           <Text variant="bodyStrong" style={{ color: c.text.primary }}>
             {t('fam.req.control')}
           </Text>
           <Text variant="caption" style={{ color: c.text.secondary }} testID="request-control">
             {t('fam.req.controlBody')}
           </Text>
-          <PrimaryButton testID="request-allow" label={t('fam.req.allow')} onPress={() => setStage('code')} disabled={busy} />
+          <PrimaryButton testID="request-allow" label={t('fam.req.allow')} onPress={() => setStage('code')} disabled={busy || (guardian && !declared)} />
           <LinkButton testID="request-decline" tone="danger" label={t('fam.req.decline')} onPress={() => setDeclineOpen(true)} />
         </>
       ) : (
@@ -191,14 +200,15 @@ function RequestDetail({ request: r, nav, installId, onAnswered, startStage }: {
             phoneMasked={myNumber}
             send={async (channel) => (channel ? api.consentCode(r.grantId, await installId(), channel) : api.consentCode(r.grantId, await installId()))}
             onConfirm={async (requestId, code) => {
-              if (asking) {
-                // TODO(B3): the ask-for-Full request is answered with the same raise-to-Full call the owner already has.
-                await api.changeAccess(r.grantId, { accessLevel: 'FULL', requestId, code });
-              } else {
-                await api.consent(r.grantId, { requestId, code, noticeVersion: FAMILY_NOTICE_VERSION, ...(r.canLabel && feeling ? { relationshipLabel: feeling } : {}) });
-                // Lowering is the owner's own right and uses the call the owner already has: no code, takes effect at once.
-                if (level !== r.accessLevel) await api.changeAccess(r.grantId, { accessLevel: level });
-              }
+              await api.consent(r.grantId, {
+                requestId,
+                code,
+                noticeVersion: FAMILY_NOTICE_VERSION,
+                // Lowering is the owner's right at consent; raising is refused by the server (ACCESS_CANNOT_BE_RAISED).
+                ...(level !== r.accessLevel ? { accessLevel: level } : {}),
+                ...(feeling ? { relationship: FEELING_CODE[feeling as keyof typeof FEELING_CODE] } : {}),
+                ...(guardian ? { guardianDeclaration: true as const } : {}),
+              });
               void refreshManaged();
               setStage('allowed');
             }}
@@ -212,12 +222,10 @@ function RequestDetail({ request: r, nav, installId, onAnswered, startStage }: {
           <Text variant="body" style={{ color: c.text.secondary }}>
             {t('fam.req.declineBody', { name: first })}
           </Text>
-          {r.canBlock ? <CheckRow testID="request-block" checked={block} onToggle={() => setBlock(!block)} label={t('fam.req.block')} large /> : null}
-          {r.canBlock ? (
-            <Text variant="caption" style={{ color: c.text.secondary }}>
+          <CheckRow testID="request-block" checked={block} onToggle={() => setBlock(!block)} label={t('fam.req.block')} large />
+          <Text variant="caption" style={{ color: c.text.secondary }}>
               {t('fam.req.blockHint')}
-            </Text>
-          ) : null}
+          </Text>
           <PrimaryButton testID="request-decline-confirm" label={t('fam.req.decline')} onPress={() => void decline()} disabled={busy} />
           <LinkButton testID="request-decline-cancel" tone="secondary" label={t('fam.cancel')} onPress={() => setDeclineOpen(false)} />
         </View>

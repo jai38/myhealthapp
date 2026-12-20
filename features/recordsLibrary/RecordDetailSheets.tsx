@@ -34,6 +34,8 @@ export interface DetailMenuProps {
   onClose: () => void;
   /** Not offered for a restricted record (§7: Save to Files). */
   canSave: boolean;
+  /** PR-06: a View-only manager can open a document but not Share Original or Save to Files (the server refuses both too). */
+  viewOnly?: boolean;
   onChangeType: () => void;
   onShare: () => void;
   onSave: () => void;
@@ -45,8 +47,8 @@ export function DetailMenuSheet(p: DetailMenuProps) {
   return (
     <BottomSheet visible={p.visible} onClose={p.onClose} title={t('record.menu')} testID="rec02-menu-sheet">
       <MenuRow testID="rec02-change-type" icon="swap-horizontal-outline" label={t('rec02.menu.changeType')} onPress={p.onChangeType} />
-      <MenuRow testID="rec02-share" icon="share-outline" label={t('rec02.menu.share')} onPress={p.onShare} />
-      {p.canSave ? <MenuRow testID="rec02-save" icon="download-outline" label={t('rec02.menu.save')} onPress={p.onSave} /> : null}
+      {p.viewOnly ? null : <MenuRow testID="rec02-share" icon="share-outline" label={t('rec02.menu.share')} onPress={p.onShare} />}
+      {p.canSave && !p.viewOnly ? <MenuRow testID="rec02-save" icon="download-outline" label={t('rec02.menu.save')} onPress={p.onSave} /> : null}
       {/* R-DOC-02 v1.1: Change Type, Share Original, Save to Files, Rename, Delete Record (red). */}
       <MenuRow testID="rec02-rename" icon="create-outline" label={t('record.rename')} onPress={p.onRename} />
       <MenuRow testID="rec02-delete" icon="trash-outline" label={t('rec02.menu.delete')} danger onPress={p.onDelete} />

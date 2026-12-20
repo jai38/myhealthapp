@@ -133,7 +133,7 @@ export function DoseRow({
       formatTime={formatTime}
       hint={dose.status === 'NOT_CONFIRMED' && canOpenDoseUpdate(dose) ? t('today.tapToUpdate') : undefined}
       unsentLabel={unsent ? t('edge.notSentYet') : undefined}
-      by={dose.entry?.status === 'taken' ? dose.entry.recordedByName : null}
+      by={dose.entry?.status === 'taken' && dose.entry.recordedBy && !dose.entry.recordedBy.isYou ? dose.entry.recordedBy.name : null}
       onPress={() => onOpen(dose)}
       onMore={onMore ? () => onMore(dose) : undefined}
     />

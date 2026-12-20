@@ -93,8 +93,8 @@ export function isOwnerOnlyPath(endpoint: string): boolean {
   return OWNER_ONLY.some((re) => re.test(path));
 }
 
-/** The three writes a VIEW manager may still make: they only change the viewer's own marks. */
-const VIEW_WRITES = [/^\/notifications\/[^/?]+\/read(\?|$)/, /^\/notifications\/read-all(\?|$)/, /^\/notifications\/[^/?]+\/dismiss(\?|$)/];
+/** The writes a VIEW manager may still make: the viewer's own notification marks, and telling the owner a card was shared. */
+const VIEW_WRITES = [/^\/notifications\/[^/?]+\/read(\?|$)/, /^\/notifications\/read-all(\?|$)/, /^\/notifications\/[^/?]+\/dismiss(\?|$)/, /^\/patient\/emergency-card\/share(\?|$)/];
 
 export function viewOnlyMayCall(method: string, endpoint: string): boolean {
   if (method.toUpperCase() === 'GET' || method.toUpperCase() === 'HEAD') return true;

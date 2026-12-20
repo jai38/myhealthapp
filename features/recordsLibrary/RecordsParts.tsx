@@ -103,7 +103,7 @@ export function RecordRow({
           </Text>
           <Text variant="caption" tabular style={{ color: c.text.secondary }} testID={`${id}-detail`}>
             {rowLine2(record)}
-            {record.checkedByName ? ` · ${t('fam.checkedBy', { name: record.checkedByName })}` : record.addedByName ? ` · ${t('fam.addedBy', { name: record.addedByName })}` : ''}
+            {record.checkedBy && !record.checkedBy.isYou ? ` · ${t('fam.checkedBy', { name: record.checkedBy.name })}` : record.addedBy && !record.addedBy.isYou ? ` · ${t('fam.addedBy', { name: record.addedBy.name })}` : ''}
           </Text>
           <View style={styles.statusLine}>
             <RecordStatusChip view={chipView} testID={`${id}-status`} suffix={status.kind === 'unverified' && record.saved ? t('rstatus.unverifiedNote') : undefined} />

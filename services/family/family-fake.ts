@@ -2,7 +2,7 @@
 // nothing that looks like a real number. The reply to a number is the same whether or not it is "registered".
 import { ApiError } from '../api/client';
 import type { FamilyApi } from './family-client';
-import type { AccessEntry, ActivityList, BlockedNumber, DeletionWarning, HandoverStatus, IncomingRequest, ManagedProfile, SentRequest } from './family-types';
+import type { AccessEntry, ActivityList, BlockedNumber, ClosedRequest, ConsentReceipt, DeletionWarning, HandoverStatus, IncomingRequest, ManagedProfile, SentRequest } from './family-types';
 
 export const FAKE_MOM: ManagedProfile = {
   grantId: 'grant-mom-0001',
@@ -112,9 +112,9 @@ export interface FakeFamilyOptions {
   activity?: ActivityList;
   deletionWarning?: DeletionWarning;
   handover?: HandoverStatus;
-  /** Pretends backend P12-B3 is live: labels, blocked numbers, ask for Full access, resend and alert switches. */
-  b3?: boolean;
   blocked?: BlockedNumber[];
+  closed?: ClosedRequest[];
+  receipt?: ConsentReceipt;
   lockScreenNames?: boolean;
   /** What `claim` does: succeed, or throw this error. Default: 404 (no handover waits). */
   claim?: 'ok' | ApiError;
@@ -141,7 +141,7 @@ export function createFakeFamilyApi(opts: FakeFamilyOptions = {}): FamilyApi & {
     },
     async listManaged() {
       off('listManaged');
-      return { profiles, sentRequests: sent, limits: { maxProfiles: 5, used: profiles.length + sent.length, canAdd: profiles.length + sent.length < 5 }, ...(opts.b3 ? { features: { labels: true, children: true } } : {}) };
+      return { profiles, sentRequests: sent, limits: { maxProfiles: 5, used: profiles.length + sent.length, canAdd: profiles.length + sent.length < 5 }, ...(opts.closed ? { closedRequests: opts.closed } : {}) };
     },
     async requestAdult() {
       off('requestAdult');
@@ -187,7 +187,7 @@ export function createFakeFamilyApi(opts: FakeFamilyOptions = {}): FamilyApi & {
     },
     async listAccess(profileId) {
       off('listAccess');
-      return { profileId: profileId ?? 'profile-own-0001', isOwner: !profileId, entries: access, ...(opts.b3 ? { blocked } : {}) };
+      return { profileId: profileId ?? 'profile-own-0001', isOwner: !profileId, entries: access };
     },
     async accessActivity() {
       off('accessActivity');
@@ -247,6 +247,36 @@ export function createFakeFamilyApi(opts: FakeFamilyOptions = {}): FamilyApi & {
     async lockScreenNames() {
       return lockNames;
     },
+    async resendRequest() {
+      off('resendRequest');
+      return INVITE;
+    },
+    async askFullAccess(grantId) {
+      off('askFullAccess');
+      return { grantId, requestedAt: '2026-12-20T09:00:00.000Z', expiresAt: '2026-12-27T09:00:00.000Z' };
+    },
+    async declineFullAccess() {
+      off('declineFullAccess');
+      return {};
+    },
+    async listBlocked() {
+      off('listBlocked');
+      return blocked;
+    },
+    async unblockNumber(blockId) {
+      off('unblockNumber');
+      blocked = blocked.filter((b) => b.blockId !== blockId);
+      return { blockId, status: 'UNBLOCKED' };
+    },
+    async setAlertSwitches() {
+      off('setAlertSwitches');
+      return {};
+    },
+    async consentReceipt() {
+      off('consentReceipt');
+      if (!opts.receipt) throw new ApiError(404, 'NOT_FOUND', 'Not found');
+      return opts.receipt;
+    },
     async claim() {
       if (opts.claim === 'ok') {
         return { profileId: 'profile-riya-0001', name: 'Riya Test', accessToken: 'preview-access', refreshToken: 'preview-refresh', expiresAt: Date.now() + 900_000, deviceId: 'device-preview' };
@@ -254,14 +284,5 @@ export function createFakeFamilyApi(opts: FakeFamilyOptions = {}): FamilyApi & {
       throw opts.claim ?? new ApiError(404, 'NOT_FOUND', 'Not found');
     },
   };
-  if (opts.b3) {
-    base.resendRequest = async () => INVITE;
-    base.askFullAccess = async (grantId) => ({ grantId, status: 'REQUESTED' });
-    base.unblockNumber = async (blockId) => {
-      blocked = blocked.filter((b) => b.blockId !== blockId);
-      return { blockId };
-    };
-    base.setAlertSwitches = async (grantId) => ({ grantId });
-  }
   return base;
 }

@@ -78,7 +78,7 @@ export function FamilyTodayNotes() {
   if (!isManaged) {
     const first = managed.find((m) => m.status === 'ACTIVE');
     if (!first || seen.has('self')) return null;
-    return <TipCard testID="family-tip-self" title={t('fam.tip.selfTitle')} body={t('fam.tip.selfBody', { name: first.label ?? first.name })} onDismiss={() => done('self')} />;
+    return <TipCard testID="family-tip-self" title={t('fam.tip.selfTitle')} body={t('fam.tip.selfBody', { name: first.name })} onDismiss={() => done('self')} />;
   }
   const name = current?.name ?? t('fam.switchYouFallback');
   return (

@@ -9,7 +9,7 @@ import { PrimaryButton } from '../../design/components/Glass';
 import { Text } from '../../design/components/Foundations/Text';
 import { space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
-import { t } from '../../design/strings';
+import { t, type StringKey } from '../../design/strings';
 import { getInstallId } from '../../services/auth/install-id';
 import type { AccessEntry, AccessList, ActivityList, FamilyAccessLevel } from '../../services/family/family-types';
 import { ConfirmSheet } from '../security/SecurityParts';
@@ -26,10 +26,13 @@ export interface WhoViewProps {
   access: AccessList;
   activity: ActivityList;
   requests?: IncomingRequest[];
-  /** TODO(B3): numbers blocked on Decline. Shown only when the server sends the list and the Unblock route exists. */
+  /** GET /family/blocked: numbers blocked on Decline. Hidden when the list is empty. */
   blocked?: BlockedNumber[];
   onUnblock?: (b: BlockedNumber) => void;
   onOpenRequest?: (grantId: string) => void;
+  /** A View-only manager's open ask for Full access: Allow opens the code step, Decline answers silently. */
+  onAllowFull?: (e: AccessEntry) => void;
+  onDeclineFull?: (e: AccessEntry) => void;
   onChange: (e: AccessEntry) => void;
   onRemove: (e: AccessEntry) => void;
   onDecide: () => void;
@@ -40,7 +43,7 @@ export function entryName(e: AccessEntry): string {
   return e.name ?? (e.phoneMasked ? t('fam.manage.pendingGuardianRow', { child: e.phoneMasked }) : t('fam.switchYouFallback'));
 }
 
-export function WhoCanSeeView({ access, activity, requests = [], blocked, onUnblock, onOpenRequest, onChange, onRemove, onDecide, onWithdrawInvite }: WhoViewProps) {
+export function WhoCanSeeView({ access, activity, requests = [], blocked, onUnblock, onOpenRequest, onAllowFull, onDeclineFull, onChange, onRemove, onDecide, onWithdrawInvite }: WhoViewProps) {
   const { color: c } = useTheme();
   const waiting = access.entries.filter((e) => e.needsDecision);
   const rest = access.entries.filter((e) => !e.needsDecision);
@@ -85,8 +88,19 @@ export function WhoCanSeeView({ access, activity, requests = [], blocked, onUnbl
               testID={`who-row-${e.grantId ?? e.requestId}`}
               avatar={<Avatar name={entryName(e)} kind={e.status === 'ACTIVE' ? 'adult' : 'pending'} />}
               name={entryName(e)}
-              subtitle={e.status === 'ACTIVE' ? t('fam.who.rowSub', { role: t(`fam.role.${e.role}`), access: accessWord(e.accessLevel), since: dayWord(e.consentedAt) }) : t(`fam.status.${e.status}`)}
+              subtitle={e.status === 'ACTIVE' ? `${t('fam.who.rowSub', { role: t(`fam.role.${e.role}`), access: accessWord(e.accessLevel), since: dayWord(e.consentedAt) })}${e.relationship ? ` · ${t(`fam.rel.${e.relationship}` as StringKey)}` : ''}` : t(`fam.status.${e.status}`)}
             />
+            {e.asksForFullAccess && e.grantId ? (
+              <View style={styles.stack} testID={`who-asks-${e.grantId}`}>
+                <Text variant="bodyStrong" style={{ color: c.text.primary }}>
+                  {t('fam.req.askFull', { name: entryName(e) })}
+                </Text>
+                <View style={styles.actions}>
+                  <PillButton grow label={t('fam.req.allow')} onPress={() => onAllowFull?.(e)} testID={`who-allow-full-${e.grantId}`} />
+                  <LinkButton tone="danger" label={t('fam.req.decline')} onPress={() => onDeclineFull?.(e)} testID={`who-decline-full-${e.grantId}`} />
+                </View>
+              </View>
+            ) : null}
             <View style={styles.actions}>
               {e.canChange && e.grantId ? <PillButton grow label={t('fam.who.change')} onPress={() => onChange(e)} testID={`who-change-${e.grantId}`} /> : null}
               {e.canRemove && e.grantId ? <LinkButton tone="danger" label={t('fam.who.remove')} onPress={() => onRemove(e)} testID={`who-remove-${e.grantId}`} /> : null}
@@ -132,10 +146,11 @@ export function WhoCanSeeView({ access, activity, requests = [], blocked, onUnbl
 export function WhoCanSeeScreen({ nav, installId = getInstallId }: { nav: FamilyNav; installId?: () => Promise<string> }) {
   const api = useFamilyApi();
   const { state, reload } = useLoad(async () => {
-    const [access, activity, requests] = await Promise.all([api.listAccess(), api.accessActivity(50).catch(() => [] as ActivityList), api.incomingRequests().catch((): IncomingRequest[] => [])]);
-    return { access, activity, requests };
+    const [access, activity, requests, blocked] = await Promise.all([api.listAccess(), api.accessActivity(50).catch(() => [] as ActivityList), api.incomingRequests().catch((): IncomingRequest[] => []), api.listBlocked().catch((): BlockedNumber[] => [])]);
+    return { access, activity, requests, blocked };
   });
   const [changing, setChanging] = useState<AccessEntry | null>(null);
+  const [preset, setPreset] = useState(false);
   const [removing, setRemoving] = useState<AccessEntry | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
@@ -156,22 +171,24 @@ export function WhoCanSeeScreen({ nav, installId = getInstallId }: { nav: Family
     <FamilyScreen testID="who-screen" title={t('fam.who.title')} lead={t('fam.who.sub')} onBack={nav.back}>
       {note ? <ErrorNote body={note} testID="who-note" /> : null}
       <LoadGate state={state} onRetry={reload} testID="who">
-        {({ access, activity, requests }) => (
+        {({ access, activity, requests, blocked }) => (
           <WhoCanSeeView
             access={access}
             activity={activity}
             requests={requests}
-            blocked={access.blocked}
-            onUnblock={api.unblockNumber ? (b) => void api.unblockNumber?.(b.blockId).then(reload).catch((e) => setNote(familyErrorText(e))) : undefined}
+            blocked={blocked}
+            onUnblock={(b) => void api.unblockNumber(b.blockId).then(reload).catch((e) => setNote(familyErrorText(e)))}
+            onAllowFull={(e) => { setPreset(true); setChanging(e); }}
+            onDeclineFull={(e) => void api.declineFullAccess(e.grantId!).then(reload).catch((err) => setNote(familyErrorText(err)))}
             onOpenRequest={nav.toRequest}
-            onChange={setChanging}
+            onChange={(e) => { setPreset(false); setChanging(e); }}
             onRemove={setRemoving}
             onDecide={nav.toKeep}
             onWithdrawInvite={(id) => void api.cancelRequest(id).then(reload).catch((e) => setNote(familyErrorText(e)))}
           />
         )}
       </LoadGate>
-      {changing ? <ChangeSheet entry={changing} installId={installId} onClose={() => setChanging(null)} onSaved={() => { setChanging(null); reload(); }} /> : null}
+      {changing ? <ChangeSheet entry={changing} presetFull={preset} installId={installId} onClose={() => setChanging(null)} onSaved={() => { setChanging(null); reload(); }} /> : null}
       <ConfirmSheet
         visible={removing !== null}
         testID="who-remove-sheet"
@@ -187,9 +204,9 @@ export function WhoCanSeeScreen({ nav, installId = getInstallId }: { nav: Family
 }
 
 /** Change access: lowering saves at once; raising to Full asks for a code sent to my own number first. */
-function ChangeSheet({ entry, installId, onClose, onSaved }: { entry: AccessEntry; installId: () => Promise<string>; onClose: () => void; onSaved: () => void }) {
+function ChangeSheet({ entry, presetFull = false, installId, onClose, onSaved }: { entry: AccessEntry; presetFull?: boolean; installId: () => Promise<string>; onClose: () => void; onSaved: () => void }) {
   const api = useFamilyApi();
-  const [level, setLevel] = useState<FamilyAccessLevel>(entry.accessLevel ?? 'VIEW');
+  const [level, setLevel] = useState<FamilyAccessLevel>(presetFull ? 'FULL' : (entry.accessLevel ?? 'VIEW'));
   const [needsCode, setNeedsCode] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

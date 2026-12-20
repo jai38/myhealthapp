@@ -60,10 +60,10 @@ function allText(): string {
 
 describe('Family & profiles (Manage profiles)', () => {
   it('shows YOU, the profiles with avatars, Add Profile, and the Who can see my profile link', async () => {
-    await mount(<ManageProfilesScreen nav={nav()} />, { profiles: [{ ...FAKE_MOM, label: 'Mom' }, FAKE_CHILD], sentRequests: [FAKE_SENT] });
+    await mount(<ManageProfilesScreen nav={nav()} />, { profiles: [FAKE_MOM, FAKE_CHILD], sentRequests: [FAKE_SENT] });
     await waitFor(() => id('manage-profiles'));
     expect(maybe('manage-you-row')).not.toBeNull();
-    expect(allText()).toContain('Mom · Mom Test');
+    expect(allText()).toContain('Mom Test');
     expect(allText()).toContain('Manager · Full access');
     expect(allText()).toContain('Child · Guardian');
     expect(allText()).toContain('Nothing is shared until they allow it.');
@@ -78,26 +78,29 @@ describe('Family & profiles (Manage profiles)', () => {
     expect(allText()).toContain('They stay in control of their own profile.');
   });
 
-  it('shows Send Invite and Cancel Request on a pending row, and Send Again on an expired one', async () => {
+  it('shows Send Invite and Cancel Request on a pending row, and Send Again on an expired or cancelled one', async () => {
     const toAddAdult = vi.fn();
     await mount(<ManageProfilesScreen nav={nav({ toAddAdult })} />, {
-      b3: true,
       profiles: [FAKE_MOM],
-      sentRequests: [{ ...FAKE_SENT, label: 'Dad', sentAt: '2026-12-18T09:00:00.000Z' }, { ...FAKE_SENT, requestId: 'r-exp', label: 'Grandma', status: 'EXPIRED' }],
+      sentRequests: [{ ...FAKE_SENT, sentAt: '2026-12-18T09:00:00.000Z' }],
+      closed: [
+        { requestId: 'r-exp', kind: 'ADULT_MANAGE', status: 'EXPIRED', phoneMasked: '+91 ••••• ••987', accessLevel: 'VIEW', profileId: null },
+        { requestId: 'r-can', kind: 'ADULT_MANAGE', status: 'CANCELLED', phoneMasked: '+91 ••••• ••654', accessLevel: 'VIEW', profileId: null },
+      ],
     });
     await waitFor(() => id(`pending-${FAKE_SENT.requestId}`));
-    expect(allText()).toContain('Dad');
     expect(allText()).toContain('Sent 18 Dec');
     expect(allText()).toContain('Send Invite');
     expect(allText()).toContain('Cancel Request');
     expect(allText()).toContain('Request expired');
+    expect(allText()).toContain('Request cancelled');
     expect(maybe(`pending-resend-${FAKE_SENT.requestId}`)).toBeNull();
-    await fireEvent.press(id('pending-again-r-exp'));
+    await fireEvent.press(id('closed-again-r-exp'));
     expect(toAddAdult).toHaveBeenCalled();
   });
 
   it('offers Resend only when the server says it can be resent', async () => {
-    const api = await mount(<ManageProfilesScreen nav={nav()} />, { b3: true, profiles: [FAKE_MOM], sentRequests: [{ ...FAKE_SENT, canResend: true }] });
+    const api = await mount(<ManageProfilesScreen nav={nav()} />, { profiles: [FAKE_MOM], sentRequests: [{ ...FAKE_SENT, canResend: true }] });
     const resend = vi.spyOn(api, 'resendRequest');
     await waitFor(() => id(`pending-resend-${FAKE_SENT.requestId}`));
     await fireEvent.press(id(`pending-resend-${FAKE_SENT.requestId}`));
@@ -111,54 +114,33 @@ describe('Family & profiles (Manage profiles)', () => {
     expect(allText()).toContain('invited 19 Dec');
     expect(allText()).toContain('Cancel Invite');
   });
-
-  it('hides "A child" when the server says children are off', async () => {
-    const off = createFakeFamilyApi({ b3: true });
-    vi.spyOn(off, 'listManaged').mockResolvedValue({ profiles: [], sentRequests: [], limits: { maxProfiles: 5, used: 0, canAdd: true }, features: { children: false } });
-    await render(
-      <ThemeProvider scheme="light">
-        <FamilyApiProvider api={off}>
-          <ManageProfilesScreen nav={nav()} />
-        </FamilyApiProvider>
-      </ThemeProvider>,
-    );
-    await waitFor(() => id('manage-add'));
-    await fireEvent.press(id('manage-add'));
-    expect(maybe('add-adult')).not.toBeNull();
-    expect(maybe('add-child')).toBeNull();
-  });
 });
 
 describe('Add a profile', () => {
-  it('asks the questions only the server can keep, and preselects no access', async () => {
+  it('preselects no access and keeps Send Request off until it is chosen', async () => {
     await mount(<AddAdultScreen nav={nav()} />);
     await waitFor(() => id('add-adult-phone'));
-    expect(maybe('add-adult-label')).toBeNull();
-    expect(maybe('add-adult-relation')).toBeNull();
     expect(id('add-adult-level-FULL').props.accessibilityState.selected).toBe(false);
     expect(id('add-adult-level-VIEW').props.accessibilityState.selected).toBe(false);
     expect(id('add-adult-send').props.accessibilityState.disabled).toBe(true);
   });
 
-  it('with labels on, asks What do you call them and How are they related, and sends both', async () => {
-    const api = await mount(<AddAdultScreen nav={nav()} share={async () => true} />, { b3: true });
+  it('sends the number and the chosen access, and says nothing is shared until they allow it', async () => {
+    const api = await mount(<AddAdultScreen nav={nav()} share={async () => true} />);
     const send = vi.spyOn(api, 'requestAdult');
-    await waitFor(() => id('add-adult-label'));
-    await fireEvent.changeText(id('add-adult-label'), 'Mom');
+    await waitFor(() => id('add-adult-phone'));
     await fireEvent.changeText(id('add-adult-phone'), '9876543210');
-    await fireEvent.press(screen.getByText('Parent'));
     await fireEvent.press(id('add-adult-level-FULL'));
     await fireEvent.press(id('add-adult-send'));
-    await waitFor(() => expect(send).toHaveBeenCalledWith('+919876543210', 'FULL', { label: 'Mom', relationship: 'Parent' }));
+    await waitFor(() => expect(send).toHaveBeenCalledWith('+919876543210', 'FULL'));
     await waitFor(() => id('add-adult-message'));
-    expect(allText()).toContain('If Mom uses Ayoreni, they’ll get a request to allow you.');
     expect(allText()).toContain('Nothing is shared until they allow it');
     expect(allText()).toContain('The request expires in 7 days.');
   });
 });
 
 describe('Consent on the adult’s own phone', () => {
-  const req = { ...FAKE_INCOMING, requester: { name: 'Asha Test', phoneLast4: '3210' }, canBlock: true, canLabel: true };
+  const req = { ...FAKE_INCOMING, requester: { name: 'Asha Test', phoneLast4: '3210' } };
 
   it('shows the last 4 digits, the optional relationship, both access options and "You stay in control"', async () => {
     await mount(<IncomingRequestScreen nav={nav()} installId={INSTALL} />, { incoming: [req] });
@@ -171,16 +153,28 @@ describe('Consent on the adult’s own phone', () => {
     expect(allText()).toContain('You stay in control.');
   });
 
-  it('hides the relationship question, the number and the block tick while the server does not send them', async () => {
+  it('hides the "From" line while the server does not send the last 4 digits', async () => {
     await mount(<IncomingRequestScreen nav={nav()} installId={INSTALL} />, { incoming: [FAKE_INCOMING] });
     await waitFor(() => id('request-title'));
     expect(maybe('request-from')).toBeNull();
-    expect(maybe('request-feeling')).toBeNull();
-    await fireEvent.press(id('request-decline'));
-    expect(maybe('request-block')).toBeNull();
+    expect(maybe('request-feeling')).not.toBeNull();
   });
 
-  it('lowering to View only allows, then lowers with the owner’s own call (no code)', async () => {
+  it('a guardian invitation needs the parental declaration before Allow, and sends it with the code', async () => {
+    const api = await mount(<IncomingRequestScreen nav={nav()} installId={INSTALL} />, { incoming: [{ ...FAKE_INCOMING, role: 'GUARDIAN', profile: { name: 'Riya Test' } }] });
+    const consent = vi.spyOn(api, 'consent');
+    await waitFor(() => id('request-declaration'));
+    expect(maybe('request-feeling')).toBeNull();
+    expect(id('request-allow').props.accessibilityState.disabled).toBe(true);
+    await fireEvent.press(id('request-declare'));
+    await fireEvent.press(id('request-allow'));
+    await waitFor(() => id('request-code-otp-input'));
+    await fireEvent.changeText(id('request-code-otp-input'), '654321');
+    await fireEvent.press(id('request-code-confirm'));
+    await waitFor(() => expect(consent).toHaveBeenCalledWith('grant-req-0001', expect.objectContaining({ guardianDeclaration: true })));
+  });
+
+  it('lowering to View only is sent with the consent itself, with the relationship', async () => {
     const api = await mount(<IncomingRequestScreen nav={nav()} installId={INSTALL} />, { incoming: [req] });
     const consent = vi.spyOn(api, 'consent');
     const change = vi.spyOn(api, 'changeAccess');
@@ -192,8 +186,8 @@ describe('Consent on the adult’s own phone', () => {
     await waitFor(() => id('request-code-otp-input'));
     await fireEvent.changeText(id('request-code-otp-input'), '654321');
     await fireEvent.press(id('request-code-confirm'));
-    await waitFor(() => expect(consent).toHaveBeenCalledWith('grant-req-0001', expect.objectContaining({ relationshipLabel: 'sibling' })));
-    await waitFor(() => expect(change).toHaveBeenCalledWith('grant-req-0001', { accessLevel: 'VIEW' }));
+    await waitFor(() => expect(consent).toHaveBeenCalledWith('grant-req-0001', expect.objectContaining({ accessLevel: 'VIEW', relationship: 'SIBLING' })));
+    expect(change).not.toHaveBeenCalled();
     await waitFor(() => id('request-allowed'));
     expect(allText()).toContain('Asha Test can now see your profile');
     expect(allText()).toContain('View only. You can change or remove this any time');
@@ -207,28 +201,13 @@ describe('Consent on the adult’s own phone', () => {
     expect(allText()).toContain('Decline Asha’s request?');
     await fireEvent.press(id('request-block'));
     await fireEvent.press(id('request-decline-confirm'));
-    await waitFor(() => expect(decline).toHaveBeenCalledWith('grant-req-0001', { block: true }));
-  });
-
-  it('"Asha asks for Full access" shows what changes and answers with the raise-to-Full call and a code', async () => {
-    const api = await mount(<IncomingRequestScreen nav={nav()} installId={INSTALL} />, { incoming: [{ ...req, askingFull: true, accessLevel: 'VIEW' }] });
-    const change = vi.spyOn(api, 'changeAccess');
-    await waitFor(() => id('request-title'));
-    expect(allText()).toContain('Asha Test asks for Full access');
-    expect(allText()).toContain('Asha has View only now.');
-    expect(maybe('request-feeling')).toBeNull();
-    await fireEvent.press(id('request-allow'));
-    await waitFor(() => id('request-code-otp-input'));
-    await fireEvent.changeText(id('request-code-otp-input'), '111222');
-    await fireEvent.press(id('request-code-confirm'));
-    await waitFor(() => expect(change).toHaveBeenCalledWith('grant-req-0001', { accessLevel: 'FULL', requestId: 'code-fake-0001', code: '111222' }));
+    await waitFor(() => expect(decline).toHaveBeenCalledWith('grant-req-0001', { blockNumber: true }));
   });
 });
 
 describe('Who can see my profile', () => {
-  it('shows Requests for you, People with access, and blocked numbers with Unblock when the server sends them', async () => {
+  it('shows Requests for you, People with access, and blocked numbers with Unblock', async () => {
     const api = await mount(<WhoCanSeeScreen nav={nav()} installId={INSTALL} />, {
-      b3: true,
       incoming: [{ ...FAKE_INCOMING, requester: { name: 'Meena Test', phoneLast4: '5512' }, accessLevel: 'VIEW' }],
       access: FAKE_ACCESS,
       blocked: [{ blockId: 'b1', phoneMasked: '+91 •••••• 1122', blockedAt: '2026-12-19T09:00:00.000Z' }],
@@ -241,6 +220,29 @@ describe('Who can see my profile', () => {
     expect(allText()).toContain('Blocked 19 Dec');
     await fireEvent.press(id('who-unblock-b1'));
     await waitFor(() => expect(unblock).toHaveBeenCalledWith('b1'));
+  });
+
+  it('shows an open ask for Full access with Allow (code) and a silent Decline, and the owner’s relationship label', async () => {
+    const asking = [{ ...FAKE_ACCESS[1]!, asksForFullAccess: true, relationship: 'CHILD' }];
+    const api = await mount(<WhoCanSeeScreen nav={nav()} installId={INSTALL} />, { access: asking });
+    const decline = vi.spyOn(api, 'declineFullAccess');
+    const change = vi.spyOn(api, 'changeAccess');
+    await waitFor(() => id('who-asks-grant-ravi-0001'));
+    expect(allText()).toContain('Ravi Test asks for Full access');
+    expect(allText()).toContain('Child');
+    await fireEvent.press(id('who-allow-full-grant-ravi-0001'));
+    await fireEvent.press(id('who-change-save'));
+    await waitFor(() => id('who-change-code-otp-input'));
+    await fireEvent.changeText(id('who-change-code-otp-input'), '111222');
+    await fireEvent.press(id('who-change-code-confirm'));
+    await waitFor(() => expect(change).toHaveBeenCalledWith('grant-ravi-0001', { accessLevel: 'FULL', requestId: 'code-fake-0001', code: '111222' }));
+    await cleanup();
+    const api2 = await mount(<WhoCanSeeScreen nav={nav()} installId={INSTALL} />, { access: asking });
+    const decline2 = vi.spyOn(api2, 'declineFullAccess');
+    await waitFor(() => id('who-decline-full-grant-ravi-0001'));
+    await fireEvent.press(id('who-decline-full-grant-ravi-0001'));
+    await waitFor(() => expect(decline2).toHaveBeenCalledWith('grant-ravi-0001'));
+    void decline;
   });
 
   it('hides Numbers you’ve blocked when there is no list', async () => {
@@ -267,9 +269,9 @@ describe('Per-link settings', () => {
     expect(allText()).toContain('You manage this profile');
   });
 
-  it('shows the parental consent receipt for a child only when the server sends it, and Start Handover with its date', async () => {
-    const child: ManagedProfile = { ...FAKE_CHILD, dependent: { ...FAKE_CHILD.dependent!, dateOfBirth: '2010-05-05', turnsEighteenOn: '2028-05-05' }, consentReceipt: { at: '2026-12-02T09:00:00.000Z', phoneMasked: '+91 •••••• 7788' } };
-    await mount(<LinkSettingsScreen nav={nav()} profileId={child.profileId} />, { profiles: [child] });
+  it('shows the parental consent receipt for a child only when the server has one, and Start Handover with its date', async () => {
+    const child: ManagedProfile = { ...FAKE_CHILD, dependent: { ...FAKE_CHILD.dependent!, dateOfBirth: '2010-05-05', turnsEighteenOn: '2028-05-05', handoverStartsOn: '2028-04-05' } };
+    await mount(<LinkSettingsScreen nav={nav()} profileId={child.profileId} />, { profiles: [child], receipt: { grantId: 'g', consentedAt: '2026-12-02T09:00:00.000Z', phoneMasked: '+91 •••••• 7788' } });
     await waitFor(() => id('link-receipt'));
     expect(allText()).toContain('+91 •••••• 7788');
     expect(allText()).toContain('Available from 5 Apr 2028, 30 days before Riya turns 18');
@@ -311,8 +313,8 @@ describe('Turning 18: the young adult’s side', () => {
   });
 
   it('says an expired code in words, and stops', async () => {
-    expect(claimOutcome(new ApiError(410, 'HANDOVER_EXPIRED', 'x'))).toEqual({ kind: 'expired' });
-    await mount(<ClaimStep onClaimed={() => {}} onSkip={() => {}} prefill={{ dob, code: 'K7M3QX9R' }} />, { claim: new ApiError(410, 'HANDOVER_EXPIRED', 'x') });
+    expect(claimOutcome(new ApiError(410, 'HANDOVER_CODE_EXPIRED', 'x'))).toEqual({ kind: 'expired' });
+    await mount(<ClaimStep onClaimed={() => {}} onSkip={() => {}} prefill={{ dob, code: 'K7M3QX9R' }} />, { claim: new ApiError(410, 'HANDOVER_CODE_EXPIRED', 'x') });
     await waitFor(() => id('claim-problem'));
     expect(allText()).toContain('This code has expired. Ask your parent to start the handover again.');
   });
@@ -396,5 +398,36 @@ describe('Viewing bar chrome, tips and attribution', () => {
     expect(allText()).toContain('For Ravi');
     const own = nbItem({ type: 'course_ended', params: {}, opens: 'course', title: 'x' });
     expect(forNameOf(own)).toBeNull();
+  });
+});
+
+describe('Backend B3 contract', () => {
+  it('sends the purpose of an original file, and hides Share Original and Save to Files for View only', async () => {
+    const { runOriginal } = await import('../../services/records/original-file');
+    const calls: string[] = [];
+    const api = { pageSignedUrl: async (_i: string, _p: string, purpose?: string) => (calls.push(String(purpose)), { signedUrl: 'u', expiresInSeconds: 900, mimeType: 'image/jpeg' }) };
+    const deps = { canShare: async () => true, cacheUri: async () => 'f', download: async () => {}, share: async () => {}, saveToFolder: async () => 'saved', remove: async () => {} } as never;
+    await runOriginal('share', { id: 'r', isRestricted: false, pages: [{ id: 'p1', mimeType: 'image/jpeg' }] } as never, api as never, deps);
+    await runOriginal('save', { id: 'r', isRestricted: false, pages: [{ id: 'p1', mimeType: 'image/jpeg' }] } as never, api as never, deps);
+    expect(calls).toEqual(['share', 'save']);
+    const { DetailMenuSheet } = await import('../../features/recordsLibrary/RecordDetailSheets');
+    await render(
+      <ThemeProvider scheme="light">
+        <DetailMenuSheet visible onClose={() => {}} canSave viewOnly onChangeType={() => {}} onShare={() => {}} onSave={() => {}} onRename={() => {}} onDelete={() => {}} />
+      </ThemeProvider>,
+    );
+    expect(maybe('rec02-share')).toBeNull();
+    expect(maybe('rec02-save')).toBeNull();
+  });
+
+  it('reads the expired code, and a claim before the birthday, from the new error codes', () => {
+    expect(claimOutcome(new ApiError(410, 'HANDOVER_CODE_EXPIRED', 'x'))).toEqual({ kind: 'expired' });
+    expect(claimOutcome(new ApiError(422, 'NOT_YET_18', 'x', { availableOn: '2027-03-03' }))).toEqual({ kind: 'notYet', availableOn: '2027-03-03' });
+  });
+
+  it('lets a View-only manager tell the owner a card was shared, and nothing else', async () => {
+    const { viewOnlyMayCall } = await import('../../services/profile/acting-profile');
+    expect(viewOnlyMayCall('POST', '/patient/emergency-card/share')).toBe(true);
+    expect(viewOnlyMayCall('POST', '/courses/1/intakes')).toBe(false);
   });
 });

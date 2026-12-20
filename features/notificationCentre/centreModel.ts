@@ -207,10 +207,8 @@ export interface RowContext {
   courseNames: ReadonlyMap<string, string>;
 }
 
-/** TODO(B3): the server names the profile an item is about in `params.forName`. A child's "dose isn't confirmed yet" item already carries the child's name. */
+/** PR-06 "For Ravi": the item is about another profile. Today only the "dose isn't confirmed yet" item carries that name (params.name). */
 export function forNameOf(item: Pick<NotificationItem, 'type' | 'params'>): string | null {
-  const direct = param(item, 'forName');
-  if (direct) return direct;
   return item.type === 'family_not_confirmed' ? (param(item, 'name') ?? param(item, 'profileName')) : null;
 }
 

@@ -83,8 +83,8 @@ export const DoseSchema = z.object({
       status: z.enum(['taken', 'skipped', 'missed']),
       actualAt: z.string().nullable().default(null),
       skipReason: SkipReasonSchema.nullable().default(null),
-      /** TODO(B3): who recorded it, when a manager did ("Taken 8:05 AM · by Asha"). Absent: nothing is shown. */
-      recordedByName: z.string().nullish(),
+      /** Who recorded it (B3). Shown as "by Asha" when it was not you. */
+      recordedBy: z.object({ name: z.string(), isYou: z.boolean(), isProfileOwner: z.boolean() }).nullish(),
     })
     .nullable()
     .default(null),

@@ -19,7 +19,7 @@ import { useFamilyApi, useLoad } from './FamilyApiContext';
 import { FamilyScreen, LoadGate, PersonRow, Section } from './FamilyParts';
 import { HandoverCodeCard, PhoneField } from './FamilyForms';
 import type { FamilyNav } from './familyNav';
-import { dateWord, dayWord, errorCode, familyErrorText, handoverOpensOn, whenWord } from './familyModel';
+import { dateWord, dayWord, errorCode, errorDetails, familyErrorText, handoverOpensOn, whenWord } from './familyModel';
 import { useCurrentProfile } from './CurrentProfileProvider';
 
 type Pending = Extract<HandoverStatus, { status: 'PENDING' }>;
@@ -74,7 +74,8 @@ export function HandoverScreen({ nav, profileId, copy = (text: string) => Clipbo
       setStarted(await api.startHandover(profileId, parsed.e164));
       void refreshManaged();
     } catch (e) {
-      setError(errorCode(e) === 'HANDOVER_PENDING' ? t('fam.ho.pending409') : familyErrorText(e));
+      const startsOn = errorCode(e) === 'NOT_YET_18' ? errorDetails(e).startsOn : null;
+      setError(errorCode(e) === 'HANDOVER_PENDING' ? t('fam.ho.pending409') : typeof startsOn === 'string' ? t('fam.ho.opensOn', { date: dateWord(startsOn), name }) : familyErrorText(e));
       if (errorCode(e) === 'HANDOVER_PENDING') reload();
     } finally {
       setBusy(false);

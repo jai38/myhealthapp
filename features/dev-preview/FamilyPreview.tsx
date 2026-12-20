@@ -58,26 +58,26 @@ export const FAMILY_PREVIEW_STATES: Record<string, () => React.ReactElement> = {
   'notice-no-name': () => <NoticeBannerView notice={{ kind: 'access_removed', name: null }} onDismiss={noop} />,
   paused: () => <UnavailableView name="Mom Test" onDismiss={noop} />,
   // Manage profiles
-  manage: () => frame({ b3: true, profiles: [{ ...FAKE_MOM, label: 'Mom' }, CHILD_TWO, VIEW_MOM && { ...VIEW_MOM, grantId: 'g-v', profileId: 'p-v', name: 'Uncle Test' }], sentRequests: [{ ...FAKE_SENT, label: 'Dad', sentAt: '2026-12-18T09:00:00.000Z', canResend: true }, { ...FAKE_SENT, requestId: 'r-exp', label: 'Grandma', status: 'EXPIRED' }] }, <ManageProfilesScreen nav={nav} />),
+  manage: () => frame({ profiles: [FAKE_MOM, CHILD_TWO, { ...VIEW_MOM, grantId: 'g-v', profileId: 'p-v', name: 'Uncle Test' }], sentRequests: [{ ...FAKE_SENT, sentAt: '2026-12-18T09:00:00.000Z', canResend: true }], closed: [{ requestId: 'r-exp', kind: 'ADULT_MANAGE', status: 'EXPIRED', phoneMasked: '+91 ••••• ••987', accessLevel: 'VIEW', profileId: null, sentAt: '2026-12-01T09:00:00.000Z' }] }, <ManageProfilesScreen nav={nav} />),
   'manage-empty': () => frame({ profiles: [] }, <ManageProfilesScreen nav={nav} />),
   'manage-paused': () => frame({ profiles: [PAUSED] }, <ManageProfilesScreen nav={nav} />),
   'manage-limit': () => frame({ profiles: TO_MANY(5) }, <ManageProfilesScreen nav={nav} />),
   'manage-failed': () => frame({ failWith: { listManaged: new ApiError(500, 'SERVER_ERROR', 'x') } }, <ManageProfilesScreen nav={nav} />),
   // Adding
-  'add-adult': () => frame({ b3: true }, <AddAdultScreen nav={nav} />),
+  'add-adult': () => frame({}, <AddAdultScreen nav={nav} />),
   'add-child': () => frame({}, <AddChildScreen nav={nav} />),
-  'add-child-consent': () => frame({ b3: true }, <AddChildScreen nav={nav} />),
+  'add-child-consent': () => frame({}, <AddChildScreen nav={nav} />),
   'add-child-code': () => frame({}, <AddChildScreen nav={nav} installId={async () => 'install-preview'} start={{ step: 2, form: { ...EMPTY_CHILD, fullName: 'Riya Test', dateOfBirth: { year: 2015, month: 5, day: 5 }, gender: 'FEMALE', declared: true } }} />),
   // The request on the adult's own phone
-  request: () => frame({ incoming: [{ ...FAKE_INCOMING, requester: { name: 'Asha Test', phoneLast4: '3210' }, canBlock: true, canLabel: true }] }, <IncomingRequestScreen nav={nav} />),
-  'request-ask-full': () => frame({ incoming: [{ ...FAKE_INCOMING, askingFull: true, requester: { name: 'Asha Test', phoneLast4: '3210' } }] }, <IncomingRequestScreen nav={nav} />),
+  request: () => frame({ incoming: [{ ...FAKE_INCOMING, requester: { name: 'Asha Test', phoneLast4: '3210' }}] }, <IncomingRequestScreen nav={nav} />),
+  'request-guardian-declare': () => frame({ incoming: [{ ...FAKE_INCOMING, role: 'GUARDIAN', profile: { name: 'Riya Test' } }] }, <IncomingRequestScreen nav={nav} />),
   'request-code': () => frame({ incoming: [FAKE_INCOMING] }, <IncomingRequestScreen nav={nav} installId={async () => 'install-preview'} startStage="code" />),
   'request-allowed': () => frame({ incoming: [FAKE_INCOMING] }, <IncomingRequestScreen nav={nav} startStage="allowed" />),
   'request-guardian': () => frame({ incoming: [{ ...FAKE_INCOMING, role: 'GUARDIAN', profile: { name: 'Riya Test' } }] }, <IncomingRequestScreen nav={nav} />),
   'request-many': () => frame({ incoming: [FAKE_INCOMING, { ...FAKE_INCOMING, grantId: 'g2', requester: { name: 'Ravi Test' }, accessLevel: 'VIEW' }] }, <IncomingRequestScreen nav={nav} />),
   'request-none': () => frame({ incoming: [] }, <IncomingRequestScreen nav={nav} />),
   // Who can see my profile
-  who: () => frame({ b3: true, incoming: [{ ...FAKE_INCOMING, requester: { name: 'Meena Test', phoneLast4: '5512' }, accessLevel: 'VIEW' }], access: FAKE_ACCESS, blocked: [{ blockId: 'b1', phoneMasked: '+91 •••••• 1122', blockedAt: '2026-12-19T09:00:00.000Z' }], activity: FAKE_ACTIVITY }, <WhoCanSeeScreen nav={nav} />),
+  who: () => frame({ incoming: [{ ...FAKE_INCOMING, requester: { name: 'Meena Test', phoneLast4: '5512' }, accessLevel: 'VIEW' }], access: [{ ...FAKE_ACCESS[0]!, relationship: 'CHILD' }, { ...FAKE_ACCESS[1]!, accessLevel: 'VIEW', asksForFullAccess: true }], blocked: [{ blockId: 'b1', phoneMasked: '+91 •••••• 1122', blockedAt: '2026-12-19T09:00:00.000Z' }], activity: FAKE_ACTIVITY }, <WhoCanSeeScreen nav={nav} />),
   'who-empty': () => frame({ access: [], activity: [] }, <WhoCanSeeScreen nav={nav} />),
   'who-decision': () => frame({ access: [{ ...FAKE_ACCESS[0]!, status: 'PENDING_OWNER_DECISION', needsDecision: true, canChange: false, canRemove: true }], activity: FAKE_ACTIVITY }, <WhoCanSeeScreen nav={nav} />),
   // Per-link settings and the child extras
