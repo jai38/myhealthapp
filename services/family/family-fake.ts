@@ -48,6 +48,7 @@ const INVITE = {
 const CODE = { requestId: 'code-fake-0001', codeLength: 6, expiresInSeconds: 300, resendAfterSeconds: 30, channel: 'SMS', smsAvailable: true };
 
 export const FAKE_INCOMING: IncomingRequest = {
+  kind: 'access',
   grantId: 'grant-req-0001',
   role: 'MANAGER',
   accessLevel: 'FULL',
@@ -172,8 +173,14 @@ export function createFakeFamilyApi(opts: FakeFamilyOptions = {}): FamilyApi & {
     },
     async changeAccess(grantId, body) {
       off('changeAccess');
-      access = access.map((e) => (e.grantId === grantId ? { ...e, accessLevel: body.accessLevel } : e));
+      access = access.map((e) => (e.grantId === grantId ? { ...e, accessLevel: body.accessLevel, asksForFullAccess: false } : e));
+      incoming = incoming.filter((r) => !(r.kind === 'full_access' && r.grantId === grantId));
       return { grantId, accessLevel: body.accessLevel };
+    },
+    async setSharePrivate(grantId, share) {
+      off('setSharePrivate');
+      access = access.map((e) => (e.grantId === grantId ? { ...e, sharePrivateConditions: share } : e));
+      return { grantId, sharePrivateConditions: share };
     },
     async removeAccess(grantId) {
       off('removeAccess');
@@ -199,7 +206,7 @@ export function createFakeFamilyApi(opts: FakeFamilyOptions = {}): FamilyApi & {
     },
     async createChild(input) {
       off('createChild');
-      return { profileId: 'profile-child-new', grantId: 'grant-child-new', name: input.fullName, role: 'GUARDIAN', accessLevel: 'FULL' };
+      return { profileId: 'profile-child-new', grantId: 'grant-child-new', name: input.fullName, role: 'GUARDIAN', accessLevel: 'FULL', displayName: input.displayName ?? null, relationship: input.relationship ?? null };
     },
     async inviteGuardian() {
       off('inviteGuardian');
@@ -255,8 +262,9 @@ export function createFakeFamilyApi(opts: FakeFamilyOptions = {}): FamilyApi & {
       off('askFullAccess');
       return { grantId, requestedAt: '2026-12-20T09:00:00.000Z', expiresAt: '2026-12-27T09:00:00.000Z' };
     },
-    async declineFullAccess() {
+    async declineFullAccess(grantId) {
       off('declineFullAccess');
+      incoming = incoming.filter((r) => !(r.kind === 'full_access' && r.grantId === grantId));
       return {};
     },
     async listBlocked() {

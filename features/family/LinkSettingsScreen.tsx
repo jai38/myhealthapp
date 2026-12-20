@@ -23,7 +23,7 @@ import { FamilyScreen, LoadGate, PersonRow, Section } from './FamilyParts';
 import { PhoneField } from './FamilyForms';
 import { HandoverPendingCard } from './HandoverScreen';
 import type { FamilyNav } from './familyNav';
-import { accessWord, ageYears, canOpenProfile, dateWord, dayWord, daysUntil, errorCode, familyErrorText, handoverOpensOn, isChildProfile, levelToSwitches, switchesToLevel } from './familyModel';
+import { accessWord, ageYears, canOpenProfile, dateWord, dayWord, daysUntil, errorCode, familyErrorText, handoverOpensOn, isChildProfile, levelToSwitches, profileLabel, switchesToLevel } from './familyModel';
 import { useCurrentProfile } from './CurrentProfileProvider';
 import { useLockScreenNames } from './useLockScreenNames';
 import { entryName } from './WhoCanSeeScreen';
@@ -69,7 +69,7 @@ export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profile
   const [busy, setBusy] = useState(false);
 
   const title = state.status === 'ready' && state.data.profile ? profileTitle(state.data.profile) : t('fam.manage.title');
-  const hero = state.status === 'ready' && state.data.profile ? <Avatar name={state.data.profile.name} kind={isChildProfile(state.data.profile) ? 'child' : 'adult'} size={56} testID="link-avatar" /> : undefined;
+  const hero = state.status === 'ready' && state.data.profile ? <Avatar name={profileLabel(state.data.profile)} kind={isChildProfile(state.data.profile) ? 'child' : 'adult'} size={56} testID="link-avatar" /> : undefined;
 
   return (
     <FamilyScreen testID="link-screen" title={title} onBack={nav.back} hero={hero}>
@@ -79,7 +79,7 @@ export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profile
           if (!p) return <ErrorNote body={t('fam.notFound')} testID="link-gone" />;
           const child = isChildProfile(p);
           const guardian = p.role === 'GUARDIAN';
-          const first = p.name.split(' ')[0] ?? p.name;
+          const first = profileLabel(p).split(' ')[0] ?? profileLabel(p);
           const open = canOpenProfile(p);
           const alertLevel = alerts ?? p.alertLevel;
           const aiOn = ai ?? p.dependent?.aiReadingEnabled ?? false;
@@ -204,7 +204,7 @@ export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profile
               ) : null}
 
               {child && open && data.handover.status === 'PENDING' ? (
-                <HandoverPendingCard status={data.handover} name={p.name} busy={busy} onCancel={() => void cancelHandover()} onObject={() => setObjectOpen(true)} />
+                <HandoverPendingCard status={data.handover} name={profileLabel(p)} busy={busy} onCancel={() => void cancelHandover()} onObject={() => setObjectOpen(true)} />
               ) : null}
 
               {!child ? (

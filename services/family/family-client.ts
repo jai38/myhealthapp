@@ -40,13 +40,14 @@ import {
   type InviteReply,
   type ManagedList,
   type NewChildInput,
+  type RequesterRelationship,
 } from './family-types';
 
 export interface FamilyApi {
   /** GET /family/managed. 404 when `FAMILY_PROFILES_ENABLED` is off. */
   listManaged(): Promise<ManagedList>;
   /** POST /family/requests: the reply is the same for any number (no lookup). */
-  requestAdult(phone: string, accessLevel: FamilyAccessLevel): Promise<InviteReply>;
+  requestAdult(phone: string, accessLevel: FamilyAccessLevel, who?: { displayName?: string; relationship?: RequesterRelationship }): Promise<InviteReply>;
   /** GET /family/requests/incoming */
   incomingRequests(): Promise<IncomingRequest[]>;
   /** POST /family/requests/:grantId/consent/code: a code to the consenting person's own number. */
@@ -58,7 +59,9 @@ export interface FamilyApi {
   /** DELETE /family/requests/:requestId: the sender withdraws a waiting request. */
   cancelRequest(requestId: string): Promise<{ requestId: string; status: string }>;
   /** PATCH /family/access/:grantId: raising to FULL needs `requestId` and `code`. */
-  changeAccess(grantId: string, body: { accessLevel: FamilyAccessLevel; requestId?: string; code?: string }): Promise<{ grantId: string; accessLevel: FamilyAccessLevel }>;
+  changeAccess(grantId: string, body: { accessLevel: FamilyAccessLevel; requestId?: string; code?: string }): Promise<{ grantId: string; accessLevel?: FamilyAccessLevel }>;
+  /** PATCH /family/access/:grantId { sharePrivateConditions }: the owner only, no code. */
+  setSharePrivate(grantId: string, share: boolean): Promise<{ grantId: string; sharePrivateConditions?: boolean | null }>;
   /** DELETE /family/access/:grantId: the owner removes a manager. */
   removeAccess(grantId: string): Promise<{ grantId: string; status: string }>;
   /** DELETE /family/grants/:grantId: the person ends their own link. */
@@ -122,7 +125,7 @@ const enc = encodeURIComponent;
 export function createFamilyApi(client: Pick<ApiClient, 'get' | 'post' | 'put' | 'patch' | 'delete'> = defaultApi): FamilyApi {
   return {
     listManaged: () => data(client.get('/family/managed'), ManagedListSchema),
-    requestAdult: (phone, accessLevel) => data(client.post('/family/requests', { phone, accessLevel }), InviteReplySchema),
+    requestAdult: (phone, accessLevel, who) => data(client.post('/family/requests', { phone, accessLevel, ...(who?.displayName ? { displayName: who.displayName } : {}), ...(who?.relationship ? { relationship: who.relationship } : {}) }), InviteReplySchema),
     incomingRequests: () => data(client.get('/family/requests/incoming'), z.array(IncomingRequestSchema)),
     consentCode: (grantId, installId, channel) =>
       data(client.post(`/family/requests/${enc(grantId)}/consent/code`, { installId, ...(channel ? { channel } : {}) }), ConsentCodeSchema),
@@ -130,6 +133,7 @@ export function createFamilyApi(client: Pick<ApiClient, 'get' | 'post' | 'put' |
     decline: (grantId, opts) => data(opts?.blockNumber ? client.post(`/family/requests/${enc(grantId)}/decline`, { blockNumber: true }) : client.post(`/family/requests/${enc(grantId)}/decline`), GrantStatusReplySchema),
     cancelRequest: (requestId) => data(client.delete(`/family/requests/${enc(requestId)}`), RequestCancelSchema),
     changeAccess: (grantId, body) => data(client.patch(`/family/access/${enc(grantId)}`, body), AccessChangeSchema),
+    setSharePrivate: (grantId, share) => data(client.patch(`/family/access/${enc(grantId)}`, { sharePrivateConditions: share }), AccessChangeSchema),
     removeAccess: (grantId) => data(client.delete(`/family/access/${enc(grantId)}`), GrantStatusReplySchema),
     stopManaging: (grantId) => data(client.delete(`/family/grants/${enc(grantId)}`), GrantStatusReplySchema),
     listAccess: (profileId) => data(client.get(profileId ? `/family/access?profileId=${enc(profileId)}` : '/family/access'), AccessListSchema),

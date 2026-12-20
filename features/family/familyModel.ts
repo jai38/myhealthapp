@@ -218,6 +218,9 @@ export const isActive = (p: ManagedProfile): boolean => p.status === 'ACTIVE';
 export const canOpenProfile = (p: ManagedProfile): boolean => p.status === 'ACTIVE' && p.available && p.paused !== true;
 export const isChildProfile = (p: ManagedProfile): boolean => p.kind === 'DEPENDENT' && p.dependent !== null;
 
+/** What the requester calls this person ("Mom"), else their real name. The owner never sees `displayName`. */
+export const profileLabel = (p: Pick<ManagedProfile, 'name' | 'displayName'>): string => (p.displayName?.trim() ? p.displayName.trim() : p.name);
+
 export function profileSubtitle(p: ManagedProfile): string {
   if (!p.available || p.paused === true) return t('fam.ownerPausedRow');
   if (p.status !== 'ACTIVE') return t(`fam.status.${p.status}` as StringKey);

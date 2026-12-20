@@ -130,9 +130,10 @@ describe('Add a profile', () => {
     const send = vi.spyOn(api, 'requestAdult');
     await waitFor(() => id('add-adult-phone'));
     await fireEvent.changeText(id('add-adult-phone'), '9876543210');
+    await fireEvent.changeText(id('add-adult-name'), 'Mom');
     await fireEvent.press(id('add-adult-level-FULL'));
     await fireEvent.press(id('add-adult-send'));
-    await waitFor(() => expect(send).toHaveBeenCalledWith('+919876543210', 'FULL'));
+    await waitFor(() => expect(send).toHaveBeenCalledWith('+919876543210', 'FULL', { displayName: 'Mom' }));
     await waitFor(() => id('add-adult-message'));
     expect(allText()).toContain('Nothing is shared until they allow it');
     expect(allText()).toContain('The request expires in 7 days.');
@@ -145,7 +146,7 @@ describe('Consent on the adult’s own phone', () => {
   it('shows the last 4 digits, the optional relationship, both access options and "You stay in control"', async () => {
     await mount(<IncomingRequestScreen nav={nav()} installId={INSTALL} />, { incoming: [req] });
     await waitFor(() => id('request-title'));
-    expect(allText()).toContain('From number ending 3210');
+    expect(allText()).toContain('From •••3210');
     expect(allText()).toContain('How do you know Asha?');
     expect(allText()).toContain('(optional, only you see it)');
     expect(allText()).toContain('Asha asked for Full access. You can choose less.');

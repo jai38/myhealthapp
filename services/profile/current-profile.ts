@@ -124,7 +124,7 @@ export function createCurrentProfileController(deps: {
     profileId: m.profileId,
     kind: 'managed',
     accessLevel: m.accessLevel,
-    name: m.name,
+    name: m.displayName?.trim() ? m.displayName.trim() : m.name,
     grantId: m.grantId,
   });
 

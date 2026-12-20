@@ -7,7 +7,7 @@ export interface FamilyNav {
   toManage: () => void;
   toAddAdult: () => void;
   toAddChild: () => void;
-  toRequest: (grantId?: string) => void;
+  toRequest: (grantId?: string, kind?: 'access' | 'full_access') => void;
   toWho: () => void;
   toLink: (profileId: string) => void;
   toHandover: (profileId: string) => void;
@@ -24,7 +24,7 @@ export function useFamilyNav(): FamilyNav {
       toManage: () => router.push('/manage-profiles'),
       toAddAdult: () => router.push('/family-add-adult'),
       toAddChild: () => router.push('/family-add-child'),
-      toRequest: (grantId) => router.push(grantId ? { pathname: '/family-request', params: { grantId } } : '/family-request'),
+      toRequest: (grantId, kind) => router.push(grantId ? { pathname: '/family-request', params: { grantId, ...(kind === 'full_access' ? { kind } : {}) } } : '/family-request'),
       toWho: () => router.push('/family-who'),
       toLink: (profileId) => router.push({ pathname: '/family-link', params: { profileId } }),
       toHandover: (profileId) => router.push({ pathname: '/family-handover', params: { profileId } }),

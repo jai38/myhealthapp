@@ -58,6 +58,8 @@ export interface ConditionDetailViewProps {
   onCancelPrivate: () => void;
   /** A change (private, current, restore) that did not save. */
   actionFailed: boolean;
+  /** 403 PRIVATE_NOT_SHARED on making a condition private. */
+  privateBlocked?: boolean;
   /** D15: the "Updated on another device" banner and its refresh sheet. */
   changedSlot?: React.ReactNode;
   /** "It's Over Now": asks "When did it end?". */
@@ -220,6 +222,7 @@ function Body(p: ConditionDetailViewProps & { detail: Condition }) {
               onValueChange={p.onTogglePrivate}
             />
           ) : null}
+          {p.privateBlocked ? <ErrorNote testID="con-private-not-shared" body={t('con.privateNotShared')} /> : null}
           {p.actionFailed && !d.removed ? <ErrorNote testID="con-detail-action-failed" body={t('con.actionFailed')} /> : null}
         </GlassCard>
       </View>

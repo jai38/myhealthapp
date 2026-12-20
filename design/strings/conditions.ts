@@ -147,6 +147,7 @@ export const conditionStrings = {
   'con.removedOn': 'Removed {date}',
   'con.restoring': 'Restoring',
   'con.restoreFailed': 'Couldn’t restore this. Check your connection and try again.',
+  'con.privateNotShared': 'This profile’s owner hasn’t shared private conditions with you, so you can’t add or make one private here.',
   'con.actionFailed': 'Couldn’t save this change. Check your connection and try again.',
   'con.unlinkFailed': 'Couldn’t unlink this record. Check your connection and try again.',
   'con.restrictedRecord': 'Restricted record',
