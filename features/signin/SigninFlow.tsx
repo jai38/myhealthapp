@@ -45,6 +45,10 @@ import { purgeDateText } from '../account/closeAccountModel';
 import { accountSecurity } from '../../services/auth/account-security-client';
 import type { AccountSecurityClient, SignedInDevice } from '../../services/auth/account-security-client';
 import { SignOutOthers } from '../security/SignOutOthers';
+import { ClaimStep } from '../family/ClaimStep';
+import { WhoKeepsAccessBody } from '../family/WhoKeepsAccess';
+import { FamilyScreen } from '../family/FamilyParts';
+import { claimedSession } from '../family/claimSession';
 import { RecoverFlow } from '../security/RecoverFlow';
 import type { RecoverDeps } from '../security/RecoverFlow';
 import { HealthProfileFlow } from '../healthProfile/HealthProfileFlow';
@@ -322,7 +326,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
     });
     // P02: the move already issued the new code, shown once on A02. POST /auth/recovery-code is not called.
     if (opts.newCode) setRecoveryCode(opts.newCode);
-    dispatch({ type: 'SIGNED_IN', isNewUser: r.isNewUser, profileComplete: r.profileComplete, recoveryCodeUsed: r.recoveryCodeUsed, recovered: opts.recovered });
+    dispatch({ type: 'SIGNED_IN', isNewUser: r.isNewUser, profileComplete: r.profileComplete, recoveryCodeUsed: r.recoveryCodeUsed, recovered: opts.recovered, claimAvailable: r.claimAvailable });
   }, []);
 
   /** D4: the account is deactivated or waiting for deletion. Shows the prompt; keeps the action token in memory only. */
@@ -765,6 +769,26 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
             dispatch({ type: 'RESTART' });
           }}
         />
+      );
+    case 'CLAIM':
+      return (
+        <ClaimStep
+          onSkip={() => dispatch({ type: 'CLAIM_SKIPPED' })}
+          onClaimed={async (r) => {
+            // The claim returns a NEW session: this phone now acts as the profile that was handed over. The profile is
+            // complete, so sign-in goes straight to "Who keeps access".
+            const current = depsRef.current.auth.getSession();
+            if (!current) return;
+            await depsRef.current.auth.signInWithPhone(claimedSession(current, r));
+            dispatch({ type: 'CLAIMED' });
+          }}
+        />
+      );
+    case 'KEEP':
+      return (
+        <FamilyScreen testID="keep-step" title={t('fam.keep.title')} lead={t('fam.keep.sub')}>
+          <WhoKeepsAccessBody onDone={() => dispatch({ type: 'KEEP_DONE' })} />
+        </FamilyScreen>
       );
     case 'DONE':
       return null;

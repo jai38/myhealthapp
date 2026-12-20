@@ -7,6 +7,7 @@ import { CaptureFlow } from '../features/capture/CaptureFlow';
 import { choosePhotos, deviceUploadDeps, removeLocalCopies, takePhoto, uploadFile } from '../features/capture/captureDevice';
 import { accountSecurity } from '../services/auth/account-security-client';
 import { withAyoreniOpenedUi } from '../services/security/app-lock';
+import { ViewOnlyGate } from '../features/family/ViewOnlyGate';
 
 const loadAiReading = () => accountSecurity.account().then((a) => a.aiReading?.enabled ?? true);
 
@@ -16,6 +17,7 @@ export default function AddRecordRoute() {
   const router = useRouter();
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
+    <ViewOnlyGate>
     <RecordsFrame edges={['top', 'bottom']}>
       <CaptureFlow
         name={authService.getSession()?.fullName?.trim() || null}
@@ -28,5 +30,6 @@ export default function AddRecordRoute() {
         onCreated={(id) => router.replace({ pathname: '/review/[id]', params: { id } })}
       />
     </RecordsFrame>
+    </ViewOnlyGate>
   );
 }

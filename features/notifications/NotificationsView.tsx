@@ -40,6 +40,8 @@ export interface NotificationsViewProps {
   onHelp: () => void;
   /** The names switch: turning on asks first (the container shows the confirm). */
   onNames: (on: boolean) => void;
+  /** Phase 12: the family switch is on and the server answered: whether a family alert may name the person on the lock screen. */
+  peopleNames?: { on: boolean; failed: boolean; onChange: (next: boolean) => void };
   onConfirmShow: () => void;
   onConfirmKeep: () => void;
   onHideToast: () => void;
@@ -117,6 +119,18 @@ export function NotificationsView(p: NotificationsViewProps) {
             onValueChange={p.onNames}
             accessibilityLabel={t('pn.names.title')}
           />
+          {p.peopleNames ? (
+            <SwitchRow
+              testID="pn-people-switch"
+              icon="person-circle-outline"
+              title={t('fam.lock.title')}
+              detail={p.peopleNames.failed ? t('fam.lock.failed') : t(p.peopleNames.on ? 'fam.lock.on' : 'fam.lock.off')}
+              detailTone={p.peopleNames.failed ? 'amber' : 'plain'}
+              value={p.peopleNames.on}
+              onValueChange={p.peopleNames.onChange}
+              accessibilityLabel={t('fam.lock.title')}
+            />
+          ) : null}
         </RowGroup>
         <Text variant="overline" style={{ color: c.text.secondary, paddingHorizontal: space.xs }}>
           {t('pn.names.preview')}

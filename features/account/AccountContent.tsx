@@ -15,6 +15,9 @@ import { AuthModal } from '../auth/AuthModal';
 import { PrivacySecurityRow } from '../security/PrivacySecurityRow';
 import { ProfileTabView } from '../profile/ProfileTab';
 import { NavRow, RowGroup, SectionLabel } from '../profile/ProfileParts';
+import { useCurrentProfile } from '../family/CurrentProfileProvider';
+import { FamilySection } from '../family/FamilySection';
+import { useFamilyNav } from '../family/familyNav';
 import { headerLine, initialsOf, maskPhone } from '../profile/profileModel';
 import { useAccountSummary } from '../profile/useAccountSummary';
 import { useResource } from '../profile/useResource';
@@ -33,6 +36,9 @@ export interface AccountContentProps {
 export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSignedOut }) => {
   const clearance = useTabBarClearance();
   const router = useRouter();
+  const familyNav = useFamilyNav();
+  // Phase 12: on someone else's profile the header names them, and the account's own sign-in settings stay out of sight.
+  const { isManaged, current } = useCurrentProfile();
   const health = useResource(healthProfileStore);
   const contact = useResource(emergencyContactStore);
   const [session, setSession] = useState<UserSession | null>(authService.getSession());
@@ -87,7 +93,7 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
     contact.reload();
   };
 
-  const name = session?.fullName || t('profile.verifiedFallbackName');
+  const name = (isManaged ? current?.name : null) || session?.fullName || t('profile.verifiedFallbackName');
   // Email accounts have no date of birth or gender: the header shows what it has, never a guess.
   const line = headerLine(account, new Date()) ?? (session?.email ? session.email : maskPhone(session?.phone));
 
@@ -96,9 +102,9 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: clearance }]}>
         {session ? (
           <ProfileTabView
-            initials={initialsOf(session.fullName ?? session.email)}
+            initials={isManaged ? initialsOf(current?.name) : initialsOf(session.fullName ?? session.email)}
             name={name}
-            line={line}
+            line={isManaged ? null : line}
             profile={health.data}
             contact={contact.data}
             failed={health.failed || contact.failed}
@@ -106,8 +112,10 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
             onOpenHealth={() => router.push('/health-details')}
             onOpenAllergies={() => router.push('/allergies')}
             onOpenContact={() => router.push('/emergency-contact')}
-            onEdit={phoneSession ? () => router.push('/personal-details') : undefined}
+            onEdit={phoneSession && !isManaged ? () => router.push('/personal-details') : undefined}
           >
+            <FamilySection nav={{ manage: familyNav.toManage, who: familyNav.toWho, requests: () => familyNav.toRequest() }} />
+            {isManaged ? null : (
             <View style={styles.group}>
               <SectionLabel>{t('pr1.groupAccount')}</SectionLabel>
               <RowGroup testID="profile-account-group">
@@ -121,6 +129,7 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
                 />
               </RowGroup>
             </View>
+            )}
 
             <View style={styles.group}>
               <SectionLabel>{t('pr1.groupHelp')}</SectionLabel>
@@ -130,6 +139,7 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
               </RowGroup>
             </View>
 
+            {isManaged ? null : (
             <SignOutSection
               isConfirmingSignOut={isConfirmingSignOut}
               isSigningOut={isSigningOut}
@@ -146,6 +156,7 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
                   : undefined
               }
             />
+            )}
 
             <Text variant="caption" tone="tertiary" align="center" testID="profile-version">
               {t('profile.versionLine', { version: Constants.expoConfig?.version ?? t('profile.versionUnknown') })}

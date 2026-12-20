@@ -23,6 +23,8 @@ export const NotificationItemSchema = z.object({
   recordId: nullableString,
   courseId: nullableString,
   deviceId: nullableString,
+  // Phase 12: the family items carry ids and plain names here (api.md, "New bell types"). Open: absent on every other type.
+  params: z.record(z.string(), z.unknown()).nullish(),
 });
 export type NotificationItem = z.infer<typeof NotificationItemSchema>;
 

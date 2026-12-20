@@ -82,6 +82,8 @@ export const SentRequestSchema = z.object({
   shareText: z.string(),
 });
 
+export type SentRequest = z.infer<typeof SentRequestSchema>;
+
 export const ManagedListSchema = z.object({
   profiles: z.array(ManagedProfileSchema),
   sentRequests: z.array(SentRequestSchema),
@@ -89,20 +91,25 @@ export const ManagedListSchema = z.object({
 });
 export type ManagedList = z.infer<typeof ManagedListSchema>;
 
+// A pending second-guardian invite reaches a guardian as `{ grantId: null, requestId, name: null, phoneMasked }`
+// (security fix M1): never a name, never a lookup. Every other entry is a grant.
 export const AccessEntrySchema = z.object({
-  grantId: z.string(),
+  grantId: z.string().nullable(),
+  requestId: z.string().nullish(),
   role: RoleSchema,
-  name: z.string(),
-  accessLevel: AccessLevelSchema,
-  alertLevel: AlertLevelSchema,
+  name: z.string().nullable(),
+  phoneMasked: z.string().nullish(),
+  accessLevel: AccessLevelSchema.optional(),
+  alertLevel: AlertLevelSchema.optional(),
   status: GrantStatusSchema,
-  requestedAt: z.string(),
-  consentedAt: z.string().nullable(),
-  isYou: z.boolean(),
-  canChange: z.boolean(),
-  canRemove: z.boolean(),
-  needsDecision: z.boolean(),
+  requestedAt: z.string().nullish(),
+  consentedAt: z.string().nullish(),
+  isYou: z.boolean().default(false),
+  canChange: z.boolean().default(false),
+  canRemove: z.boolean().default(false),
+  needsDecision: z.boolean().default(false),
 });
+export type AccessEntry = z.infer<typeof AccessEntrySchema>;
 export const AccessListSchema = z.object({ profileId: z.string(), isOwner: z.boolean(), entries: z.array(AccessEntrySchema) });
 export type AccessList = z.infer<typeof AccessListSchema>;
 
@@ -110,6 +117,33 @@ export const ActivityListSchema = z.array(
   z.object({ actorId: z.string(), actorName: z.string(), isYou: z.boolean(), action: z.string(), at: z.string() }),
 );
 export type ActivityList = z.infer<typeof ActivityListSchema>;
+
+/** POST /family/children/:profileId/handover (202). `handoverCode` is in this reply only: show it once. */
+export const HandoverStartedSchema = InviteReplySchema.extend({
+  handoverCode: z.string(),
+  expiresAt: z.string(),
+  claimableAfter: z.string().nullable(),
+});
+export type HandoverStarted = z.infer<typeof HandoverStartedSchema>;
+
+/** GET /family/children/:profileId/handover. Never includes the code. */
+export const HandoverStatusSchema = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('NONE') }),
+  z.object({
+    status: z.literal('PENDING'),
+    requestId: z.string(),
+    phoneMasked: z.string(),
+    startedByYou: z.boolean(),
+    startedByName: z.string().nullable(),
+    startedAt: z.string(),
+    expiresAt: z.string(),
+    claimableAfter: z.string().nullable(),
+    canCancel: z.boolean(),
+    canObject: z.boolean(),
+  }),
+]);
+export type HandoverStatus = z.infer<typeof HandoverStatusSchema>;
+export const HandoverEndedSchema = z.object({ profileId: z.string(), status: z.string() });
 
 export const CreatedChildSchema = z.object({
   profileId: z.string(),

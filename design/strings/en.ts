@@ -17,6 +17,7 @@ import { recordsDesignStrings } from './recordsDesign';
 import { emergencyCardStrings } from './emergencyCard';
 import { personalConsentStrings } from './personalConsent';
 import { closeAccountStrings } from './closeAccount';
+import { familyStrings } from './family';
 import { downloadDataStrings } from './downloadData';
 
 export const en = {
@@ -34,6 +35,7 @@ export const en = {
   ...emergencyCardStrings,
   ...personalConsentStrings,
   ...closeAccountStrings,
+  ...familyStrings,
   ...downloadDataStrings,
   'brand.name': 'Ayoreni',
   'appStatus.requiredTitle': 'Update required',

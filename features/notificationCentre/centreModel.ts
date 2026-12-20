@@ -6,6 +6,7 @@ import type { IconName } from '../../design/components/Foundations/iconNames';
 import { t, type StringKey } from '../../design/strings';
 import type { TodayCardReason } from '../../services/reminders/problem';
 import type { Feed, NotificationItem } from '../../services/notifications/notifications-types';
+import { familyRowText, isFamilyType } from '../family/familyModel';
 import { clock, dateInZone, daysBetween, hhmmInZone, isoWeekday, shortDate, weekdayName } from '../medicines/medicineFormat';
 
 // ---- The bell ---------------------------------------------------------------------------------------
@@ -25,13 +26,15 @@ export type OpenTarget =
   | { kind: 'medications' }
   | { kind: 'profile' }
   | { kind: 'download' }
-  | { kind: 'remindersHelp' };
+  | { kind: 'remindersHelp' }
+  /** Phase 12: a family item. The container works out the place (it needs the profiles you manage). */
+  | { kind: 'family'; item: Pick<NotificationItem, 'type' | 'opens' | 'params'> };
 
 /**
  * The place an item opens, by the server's `opens` (api.md). A place the app does not know, or one that needs an
  * id the item does not carry, opens nothing: the tap still marks the item read.
  */
-export function openTarget(item: Pick<NotificationItem, 'opens' | 'recordId' | 'courseId'>): OpenTarget | null {
+export function openTarget(item: Pick<NotificationItem, 'opens' | 'recordId' | 'courseId'> & Partial<Pick<NotificationItem, 'type' | 'params'>>): OpenTarget | null {
   switch (item.opens) {
     case 'record_review':
     case 'upload_retry':
@@ -52,7 +55,7 @@ export function openTarget(item: Pick<NotificationItem, 'opens' | 'recordId' | '
       // `download_ready` (api.md, Phase 10 T3): Download my data. The item's text is generic and sent by the server.
       return { kind: 'download' };
     default:
-      return null;
+      return isFamilyType(item.type ?? '') || item.opens.startsWith('family_') ? { kind: 'family', item: { type: item.type ?? '', opens: item.opens, params: item.params ?? null } } : null;
   }
 }
 
@@ -94,6 +97,13 @@ export function iconFor(type: string): IconName {
       return 'key-outline';
     case 'schedule_back':
       return 'calendar-outline';
+    case 'family_request':
+    case 'family_access_removed':
+    case 'family_turns_18':
+    case 'family_claimed':
+      return 'person-circle-outline';
+    case 'family_not_confirmed':
+      return 'time-outline';
     case 'account_restored':
     case 'phone_changed':
       return 'person-circle-outline';
@@ -113,6 +123,9 @@ export function toneFor(type: string, done = false): IconTone {
     case 'reading_failed':
     case 'recovery_code_used':
     case 'reminders_cant_reach_you':
+    case 'family_request':
+    case 'family_turns_18':
+    case 'family_not_confirmed':
       return 'amber';
     case 'record_ready':
     case 'record_check_reminder':
@@ -153,7 +166,7 @@ export function weekdayOrDate(iso: string, nowMs: number, zone: string): string 
 
 // ---- Rows -------------------------------------------------------------------------------------------
 
-export type QuickAction = 'extend' | 'finished' | 'this_was_me' | 'not_me';
+export type QuickAction = 'extend' | 'finished' | 'this_was_me' | 'not_me' | 'allow' | 'decline';
 
 export interface RowModel {
   /** Stable key: the server id, or "phone-side" for the phone-side item. */
@@ -175,7 +188,7 @@ export interface RowModel {
   asksBeforeDismiss: boolean;
 }
 
-const KNOWN_ACTIONS: Record<string, QuickAction> = { extend: 'extend', finished: 'finished', this_was_me: 'this_was_me', not_me: 'not_me' };
+const KNOWN_ACTIONS: Record<string, QuickAction> = { extend: 'extend', finished: 'finished', this_was_me: 'this_was_me', not_me: 'not_me', allow: 'allow', decline: 'decline' };
 
 /** Names a course-ended row from the person's own courses. Falls back to the server's text. */
 export function courseTitle(item: Pick<NotificationItem, 'type' | 'title'>, name: string | null | undefined): string {
@@ -193,7 +206,9 @@ export interface RowContext {
 }
 
 export function rowOf(item: NotificationItem, ctx: RowContext): RowModel {
-  const named = courseTitle(item, item.courseId ? ctx.courseNames.get(item.courseId) : null);
+  // A family item names the person; the server's own text is kept when `params` has no name to build it from.
+  const family = familyRowText(item);
+  const named = family?.title ?? courseTitle(item, item.courseId ? ctx.courseNames.get(item.courseId) : null);
   const actions = item.done ? [] : item.actions.map((a) => KNOWN_ACTIONS[a]).filter((a): a is QuickAction => a !== undefined);
   if (item.done) {
     const label = item.doneLabel ?? t('nb.done.fallback');
@@ -204,7 +219,7 @@ export function rowOf(item: NotificationItem, ctx: RowContext): RowModel {
       icon: iconFor(item.type),
       title: t('nb.done.row', { label }),
       // The row says what was done; the line under it says what it was about.
-      detail: item.type === 'course_ended' ? named : item.detail,
+      detail: item.type === 'course_ended' ? named : (family?.detail ?? item.detail),
       time: weekdayOrDate(item.doneAt ?? item.createdAt, ctx.nowMs, ctx.zone),
       unread: false,
       done: true,
@@ -219,7 +234,7 @@ export function rowOf(item: NotificationItem, ctx: RowContext): RowModel {
     type: item.type,
     icon: iconFor(item.type),
     title: named,
-    detail: item.detail,
+    detail: family ? family.detail : item.detail,
     time: relativeTime(item.createdAt, ctx.nowMs, ctx.zone),
     unread: !item.read,
     done: false,

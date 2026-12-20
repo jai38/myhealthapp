@@ -15,6 +15,9 @@ import {
   CreatedChildSchema,
   DeletionWarningSchema,
   GrantStatusReplySchema,
+  HandoverEndedSchema,
+  HandoverStartedSchema,
+  HandoverStatusSchema,
   IncomingRequestSchema,
   InviteReplySchema,
   ManagedListSchema,
@@ -26,6 +29,8 @@ import {
   type ConsentCode,
   type DeletionWarning,
   type FamilyAccessLevel,
+  type HandoverStarted,
+  type HandoverStatus,
   type IncomingRequest,
   type InviteReply,
   type ManagedList,
@@ -66,7 +71,15 @@ export interface FamilyApi {
   /** PUT /family/children/:profileId/ai-reading */
   setChildAiReading(profileId: string, enabled: boolean): Promise<{ profileId: string; enabled: boolean; changedAt: string }>;
   /** POST /family/children/:profileId/handover (from the 18th birthday). */
-  startHandover(profileId: string, phone: string): Promise<InviteReply>;
+  startHandover(profileId: string, phone: string): Promise<HandoverStarted>;
+  /** GET /family/children/:profileId/handover */
+  handoverStatus(profileId: string): Promise<HandoverStatus>;
+  /** DELETE /family/children/:profileId/handover: only the guardian who started it. */
+  cancelHandover(profileId: string): Promise<{ profileId: string; status: string }>;
+  /** POST /family/children/:profileId/handover/object: only the other guardian. */
+  objectHandover(profileId: string): Promise<{ profileId: string; status: string }>;
+  /** GET /auth/devices/current/reminders: only the `lockScreenNames` flag is read here. */
+  lockScreenNames(): Promise<boolean>;
   /** POST /family/access/:grantId/decision: the new owner keeps or removes a former guardian. */
   decideFormerGuardian(grantId: string, decision: 'KEEP' | 'REMOVE', accessLevel?: FamilyAccessLevel): Promise<unknown>;
   /** GET /family/deletion-warning: show before POST /account/deletion. */
@@ -75,8 +88,8 @@ export interface FamilyApi {
   setAlertLevel(grantId: string, alertLevel: AlertLevel): Promise<{ grantId: string; alertLevel: AlertLevel }>;
   /** PUT /auth/devices/current/lock-screen-names */
   setLockScreenNames(enabled: boolean): Promise<unknown>;
-  /** POST /auth/claim: a new session. The caller saves it through the auth service. */
-  claim(dateOfBirth: string): Promise<ClaimResult>;
+  /** POST /auth/claim: a new session. The caller saves it through the auth service. The code is the one the guardian read out (the server accepts it with or without a dash, any case). */
+  claim(dateOfBirth: string, handoverCode: string): Promise<ClaimResult>;
 }
 
 async function data<S extends z.ZodTypeAny>(reply: Promise<unknown>, schema: S): Promise<z.output<S>> {
@@ -107,13 +120,20 @@ export function createFamilyApi(client: Pick<ApiClient, 'get' | 'post' | 'put' |
     createChild: (input) => data(client.post('/family/children', input), CreatedChildSchema),
     inviteGuardian: (profileId, phone) => data(client.post(`/family/children/${enc(profileId)}/guardians`, { phone }), InviteReplySchema),
     setChildAiReading: (profileId, enabled) => data(client.put(`/family/children/${enc(profileId)}/ai-reading`, { enabled }), AiReadingSchema),
-    startHandover: (profileId, phone) => data(client.post(`/family/children/${enc(profileId)}/handover`, { phone }), InviteReplySchema),
+    startHandover: (profileId, phone) => data(client.post(`/family/children/${enc(profileId)}/handover`, { phone }), HandoverStartedSchema),
+    handoverStatus: (profileId) => data(client.get(`/family/children/${enc(profileId)}/handover`), HandoverStatusSchema),
+    cancelHandover: (profileId) => data(client.delete(`/family/children/${enc(profileId)}/handover`), HandoverEndedSchema),
+    objectHandover: (profileId) => data(client.post(`/family/children/${enc(profileId)}/handover/object`), HandoverEndedSchema),
+    lockScreenNames: async () => {
+      const r = await data(client.get('/auth/devices/current/reminders'), z.object({ lockScreenNames: z.boolean().optional() }).passthrough());
+      return r.lockScreenNames === true;
+    },
     decideFormerGuardian: (grantId, decision, accessLevel) =>
       data(client.post(`/family/access/${enc(grantId)}/decision`, { decision, ...(accessLevel ? { accessLevel } : {}) }), z.unknown()),
     deletionWarning: () => data(client.get('/family/deletion-warning'), DeletionWarningSchema),
     setAlertLevel: (grantId, alertLevel) => data(client.patch(`/family/grants/${enc(grantId)}`, { alertLevel }), AlertChangeSchema),
     setLockScreenNames: (enabled) => data(client.put('/auth/devices/current/lock-screen-names', { enabled }), z.unknown()),
-    claim: (dateOfBirth) => data(client.post('/auth/claim', { dateOfBirth }), ClaimResultSchema),
+    claim: (dateOfBirth, handoverCode) => data(client.post('/auth/claim', { dateOfBirth, handoverCode }), ClaimResultSchema),
   };
 }
 

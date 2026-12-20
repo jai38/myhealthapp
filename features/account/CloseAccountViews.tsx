@@ -162,6 +162,8 @@ export interface DeleteSheetProps {
   note: CloseNote;
   /** "4 Jan 2027". */
   date: string;
+  /** Phase 12: a note above the steps (the child profiles this deletion would delete). */
+  warning?: React.ReactNode;
   /** The Download button on "Your file is ready": the same Save path as Download my data (T12). */
   onDownload?: () => void;
   /** The file's size, for "Not enough space" after a Save that found the phone too full. */
@@ -196,6 +198,7 @@ export function DeleteSheet(p: DeleteSheetProps) {
           </View>
         }
       >
+        {p.warning}
         <TickRows
           testID="delete-steps"
           rows={[

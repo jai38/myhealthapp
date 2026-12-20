@@ -15,6 +15,9 @@ import type { RecheckResult } from '../security/PrivacySecurityFlow';
 import { t } from '../../design/strings';
 import { deletionDatePreview, exportPhase } from './closeAccountModel';
 import { DeactivateSheet, DeleteSheet } from './CloseAccountViews';
+import { useCurrentProfile } from '../family/CurrentProfileProvider';
+import { useFamilyApi } from '../family/FamilyApiContext';
+import { DeletionWarningNote } from '../family/DeletionWarningNote';
 import type { CloseNote, DeleteStep } from './CloseAccountViews';
 
 export type CloseRequest = 'deactivate' | 'delete' | 'continue-delete';
@@ -55,6 +58,24 @@ export function CloseAccountFlow({ request, onClose, onDeletionCancelled, deps: 
   const d = useRef(deps);
   d.current = deps;
   const [step, setStep] = useState<DeleteStep | null>(null);
+  // Phase 12: deleting the account deletes a child you are the only guardian of. Said before anything is asked.
+  const { familyEnabled } = useCurrentProfile();
+  const family = useFamilyApi();
+  const [childWarning, setChildWarning] = useState<React.ReactNode>(null);
+  useEffect(() => {
+    if (request !== 'delete' || familyEnabled !== true) {
+      setChildWarning(null);
+      return;
+    }
+    let alive = true;
+    family
+      .deletionWarning()
+      .then((w) => alive && setChildWarning(w.deletesChildProfiles ? <DeletionWarningNote warning={w} /> : null))
+      .catch(() => alive && setChildWarning(null));
+    return () => {
+      alive = false;
+    };
+  }, [request, familyEnabled, family]);
   const [working, setWorking] = useState(false);
   const [note, setNote] = useState<CloseNote>(null);
   const alive = useRef(true);
@@ -238,6 +259,7 @@ export function CloseAccountFlow({ request, onClose, onDeletionCancelled, deps: 
         working={working}
         note={note}
         date={deletionDatePreview(deps.now())}
+        warning={childWarning}
         onDownload={() => void downloadFile()}
         spaceBytes={spaceBytes}
         onIntroContinue={() => void introContinue()}

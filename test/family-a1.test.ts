@@ -573,7 +573,7 @@ describe('the service layer', () => {
       swallow(api.deletionWarning()),
       swallow(api.setAlertLevel('g1', 'CRITICAL_ONLY')),
       swallow(api.setLockScreenNames(true)),
-      swallow(api.claim('2007-01-01')),
+      swallow(api.claim('2007-01-01', 'K7M3QX9R')),
     ]);
     expect(calls.map((c) => c.split(' ').slice(0, 2).join(' ')).sort()).toEqual(
       [
@@ -602,7 +602,7 @@ describe('the service layer', () => {
       ].sort(),
     );
     expect(calls).toContain('PATCH /family/grants/g1 {"alertLevel":"CRITICAL_ONLY"}');
-    expect(calls).toContain('POST /auth/claim {"dateOfBirth":"2007-01-01"}');
+    expect(calls).toContain('POST /auth/claim {"dateOfBirth":"2007-01-01","handoverCode":"K7M3QX9R"}');
   });
 
   it('the fake answers the same for any number (no lookup)', async () => {

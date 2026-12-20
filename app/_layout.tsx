@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Alert, View, StyleSheet } from 'react-native';
-import { t } from '../design/strings';
+import { View, StyleSheet } from 'react-native';
 import { Stack, router, usePathname, useGlobalSearchParams } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -28,6 +27,7 @@ import '../services/app-status/registerAppHeaders';
 import '../services/security/default-wipe-steps';
 import { currentProfile } from '../services/profile/current-profile';
 import { CurrentProfileProvider, useCurrentProfile } from '../features/family/CurrentProfileProvider';
+import { FamilyChrome } from '../features/family/ViewingBar';
 import { startDoseReplay } from '../services/offline/dose-replay-driver';
 import { isPhoneSignInEnabled } from '../services/config/phoneSignIn';
 import { loadPreferences } from '../services/settings/preferences';
@@ -71,13 +71,8 @@ function RootLayoutContent() {
   const statusStyle = themeName === 'dark' ? 'light' : 'dark';
   // Phase 12: a new key for each (account, profile) empties every screen's own state, so each one loads again for
   // the profile now in use. The data caches are keyed the same way (session-cache.ts), so nothing carries over.
-  const { scopeKey: profileScope, notice: profileNotice, consumeNotice } = useCurrentProfile();
-  useEffect(() => {
-    // Access to a managed profile was removed: back on the person's own, told once (no new screen yet).
-    if (!profileNotice) return;
-    consumeNotice();
-    Alert.alert(profileNotice.name ? t('family.accessRemoved', { name: profileNotice.name }) : t('family.accessRemovedNoName'));
-  }, [profileNotice, consumeNotice]);
+  // Access to a managed profile that was removed is told in-app by the notice banner (FamilyChrome), not an Alert.
+  const { scopeKey: profileScope } = useCurrentProfile();
   const [session, setSession] = useState<UserSession | null>(authService.getSession());
   const [endReason, setEndReason] = useState<SessionEndReason | null>(authService.getEndReason());
   const [initialized, setInitialized] = useState<boolean>(false);
@@ -222,6 +217,8 @@ function RootLayoutContent() {
                 <ScreenCaptureGuard />
                 {/* The "Emergency card" app-icon shortcut opens the card only after app lock (D15, D22). */}
                 <EmergencyShortcut />
+                {/* The "Viewing: Mom" bar and the removed-access notice sit above every tab and pushed screen. */}
+                <FamilyChrome>
                 <React.Fragment key={profileScope ?? 'none'}>
                 <Stack
                   screenLayout={meshLayout}
@@ -248,8 +245,17 @@ function RootLayoutContent() {
                   <Stack.Screen name="medicine-reminders" options={{ headerShown: false }} />
                   <Stack.Screen name="reminders-help" options={{ headerShown: false }} />
                   <Stack.Screen name="change-number" options={{ headerShown: false }} />
+                  <Stack.Screen name="manage-profiles" options={{ headerShown: false }} />
+                  <Stack.Screen name="family-add-adult" options={{ headerShown: false }} />
+                  <Stack.Screen name="family-add-child" options={{ headerShown: false, gestureEnabled: false }} />
+                  <Stack.Screen name="family-request" options={{ headerShown: false }} />
+                  <Stack.Screen name="family-who" options={{ headerShown: false }} />
+                  <Stack.Screen name="family-link" options={{ headerShown: false }} />
+                  <Stack.Screen name="family-handover" options={{ headerShown: false }} />
+                  <Stack.Screen name="family-keep" options={{ headerShown: false }} />
                 </Stack>
                 </React.Fragment>
+                </FamilyChrome>
                 {/* "Record deleted · Undo": the 5 seconds before a delete is sent (Phase 4, D3). */}
                 <PendingDeleteToast />
               </AppLockGate>

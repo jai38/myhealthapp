@@ -2,7 +2,7 @@
 // nothing that looks like a real number. The reply to a number is the same whether or not it is "registered".
 import { ApiError } from '../api/client';
 import type { FamilyApi } from './family-client';
-import type { ManagedProfile } from './family-types';
+import type { AccessEntry, ActivityList, DeletionWarning, HandoverStatus, IncomingRequest, ManagedProfile, SentRequest } from './family-types';
 
 export const FAKE_MOM: ManagedProfile = {
   grantId: 'grant-mom-0001',
@@ -47,100 +47,207 @@ const INVITE = {
 };
 const CODE = { requestId: 'code-fake-0001', codeLength: 6, expiresInSeconds: 300, resendAfterSeconds: 30, channel: 'SMS', smsAvailable: true };
 
-export function createFakeFamilyApi(opts: { profiles?: ManagedProfile[]; enabled?: boolean } = {}): FamilyApi & { setProfiles(p: ManagedProfile[]): void } {
+export const FAKE_INCOMING: IncomingRequest = {
+  grantId: 'grant-req-0001',
+  role: 'MANAGER',
+  accessLevel: 'FULL',
+  requestedAt: '2026-12-18T09:00:00.000Z',
+  expiresAt: '2026-12-25T09:00:00.000Z',
+  requester: { name: 'Asha Test' },
+  profile: null,
+};
+
+export const FAKE_ACCESS: AccessEntry[] = [
+  {
+    grantId: 'grant-asha-0001',
+    role: 'MANAGER',
+    name: 'Asha Test',
+    accessLevel: 'FULL',
+    alertLevel: 'ALL',
+    status: 'ACTIVE',
+    requestedAt: '2026-12-01T08:00:00.000Z',
+    consentedAt: '2026-12-01T09:00:00.000Z',
+    isYou: false,
+    canChange: true,
+    canRemove: true,
+    needsDecision: false,
+  },
+  {
+    grantId: 'grant-ravi-0001',
+    role: 'MANAGER',
+    name: 'Ravi Test',
+    accessLevel: 'VIEW',
+    alertLevel: 'CRITICAL_ONLY',
+    status: 'ACTIVE',
+    requestedAt: '2026-12-05T08:00:00.000Z',
+    consentedAt: '2026-12-05T09:00:00.000Z',
+    isYou: false,
+    canChange: true,
+    canRemove: true,
+    needsDecision: false,
+  },
+];
+
+export const FAKE_ACTIVITY: ActivityList = [
+  { actorId: 'user-asha', actorName: 'Asha Test', isYou: false, action: 'FAMILY_GRANT_CONSENTED', at: '2026-12-01T09:00:00.000Z' },
+  { actorId: 'user-me', actorName: 'Riya Test', isYou: true, action: 'FAMILY_GRANT_LEVEL_CHANGED', at: '2026-12-10T10:30:00.000Z' },
+];
+
+export const FAKE_SENT: SentRequest = {
+  requestId: 'request-sent-0001',
+  kind: 'ADULT_MANAGE',
+  phoneMasked: '+91 ••••• ••210',
+  accessLevel: 'VIEW',
+  profileId: null,
+  expiresAt: '2026-12-26T09:00:00.000Z',
+  shareText: 'Asha Test invites you to share a health profile on Ayoreni.',
+};
+
+export interface FakeFamilyOptions {
+  profiles?: ManagedProfile[];
+  enabled?: boolean;
+  sentRequests?: SentRequest[];
+  incoming?: IncomingRequest[];
+  access?: AccessEntry[];
+  activity?: ActivityList;
+  deletionWarning?: DeletionWarning;
+  handover?: HandoverStatus;
+  lockScreenNames?: boolean;
+  /** What `claim` does: succeed, or throw this error. Default: 404 (no handover waits). */
+  claim?: 'ok' | ApiError;
+  /** Makes the next call of the named method fail (previews of error states). */
+  failWith?: Partial<Record<keyof FamilyApi, ApiError>>;
+}
+
+export function createFakeFamilyApi(opts: FakeFamilyOptions = {}): FamilyApi & { setProfiles(p: ManagedProfile[]): void } {
   let profiles = opts.profiles ?? [FAKE_MOM];
-  const off = () => {
+  let sent = opts.sentRequests ?? [];
+  let incoming = opts.incoming ?? [];
+  let access = opts.access ?? [];
+  let lockNames = opts.lockScreenNames ?? false;
+  let handover: HandoverStatus = opts.handover ?? { status: 'NONE' };
+  const off = (name?: keyof FamilyApi) => {
     if (opts.enabled === false) throw new ApiError(404, 'NOT_FOUND', 'Not found');
+    const fail = name ? opts.failWith?.[name] : undefined;
+    if (fail) throw fail;
   };
   return {
     setProfiles: (p) => {
       profiles = p;
     },
     async listManaged() {
-      off();
-      return { profiles, sentRequests: [], limits: { maxProfiles: 5, used: profiles.length, canAdd: profiles.length < 5 } };
+      off('listManaged');
+      return { profiles, sentRequests: sent, limits: { maxProfiles: 5, used: profiles.length + sent.length, canAdd: profiles.length + sent.length < 5 } };
     },
     async requestAdult() {
-      off();
+      off('requestAdult');
       return INVITE;
     },
     async incomingRequests() {
-      off();
-      return [];
+      off('incomingRequests');
+      return incoming;
     },
     async consentCode() {
-      off();
+      off('consentCode');
       return CODE;
     },
     async consent(grantId, _body) {
-      off();
+      off('consent');
+      incoming = incoming.filter((r) => r.grantId !== grantId);
       return { grantId, status: 'ACTIVE', accessLevel: 'FULL' };
     },
     async decline(grantId) {
-      off();
+      off('decline');
+      incoming = incoming.filter((r) => r.grantId !== grantId);
       return { grantId, status: 'REVOKED' };
     },
     async cancelRequest(requestId) {
-      off();
+      off('cancelRequest');
+      sent = sent.filter((r) => r.requestId !== requestId);
       return { requestId, status: 'CANCELLED' };
     },
     async changeAccess(grantId, body) {
-      off();
+      off('changeAccess');
+      access = access.map((e) => (e.grantId === grantId ? { ...e, accessLevel: body.accessLevel } : e));
       return { grantId, accessLevel: body.accessLevel };
     },
     async removeAccess(grantId) {
-      off();
+      off('removeAccess');
+      access = access.filter((e) => e.grantId !== grantId);
       return { grantId, status: 'REVOKED' };
     },
     async stopManaging(grantId) {
-      off();
+      off('stopManaging');
+      profiles = profiles.filter((p) => p.grantId !== grantId);
       return { grantId, status: 'REVOKED' };
     },
     async listAccess(profileId) {
-      off();
-      return { profileId: profileId ?? 'profile-own-0001', isOwner: true, entries: [] };
+      off('listAccess');
+      return { profileId: profileId ?? 'profile-own-0001', isOwner: !profileId, entries: access };
     },
     async accessActivity() {
-      off();
-      return [];
+      off('accessActivity');
+      return opts.activity ?? [];
     },
     async childConsentCode() {
-      off();
+      off('childConsentCode');
       return CODE;
     },
     async createChild(input) {
-      off();
+      off('createChild');
       return { profileId: 'profile-child-new', grantId: 'grant-child-new', name: input.fullName, role: 'GUARDIAN', accessLevel: 'FULL' };
     },
     async inviteGuardian() {
-      off();
+      off('inviteGuardian');
       return INVITE;
     },
     async setChildAiReading(profileId, enabled) {
-      off();
+      off('setChildAiReading');
       return { profileId, enabled, changedAt: '2026-12-19T10:00:00.000Z' };
     },
     async startHandover() {
-      off();
-      return INVITE;
+      off('startHandover');
+      return { ...INVITE, handoverCode: 'K7M3QX9R', expiresAt: '2027-01-03T10:00:00.000Z', claimableAfter: null };
     },
-    async decideFormerGuardian() {
-      off();
+    async handoverStatus() {
+      off('handoverStatus');
+      return handover;
+    },
+    async cancelHandover(profileId) {
+      off('cancelHandover');
+      handover = { status: 'NONE' };
+      return { profileId, status: 'CANCELLED' };
+    },
+    async objectHandover(profileId) {
+      off('objectHandover');
+      handover = { status: 'NONE' };
+      return { profileId, status: 'CANCELLED' };
+    },
+    async decideFormerGuardian(grantId) {
+      off('decideFormerGuardian');
+      access = access.filter((e) => e.grantId !== grantId);
       return {};
     },
     async deletionWarning() {
-      off();
-      return { deletesChildProfiles: false, children: [], suggestion: null };
+      off('deletionWarning');
+      return opts.deletionWarning ?? { deletesChildProfiles: false, children: [], suggestion: null };
     },
     async setAlertLevel(grantId, alertLevel) {
-      off();
+      off('setAlertLevel');
       return { grantId, alertLevel };
     },
-    async setLockScreenNames() {
+    async setLockScreenNames(enabled) {
+      lockNames = enabled;
       return {};
     },
+    async lockScreenNames() {
+      return lockNames;
+    },
     async claim() {
-      throw new ApiError(404, 'NOT_FOUND', 'Not found');
+      if (opts.claim === 'ok') {
+        return { profileId: 'profile-riya-0001', name: 'Riya Test', accessToken: 'preview-access', refreshToken: 'preview-refresh', expiresAt: Date.now() + 900_000, deviceId: 'device-preview' };
+      }
+      throw opts.claim ?? new ApiError(404, 'NOT_FOUND', 'Not found');
     },
   };
 }
