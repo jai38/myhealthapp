@@ -35,7 +35,7 @@ export function ViewingBarView({ name, viewOnly, child = false, onSwitchBack, to
       <StatusBar style="light" />
       <Avatar name={who} kind={child ? 'child' : 'adult'} size={28} />
       <View style={styles.words}>
-        <Text variant="bodyStrong" numberOfLines={1} style={{ color: viewingBar.text }} testID="viewing-bar-name">
+        <Text variant="bodyStrong" numberOfLines={1} style={{ color: viewingBar.text, fontSize: 15, lineHeight: 20 }} testID="viewing-bar-name">
           {t('fam.viewing', { name: short })}
         </Text>
       </View>
@@ -45,7 +45,7 @@ export function ViewingBarView({ name, viewOnly, child = false, onSwitchBack, to
         </Text>
       </View>
       <Pressable testID="viewing-bar-back" accessibilityRole="button" accessibilityLabel={t('fam.switchBackLabel')} onPress={onSwitchBack} style={[styles.back, { backgroundColor: viewingBar.pillBg }]}>
-        <Text variant="bodyStrong" style={{ color: viewingBar.pillText }}>
+        <Text variant="chip" numberOfLines={1} style={{ color: viewingBar.pillText, fontSize: 13, lineHeight: 18 }}>
           {t('fam.switchBack')}
         </Text>
       </Pressable>
@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingBottom: space.xs, minHeight: 48 },
   words: { flex: 1, minWidth: 0, gap: 2 },
-  badge: { borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: 2 },
-  back: { minHeight: 36, borderRadius: radius.full, paddingHorizontal: space.md, justifyContent: 'center' },
+  badge: { flexShrink: 0, borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: 2 },
+  back: { minHeight: 32, borderRadius: radius.full, paddingHorizontal: space.sm + 2, flexShrink: 0, justifyContent: 'center' },
   full: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg, padding: space.xl },
 });

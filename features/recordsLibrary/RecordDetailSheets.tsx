@@ -1,7 +1,8 @@
 // The sheets of R-DOC-02 (D5): the ⋯ menu (§7), Change Type's confirmation (§5), Share Original and Save to Files
 // confirmations (§7), and Delete with its consequences (§8). Views only.
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
 import { Button } from '../../design/components/Actions/Button';
@@ -43,16 +44,26 @@ export interface DetailMenuProps {
   onDelete: () => void;
 }
 
+/** R-DOC-02 v1.1: a small popover anchored under the ⋯ button, not a bottom sheet (B-RDOC02-12). */
 export function DetailMenuSheet(p: DetailMenuProps) {
+  const { color: c, shadow } = useTheme();
+  const insets = useSafeAreaInsets();
   return (
-    <BottomSheet visible={p.visible} onClose={p.onClose} title={t('record.menu')} testID="rec02-menu-sheet">
-      <MenuRow testID="rec02-change-type" icon="swap-horizontal-outline" label={t('rec02.menu.changeType')} onPress={p.onChangeType} />
-      {p.viewOnly ? null : <MenuRow testID="rec02-share" icon="share-outline" label={t('rec02.menu.share')} onPress={p.onShare} />}
-      {p.canSave && !p.viewOnly ? <MenuRow testID="rec02-save" icon="download-outline" label={t('rec02.menu.save')} onPress={p.onSave} /> : null}
-      {/* R-DOC-02 v1.1: Change Type, Share Original, Save to Files, Rename, Delete Record (red). */}
-      <MenuRow testID="rec02-rename" icon="create-outline" label={t('record.rename')} onPress={p.onRename} />
-      <MenuRow testID="rec02-delete" icon="trash-outline" label={t('rec02.menu.delete')} danger onPress={p.onDelete} />
-    </BottomSheet>
+    <Modal visible={p.visible} transparent animationType="fade" onRequestClose={p.onClose}>
+      <Pressable accessible={false} importantForAccessibility="no" style={styles.popBackdrop} onPress={p.onClose} testID="rec02-menu-sheet-backdrop" />
+      <View
+        accessibilityViewIsModal
+        testID="rec02-menu-sheet"
+        style={[styles.popover, { top: insets.top + 56, backgroundColor: c.bg.surface, borderColor: c.bg.divider }, shadow.card]}
+      >
+        <MenuRow testID="rec02-change-type" icon="swap-horizontal-outline" label={t('rec02.menu.changeType')} onPress={p.onChangeType} />
+        {p.viewOnly ? null : <MenuRow testID="rec02-share" icon="share-outline" label={t('rec02.menu.share')} onPress={p.onShare} />}
+        {p.canSave && !p.viewOnly ? <MenuRow testID="rec02-save" icon="download-outline" label={t('rec02.menu.save')} onPress={p.onSave} /> : null}
+        {/* R-DOC-02 v1.1: Change Type, Share Original, Save to Files, Rename, Delete Record (red). */}
+        <MenuRow testID="rec02-rename" icon="create-outline" label={t('record.rename')} onPress={p.onRename} />
+        <MenuRow testID="rec02-delete" icon="trash-outline" label={t('rec02.menu.delete')} danger onPress={p.onDelete} />
+      </View>
+    </Modal>
   );
 }
 
@@ -237,4 +248,6 @@ const styles = StyleSheet.create({
   thumbImage: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   line: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   dim: { opacity: 0.7 },
+  popBackdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  popover: { position: 'absolute', right: space.lg, minWidth: 220, paddingHorizontal: space.lg, paddingVertical: space.xs, borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth },
 });

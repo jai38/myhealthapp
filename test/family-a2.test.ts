@@ -166,6 +166,12 @@ describe('the bell', () => {
     expect(text).toBe('Mom Test’s dose isn’t confirmed yet');
     expect(text.toLowerCase()).not.toContain('missed');
   });
+  it('PF-07: uses the label the person chose and the dose time when the server sends one', () => {
+    const labels = new Map([['p1', 'Mom']]);
+    expect(familyRowText(item({ type: 'family_not_confirmed', params: { name: 'Mom Test', profileId: 'p1', doseTime: '8:00 AM' } }), labels)!.title).toBe('Mom’s 8:00 AM dose isn’t confirmed yet');
+    expect(familyRowText(item({ type: 'family_not_confirmed', params: { name: 'Mom Test', profileId: 'p1' } }), labels)!.title).toBe('Mom’s dose isn’t confirmed yet');
+    expect(familyRowText(item({ type: 'family_turns_18', params: { name: 'Riya Test' } }))!.detail).toBe('Riya Test can then take over their own profile.');
+  });
   it('keeps the server’s text when it names nobody', () => {
     expect(rowOf(item({ type: 'family_request', title: 'Asha wants to manage your profile' }), { nowMs: 0, zone: 'UTC', courseNames: new Map() }).title).toBe('Asha wants to manage your profile');
   });

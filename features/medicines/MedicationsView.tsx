@@ -22,6 +22,7 @@ import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { Course, CourseTab, KindFilter } from '../../services/medicines/medicine-types';
 import { clock } from './medicineFormat';
+import { useCanWrite } from '../family/CurrentProfileProvider';
 import { endsLine, historyLine, matchesSearch, notStartedLine, nextLine, pausedLine, SEE_ALL_LIMIT, splitHistory } from './medicineModel';
 import { CourseRow, NoteCard, RowsCard, SectionTitle } from './MedicineParts';
 
@@ -65,6 +66,8 @@ const SUBTITLE = { scheduled: 'med.sub.scheduled', paused: 'med.sub.paused', his
 export function MedicationsView(p: MedicationsViewProps) {
   const { color: c, shadow } = useTheme();
   const clearance = useTabBarClearance();
+  // PF-05: View only hides + Add and the first-time Add buttons (PR-06 §12).
+  const canWrite = useCanWrite();
   const searching = p.search !== null;
   const q = p.search?.trim() ?? '';
   const filtered = p.courses ? (searching ? p.courses.filter((x) => matchesSearch(x, q)) : p.courses) : null;
@@ -101,8 +104,12 @@ export function MedicationsView(p: MedicationsViewProps) {
             <Text variant="body" align="center" style={{ color: c.text.secondary }}>
               {t('med.first.body')}
             </Text>
-            <Button testID="med-first-scan" label={t('med.first.scan')} variant="primary" fullWidth onPress={() => p.onChoose('scan')} />
-            <Button testID="med-first-schedule" label={t('med.first.schedule')} variant="text" onPress={() => p.onChoose('schedule')} />
+            {canWrite ? (
+              <>
+                <Button testID="med-first-scan" label={t('med.first.scan')} variant="primary" fullWidth onPress={() => p.onChoose('scan')} />
+                <Button testID="med-first-schedule" label={t('med.first.schedule')} variant="text" onPress={() => p.onChoose('schedule')} />
+              </>
+            ) : null}
           </GlassCard>
         ) : (
           <>
@@ -162,7 +169,7 @@ export function MedicationsView(p: MedicationsViewProps) {
         )}
       </ScrollView>
 
-      {firstTime || searching ? null : (
+      {firstTime || searching || !canWrite ? null : (
         <Pressable
           testID="med-add"
           accessibilityRole="button"

@@ -156,15 +156,15 @@ export const ADULT_RELATIONS: readonly RequesterRelationship[] = ['PARENT', 'PAR
 export const CHILD_RELATIONS: readonly RequesterRelationship[] = ['PARENT', 'LEGAL_GUARDIAN'];
 
 /** "What do you call them?" and "How are they related to you?" (kept on my side only; nothing preselected, tap again to clear). */
-export function CallThemFields({ name, onName, relation, onRelation, options, nameOptional, nameError, testID }: { name: string; onName: (v: string) => void; relation: RequesterRelationship | null; onRelation: (v: RequesterRelationship | null) => void; options: readonly RequesterRelationship[]; nameOptional?: boolean; nameError?: string | null; testID: string }) {
+export function CallThemFields({ name, onName, relation, onRelation, options, nameOptional, nameError, relationRequired, relationError, namePlaceholder, testID }: { name: string; onName: (v: string) => void; relation: RequesterRelationship | null; onRelation: (v: RequesterRelationship | null) => void; options: readonly RequesterRelationship[]; nameOptional?: boolean; nameError?: string | null; /** PF-11: a child's relationship is required (Parent or Legal guardian). */ relationRequired?: boolean; relationError?: string | null; namePlaceholder?: string; testID: string }) {
   return (
     <>
-      <Field testID={`${testID}-name`} label={t('fam.adult.name')} labelHint={nameOptional ? t('fam.adult.optional') : undefined} value={name} onChangeText={(v) => onName(v.slice(0, 60))} placeholder={t('fam.adult.namePlaceholder')} autoCapitalize="words" error={nameError ?? null} />
+      <Field testID={`${testID}-name`} label={t('fam.adult.name')} labelHint={nameOptional ? t('fam.adult.optional') : undefined} value={name} onChangeText={(v) => onName(v.slice(0, 60))} placeholder={namePlaceholder ?? t('fam.adult.namePlaceholder')} autoCapitalize="words" error={nameError ?? null} />
       <Text variant="caption" tone="secondary">
         {t('fam.adult.nameHint')}
       </Text>
       <View style={{ gap: space.xs }}>
-        <FieldLabel label={t('fam.adult.relation')} hint={t('fam.adult.optional')} />
+        <FieldLabel label={relationRequired ? t('fam.child.relationRequired') : t('fam.adult.relation')} hint={relationRequired ? undefined : t('fam.adult.optional')} />
         <ChipGroup
           testID={`${testID}-relation`}
           options={options.map((k) => ({ value: k, label: t(`fam.relto.${k}` as StringKey) }))}
@@ -174,6 +174,7 @@ export function CallThemFields({ name, onName, relation, onRelation, options, na
             onRelation(!last || last === relation ? null : last);
           }}
         />
+        {relationError ? <FieldError message={relationError} /> : null}
       </View>
     </>
   );

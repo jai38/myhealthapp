@@ -88,6 +88,7 @@ export function DocumentsList(p: DocumentsListProps) {
           <View style={styles.searchField}>
             <SearchField
               testID="rdoc-search-input"
+              quiet
               label={t('documents.search')}
               placeholder={recordsSearchText('documents.searchPlaceholder', isManaged ? (current?.name ?? null) : null)}
               value={p.search ?? ''}

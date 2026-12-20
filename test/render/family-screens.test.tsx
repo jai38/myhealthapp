@@ -276,7 +276,7 @@ describe('Add an adult', () => {
 
 describe('Add a child', () => {
   const today = () => Date.parse('2026-12-20T10:00:00Z');
-  const filled = { ...EMPTY_CHILD, fullName: 'Riya Test', dateOfBirth: { year: 2015, month: 5, day: 5 }, gender: 'FEMALE' as const };
+  const filled = { ...EMPTY_CHILD, fullName: 'Riya Test', dateOfBirth: { year: 2015, month: 5, day: 5 }, gender: 'FEMALE' as const, relationship: 'PARENT' as const };
 
   it('needs a name, a date of birth under 18 and a gender before it goes on', async () => {
     await mount(<AddChildScreen nav={nav()} now={today} />);
@@ -287,6 +287,8 @@ describe('Add a child', () => {
     expect(allText()).toContain(t('fam.child.errName'));
     expect(allText()).toContain(t('fam.child.errDob'));
     expect(allText()).toContain(t('fam.child.errGender'));
+    // PF-11: the relationship is required for a child.
+    expect(allText()).toContain(t('fam.child.errRelation'));
     expect(maybe('child-code')).toBeNull();
   });
 
@@ -514,7 +516,7 @@ describe('Per-link settings and child extras', () => {
     await fireEvent.press(id('link-stop-button'));
     await fireEvent.press(id('link-stop-sheet-risk'));
     await waitFor(() => id('link-stop-note'));
-    expect(allText()).toContain('Riya needs at least one guardian. Your second guardian must accept first.');
+    expect(allText()).toContain('A child needs at least one guardian.');
     void api;
   });
 

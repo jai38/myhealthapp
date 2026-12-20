@@ -11,6 +11,10 @@ import { Text } from '../../design/components/Foundations/Text';
 import { size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
+import { RecordStatusChip } from '../recordsLibrary/RecordsParts';
+import { recordStatus } from '../reading/readingModel';
+import type { SummaryLine } from '../reading/summaryModel';
+import type { VerificationStatus } from '../../services/records/reading-types';
 import { ReminderStateLine } from '../notifications/ReminderStateLine';
 import { Frame, ActionButton, Note, rxStyles } from './ReconcileParts';
 import type { ResultLine, ResultView } from './reconcileModel';
@@ -18,6 +22,8 @@ import type { ResultLine, ResultView } from './reconcileModel';
 export interface ResultScreenProps {
   /** "Prescription saved". */
   what: string;
+  /** The record's status, meta line and RECORD group, once read back; null until then or when it can't be read. */
+  recordSummary?: { status: VerificationStatus; meta: string; record: SummaryLine[] } | null;
   result: ResultView;
   /** Undecided lines remain open on the record. */
   laterCount: number;
@@ -91,6 +97,16 @@ export function ResultScreen(p: ResultScreenProps) {
           {headline}
         </Text>
       </View>
+      {p.recordSummary ? (
+        <View style={styles.meta}>
+          <RecordStatusChip testID="rx4-result-status" view={recordStatus({ readingStatus: 'read', typeConfirmed: true, verificationStatus: p.recordSummary.status, progress: undefined })} />
+          {p.recordSummary.meta ? (
+            <Text variant="callout" tabular style={{ color: c.text.secondary }} testID="rx4-result-meta">
+              {p.recordSummary.meta}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
 
       {failed ? (
         <GlassCard testID="rx4-result-failed" style={[rxStyles.card, { backgroundColor: c.dose.notConfirmed.bg }]}>
@@ -131,6 +147,7 @@ export function ResultScreen(p: ResultScreenProps) {
           </Text>
         </GlassCard>
       ) : null}
+      {p.recordSummary ? <Group testID="rx4-result-record" title={t('summary.group.record')} icon="checkmark-circle" lines={p.recordSummary.record.map((l) => ({ id: l.id, group: 'medicines' as const, text: [l.title, l.sub].filter(Boolean).join(' · ') }))} /> : null}
       {rem.length > 0 ? (
         <Group testID="rx4-result-reminders" title={t('rx4.r.group.reminders')} icon="notifications-outline" lines={rem}>
           <ReminderStateLine testID="rx4-result-reminder-state" remindersOn times={rem.flatMap((l) => l.times ?? [])} />
@@ -158,5 +175,6 @@ const styles = StyleSheet.create({
   done: { minHeight: size.touchMin, justifyContent: 'center', paddingHorizontal: space.sm },
   result: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   icon: { width: 56, height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  meta: { gap: space.xs, alignItems: 'flex-start' },
   dim: { opacity: 0.7 },
 });

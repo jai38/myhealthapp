@@ -14,6 +14,8 @@ import { DoseChip, GlassCard, PrimaryButton, RadioOptionRow } from '../../design
 import { StatusPill } from '../../design/components/Trust/StatusPill';
 import { radius, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
+import { reactionLine } from './reactionNotice';
+import { useCanWrite } from '../family/CurrentProfileProvider';
 import { t, type StringKey } from '../../design/strings';
 import type { CourseDetail, Dose } from '../../services/medicines/medicine-types';
 import { clock, hhmmInZone, shortDate, shownDoseTime, shownScheduleTime, timeWithNote } from './medicineFormat';
@@ -101,11 +103,13 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
   const top = useHeaderTopInset();
   const [everyOpen, setEveryOpen] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(Boolean(p.initialMenu));
+  // PF-05: on a profile that is View only, every change action is hidden, not left to fail (PR-06 §12).
+  const canWrite = useCanWrite();
   const course = p.course;
   const formatTime = (d: Date) => clock(hhmmInZone(d.getTime(), p.timeZone));
   const ready = p.load === 'ready' && course !== null;
   // M02 v1.3: the ⋯ menu holds Edit Details, Edit Schedule and Delete Medicine (red). Pause, stop and the rest stay in Manage.
-  const menuActions = course ? detailActions(course).filter((a) => a === 'editDetails' || a === 'editSchedule' || a === 'delete') : [];
+  const menuActions = course && canWrite ? detailActions(course).filter((a) => a === 'editDetails' || a === 'editSchedule' || a === 'delete') : [];
 
   return (
     <View style={partStyles.fill} testID="med-detail">
@@ -113,7 +117,7 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
         <TopBar
           testID="med-topbar"
           onBack={p.onBack}
-          right={ready ? <GlassCircleButton testID="med-more" icon="ellipsis-horizontal" accessibilityLabel={t('med.detail.more')} onPress={() => setMenuOpen(true)} /> : undefined}
+          right={ready && menuActions.length > 0 ? <GlassCircleButton testID="med-more" icon="ellipsis-horizontal" accessibilityLabel={t('med.detail.more')} onPress={() => setMenuOpen(true)} /> : undefined}
         />
       </View>
       <ScrollView contentContainerStyle={partStyles.page}>
@@ -130,7 +134,7 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
         ) : p.load === 'failed' || !course ? (
           <NoteCard testID="med-detail-failed" icon="warning-outline" title={t('med.detail.loadFailed')} action={{ label: t('common.retry'), onPress: p.onRetry, testID: 'med-detail-retry' }} />
         ) : (
-          loaded({ ...p, course, formatTime })
+          loaded({ ...p, course, formatTime }, canWrite)
         )}
       </ScrollView>
       <BottomSheet visible={menuOpen} onClose={() => setMenuOpen(false)} title={t('med.detail.more')} testID="med-detail-menu">
@@ -170,9 +174,9 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
     </View>
   );
 
-  function loaded(q: MedicineDetailViewProps & { course: CourseDetail; formatTime: (d: Date) => string }) {
+  function loaded(q: MedicineDetailViewProps & { course: CourseDetail; formatTime: (d: Date) => string }, canWrite: boolean) {
     const k = q.course;
-    const actions = detailActions(k);
+    const actions = canWrite ? detailActions(k) : [];
     const meta = [courseMeta(k), k.route].filter(Boolean).join(' · ');
     const entries = [...k.history, ...(q.moreEntries ?? [])];
     const unscheduled = k.whenNeeded || k.source === 'RECORDED';
@@ -220,7 +224,7 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
             tone="caution"
             icon="warning-outline"
             title={t('med.detail.reactionTitle')}
-            body={t('med.detail.reactionBody')}
+            body={[reactionLine(k.reactionDetails), t('med.detail.reactionBody')].filter(Boolean).join('\n')}
             action={{ label: t('med.detail.viewReaction'), onPress: q.onViewReaction, testID: 'med-detail-view-reaction' }}
           />
         ) : null}
@@ -263,11 +267,17 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
           </Text>
         ) : null}
 
+        {!canWrite ? (
+          <Text variant="callout" style={{ color: c.text.secondary }} testID="med-detail-view-only">
+            {t('family.viewOnly')}
+          </Text>
+        ) : null}
+
         {actions.includes('startTaking') ? (
           <PrimaryButton testID="med-detail-start-taking" label={t('med.detail.startTaking')} onPress={() => q.onAction('startTaking')} disabled={q.busy} />
         ) : null}
 
-        {k.status === 'ACTIVE' && k.whenNeeded ? (
+        {canWrite && k.status === 'ACTIVE' && k.whenNeeded ? (
           <PrimaryButton testID="med-detail-log-dose" label={t('med.detail.logDose')} icon="add-circle-outline" onPress={() => q.onAction('logDose')} disabled={q.busy} />
         ) : null}
 
@@ -338,6 +348,7 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
                       </View>
                     ) : null}
                   </View>
+                  {canWrite ? (
                   <Switch
                     testID="med-detail-reminders-switch"
                     accessibilityLabel={t('pn.m02.switch')}
@@ -347,6 +358,7 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
                     onValueChange={(on) => p.onToggleReminders?.(on)}
                     trackColor={{ true: c.action.blue, false: c.bg.divider }}
                   />
+                  ) : null}
                 </View>
               ) : (
                 <Text variant="caption" style={[styles.rowPad, { color: c.text.secondary }]} testID="med-detail-reminders">
@@ -593,6 +605,8 @@ function DoseLine({ dose, formatTime, zone }: { dose: Dose; formatTime: (d: Date
   const state = doseDisplayState(dose);
   const sub = chipSubLine(state, formatTime);
   const key = dose.scheduledTime.replace(':', '');
+  // PF-06: "by Asha" when a manager recorded it (the server sends who; never worked out here).
+  const by = dose.entry?.status === 'taken' && dose.entry.recordedBy && !dose.entry.recordedBy.isYou ? dose.entry.recordedBy.name : null;
   return (
     <View style={[styles.entry, stacked && styles.entryStacked]} testID={`med-dose-${key}`}>
       <View style={partStyles.fill}>
@@ -608,6 +622,11 @@ function DoseLine({ dose, formatTime, zone }: { dose: Dose; formatTime: (d: Date
         {sub ? (
           <Text variant="chip" tabular style={{ color: c.text.tertiary }} testID={`med-dose-${key}-sub`}>
             {sub}
+          </Text>
+        ) : null}
+        {by ? (
+          <Text variant="chip" style={{ color: c.text.tertiary }} testID={`med-dose-${key}-by`}>
+            {t('fam.by', { name: by })}
           </Text>
         ) : null}
       </View>

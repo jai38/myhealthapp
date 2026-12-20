@@ -279,7 +279,13 @@ export function param(item: { params?: Record<string, unknown> | null }, key: st
 }
 
 /** Each family item names the person. The server's text is kept when it already has one; otherwise it is built from `params`. */
-export function familyRowText(item: Pick<NotificationItem, 'type' | 'title' | 'detail' | 'params'>): { title: string; detail: string | null } | null {
+export function familyRowText(
+  item: Pick<NotificationItem, 'type' | 'title' | 'detail' | 'params'>,
+  /** profileId to the label the person gave them ("Mom"), PF-07. */
+  labels?: ReadonlyMap<string, string>,
+): { title: string; detail: string | null } | null {
+  const profileId = param(item, 'profileId');
+  const label = profileId ? labels?.get(profileId) : undefined;
   const name = param(item, 'name') ?? param(item, 'profileName') ?? param(item, 'requesterName');
   switch (item.type) {
     case 'family_request':
@@ -287,9 +293,13 @@ export function familyRowText(item: Pick<NotificationItem, 'type' | 'title' | 'd
     case 'family_access_removed':
       return name ? { title: t('fam.nb.removedTitle', { name }), detail: item.detail } : null;
     case 'family_turns_18':
-      return name ? { title: t('fam.nb.turns18Title', { name }), detail: t('fam.nb.turns18Detail') } : null;
-    case 'family_not_confirmed':
-      return name ? { title: t('fam.nb.notConfirmed', { name }), detail: item.detail } : null;
+      return name ? { title: t('fam.nb.turns18Title', { name }), detail: t('fam.nb.turns18Detail', { name }) } : null;
+    case 'family_not_confirmed': {
+      // "Ravi's 8:00 AM dose isn't confirmed yet", with the label the person chose; the time only when the server sends one.
+      const shown = label ?? name;
+      const time = param(item, 'doseTime') ?? param(item, 'time');
+      return shown ? { title: time ? t('fam.nb.notConfirmedAt', { name: shown, time }) : t('fam.nb.notConfirmed', { name: shown }), detail: item.detail } : null;
+    }
     case 'family_claimed': {
       const outcome = param(item, 'outcome');
       const by = param(item, 'byName') ?? '';
