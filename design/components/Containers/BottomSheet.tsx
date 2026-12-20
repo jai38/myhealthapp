@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useSyncExternalStore } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { getActingProfile, subscribeActingProfile } from '../../../services/profile/acting-profile';
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { IconButton } from '../Actions/IconButton';
 import { Text } from '../Foundations/Text';
-import { elevation, radius, space } from '../../tokens';
+import { elevation, radius, space, viewingBar } from '../../tokens';
 import { useTheme } from '../../theme';
 import { t } from '../../strings';
 import { SHEET_MAX_HEIGHT_RATIO } from './containerStyle';
@@ -33,6 +35,10 @@ export function BottomSheet({ visible, onClose, title, children, confirm, dismis
   const reduceMotion = useReduceMotion();
   const { color: c } = useTheme();
   const { height } = useWindowDimensions();
+  // PR-06: a sheet is a separate window, so while you act for someone else its status bar stays violet too.
+  const acting = useSyncExternalStore(subscribeActingProfile, getActingProfile, getActingProfile);
+  const insets = useSafeAreaInsets();
+  const viewing = acting?.kind === 'managed';
 
   return (
     <Modal
@@ -40,8 +46,10 @@ export function BottomSheet({ visible, onClose, title, children, confirm, dismis
       transparent
       animationType={reduceMotion ? 'none' : 'slide'}
       onRequestClose={onClose}
+      statusBarTranslucent={viewing}
     >
       <View style={styles.root}>
+        {viewing ? <View testID="viewing-status-strip" style={{ pointerEvents: 'none', position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: viewingBar.bg, zIndex: 1 }} /> : null}
         <Pressable
           accessible={false}
           importantForAccessibility="no"

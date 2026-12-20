@@ -1,5 +1,5 @@
-// Add a child (brief step 7), three steps: about the child (name, date of birth, gender), your consent (the guardian
-// declaration, dated and kept by the server), and a code sent to YOUR own number. The date of birth must be under 18.
+// PR-06 Screen G "Add a child": one page of questions (name, date of birth, gender, how you are related, the parental
+// consent statement with its tick), then a code sent to YOUR own number ("Confirm it's you"; the profile is created after it). The date of birth must be under 18.
 // A child has no login; you manage the profile until they turn 18.
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -11,9 +11,11 @@ import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import { getInstallId } from '../../services/auth/install-id';
 import { genderFromChoice, genderToChoice, isOtherGender, OTHER_CHOICE, otherGenderFor } from '../signin/signinModel';
-import { CheckRow, ErrorNote, Field, FieldError, FieldLabel, HeroIcon, StepBar } from '../signin/SigninParts';
+import { CheckRow, ErrorNote, Field, FieldError, FieldLabel, HeroIcon } from '../signin/SigninParts';
 import { ConsentCodeStep } from './ConsentCodeStep';
 import { useFamilyApi } from './FamilyApiContext';
+import { authService } from '../../services/auth/auth-service';
+import { maskPhone } from '../profile/profileModel';
 import { FamilyScreen } from './FamilyParts';
 import { DobPicker, todayParts } from './FamilyForms';
 import type { FamilyNav } from './familyNav';
@@ -55,13 +57,14 @@ export function AddChildScreen({ nav, now = Date.now, installId = getInstallId, 
   const api = useFamilyApi();
   const { refreshManaged } = useCurrentProfile();
   const today = todayParts(now());
-  const [step, setStep] = useState<1 | 2 | 3>(start?.step ?? 1);
+  // Step 1 is the questions, step 2 the code (an older caller's step 3 is the code too).
+  const [step, setStep] = useState<1 | 2>(start?.step && start.step >= 2 ? 2 : 1);
   const [form, setForm] = useState<ChildForm>(start?.form ?? EMPTY_CHILD);
   const [shown, setShown] = useState(false);
   const [created, setCreated] = useState<{ profileId: string; name: string } | null>(null);
   const [fatal, setFatal] = useState<string | null>(null);
   const errors = childDetailErrors(form, today);
-  const detailsOk = Object.keys(errors).length === 0;
+  const detailsOk = Object.keys(errors).length === 0 && form.declared;
   const err = (f: ChildField) => (shown ? (errors[f] ?? null) : null);
 
   if (created) {
@@ -77,9 +80,6 @@ export function AddChildScreen({ nav, now = Date.now, installId = getInstallId, 
       </FamilyScreen>
     );
   }
-
-  const stepTitle = step === 1 ? t('fam.child.stepName') : step === 2 ? t('fam.child.stepConsent') : t('fam.child.stepCode');
-  const stepSub = step === 1 ? t('fam.child.stepNameSub') : step === 2 ? t('fam.child.stepConsentSub') : t('fam.child.stepCodeSub');
 
   const submit = async (requestId: string, code: string) => {
     const dob = form.dateOfBirth;
@@ -107,39 +107,30 @@ export function AddChildScreen({ nav, now = Date.now, installId = getInstallId, 
     }
   };
 
+  const first = form.fullName.trim().split(/\s+/)[0] || t('fam.child.theirName');
   return (
     <FamilyScreen
       testID="add-child"
-      title={t('fam.child.title')}
-      onBack={step === 1 ? nav.back : () => setStep((s) => (s === 3 ? 2 : 1))}
+      title={step === 1 ? t('fam.child.title') : t('fam.child.stepCode')}
+      onBack={step === 1 ? nav.back : () => setStep(1)}
       footer={
         step === 1 ? (
           <PrimaryButton
             testID="add-child-next"
-            label={t('fam.continue')}
+            label={t('fam.child.create')}
             onPress={() => {
               setShown(true);
               if (detailsOk) setStep(2);
             }}
+            disabled={!form.declared}
           />
-        ) : step === 2 ? (
-          <PrimaryButton testID="add-child-consent-next" label={t('fam.continue')} onPress={() => setStep(3)} disabled={!form.declared} />
         ) : undefined
       }
     >
-      <StepBar step={step} of={3} testID="add-child-steps" />
-      <View style={styles.stack}>
-        <Text variant="title3" style={{ color: c.text.primary }}>
-          {stepTitle}
-        </Text>
-        <Text variant="caption" style={{ color: c.text.secondary }}>
-          {stepSub}
-        </Text>
-      </View>
       {fatal ? <ErrorNote body={fatal} testID="add-child-error" /> : null}
 
       {step === 1 ? (
-        <GlassCard style={styles.form}>
+        <View style={styles.form}>
           <Field testID="child-name" label={t('fam.child.name')} value={form.fullName} onChangeText={(fullName) => setForm({ ...form, fullName })} error={err('fullName')} autoCapitalize="words" />
           <DobPicker testID="child-dob" label={t('fam.child.dob')} value={form.dateOfBirth} onChange={(dateOfBirth) => setForm({ ...form, dateOfBirth })} today={today} error={err('dateOfBirth')} />
           <Text variant="caption" style={{ color: c.text.secondary }}>
@@ -167,23 +158,28 @@ export function AddChildScreen({ nav, now = Date.now, installId = getInstallId, 
               />
             ) : null}
           </View>
-        </GlassCard>
+          <View style={styles.stack}>
+            <FieldLabel label={t('fam.child.consentTitle')} />
+            <GlassCard testID="child-consent-box">
+              <Text variant="body" style={{ color: c.text.secondary }}>
+                {t('fam.child.consentPlaceholder')}
+              </Text>
+            </GlassCard>
+            <CheckRow testID="child-declaration" large checked={form.declared} onToggle={() => setForm({ ...form, declared: !form.declared })} label={t('fam.child.declaration', { name: first })} />
+            <Text variant="caption" style={{ color: c.text.secondary }}>
+              {t('fam.child.declarationNote')}
+            </Text>
+          </View>
+        </View>
       ) : null}
 
       {step === 2 ? (
-        <GlassCard style={styles.form}>
-          <CheckRow testID="child-declaration" large checked={form.declared} onToggle={() => setForm({ ...form, declared: !form.declared })} label={t("fam.child.declaration")} />
-          <Text variant="caption" style={{ color: c.text.secondary }}>
-            {t('fam.child.declarationNote')}
-          </Text>
-        </GlassCard>
-      ) : null}
-
-      {step === 3 ? (
         <ConsentCodeStep
           testID="child-code"
           confirmLabel={t('fam.child.create')}
-          send={async () => api.childConsentCode(await installId())}
+          phoneMasked={maskPhone(authService.getSession()?.phone) ?? undefined}
+          note={t('fam.child.codeNote', { name: first })}
+          send={async (channel) => (channel ? api.childConsentCode(await installId(), channel) : api.childConsentCode(await installId()))}
           onConfirm={submit}
         />
       ) : null}

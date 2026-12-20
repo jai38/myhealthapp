@@ -15,7 +15,11 @@ import { ErrorNote, LinkButton } from '../signin/SigninParts';
 import { codeProblem, codeProblemText, familyErrorText } from './familyModel';
 
 export interface ConsentCodeStepProps {
-  send: () => Promise<ConsentCode>;
+  send: (channel?: 'SMS' | 'WHATSAPP') => Promise<ConsentCode>;
+  /** "+91 •••••• 7788": the number the code went to (always the person's own). */
+  phoneMasked?: string | null;
+  /** A sentence under the lead ("Ravi's profile is created after this."). */
+  note?: string;
   /** Called with the code that was typed. Throw the API error to show its words here. */
   onConfirm: (requestId: string, code: string) => Promise<void>;
   /** Overrides the confirm button's label. */
@@ -27,7 +31,7 @@ export interface ConsentCodeStepProps {
 
 type Phase = 'sending' | 'ready' | 'sendFailed' | 'confirming';
 
-export function ConsentCodeStep({ send, onConfirm, confirmLabel, now = Date.now, testID }: ConsentCodeStepProps) {
+export function ConsentCodeStep({ send, onConfirm, confirmLabel, phoneMasked, note, now = Date.now, testID }: ConsentCodeStepProps) {
   const { color: c } = useTheme();
   const [phase, setPhase] = useState<Phase>('sending');
   const [issued, setIssued] = useState<ConsentCode | null>(null);
@@ -40,13 +44,13 @@ export function ConsentCodeStep({ send, onConfirm, confirmLabel, now = Date.now,
   const sendRef = useRef(send);
   sendRef.current = send;
 
-  const ask = useCallback(async () => {
+  const ask = useCallback(async (channel?: 'SMS' | 'WHATSAPP') => {
     setPhase('sending');
     setCode('');
     setProblem(null);
     setSendProblem(null);
     try {
-      const r = await sendRef.current();
+      const r = await sendRef.current(channel);
       if (!alive.current) return;
       setIssued(r);
       setResendAt(now() + r.resendAfterSeconds * 1000);
@@ -106,9 +110,14 @@ export function ConsentCodeStep({ send, onConfirm, confirmLabel, now = Date.now,
       ) : null}
       {issued && (phase === 'ready' || phase === 'confirming') ? (
         <>
-          <Text variant="body" style={{ color: c.text.secondary }}>
-            {t('fam.code.sub', { n: length })}
+          <Text variant="body" style={{ color: c.text.secondary }} testID={`${testID}-lead`}>
+            {phoneMasked ? t(issued.channel === 'SMS' ? 'fam.code.subSms' : 'fam.code.subWhatsapp', { phone: phoneMasked }) : t('fam.code.sub', { n: length })}
           </Text>
+          {note ? (
+            <Text variant="caption" style={{ color: c.text.secondary }} testID={`${testID}-note`}>
+              {note}
+            </Text>
+          ) : null}
           <OtpField testID={`${testID}-otp`} value={code} onChangeText={setCode} length={length} error={problem ?? undefined} disabled={phase === 'confirming'} />
           {left > 0 ? (
             <Text variant="caption" style={{ color: c.text.secondary }} testID={`${testID}-wait`}>
@@ -117,6 +126,7 @@ export function ConsentCodeStep({ send, onConfirm, confirmLabel, now = Date.now,
           ) : (
             <LinkButton label={t('fam.code.resend')} onPress={() => void ask()} testID={`${testID}-resend`} />
           )}
+          {issued.channel !== 'SMS' && issued.smsAvailable ? <LinkButton tone="secondary" label={t('fam.code.useSms')} onPress={() => void ask('SMS')} testID={`${testID}-sms`} /> : null}
           <PrimaryButton
             testID={`${testID}-confirm`}
             label={phase === 'confirming' ? t('fam.code.confirming') : (confirmLabel ?? t('fam.code.confirm'))}

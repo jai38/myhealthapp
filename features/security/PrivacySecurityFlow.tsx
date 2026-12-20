@@ -18,6 +18,8 @@ import { captureBlockable, getAllowScreenshots, setAllowScreenshots } from '../.
 import { canUseAppLock, getLockAfter, isAppLockOn, lockMethod, setAppLock, setLockAfter, unlockWithDevice, withAyoreniOpenedUi } from '../../services/security/app-lock';
 import type { LockAfter, LockMethod } from '../../services/security/app-lock';
 import { A02Show } from '../signin/SecurityScreens';
+import { useCurrentProfile } from '../family/CurrentProfileProvider';
+import { WhoRow } from '../family/FamilyRows';
 import { AppLockView, PhonesView, PrivacyHome, RecoveryView } from './PrivacySecurityViews';
 import type { Load } from './PrivacySecurityViews';
 import { lockMethodName, maskCurrentNumber } from './securityModel';
@@ -85,6 +87,7 @@ export interface PrivacySecurityFlowProps {
 }
 
 export function PrivacySecurityFlow({ deps: overrides, onExit, onChangeNumber, onYourData, initialScreen = 'home', initialDeviceId }: PrivacySecurityFlowProps) {
+  const familyOn = useCurrentProfile().familyEnabled === true;
   const deps: PrivacyDeps = { ...defaultDeps, ...overrides };
   const d = useRef(deps);
   d.current = deps;
@@ -306,6 +309,7 @@ export function PrivacySecurityFlow({ deps: overrides, onExit, onChangeNumber, o
           onRecovery={() => setScreen('recovery')}
           onPhones={() => setScreen('phones')}
           onYourData={onYourData}
+          whoRow={familyOn ? <WhoRow /> : undefined}
           onRetry={() => void reload()}
         />
       );

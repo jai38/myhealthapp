@@ -448,3 +448,12 @@ export const textToneColor: Record<TextTone, string> = {
   link: color.text.link,
   danger: color.action.danger,
 };
+
+/**
+ * PR-06 v1.3: the Viewing bar. A violet used nowhere else, the same in both themes, with white words on it (contrast
+ * about 6.9:1). The status bar above it turns this colour too.
+ */
+export const viewingBar = { bg: '#5B3FD6', text: '#FFFFFF', chipBg: 'rgba(255,255,255,0.22)', pillBg: '#FFFFFF', pillText: '#5B3FD6' } as const;
+
+/** PR-06 avatar colours: you are blue, adults you manage are teal, children amber, pending requests grey. White initials. */
+export const avatarTone = { you: '#0062DB', adult: '#007358', child: '#9A5B00', pending: '#5B6B7F' } as const;

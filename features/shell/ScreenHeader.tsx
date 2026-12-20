@@ -6,6 +6,7 @@ import { Text } from '../../design/components/Foundations/Text';
 import { layout, space } from '../../design/tokens';
 import { shouldShowOfflineBanner } from '../../services/network/connectivity';
 import { useConnectivity } from '../../services/network/useConnectivity';
+import { HeaderSwitcher } from '../family/HeaderSwitcher';
 import { TodayBell } from '../notificationCentre/TodayBell';
 
 export interface ScreenHeaderProps {
@@ -14,6 +15,8 @@ export interface ScreenHeaderProps {
   variant?: 'title' | 'brand';
   /** Glass circles at the right of a Large Title (search). Use GlassCircleButton. */
   right?: React.ReactNode;
+  /** False on the Profile tab, which has its own Switch under the name. */
+  switcher?: boolean;
   testID?: string;
 }
 
@@ -27,14 +30,15 @@ export function useHeaderTopInset(): number {
 // Shared header for every tab, and the only place a tab screen pads the status bar (the Screen under it
 // pads nothing, A-SH-01). Transparent, so the mesh behind the tab shows through. When the offline banner is
 // showing it already covers the status bar area, so the header drops its own top inset.
-export function ScreenHeader({ title, variant = 'title', right, testID }: ScreenHeaderProps) {
+export function ScreenHeader({ title, variant = 'title', right, switcher = true, testID }: ScreenHeaderProps) {
   const topInset = useHeaderTopInset();
   return (
     <View style={{ paddingTop: topInset }} testID={testID && `${testID}-inset`}>
       {variant === 'brand' ? (
-        <AppHeader testID={testID} right={<TodayBell />} />
+        <AppHeader testID={testID} left={switcher ? <HeaderSwitcher /> : undefined} right={<TodayBell />} />
       ) : (
         <View style={styles.large}>
+          {switcher ? <HeaderSwitcher /> : null}
           <Text variant="display" numberOfLines={1} accessibilityRole="header" style={styles.largeTitle} testID={testID}>
             {title}
           </Text>

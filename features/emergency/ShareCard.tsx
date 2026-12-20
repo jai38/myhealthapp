@@ -13,6 +13,8 @@ import { Text } from '../../design/components/Foundations/Text';
 import { ThemeProvider, useTheme } from '../../design/theme';
 import { radius, space } from '../../design/tokens';
 import { t } from '../../design/strings';
+import { api } from '../../services/api/client';
+import { getActingProfile } from '../../services/profile/acting-profile';
 import type { EmergencyCard } from '../../services/emergency/emergency-card-types';
 import { shareCard, type ShareDeps, type ShareKind, type ShareOutcome } from '../../services/emergency/share-card';
 import { deviceShareDeps, type ImageTarget } from '../../services/emergency/share-device';
@@ -71,7 +73,11 @@ export function ShareCardSheet({ visible, card, onClose, makeDeps = deviceShareD
     await new Promise((r) => setTimeout(r, 50));
     const outcome: ShareOutcome = await shareCard(kind, kind === 'pdf' ? shareHtml(model) : '', deps);
     if (!live.current) return;
-    if (outcome === 'shared') onClose();
+    if (outcome === 'shared') {
+      // A manager sharing someone's card is recorded for the owner (open to View only). Best effort: sharing already happened.
+      if (getActingProfile()?.kind === 'managed') void api.post('/patient/emergency-card/share', {}).catch(() => undefined);
+      onClose();
+    }
     else setStep(outcome === 'unavailable' ? 'unavailable' : outcome === 'storageFull' ? 'storageFull' : 'failed');
   };
 

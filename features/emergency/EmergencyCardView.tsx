@@ -46,6 +46,8 @@ export interface EmergencyCardViewProps {
   fromPhone: boolean;
   receivedAt: string | null;
   onClose: () => void;
+  /** PR-06: whose card this is when it is not your own ("Emergency card · Mom"). */
+  forName?: string | null;
   onCall: (phone: string) => void;
   onEdit: () => void;
   onReviewed: () => void;
@@ -85,7 +87,7 @@ function CardBody(p: EmergencyCardViewProps) {
         <View style={styles.titleRow}>
           <Icon name="medical" size="sm" color={c.dose.missed.fg} />
           <CardText variant="overline" accessibilityRole="header" style={{ color: c.dose.missed.fg }} testID="ecard-title">
-            {t('ecard.title')}
+            {p.forName ? t('fam.ecard.for', { name: p.forName }) : t('ecard.title')}
           </CardText>
         </View>
         <Pressable

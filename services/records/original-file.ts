@@ -39,7 +39,7 @@ export async function runOriginal(
   for (const [i, page] of record.pages.entries()) {
     let uri: string | null = null;
     try {
-      const link = await api.pageSignedUrl(record.id, page.id);
+      const link = await api.pageSignedUrl(record.id, page.id, mode);
       const mime = link.mimeType || page.mimeType;
       uri = await deps.cacheUri(originalFileName(mime, i + 1));
       await deps.download(link.signedUrl, uri);

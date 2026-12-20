@@ -25,6 +25,8 @@ export interface MedicineRowProps {
   hint?: string;
   /** "Not sent yet": this dose's update waits on the phone to be sent (ED-01 §6). Shown with a cloud-off icon, never colour alone. */
   unsentLabel?: string;
+  /** PR-06: "by Asha", when a manager recorded this dose. Hidden when absent. */
+  by?: string | null;
   onPress?: () => void;
   onMore?: () => void;
   testID?: string;
@@ -42,6 +44,7 @@ export function MedicineRow({
   supplement = false,
   hint,
   unsentLabel,
+  by,
   onPress,
   onMore,
   testID,
@@ -57,6 +60,11 @@ export function MedicineRow({
       {sub ? (
         <Text variant="chip" tabular style={[styles.sub, { color: c.text.tertiary }]} testID={testID && `${testID}-sub`}>
           {sub}
+        </Text>
+      ) : null}
+      {by ? (
+        <Text variant="chip" style={[styles.sub, { color: c.text.tertiary }]} testID={testID && `${testID}-by`}>
+          {t('fam.by', { name: by })}
         </Text>
       ) : null}
       {unsentLabel ? (

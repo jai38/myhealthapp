@@ -81,6 +81,9 @@ export const HealthRecordSchema = z.object({
   id: z.string().min(1),
   title: z.string(),
   titleIsDefault: z.boolean(),
+  /** Who uploaded it and who last checked it (B3). Shown as "Added by Asha" / "Checked by Asha" when it was not you. */
+  addedBy: z.object({ name: z.string(), isYou: z.boolean(), isProfileOwner: z.boolean() }).nullish(),
+  checkedBy: z.object({ name: z.string(), isYou: z.boolean(), isProfileOwner: z.boolean() }).nullish(),
   /** The same as readingStatus, upper case, for older clients. */
   status: z.string().optional(),
   /** not_read only for a record made before Phase 5. */
@@ -173,7 +176,7 @@ export interface HealthRecordsApi {
   /** DELETE /records/:id: a soft delete (D3). There is no restore route. */
   deleteRecord(id: string): Promise<void>;
   /** GET /records/:id/pages/:pageId/signed-url: lasts 15 minutes at most; ask again when it ends. */
-  pageSignedUrl(id: string, pageId: string): Promise<PageSignedUrl>;
+  pageSignedUrl(id: string, pageId: string, purpose?: 'view' | 'share' | 'save'): Promise<PageSignedUrl>;
   /** GET /records/:id/pages/:pageId/render?page=N: one page of a PDF as a PNG (at most 1400 px), link of 900 s or less. 503 RENDER_UNAVAILABLE when it can't be drawn. */
   pageRenderUrl(id: string, pageId: string, page: number): Promise<PageSignedUrl>;
 
@@ -243,8 +246,9 @@ export function createHealthRecordsApi(client: ApiClient = api): HealthRecordsAp
       await client.delete(`/records/${encodeURIComponent(id)}`);
       void cancelLocalCheckReminder(id);
     },
-    pageSignedUrl: (id, pageId) =>
-      data(client.get(`/records/${encodeURIComponent(id)}/pages/${encodeURIComponent(pageId)}/signed-url`), PageSignedUrlSchema),
+    // The purpose is always sent: a View-only manager is refused `share` and `save` (403 VIEW_ONLY).
+    pageSignedUrl: (id, pageId, purpose = 'view') =>
+      data(client.get(`/records/${encodeURIComponent(id)}/pages/${encodeURIComponent(pageId)}/signed-url?purpose=${purpose}`), PageSignedUrlSchema),
     pageRenderUrl: (id, pageId, page) =>
       data(client.get(`/records/${encodeURIComponent(id)}/pages/${encodeURIComponent(pageId)}/render?page=${Math.max(1, Math.floor(page))}`), PageSignedUrlSchema),
 

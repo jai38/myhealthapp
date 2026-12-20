@@ -1,6 +1,8 @@
-// Add someone with a phone number (brief step 2): their number and what you may do. The reply is always the same
-// message (no lookup, whether or not the number uses Ayoreni); Send Invite offers the server's `shareText` to the share
-// sheet. The adult says yes from their own phone.
+// PR-06 Screen B1 "Add a profile": questions, not a form. What's their mobile number? What access are you asking for?
+// (nothing preselected). "What do you call them?" and "How are they related to you?" are not asked: the server has nowhere to keep
+// them on the sender's side (B3 stores a relationship only on the owner's side, at consent). The reply is always the same message
+// (no lookup, whether or not the number uses Ayoreni); Send Invite offers the server's `shareText` to the share sheet.
+// The adult says yes from their own phone.
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { PrimaryButton } from '../../design/components/Glass';
@@ -8,13 +10,14 @@ import { Text } from '../../design/components/Foundations/Text';
 import { space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
+import { authService } from '../../services/auth/auth-service';
 import type { FamilyAccessLevel, InviteReply } from '../../services/family/family-types';
-import { DEFAULT_REGION } from '../signin/countries';
+import { DEFAULT_REGION, type Region } from '../signin/countries';
 import { parseMobile } from '../signin/phoneNumber';
-import { ErrorNote, Field, InfoNote, LinkButton, PillButton } from '../signin/SigninParts';
+import { ErrorNote, FieldLabel, HeroIcon, LinkButton, PillButton } from '../signin/SigninParts';
 import { useFamilyApi } from './FamilyApiContext';
-import { AccessPicker, FamilyScreen, Section } from './FamilyParts';
-import { shareInvite } from './FamilyForms';
+import { AccessPicker, FamilyScreen } from './FamilyParts';
+import { PhoneField, shareInvite } from './FamilyForms';
 import type { FamilyNav } from './familyNav';
 import { familyErrorText } from './familyModel';
 import { useCurrentProfile } from './CurrentProfileProvider';
@@ -24,15 +27,19 @@ export function AddAdultScreen({ nav, share = shareInvite }: { nav: FamilyNav; s
   const api = useFamilyApi();
   const { refreshManaged } = useCurrentProfile();
   const [phone, setPhone] = useState('');
-  const [level, setLevel] = useState<FamilyAccessLevel>('VIEW');
+  const [region, setRegion] = useState<Region>(DEFAULT_REGION);
+  const [level, setLevel] = useState<FamilyAccessLevel | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reply, setReply] = useState<InviteReply | null>(null);
   const [shareNote, setShareNote] = useState<string | null>(null);
-  const parsed = parseMobile(phone, DEFAULT_REGION);
+  const parsed = parseMobile(phone, region);
+  const own = authService.getSession()?.phone;
+  const isOwnNumber = parsed !== null && !!own && own.replace(/\D/g, '').endsWith(parsed.e164.replace(/\D/g, '').slice(-10));
+  const ready = parsed !== null && level !== null && !isOwnNumber;
 
   const send = async () => {
-    if (!parsed || busy) return;
+    if (!parsed || !level || busy || !ready) return;
     setBusy(true);
     setError(null);
     try {
@@ -50,20 +57,25 @@ export function AddAdultScreen({ nav, share = shareInvite }: { nav: FamilyNav; s
       <FamilyScreen
         testID="add-adult-sent"
         title={t('fam.adult.sentTitle')}
-        lead={t('fam.adult.sentSub')}
         onBack={nav.back}
         footer={
           <View style={styles.stack}>
+            <PillButton label={t('fam.manage.sendInvite')} icon="share-outline" testID="add-adult-share" onPress={() => void share(reply.shareText).then((ok) => setShareNote(ok ? null : t('fam.adult.shareFailed')))} />
             <PrimaryButton testID="add-adult-done" label={t('fam.done')} onPress={nav.toManage} />
-            <LinkButton testID="add-adult-another" label={t('fam.adult.another')} onPress={() => { setReply(null); setPhone(''); setShareNote(null); }} />
+            <LinkButton testID="add-adult-another" label={t('fam.adult.another')} onPress={() => { setReply(null); setPhone(''); setLevel(null); setShareNote(null); }} />
           </View>
         }
       >
-        <InfoNote body={reply.message} testID="add-adult-message" />
-        <Text variant="caption" style={{ color: c.text.secondary }}>
-          {t('fam.adult.shareHint')}
+        <HeroIcon name="checkmark-circle" tone="teal" />
+        <Text variant="body" style={{ color: c.text.primary }} testID="add-adult-message">
+          {reply.message}
         </Text>
-        <PillButton label={t('fam.manage.sendInvite')} icon="share-outline" testID="add-adult-share" onPress={() => void share(reply.shareText).then((ok) => setShareNote(ok ? null : t('fam.adult.shareFailed')))} />
+        <Text variant="bodyStrong" style={{ color: c.text.primary }}>
+          {t('fam.adult.sentNothing')}
+        </Text>
+        <Text variant="caption" style={{ color: c.text.secondary }}>
+          {t('fam.adult.sentExpires')}
+        </Text>
         {shareNote ? <ErrorNote body={shareNote} testID="add-adult-share-failed" /> : null}
       </FamilyScreen>
     );
@@ -73,16 +85,14 @@ export function AddAdultScreen({ nav, share = shareInvite }: { nav: FamilyNav; s
     <FamilyScreen
       testID="add-adult"
       title={t('fam.adult.title')}
-      lead={t('fam.adult.sub')}
       onBack={nav.back}
-      footer={<PrimaryButton testID="add-adult-send" label={busy ? t('fam.adult.sending') : t('fam.adult.send')} onPress={() => void send()} disabled={!parsed || busy} />}
+      footer={<PrimaryButton testID="add-adult-send" label={busy ? t('fam.adult.sending') : t('fam.adult.send')} onPress={() => void send()} disabled={!ready || busy} />}
     >
-      <Section title={t('fam.adult.phone')} subtitle={t('fam.adult.sub')}>
-        <Field testID="add-adult-phone" label={t('fam.adult.phone')} hideLabel value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
-      </Section>
-      <Section title={t('fam.adult.accessTitle')} subtitle={t('fam.adult.accessSub')}>
+      <PhoneField testID="add-adult-phone" label={t('fam.adult.phone')} value={phone} onChangeText={setPhone} region={region} onRegionChange={setRegion} error={isOwnNumber ? t('fam.adult.ownNumber') : null} />
+      <View style={styles.stack}>
+        <FieldLabel label={t('fam.adult.accessTitle')} />
         <AccessPicker testID="add-adult-level" value={level} onChange={setLevel} />
-      </Section>
+      </View>
       {error ? <ErrorNote body={error} testID="add-adult-error" /> : null}
     </FamilyScreen>
   );

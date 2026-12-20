@@ -213,7 +213,7 @@ describe('Share Original and Save to Files (R-DOC-02 §7, rules 5 and 6)', () =>
     const a = api();
     const { d, log } = deps();
     expect(await runOriginal('share', record(), a, d)).toBe('done');
-    expect(a.pageSignedUrl.mock.calls).toEqual([['rec-1', 'p1'], ['rec-1', 'p2']]);
+    expect(a.pageSignedUrl.mock.calls).toEqual([['rec-1', 'p1', 'share'], ['rec-1', 'p2', 'share']]);
     expect(log.filter((l) => l.startsWith('remove:'))).toHaveLength(2);
     // No title, type, date or record id is in a file name that leaves the app (rule 8).
     expect(log.filter((l) => l.startsWith('cache:'))).toEqual(['cache:ayoreni-record-page-1.jpg', 'cache:ayoreni-record-page-2.jpg']);

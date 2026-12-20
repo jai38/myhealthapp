@@ -21,15 +21,23 @@ export function dateWord(iso: string | null | undefined): string {
   return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 }
 
-/** "8:30 pm on 21 Dec": when a cooling-off ends. */
+/** "19 Dec": a day without the year (the boards: "since 19 Dec", "Sent 18 Dec"). */
+export function dayWord(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (!Number.isFinite(d.getTime())) return '';
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+}
+
+/** "21 Dec, 9:40 PM": when a cooling-off ends (PR-06: "Ravi can take over from 3 Mar, 9:40 PM"). */
 export function whenWord(iso: string | null | undefined): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (!Number.isFinite(d.getTime())) return '';
   const h = d.getHours();
   const m = String(d.getMinutes()).padStart(2, '0');
-  const clock = `${h % 12 === 0 ? 12 : h % 12}:${m} ${h < 12 ? 'am' : 'pm'}`;
-  return `${clock} on ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  const clock = `${h % 12 === 0 ? 12 : h % 12}:${m} ${h < 12 ? 'AM' : 'PM'}`;
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}, ${clock}`;
 }
 
 export function activityWord(action: string): string {
@@ -111,6 +119,8 @@ export type ClaimOutcome =
   | { kind: 'cooling'; availableAt: string | null }
   | { kind: 'wrong'; attemptsLeft: number }
   | { kind: 'cancelled' }
+  | { kind: 'expired' }
+  | { kind: 'notYet'; availableOn: string | null }
   | { kind: 'exists' }
   | { kind: 'none' }
   | { kind: 'missing' }
@@ -126,6 +136,12 @@ export function claimOutcome(e: unknown): ClaimOutcome {
       return { kind: 'wrong', attemptsLeft: Number(errorDetails(e).attemptsLeft ?? 0) };
     case 'CLAIM_CANCELLED':
       return { kind: 'cancelled' };
+    case 'HANDOVER_CODE_EXPIRED':
+      return { kind: 'expired' };
+    case 'NOT_YET_18': {
+      const on = errorDetails(e).availableOn;
+      return { kind: 'notYet', availableOn: typeof on === 'string' ? on : null };
+    }
     case 'CLAIM_ACCOUNT_EXISTS':
       return { kind: 'exists' };
     case 'HANDOVER_CODE_REQUIRED':
@@ -145,6 +161,10 @@ export function claimOutcomeText(o: ClaimOutcome): string {
       return o.attemptsLeft === 1 ? t('fam.claim.wrong1') : t('fam.claim.wrong', { n: o.attemptsLeft });
     case 'cancelled':
       return t('fam.claim.cancelled');
+    case 'expired':
+      return t('fam.claim.expired');
+    case 'notYet':
+      return t('fam.claim.cooling', { when: dateWord(o.availableOn) || t('fam.claim.birthday') });
     case 'exists':
       return t('fam.claim.exists');
     case 'none':
@@ -195,11 +215,11 @@ export function isChildDob(dob: DateParts | null, today: DateParts): boolean {
 
 export const isActive = (p: ManagedProfile): boolean => p.status === 'ACTIVE';
 /** Profiles that can be opened: active, and the owner's account is not paused or closing. */
-export const canOpenProfile = (p: ManagedProfile): boolean => p.status === 'ACTIVE' && p.available;
+export const canOpenProfile = (p: ManagedProfile): boolean => p.status === 'ACTIVE' && p.available && p.paused !== true;
 export const isChildProfile = (p: ManagedProfile): boolean => p.kind === 'DEPENDENT' && p.dependent !== null;
 
 export function profileSubtitle(p: ManagedProfile): string {
-  if (!p.available) return t('fam.ownerPausedRow');
+  if (!p.available || p.paused === true) return t('fam.ownerPausedRow');
   if (p.status !== 'ACTIVE') return t(`fam.status.${p.status}` as StringKey);
   return isChildProfile(p)
     ? t('fam.manage.childSub', { access: accessWord(p.accessLevel) })
@@ -231,6 +251,9 @@ export const OWNER_ONLY_TYPES: readonly string[] = [
   'download_ready',
   'family_request',
   'family_access_removed',
+  'family_schedule_changed',
+  'family_full_access_request',
+  'family_emergency_shared',
 ];
 
 /** On a managed profile, the owner-only items are left out even if a server sent them. */
@@ -238,7 +261,7 @@ export function visibleOnProfile<T extends Pick<NotificationItem, 'type'>>(items
   return managed ? items.filter((i) => !OWNER_ONLY_TYPES.includes(i.type)) : [...items];
 }
 
-export const FAMILY_TYPES = ['family_request', 'family_access_removed', 'family_turns_18', 'family_claimed', 'family_not_confirmed'] as const;
+export const FAMILY_TYPES = ['family_request', 'family_access_removed', 'family_turns_18', 'family_claimed', 'family_not_confirmed', 'family_schedule_changed', 'family_full_access_request', 'family_emergency_shared'] as const;
 export const isFamilyType = (type: string): boolean => (FAMILY_TYPES as readonly string[]).includes(type);
 
 export function param(item: { params?: Record<string, unknown> | null }, key: string): string | null {
@@ -274,6 +297,10 @@ export function familyRowText(item: Pick<NotificationItem, 'type' | 'title' | 'd
           return { title: t('fam.nb.claimed.objected', { by: by || t('fam.ho.pendingByOtherNoName'), name }), detail: item.detail };
         case 'cancelled':
           return { title: t('fam.nb.claimed.cancelled', { name }), detail: item.detail };
+        case 'wrong_tries':
+          return { title: t('fam.nb.claimed.wrongTries'), detail: t('fam.nb.claimed.wrongTriesDetail') };
+        case 'account_exists':
+          return { title: t('fam.nb.claimed.accountExists', { name }), detail: item.detail };
         default:
           return null;
       }
@@ -310,3 +337,46 @@ export function familyTarget(item: Pick<NotificationItem, 'type' | 'opens' | 'pa
 
 /** The version of the family consent wording the person saw. Sent with every consent, so the dated receipt names it. */
 export const FAMILY_NOTICE_VERSION = '2026-12-family-v1';
+
+// ---- My alerts about one person ------------------------------------------------------------------------------
+
+/** The two alert switches the server understands today, read from the one alert level (ALL, CRITICAL_ONLY, NONE). */
+export function levelToSwitches(level: AlertLevel): { reminders: boolean; notConfirmed: boolean } {
+  return { reminders: level === 'ALL', notConfirmed: level !== 'NONE' };
+}
+
+/** The alert level after one switch changes. Turning "Doses not confirmed yet" off turns everything off; a guardian never reaches NONE. */
+export function switchesToLevel(next: { reminders: boolean; notConfirmed: boolean }): AlertLevel {
+  if (!next.notConfirmed) return 'NONE';
+  return next.reminders ? 'ALL' : 'CRITICAL_ONLY';
+}
+
+/** The day Start Handover opens: 30 days before the 18th birthday (PR-06 §10). */
+export function handoverOpensOn(turnsEighteenOn: string | null | undefined): string | null {
+  if (!turnsEighteenOn) return null;
+  const d = new Date(`${turnsEighteenOn.slice(0, 10)}T00:00:00Z`);
+  if (!Number.isFinite(d.getTime())) return null;
+  d.setUTCDate(d.getUTCDate() - 30);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Whole days from `now` to an ISO day (negative once it has passed). */
+export function daysUntil(iso: string | null | undefined, now: number = Date.now()): number | null {
+  if (!iso) return null;
+  const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`).getTime();
+  if (!Number.isFinite(d)) return null;
+  const today = new Date(now);
+  const t0 = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  return Math.round((d - t0) / 86_400_000);
+}
+
+/** Whole years old on `now`, from a date of birth. */
+export function ageYears(dob: string | null | undefined, now: number = Date.now()): number | null {
+  if (!dob) return null;
+  const [y, m, d] = dob.slice(0, 10).split('-').map(Number);
+  if (!y || !m || !d) return null;
+  const n = new Date(now);
+  let age = n.getFullYear() - y;
+  if (n.getMonth() + 1 < m || (n.getMonth() + 1 === m && n.getDate() < d)) age -= 1;
+  return age;
+}

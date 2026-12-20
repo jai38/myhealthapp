@@ -6,7 +6,7 @@ import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-nativ
 import { Icon } from '../../design/components/Foundations/Icon';
 import { MedicineIcon } from '../../design/components/Foundations/MedicineIcon';
 import { Text } from '../../design/components/Foundations/Text';
-import { font, radius, size, space } from '../../design/tokens';
+import { font, radius, size, space, viewingBar } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t, type StringKey } from '../../design/strings';
 import { endsSwipeDismiss, startsSwipe, toneFor, type IconTone, type QuickAction, type RowModel } from './centreModel';
@@ -144,6 +144,13 @@ export function NotificationRow({ row, busy = false, onOpen, onMenu, onAction, o
               )}
             </View>
             <View style={styles.words}>
+              {row.forName && !row.done ? (
+                <View testID={`nb-row-${row.key}-for`} style={[styles.forChip, { backgroundColor: viewingBar.bg }]}>
+                  <Text variant="caption2" style={{ color: viewingBar.text }}>
+                    {t('fam.nb.for', { name: row.forName })}
+                  </Text>
+                </View>
+              ) : null}
               <Text variant={small ? 'caption' : 'bodyStrong'} style={{ color: small ? c.text.secondary : c.text.primary }} testID={`nb-row-${row.key}-title`}>
                 {row.title}
               </Text>
@@ -193,6 +200,7 @@ export function NotificationRow({ row, busy = false, onOpen, onMenu, onAction, o
 }
 
 const styles = StyleSheet.create({
+  forChip: { alignSelf: 'flex-start', borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: 1 },
   wrap: { overflow: 'hidden' },
   backdrop: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'flex-end', justifyContent: 'center', paddingRight: space.xl },
   row: { paddingLeft: space.md, paddingVertical: space.sm, gap: space.sm },

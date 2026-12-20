@@ -16,8 +16,8 @@ import { PrivacySecurityRow } from '../security/PrivacySecurityRow';
 import { ProfileTabView } from '../profile/ProfileTab';
 import { NavRow, RowGroup, SectionLabel } from '../profile/ProfileParts';
 import { useCurrentProfile } from '../family/CurrentProfileProvider';
-import { FamilySection } from '../family/FamilySection';
-import { useFamilyNav } from '../family/familyNav';
+import { SwitchLink } from '../family/HeaderSwitcher';
+import { FamilyRow } from '../family/FamilyRows';
 import { headerLine, initialsOf, maskPhone } from '../profile/profileModel';
 import { useAccountSummary } from '../profile/useAccountSummary';
 import { useResource } from '../profile/useResource';
@@ -36,9 +36,9 @@ export interface AccountContentProps {
 export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSignedOut }) => {
   const clearance = useTabBarClearance();
   const router = useRouter();
-  const familyNav = useFamilyNav();
   // Phase 12: on someone else's profile the header names them, and the account's own sign-in settings stay out of sight.
-  const { isManaged, current } = useCurrentProfile();
+  const { isManaged, current, familyEnabled, managed } = useCurrentProfile();
+  const isChild = isManaged && current ? managed.some((m) => m.profileId === current.profileId && m.kind === 'DEPENDENT') : false;
   const health = useResource(healthProfileStore);
   const contact = useResource(emergencyContactStore);
   const [session, setSession] = useState<UserSession | null>(authService.getSession());
@@ -113,12 +113,16 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
             onOpenAllergies={() => router.push('/allergies')}
             onOpenContact={() => router.push('/emergency-contact')}
             onEdit={phoneSession && !isManaged ? () => router.push('/personal-details') : undefined}
+            avatarKind={familyEnabled === true ? (!isManaged ? 'you' : isChild ? 'child' : 'adult') : undefined}
+            switchSlot={familyEnabled === true ? <SwitchLink /> : undefined}
+            healthLabel={isManaged ? t('fam.profile.health', { name: name.split(' ')[0] ?? name }).toUpperCase() : undefined}
+            ownerNote={isManaged ? t('fam.profile.ownerNote', { name: name.split(' ')[0] ?? name }) : undefined}
           >
-            <FamilySection nav={{ manage: familyNav.toManage, who: familyNav.toWho, requests: () => familyNav.toRequest() }} />
             {isManaged ? null : (
             <View style={styles.group}>
               <SectionLabel>{t('pr1.groupAccount')}</SectionLabel>
               <RowGroup testID="profile-account-group">
+                {familyEnabled === true ? <FamilyRow /> : null}
                 {phoneSession ? <PrivacySecurityRow /> : null}
                 <NavRow
                   testID="profile-row-settings"

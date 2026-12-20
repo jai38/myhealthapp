@@ -12,12 +12,13 @@ import { AddAdultScreen } from '../family/AddAdultScreen';
 import { AddChildScreen, EMPTY_CHILD } from '../family/AddChildScreen';
 import { ClaimStep } from '../family/ClaimStep';
 import { DeletionWarningNote } from '../family/DeletionWarningNote';
-import { FamilySectionView } from '../family/FamilySection';
+import { FamilyRowView, WhoRowView } from '../family/FamilyRows';
+import { HeaderSwitcherView } from '../family/HeaderSwitcher';
 import { HandoverScreen } from '../family/HandoverScreen';
 import { IncomingRequestScreen } from '../family/IncomingRequestScreen';
 import { LinkSettingsScreen } from '../family/LinkSettingsScreen';
 import { ManageProfilesScreen } from '../family/ManageProfilesScreen';
-import { NoticeBannerView, ViewingBarView } from '../family/ViewingBar';
+import { NoticeBannerView, UnavailableView, ViewingBarView } from '../family/ViewingBar';
 import { ProfileSwitcherView } from '../family/ProfileSwitcher';
 import { WhoCanSeeScreen } from '../family/WhoCanSeeScreen';
 import { WhoKeepsAccessScreen } from '../family/WhoKeepsAccess';
@@ -44,18 +45,20 @@ const tomorrow = () => new Date(Date.now() + 24 * 3600_000).toISOString();
 
 export const FAMILY_PREVIEW_STATES: Record<string, () => React.ReactElement> = {
   // The Profile tab's section and the switcher
-  section: () => <DetailLayout testID="fp" title="Profile"><FamilySectionView viewing={null} incoming={0} nav={{ manage: noop, who: noop, requests: noop }} onSwitch={noop} /></DetailLayout>,
-  'section-requests': () => <DetailLayout testID="fp" title="Profile"><FamilySectionView viewing={null} incoming={2} nav={{ manage: noop, who: noop, requests: noop }} onSwitch={noop} /></DetailLayout>,
-  'section-managed': () => <DetailLayout testID="fp" title="Mom Test"><FamilySectionView viewing="Mom Test" incoming={0} nav={{ manage: noop, who: noop, requests: noop }} onSwitch={noop} /></DetailLayout>,
-  switcher: () => <ProfileSwitcherView visible selfName="Asha Test" currentProfileId={null} managed={[FAKE_MOM, FAKE_CHILD, PAUSED]} onPickSelf={noop} onPick={noop} onClose={noop} />,
+  'row-family': () => <DetailLayout testID="fp" title="Profile"><FamilyRowView subtitle="You manage 2 · 1 pending" onPress={noop} /></DetailLayout>,
+  'row-who': () => <DetailLayout testID="fp" title="Privacy & Security"><WhoRowView subtitle="2 people · Asha (Full access), Ravi (View only)" onPress={noop} /></DetailLayout>,
+  'header-switcher': () => <DetailLayout testID="fp" title="Today header with the profile switcher"><HeaderSwitcherView name="Asha Test" kind="you" onPress={noop} /></DetailLayout>,
+  switcher: () => <ProfileSwitcherView visible selfName="Asha Test" currentProfileId={null} managed={[FAKE_MOM, FAKE_CHILD, PAUSED]} onPickSelf={noop} onPick={noop} onClose={noop} onEmergency={noop} onFamily={noop} />,
+  'switcher-error': () => <ProfileSwitcherView visible selfName="Asha Test" currentProfileId={null} managed={[FAKE_MOM]} onPickSelf={noop} onPick={noop} onClose={noop} onEmergency={noop} onFamily={noop} failed={{ name: 'Mom Test', onRetry: noop }} />,
   'switcher-empty': () => <ProfileSwitcherView visible selfName="Asha Test" currentProfileId={null} managed={[]} onPickSelf={noop} onPick={noop} onClose={noop} />,
   // The Viewing bar and the removed-access notice
   bar: () => <ViewingBarView name="Mom Test" viewOnly={false} onSwitchBack={noop} topInset={24} />,
   'bar-view-only': () => <ViewingBarView name="Mom Test" viewOnly onSwitchBack={noop} topInset={24} />,
-  notice: () => <NoticeBannerView notice={{ kind: 'access_removed', name: 'Mom Test' }} onDismiss={noop} topInset={24} />,
-  'notice-no-name': () => <NoticeBannerView notice={{ kind: 'access_removed', name: null }} onDismiss={noop} topInset={24} />,
+  notice: () => <NoticeBannerView notice={{ kind: 'access_removed', name: 'Mom Test' }} onDismiss={noop} />,
+  'notice-no-name': () => <NoticeBannerView notice={{ kind: 'access_removed', name: null }} onDismiss={noop} />,
+  paused: () => <UnavailableView name="Mom Test" onDismiss={noop} />,
   // Manage profiles
-  manage: () => frame({ profiles: [FAKE_MOM, CHILD_TWO, VIEW_MOM && { ...VIEW_MOM, grantId: 'g-v', profileId: 'p-v', name: 'Uncle Test' }], sentRequests: [FAKE_SENT] }, <ManageProfilesScreen nav={nav} />),
+  manage: () => frame({ profiles: [FAKE_MOM, CHILD_TWO, { ...VIEW_MOM, grantId: 'g-v', profileId: 'p-v', name: 'Uncle Test' }], sentRequests: [{ ...FAKE_SENT, sentAt: '2026-12-18T09:00:00.000Z', canResend: true }], closed: [{ requestId: 'r-exp', kind: 'ADULT_MANAGE', status: 'EXPIRED', phoneMasked: '+91 ••••• ••987', accessLevel: 'VIEW', profileId: null, sentAt: '2026-12-01T09:00:00.000Z' }] }, <ManageProfilesScreen nav={nav} />),
   'manage-empty': () => frame({ profiles: [] }, <ManageProfilesScreen nav={nav} />),
   'manage-paused': () => frame({ profiles: [PAUSED] }, <ManageProfilesScreen nav={nav} />),
   'manage-limit': () => frame({ profiles: TO_MANY(5) }, <ManageProfilesScreen nav={nav} />),
@@ -63,17 +66,18 @@ export const FAMILY_PREVIEW_STATES: Record<string, () => React.ReactElement> = {
   // Adding
   'add-adult': () => frame({}, <AddAdultScreen nav={nav} />),
   'add-child': () => frame({}, <AddChildScreen nav={nav} />),
-  'add-child-consent': () => frame({}, <AddChildScreen nav={nav} start={{ step: 2, form: { ...EMPTY_CHILD, fullName: 'Riya Test', dateOfBirth: { year: 2015, month: 5, day: 5 }, gender: 'FEMALE' } }} />),
-  'add-child-code': () => frame({}, <AddChildScreen nav={nav} installId={async () => 'install-preview'} start={{ step: 3, form: { ...EMPTY_CHILD, fullName: 'Riya Test', dateOfBirth: { year: 2015, month: 5, day: 5 }, gender: 'FEMALE', declared: true } }} />),
+  'add-child-consent': () => frame({}, <AddChildScreen nav={nav} />),
+  'add-child-code': () => frame({}, <AddChildScreen nav={nav} installId={async () => 'install-preview'} start={{ step: 2, form: { ...EMPTY_CHILD, fullName: 'Riya Test', dateOfBirth: { year: 2015, month: 5, day: 5 }, gender: 'FEMALE', declared: true } }} />),
   // The request on the adult's own phone
-  request: () => frame({ incoming: [FAKE_INCOMING] }, <IncomingRequestScreen nav={nav} />),
+  request: () => frame({ incoming: [{ ...FAKE_INCOMING, requester: { name: 'Asha Test', phoneLast4: '3210' }}] }, <IncomingRequestScreen nav={nav} />),
+  'request-guardian-declare': () => frame({ incoming: [{ ...FAKE_INCOMING, role: 'GUARDIAN', profile: { name: 'Riya Test' } }] }, <IncomingRequestScreen nav={nav} />),
   'request-code': () => frame({ incoming: [FAKE_INCOMING] }, <IncomingRequestScreen nav={nav} installId={async () => 'install-preview'} startStage="code" />),
   'request-allowed': () => frame({ incoming: [FAKE_INCOMING] }, <IncomingRequestScreen nav={nav} startStage="allowed" />),
   'request-guardian': () => frame({ incoming: [{ ...FAKE_INCOMING, role: 'GUARDIAN', profile: { name: 'Riya Test' } }] }, <IncomingRequestScreen nav={nav} />),
   'request-many': () => frame({ incoming: [FAKE_INCOMING, { ...FAKE_INCOMING, grantId: 'g2', requester: { name: 'Ravi Test' }, accessLevel: 'VIEW' }] }, <IncomingRequestScreen nav={nav} />),
   'request-none': () => frame({ incoming: [] }, <IncomingRequestScreen nav={nav} />),
   // Who can see my profile
-  who: () => frame({ access: FAKE_ACCESS, activity: FAKE_ACTIVITY }, <WhoCanSeeScreen nav={nav} />),
+  who: () => frame({ incoming: [{ ...FAKE_INCOMING, requester: { name: 'Meena Test', phoneLast4: '5512' }, accessLevel: 'VIEW' }], access: [{ ...FAKE_ACCESS[0]!, relationship: 'CHILD' }, { ...FAKE_ACCESS[1]!, accessLevel: 'VIEW', asksForFullAccess: true }], blocked: [{ blockId: 'b1', phoneMasked: '+91 •••••• 1122', blockedAt: '2026-12-19T09:00:00.000Z' }], activity: FAKE_ACTIVITY }, <WhoCanSeeScreen nav={nav} />),
   'who-empty': () => frame({ access: [], activity: [] }, <WhoCanSeeScreen nav={nav} />),
   'who-decision': () => frame({ access: [{ ...FAKE_ACCESS[0]!, status: 'PENDING_OWNER_DECISION', needsDecision: true, canChange: false, canRemove: true }], activity: FAKE_ACTIVITY }, <WhoCanSeeScreen nav={nav} />),
   // Per-link settings and the child extras

@@ -31,7 +31,7 @@ export function EmergencyPill({ onPress }: { onPress: () => void }) {
 
 export function ProfileHeader() {
   const router = useRouter();
-  return <ScreenHeader title={t('nav.profile')} right={<EmergencyPill onPress={() => router.push('/emergency-card')} />} />;
+  return <ScreenHeader switcher={false} title={t('nav.profile')} right={<EmergencyPill onPress={() => router.push('/emergency-card')} />} />;
 }
 
 const styles = StyleSheet.create({

@@ -21,6 +21,7 @@ export function ClaimStep({ onClaimed, onSkip, now = Date.now, prefill }: { onCl
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
+  const [exists, setExists] = useState(false);
   const ready = dob !== null && code.length === HANDOVER_CODE_LENGTH;
 
   const submit = async () => {
@@ -34,7 +35,8 @@ export function ClaimStep({ onClaimed, onSkip, now = Date.now, prefill }: { onCl
       const o = claimOutcome(e);
       setProblem(claimOutcomeText(o));
       // Cancelled or no handover: nothing more to try here. Wrong details keep the form so the digit can be fixed.
-      setLocked(o.kind === 'cancelled' || o.kind === 'none' || o.kind === 'exists');
+      setLocked(o.kind === 'cancelled' || o.kind === 'none' || o.kind === 'exists' || o.kind === 'expired');
+      if (o.kind === 'exists') setExists(true);
       if (o.kind === 'wrong') setCode('');
     } finally {
       setBusy(false);
@@ -49,6 +51,17 @@ export function ClaimStep({ onClaimed, onSkip, now = Date.now, prefill }: { onCl
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // PR-06 "hasacct": this number already has its own account, so the old record cannot be taken over yet.
+  if (exists) {
+    return (
+      <SigninLayout testID="claim-exists" footer={<PrimaryButton testID="claim-exists-ok" label={t('fam.noticeDismiss')} onPress={onSkip} />}>
+        <HeroIcon name="information-circle-outline" />
+        <Title>{t('fam.claim.existsTitle')}</Title>
+        <Lead>{t('fam.claim.existsBody')}</Lead>
+      </SigninLayout>
+    );
+  }
 
   return (
     <SigninLayout

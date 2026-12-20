@@ -17,6 +17,7 @@ import { Skeleton } from '../../design/components/Feedback/Skeleton';
 import { radius, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
+import { useCanWrite } from '../family/CurrentProfileProvider';
 import type { HealthRecordDetail, RecordPage } from '../../services/records/health-records-service';
 import type { DocumentType, Reading } from '../../services/records/reading-types';
 import type { FinishReminderApi } from '../notifications/FinishReminder';
@@ -139,6 +140,7 @@ function statusDetail(view: RecordStatusView, saved: boolean, needAttention: num
 }
 
 export function RecordDetail(p: RecordDetailProps) {
+  const canWrite = useCanWrite();
   const { color: c } = useTheme();
   const r = p.record;
   const status = r ? recordStatus(r) : { kind: 'notRead' as const };
@@ -263,6 +265,7 @@ export function RecordDetail(p: RecordDetailProps) {
         visible={p.menuOpen}
         onClose={p.onCloseMenu}
         canSave={!r.isRestricted}
+        viewOnly={!canWrite}
         onChangeType={p.onAskChangeType ?? (() => undefined)}
         onShare={p.onAskShare ?? (() => undefined)}
         onSave={p.onAskSave ?? (() => undefined)}
