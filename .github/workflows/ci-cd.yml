@@ -65,10 +65,16 @@ jobs:
         run: npm ci
 
       - name: Export Static Web Bundle
+        # The Pages preview talks to the dev copy (synthetic data) only, never prod (security review M7).
+        # The build fails if the dev API address is missing or is the prod one.
         env:
-          EXPO_PUBLIC_API_URL: https://b3tvclkxnc.execute-api.ap-south-1.amazonaws.com/api/v1
+          EXPO_PUBLIC_APP_ENV: dev
+          EXPO_PUBLIC_DEV_API_URL: https://xql2eh3n05.execute-api.ap-south-1.amazonaws.com/api/v1
           EXPO_BASE_URL: /myhealthapp
-        run: npx expo export -p web
+        run: |
+          test -n "$EXPO_PUBLIC_DEV_API_URL" || { echo "EXPO_PUBLIC_DEV_API_URL is not set"; exit 1; }
+          case "$EXPO_PUBLIC_DEV_API_URL" in *b3tvclkxnc*) echo "The web build must not point at the prod API"; exit 1;; esac
+          npx expo export -p web
 
       - name: Setup Pages
         uses: actions/configure-pages@v4
@@ -82,88 +88,9 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
 
-  # The backend runs on AWS Mumbai since the Phase 2 cutover; Render and v0.1.0-preview are retired.
-  # One matrix entry per backend, so a second environment (for example a test copy) can be added here.
-  #
-  # Runs on every push to main (as before), and on a manual run (workflow_dispatch) from any
-  # branch, so a phase branch can be tried on a phone before it merges. A branch run only
-  # uploads the APK as an Actions artifact: no EAS cloud build, no GitHub release, no Pages.
-  build-android-apk:
-    name: Build Android APK (${{ matrix.backend }})
-    needs: test
-    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - backend: aws
-            api_url: https://b3tvclkxnc.execute-api.ap-south-1.amazonaws.com/api/v1
-            release_tag: v0.2.0-aws-preview
-            release_title: MyHealth Android Preview (AWS Mumbai)
-            eas_profile: preview
-    env:
-      EXPO_PUBLIC_API_URL: ${{ matrix.api_url }}
-
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: 'npm'
-
-      - name: Setup Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - name: Install Dependencies
-        run: npm ci
-
-      - name: Setup EAS CLI
-        uses: expo/expo-github-action@v8
-        with:
-          eas-version: latest
-          token: ${{ secrets.EXPO_TOKEN }}
-
-      - name: Try EAS Cloud Build (if quota available)
-        if: matrix.eas_profile != '' && github.ref == 'refs/heads/main'
-        run: |
-          if [ -n "${{ secrets.EXPO_TOKEN }}" ]; then
-            echo "Attempting EAS Cloud Build..."
-            eas build --platform android --profile ${{ matrix.eas_profile }} --non-interactive --no-wait || echo "EAS Cloud quota reached or failed; will compile APK locally on runner."
-          fi
-
-      - name: Prebuild Native Android Project
-        run: npx expo prebuild --platform android --clean --no-install
-
-      - name: Build Standalone Android Release APK with Gradle
-        working-directory: android
-        run: ./gradlew assembleRelease --no-daemon
-
-      - name: Upload Android APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          # main keeps its name; a branch run adds the run number, so builds don't overwrite.
-          name: myhealthapp-preview-apk-${{ matrix.backend }}${{ github.ref != 'refs/heads/main' && format('-branch-run-{0}', github.run_number) || '' }}
-          path: android/app/build/outputs/apk/release/*.apk
-          retention-days: 14
-
-      - name: Update GitHub Release with Standalone APK
-        if: success() && github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          APK_PATH=$(ls android/app/build/outputs/apk/release/*.apk | head -n 1)
-          if [ -f "$APK_PATH" ]; then
-            echo "Publishing release APK $APK_PATH to ${{ matrix.release_tag }}..."
-            gh release upload "${{ matrix.release_tag }}" "$APK_PATH" --clobber --repo ${{ github.repository }} || \
-            gh release create "${{ matrix.release_tag }}" "$APK_PATH" --title "${{ matrix.release_title }}" --notes "Standalone Android Release APK. API: ${{ matrix.api_url }}. Test accounts and synthetic data only." --prerelease --repo ${{ github.repository }}
-          fi
+  # Removed (security review H5): the job that built a debug-signed com.ayoreni.app APK pointed at the prod API on
+  # every push to main and published it to a public GitHub release. Release builds of the real app
+  # are made only through EAS with Play App Signing (owner step O6). The dev app below is the only APK built here.
 
   # The dev app ("Ayoreni Dev", com.ayoreni.app.dev) on the dev backend, which has synthetic
   # data. It installs alongside the real app (see app.config.js). Built only on a manual run

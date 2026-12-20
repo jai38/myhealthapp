@@ -5,12 +5,39 @@
 import React, { createContext, useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { t } from '../../design/strings';
-import { getLockAfter, isAppLockOn, isAyoreniOpenedUiActive, shouldLockOnReturn, unlockWithDevice } from '../../services/security/app-lock';
+import { getLockAfter, isAppLockOn, isAppLockOnFailClosed, isAyoreniOpenedUiActive, shouldLockOnReturn, unlockWithDevice } from '../../services/security/app-lock';
 import type { AppStateName } from '../../services/security/app-lock';
 import { A01Locked } from './SecurityScreens';
 
 /** True while app lock is covering the app. Read by anything that must wait for the person to unlock (the Emergency card shortcut). */
 export const AppLockStateContext = createContext<boolean>(false);
+
+// Navigation asked for while the gate is covering the app (a tapped reminder on a cold start) waits here and runs once
+// the app is open. Outside a gate (tests, previews) nothing waits.
+let gateOpen = true;
+let recentUnlockAt = 0;
+const waitingForOpen: Array<() => void> = [];
+
+/** Runs `fn` now when no lock is covering the app, else right after the person unlocks. */
+export function runWhenUnlocked(fn: () => void): void {
+  if (gateOpen) fn();
+  else waitingForOpen.push(fn);
+}
+
+function setGateOpen(open: boolean): void {
+  gateOpen = open;
+  if (!open) return;
+  const run = waitingForOpen.splice(0);
+  // After the tree has mounted, as the reminder taps always did.
+  if (run.length) {
+    setTimeout(() => run.forEach((fn) => { try { fn(); } catch { /* the screen is not there */ } }), 150);
+  }
+}
+
+/** True for a few seconds after the person passed the lock, so one launch never asks twice. */
+export function justUnlocked(): boolean {
+  return Date.now() - recentUnlockAt < 10_000;
+}
 
 export interface AppLockGateProps {
   children: React.ReactNode;
@@ -21,6 +48,11 @@ export interface AppLockGateProps {
 
 export function AppLockGate({ children, initiallyLocked = false, unlock = unlockWithDevice }: AppLockGateProps) {
   const [locked, setLocked] = useState(initiallyLocked);
+  // Cold start: until the lock setting has been read, and until the first unlock when it is on, the app is not
+  // rendered at all, so no health data is mounted, fetched or readable behind the cover (MASVS-AUTH-2).
+  // `initiallyLocked` (tests and the preview) keeps the old shape: mounted, hidden and covered.
+  const [started, setStarted] = useState(initiallyLocked);
+  const [firstUnlockDone, setFirstUnlockDone] = useState(initiallyLocked);
   const [failed, setFailed] = useState(false);
   const enabled = useRef(false);
   // When the app went to the background, or null when that move did not count (opened UI, or not left at all).
@@ -31,9 +63,15 @@ export function AppLockGate({ children, initiallyLocked = false, unlock = unlock
 
   useEffect(() => {
     let alive = true;
-    void isAppLockOn().then((on) => {
-      if (alive) enabled.current = on;
-    });
+    // A read that fails counts as "on": the lock fails closed.
+    void isAppLockOnFailClosed()
+      .then((on) => {
+        if (!alive) return;
+        enabled.current = on;
+        if (on) setLocked(true);
+        else setFirstUnlockDone(true);
+        setStarted(true);
+      });
     const sub = AppState.addEventListener('change', (next) => {
       if (next === 'background') {
         // Something Ayoreni opened (camera, picker, share sheet, phone settings) doesn't lock as the app leaves,
@@ -79,7 +117,9 @@ export function AppLockGate({ children, initiallyLocked = false, unlock = unlock
     try {
       const ok = await unlock(t('a01.prompt'));
       if (ok) {
+        recentUnlockAt = Date.now();
         setLocked(false);
+        setFirstUnlockDone(true);
         setFailed(false);
       } else {
         setFailed(true);
@@ -94,16 +134,25 @@ export function AppLockGate({ children, initiallyLocked = false, unlock = unlock
     if (locked && !failed) void tryUnlock();
   }, [locked, failed, tryUnlock]);
 
+  const open = started && firstUnlockDone && !locked;
+  useEffect(() => {
+    setGateOpen(open);
+  }, [open]);
+  useEffect(() => () => { gateOpen = true; recentUnlockAt = 0; }, []);
+
   return (
     <View style={styles.root}>
-      <View
-        style={[styles.root, locked ? styles.hidden : null]}
-        accessibilityElementsHidden={locked}
-        importantForAccessibility={locked ? 'no-hide-descendants' : 'auto'}
-        testID="app-lock-content"
-      >
-        <AppLockStateContext.Provider value={locked}>{children}</AppLockStateContext.Provider>
-      </View>
+      {started && firstUnlockDone ? (
+        <View
+          style={[styles.root, locked ? styles.hidden : null]}
+          accessibilityElementsHidden={locked}
+          importantForAccessibility={locked ? 'no-hide-descendants' : 'auto'}
+          testID="app-lock-content"
+        >
+          <AppLockStateContext.Provider value={locked}>{children}</AppLockStateContext.Provider>
+        </View>
+      ) : null}
+      {!started ? <View style={StyleSheet.absoluteFill} testID="app-lock-loading" /> : null}
       {locked ? (
         <View style={StyleSheet.absoluteFill} testID="app-lock-screen">
           <A01Locked failed={failed} onUnlock={() => void tryUnlock()} onUsePin={() => void tryUnlock()} />

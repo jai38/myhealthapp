@@ -105,6 +105,15 @@ export async function isAppLockOn(): Promise<boolean> {
   }
 }
 
+/** For the cold start: a setting that cannot be read counts as "on", so the lock fails closed (H4). */
+export async function isAppLockOnFailClosed(): Promise<boolean> {
+  try {
+    return (await AsyncStorage.getItem(KEY)) === 'on';
+  } catch {
+    return true;
+  }
+}
+
 export async function setAppLock(on: boolean): Promise<void> {
   try {
     await AsyncStorage.setItem(KEY, on ? 'on' : 'off');
