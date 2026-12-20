@@ -12,6 +12,8 @@ import { createSessionCache } from '../../services/auth/session-cache';
 import { medicinesApi, type MedicinesApi } from '../../services/medicines/medicines-service';
 import type { Course } from '../../services/medicines/medicine-types';
 import { useConnectivity } from '../../services/network/useConnectivity';
+import { healthRecordsApi } from '../../services/records/health-records-service';
+import { summaryModel } from '../reading/summaryModel';
 import { reconcileApi, type ReconcileApi } from '../../services/reconcile/reconcile-service';
 import type { Change, Comparison, ConfirmResult, CourseRef, Decision, Line, Reconcile, TestLine } from '../../services/reconcile/reconcile-types';
 import { firstName as firstNameOf } from '../healthProfile/healthProfileModel';
@@ -135,6 +137,22 @@ export default function ReconcileFlow({ recordId, nav, api = reconcileApi, medic
   const [load, setLoad] = useState<Load>('loading');
   const [raw, setRaw] = useState<Reconcile | null>(null);
   const [screen, setScreen] = useState<Screen>('list');
+  // S-RX-05: the record's own status and meta line, read back once the result shows. A failed read leaves them out; nothing is guessed.
+  const [recordSummary, setRecordSummary] = useState<{ status: import('../../services/records/reading-types').VerificationStatus; meta: string; record: import('../reading/summaryModel').SummaryLine[] } | null>(null);
+  useEffect(() => {
+    if (screen !== 'result') return undefined;
+    let live = true;
+    Promise.all([healthRecordsApi.getRecord(recordId), healthRecordsApi.getReading(recordId).catch(() => null)])
+      .then(([rec, reading]) => {
+        if (!live) return;
+        const m = summaryModel(rec, reading);
+        setRecordSummary({ status: m.status, meta: m.meta, record: m.record });
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [screen, recordId]);
   const [choices, setChoices] = useState<Choices>({});
   const [reopened, setReopened] = useState<string[]>([]);
   const [doctorChecked, setDoctorChecked] = useState<Record<string, boolean>>({});
@@ -615,6 +633,7 @@ export default function ReconcileFlow({ recordId, nav, api = reconcileApi, medic
     body = (
       <ResultScreen
         what={savedText}
+        recordSummary={recordSummary}
         result={result}
         laterCount={result.later.length}
         retrying={retrying}

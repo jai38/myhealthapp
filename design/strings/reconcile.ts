@@ -392,7 +392,7 @@ export const reconcileStrings = {
   'rx4.r.paused': 'Paused · {name} from {date}',
   'rx4.r.kept': 'Kept as is · {name}',
   'rx4.r.recordOnly': 'Kept in the record only · {name}',
-  'rx4.r.later': 'You’ll decide later · {name}',
+  'rx4.r.later': '{name}',
   'rx4.r.notReady': 'Not ready · {name} — {reason}',
   'rx4.r.noChange': 'No changes to your medicines',
   'rx4.r.noChangeBody': 'Nothing was started, scheduled or reminded.',
