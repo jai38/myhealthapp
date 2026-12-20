@@ -6,6 +6,8 @@ import type { StringKey } from '../../design/strings';
 /** Versions of the texts the user agrees to; sent to the server and recorded with a time. */
 export const TERMS_VERSION = '2026-11-terms-privacy-v1';
 export const HEALTH_DATA_CONSENT_VERSION = '2026-11-health-data-v1';
+/** The AI reading notice version the server records when `aiReading: true` is sent (GET /legal/notices). */
+export const AI_READING_VERSION = 'ai-reading-1';
 
 export const CODE_LENGTH = 6;
 export const MIN_AGE_YEARS = 18;
@@ -125,6 +127,8 @@ export interface S03Form {
   genderSelfDescription: string;
   email: string;
   healthDataConsent: boolean;
+  /** The optional AI reading switch. Off unless the person turns it on (EG-01). */
+  aiReading: boolean;
 }
 
 export const EMPTY_S03: S03Form = {
@@ -134,6 +138,7 @@ export const EMPTY_S03: S03Form = {
   genderSelfDescription: '',
   email: '',
   healthDataConsent: false,
+  aiReading: false,
 };
 
 export type S03Field = 'fullName' | 'dateOfBirth' | 'gender' | 'email' | 'healthDataConsent';
@@ -183,6 +188,7 @@ export function accountBody(form: S03Form): {
   genderSelfDescription?: string;
   email?: string;
   healthDataConsentVersion: string;
+  aiReading: boolean;
 } {
   const d = form.dateOfBirth!;
   const body: ReturnType<typeof accountBody> = {
@@ -190,6 +196,7 @@ export function accountBody(form: S03Form): {
     dateOfBirth: `${d.year}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}`,
     gender: form.gender!,
     healthDataConsentVersion: HEALTH_DATA_CONSENT_VERSION,
+    aiReading: form.aiReading === true,
   };
   const self = form.genderSelfDescription.trim();
   if (form.gender === 'SELF_DESCRIBE' && self) body.genderSelfDescription = self.slice(0, 60);

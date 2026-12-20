@@ -43,6 +43,27 @@ describe('recovery code state', () => {
   });
 });
 
+describe('H1 recovery code replacement', () => {
+  it('sends changeToken in the body when given, and no body for a first code', async () => {
+    const seen: Seen[] = [];
+    const reply = { status: 201, body: { data: { recoveryCode: 'K7QF-29XD-M4PN-8RWC' } } };
+    await mk([reply], seen).makeRecoveryCode('ct-1');
+    expect(seen[0]!.url).toMatch(/\/auth\/recovery-code$/);
+    expect(body(seen[0]!)).toEqual({ changeToken: 'ct-1' });
+    const first: Seen[] = [];
+    await mk([reply], first).makeRecoveryCode();
+    expect(first[0]!.init.body).toBeUndefined();
+  });
+  it('403 FRESH_PROOF_REQUIRED and 409 RECOVERY_CODE_TOO_NEW come through as their own codes', async () => {
+    await expect(mk([{ status: 403, body: { error: { code: 'FRESH_PROOF_REQUIRED' } } }]).makeRecoveryCode()).rejects.toMatchObject({ code: 'FRESH_PROOF_REQUIRED', status: 403 });
+    await expect(mk([{ status: 409, body: { error: { code: 'RECOVERY_CODE_TOO_NEW' } } }]).verifyCurrent({ recoveryCode: 'K7QF29XDM4PN8RWC' })).rejects.toMatchObject({ code: 'RECOVERY_CODE_TOO_NEW' });
+  });
+  it('withdrawing health-data consent returns purgeAfter', async () => {
+    const r = await mk([{ status: 200, body: { data: { accountState: 'DEACTIVATED', purgeAfter: '2027-01-19T10:00:00.000Z' } } }]).withdrawHealthDataConsent();
+    expect(r.purgeAfter).toBe('2027-01-19T10:00:00.000Z');
+  });
+});
+
 describe('devices', () => {
   it('shows the model, else the name it signed in with, and null for a missing last use', async () => {
     const rows = await mk([

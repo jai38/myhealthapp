@@ -9,7 +9,8 @@ import type { CapturedPage } from './captureModel';
 export interface UploadDeps {
   readBytes: (uri: string) => Promise<Uint8Array>;
   sha256: (bytes: Uint8Array) => Promise<string>;
-  put: (url: string, bytes: Uint8Array, mimeType: string) => Promise<void>;
+  /** PUT the bytes. `headers` are the intent's `uploadHeaders`, sent exactly; absent on an older server (Content-Type only). */
+  put: (url: string, bytes: Uint8Array, mimeType: string, headers?: Record<string, string>) => Promise<void>;
 }
 
 /** The server said no (a page failed its checks, or the record's rules): trying the same pages again won't help. */
@@ -18,6 +19,27 @@ export class UploadRejected extends Error {
     super('rejected');
     this.name = 'UploadRejected';
   }
+}
+
+/** Storage refused the PUT with 412: that link was already used. A new try asks for a new link. */
+export class UploadAlreadyDone extends Error {
+  constructor() {
+    super('already uploaded');
+    this.name = 'UploadAlreadyDone';
+  }
+}
+
+/** A failed PUT to storage, with its HTTP status (no URL, no body: rule 8). */
+export class UploadPutError extends Error {
+  constructor(readonly status: number) {
+    super(`upload ${status}`);
+    this.name = 'UploadPutError';
+  }
+}
+
+/** The headers for the PUT: exactly the server's `uploadHeaders` when present, else just Content-Type. */
+export function putHeaders(mimeType: string, uploadHeaders?: Record<string, string>): Record<string, string> {
+  return uploadHeaders && Object.keys(uploadHeaders).length > 0 ? { ...uploadHeaders } : { 'Content-Type': mimeType };
 }
 
 /** The person tapped Stop (S-RX-02 §4): nothing more is sent. Pages already confirmed stay in `confirmed` for a later Continue. */
@@ -63,7 +85,12 @@ export async function runRecordUpload(run: RecordUploadRun): Promise<HealthRecor
       const bytes = await deps.readBytes(page.uri);
       const checksum = await deps.sha256(bytes);
       const intent = await api.uploadIntent({ filename: genericFileName(page, index), mimeType: page.mimeType, fileSizeBytes: bytes.byteLength });
-      await deps.put(intent.uploadSignedUrl, bytes, page.mimeType);
+      try {
+        await deps.put(intent.uploadSignedUrl, bytes, page.mimeType, intent.uploadHeaders);
+      } catch (putError) {
+        if (putError instanceof UploadPutError && putError.status === 412) throw new UploadAlreadyDone();
+        throw putError;
+      }
       const { id, duplicateOf } = await api.confirmUpload({ storageKey: intent.storageKey, mimeType: page.mimeType, clientChecksum: checksum });
       confirmed.set(page.key, id);
       if (duplicateOf) run.onDuplicate?.(duplicateOf);

@@ -106,7 +106,10 @@ describe('S03 and A04', () => {
       dateOfBirth: '1990-05-04',
       gender: 'FEMALE',
       healthDataConsentVersion: expect.any(String),
+      aiReading: false,
     });
+    // EG-01: the AI switch is off unless the person turned it on, and only then is `true` sent.
+    expect(accountBody({ ...valid, aiReading: true }).aiReading).toBe(true);
     expect(accountBody({ ...valid, gender: 'SELF_DESCRIBE', genderSelfDescription: ' Non-binary ', email: ' asha@seed.ayoreni.test ' })).toMatchObject({
       gender: 'SELF_DESCRIBE',
       genderSelfDescription: 'Non-binary',
@@ -125,5 +128,14 @@ describe('A02 recovery code', () => {
     expect(formatRecoveryCode('K7QF-29XD-M4PN-8RWC-EXTRA')).toBe('K7QF-29XD-M4PN-8RWC');
     expect(isCompleteRecoveryCode('K7QF-29XD-M4PN-8RWC')).toBe(true);
     expect(isCompleteRecoveryCode('K7QF-29XD')).toBe(false);
+  });
+});
+
+describe('notice versions match GET /legal/notices (EG-04)', () => {
+  it('holds the three versions the server registry lists', async () => {
+    const m = await import('../features/signin/signinModel');
+    expect(m.TERMS_VERSION).toBe('2026-11-terms-privacy-v1');
+    expect(m.HEALTH_DATA_CONSENT_VERSION).toBe('2026-11-health-data-v1');
+    expect(m.AI_READING_VERSION).toBe('ai-reading-1');
   });
 });

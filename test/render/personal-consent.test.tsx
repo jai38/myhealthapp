@@ -147,7 +147,7 @@ describe('Consent & permissions', () => {
     account: vi.fn().mockResolvedValue(account),
     setAiReading: vi.fn().mockResolvedValue({ enabled: false, changedAt: '2026-12-14T10:00:00.000Z' }),
     grantHealthDataConsent: vi.fn().mockResolvedValue({ version: HEALTH_DATA_CONSENT_VERSION, recordedAt: '2026-12-14T10:00:00.000Z' }),
-    withdrawHealthDataConsent: vi.fn().mockResolvedValue(undefined),
+    withdrawHealthDataConsent: vi.fn().mockResolvedValue({ purgeAfter: '2027-01-19T10:00:00.000Z' }),
     ...over,
   });
 
@@ -161,6 +161,22 @@ describe('Consent & permissions', () => {
       expect(screen.getByText(en['consentPrefs.openSettings'])).toBeTruthy();
     });
   }
+
+  it('EG-01: no AI reading record means off: the switch reads off, and the line says how to turn it on', async () => {
+    await render(wrap('light', <ConsentScreen onBack={noop} client={consentClient({ ...ACCOUNT, aiReading: undefined }) as never} readPermissions={perms} />));
+    await screen.findByTestId('consent-ai-switch');
+    expect(id('consent-ai-switch').props.value).toBe(false);
+    expect(id('consent-ai-detail')).toHaveTextContent(/Switch it on to have them read\./);
+  });
+
+  it('400 UNKNOWN_NOTICE_VERSION on Agree Again says to update the app', async () => {
+    const { PhoneAuthError } = await import('../../services/auth/phone-auth-client');
+    const client = consentClient({ ...ASK, healthDataConsent: { version: '2026-06-health-data-v1', recordedAt: '2026-06-02T08:30:00.000Z' } }, { grantHealthDataConsent: vi.fn().mockRejectedValue(new PhoneAuthError('UNKNOWN_NOTICE_VERSION', 400)) });
+    await render(wrap('light', <ConsentScreen onBack={noop} client={client as never} readPermissions={perms} />));
+    await screen.findByTestId('consent-agree-again');
+    await press('consent-agree-again');
+    expect(await screen.findByTestId('consent-agree-outdated')).toHaveTextContent(/update the app/);
+  });
 
   it('never invents a version or date when none is recorded', async () => {
     await render(wrap('light', <ConsentScreen onBack={noop} client={consentClient({ ...ACCOUNT, aiReading: { enabled: true } }) as never} readPermissions={perms} />));
@@ -186,7 +202,13 @@ describe('Consent & permissions', () => {
     expect(screen.getByText(en['consentPrefs.healthWithdrawBody'])).toBeTruthy();
     expect(client.withdrawHealthDataConsent).not.toHaveBeenCalled();
     expect(id('consent-withdraw-sheet-risk')).toHaveProp('accessibilityLabel', en['consentPrefs.withdrawAndDeactivate']);
+    // EG-03: the warning about the 30 days comes before the person confirms.
+    expect(en['consentPrefs.healthWithdrawBody']).toMatch(/deleted after 30 days unless you give consent again/);
     await press('consent-withdraw-sheet-risk');
+    // The date from the server is shown before this phone signs out.
+    expect(await screen.findByTestId('consent-withdrawn-body')).toHaveTextContent(/Your data will be deleted on 19 Jan 2027 unless you give consent again before then\./);
+    expect(onWithdrawn).not.toHaveBeenCalled();
+    await press('consent-withdrawn-ok');
     await waitFor(() => expect(onWithdrawn).toHaveBeenCalledTimes(1));
     expect(client.withdrawHealthDataConsent).toHaveBeenCalledTimes(1);
   });

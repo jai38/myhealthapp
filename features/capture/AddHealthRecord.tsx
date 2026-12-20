@@ -31,7 +31,7 @@ export interface CaptureNotice {
 export type UploadView =
   | { kind: 'idle' }
   | { kind: 'uploading'; done: number; total: number }
-  | { kind: 'failed'; rejected: boolean }
+  | { kind: 'failed'; rejected: boolean; alreadyUploaded?: boolean }
   /** Offline after Continue: pages kept, upload starts when the connection is back. */
   | { kind: 'waiting' };
 
@@ -254,10 +254,10 @@ export function AddHealthRecord(p: AddHealthRecordProps) {
             <Icon name="warning-outline" size="sm" color={c.text.error} />
             <View style={styles.flex}>
               <Text variant="bodyStrong" style={{ color: c.text.primary }}>
-                {p.upload.rejected ? t('srx01.rejectedTitle') : t('srx01.failedTitle')}
+                {p.upload.rejected ? t('srx01.rejectedTitle') : p.upload.alreadyUploaded ? t('srx01.alreadyTitle') : t('srx01.failedTitle')}
               </Text>
               <Text variant="caption" style={{ color: c.text.secondary }}>
-                {p.upload.rejected ? t('srx01.rejectedBody') : t('srx01.failedBody')}
+                {p.upload.rejected ? t('srx01.rejectedBody') : p.upload.alreadyUploaded ? t('srx01.alreadyBody') : t('srx01.failedBody')}
               </Text>
             </View>
           </View>

@@ -13,7 +13,7 @@ import { withAyoreniOpenedUi } from '../../services/security/app-lock';
 import { freeDiskBytes } from '../../services/storage/free-space-device';
 import { hasRoomFor, isOutOfSpaceError } from '../../services/storage/free-space';
 import { MAX_BYTES, checkFile, readPdfFacts, type CapturedPage, type FileProblem } from './captureModel';
-import type { UploadDeps } from './recordUpload';
+import { putHeaders, UploadPutError, type UploadDeps } from './recordUpload';
 
 let counter = 0;
 const nextKey = () => `page-${Date.now().toString(36)}-${(counter++).toString(36)}`;
@@ -180,8 +180,8 @@ function toHex(buffer: ArrayBuffer): string {
 export const deviceUploadDeps: UploadDeps = {
   readBytes,
   sha256: async (bytes) => toHex(await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, bytes as Uint8Array<ArrayBuffer>)),
-  async put(url, bytes, mimeType) {
-    const response = await fetch(url, { method: 'PUT', headers: { 'Content-Type': mimeType }, body: bytes as unknown as BodyInit });
-    if (!response.ok) throw new Error(`upload ${response.status}`);
+  async put(url, bytes, mimeType, headers) {
+    const response = await fetch(url, { method: 'PUT', headers: putHeaders(mimeType, headers), body: bytes as unknown as BodyInit });
+    if (!response.ok) throw new UploadPutError(response.status);
   },
 };

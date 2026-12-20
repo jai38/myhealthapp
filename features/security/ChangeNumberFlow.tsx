@@ -217,6 +217,7 @@ export function ChangeNumberFlow({ deps: overrides, onExit }: ChangeNumberFlowPr
         const left = err.details.attemptsLeft;
         setEnterError(typeof left === 'number' && left > 0 ? t('cn.wrongRecoveryLeft', { count: String(left) }) : t('cn.wrongRecovery'));
       } else if (err?.code === 'NO_RECOVERY_CODE') setStep('cant');
+      else if (err?.code === 'RECOVERY_CODE_TOO_NEW') setEnterError(t('cn.recoveryTooNew'));
       else if (err?.code === 'LOCKED') setEnterError(t('cn.locked'));
       else if (err?.code === 'NETWORK') setEnterError(t('s02.noInternet'));
       else setEnterError(t('cn.failed'));

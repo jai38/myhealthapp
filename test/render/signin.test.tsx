@@ -334,6 +334,47 @@ describe('S03 → S04 → A01', () => {
   });
 });
 
+describe('S03 AI reading switch (EG-01)', () => {
+  async function fill(deps: Partial<SigninDeps>) {
+    await toS02(deps);
+    await fireEvent.press(screen.getByTestId('s02-paste'));
+    await screen.findByTestId('s03', {}, { timeout: 3000 });
+    await fireEvent.changeText(screen.getByTestId('s03-name'), 'Asha Test');
+    await fireEvent.press(screen.getByTestId('s03-dob'));
+    await fireEvent.press(screen.getByTestId('s03-dob-sheet-confirm'));
+    await fireEvent.press(screen.getByTestId('s03-gender-FEMALE'));
+    await fireEvent.press(screen.getByTestId('s03-consent'));
+  }
+  const sentBody = (client: unknown) => ((client as { saveAccount: { mock: { calls: [string, Record<string, unknown>][] } } }).saveAccount.mock.calls[0]!)[1];
+
+  it('is off by default, explained in one line, and sends aiReading false', async () => {
+    const { deps, client } = makeDeps();
+    await fill(deps);
+    expect(screen.getByTestId('s03-ai').props.accessibilityState?.checked).toBeFalsy();
+    expect(screen.getByTestId('s03-ai-hint')).toHaveTextContent(/read by Google’s AI outside India/);
+    await fireEvent.press(screen.getByTestId('s03-continue'));
+    await waitFor(() => expect(client.saveAccount).toHaveBeenCalled());
+    expect(sentBody(client).aiReading).toBe(false);
+  });
+
+  it('turned on, it sends aiReading true', async () => {
+    const { deps, client } = makeDeps();
+    await fill(deps);
+    await fireEvent.press(screen.getByTestId('s03-ai'));
+    await fireEvent.press(screen.getByTestId('s03-continue'));
+    await waitFor(() => expect(client.saveAccount).toHaveBeenCalled());
+    expect(sentBody(client).aiReading).toBe(true);
+  });
+
+  it('400 UNKNOWN_NOTICE_VERSION says to update the app', async () => {
+    const { deps, client } = makeDeps();
+    (client.saveAccount as unknown as { mockRejectedValueOnce: (e: unknown) => void }).mockRejectedValueOnce(new PhoneAuthError('UNKNOWN_NOTICE_VERSION', 400));
+    await fill(deps);
+    await fireEvent.press(screen.getByTestId('s03-continue'));
+    expect(await screen.findByTestId('s03-update-app')).toHaveTextContent(/Please update the app/);
+  });
+});
+
 describe('S03 consent record', () => {
   it('posts the consent version with the account, and never a patient id', async () => {
     const { deps, client } = makeDeps();

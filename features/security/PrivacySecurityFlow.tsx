@@ -9,8 +9,9 @@ import { t } from '../../design/strings';
 import { accountSecurity } from '../../services/auth/account-security-client';
 import type { AccountSecurityClient, SignedInDevice } from '../../services/auth/account-security-client';
 import { recoveryCodeOf } from '../../services/auth/account-security-client';
+import { getInstallId } from '../../services/auth/install-id';
 import { PhoneAuthError } from '../../services/auth/phone-auth-client';
-import type { RecoveryCodeInfo } from '../../services/auth/phone-auth-client';
+import type { OtpChannel, RecoveryCodeInfo } from '../../services/auth/phone-auth-client';
 import { authService } from '../../services/auth/auth-service';
 import { dismissRootedCard, getRootedState } from '../../services/security/rooted';
 import type { RootedState } from '../../services/security/rooted';
@@ -18,6 +19,11 @@ import { captureBlockable, getAllowScreenshots, setAllowScreenshots } from '../.
 import { canUseAppLock, getLockAfter, isAppLockOn, lockMethod, setAppLock, setLockAfter, unlockWithDevice, withAyoreniOpenedUi } from '../../services/security/app-lock';
 import type { LockAfter, LockMethod } from '../../services/security/app-lock';
 import { A02Show } from '../signin/SecurityScreens';
+import { S02Code } from '../signin/S02Code';
+import { DEFAULT_REGION } from '../signin/countries';
+import { splitE164 } from '../signin/phoneNumber';
+import { CODE_LENGTH, codeFromPaste } from '../signin/signinModel';
+import { useOtpPage } from './useOtpPage';
 import { useCurrentProfile } from '../family/CurrentProfileProvider';
 import { WhoRow } from '../family/FamilyRows';
 import { AppLockView, PhonesView, PrivacyHome, RecoveryView } from './PrivacySecurityViews';
@@ -36,8 +42,12 @@ export async function deviceRecheck(reason: string): Promise<RecheckResult> {
 export interface PrivacyDeps {
   client: Pick<
     AccountSecurityClient,
-    'account' | 'devices' | 'signOutDevice' | 'signOutOtherDevices' | 'makeRecoveryCode' | 'confirmRecoveryCode'
+    'account' | 'devices' | 'signOutDevice' | 'signOutOtherDevices' | 'makeRecoveryCode' | 'confirmRecoveryCode' | 'startChange' | 'verifyCurrent' | 'deliveryOf'
   >;
+  /** The proof step that replacing a recovery code needs (H1): a code sent to the current number. */
+  installId: () => Promise<string>;
+  readClipboard: () => Promise<string>;
+  pollMs: number;
   lock: {
     after: () => Promise<LockAfter>;
     setAfter: (choice: LockAfter) => Promise<void>;
@@ -62,6 +72,9 @@ const defaultDeps: PrivacyDeps = {
   lock: { after: getLockAfter, setAfter: setLockAfter, isOn: isAppLockOn, set: setAppLock, canUse: canUseAppLock, method: lockMethod },
   screenshots: { available: () => captureBlockable(), allowed: getAllowScreenshots, set: setAllowScreenshots },
   rooted: { state: getRootedState, dismiss: dismissRootedCard },
+  installId: getInstallId,
+  readClipboard: () => Clipboard.getStringAsync(),
+  pollMs: 5000,
   recheck: deviceRecheck,
   writeClipboard: (text) => Clipboard.setStringAsync(text),
   phone: () => authService.getSession()?.phone,
@@ -69,7 +82,7 @@ const defaultDeps: PrivacyDeps = {
   openPhoneSettings: () => void withAyoreniOpenedUi(() => Linking.openSettings()).catch(() => {}),
 };
 
-type Screen = 'home' | 'lock' | 'recovery' | 'phones' | 'newcode';
+type Screen = 'home' | 'lock' | 'recovery' | 'phones' | 'newcode' | 'proof';
 
 export interface PrivacySecurityFlowProps {
   deps?: Partial<PrivacyDeps>;
@@ -78,7 +91,7 @@ export interface PrivacySecurityFlowProps {
   onChangeNumber: () => void;
   onYourData?: () => void;
   /** For the dev preview, tests and the Notifications centre: open on a screen. */
-  initialScreen?: Exclude<Screen, 'newcode'>;
+  initialScreen?: Exclude<Screen, 'newcode' | 'proof'>;
   /**
    * The Notifications centre's "Not Me" (NB-01 v1.2): open Signed-in phones with this phone's sign-out sheet up.
    * Opens the sheet once the list has loaded; a phone that is gone (already signed out) opens only the list.
@@ -211,23 +224,74 @@ export function PrivacySecurityFlow({ deps: overrides, onExit, onChangeNumber, o
   };
 
   // ---- C: recovery code ----
-  const makeCode = async () => {
+  const otp = useOtpPage({ now: () => d.current.now().getTime(), pollMs: deps.pollMs, delivery: (id) => d.current.client.deliveryOf(id) });
+  const [proofExpired, setProofExpired] = useState(false);
+
+  /** H1: replacing a code needs a code sent to the current number first. */
+  const sendProof = async (channel: OtpChannel) => {
+    const dep = d.current;
+    otp.sending(channel);
+    try {
+      const r = await dep.client.startChange({ installId: await dep.installId(), channel });
+      otp.onSent(r);
+    } catch (e) {
+      otp.onSendError(e);
+    }
+  };
+  const startProof = () => {
+    otp.reset();
+    setScreen('proof');
+    void sendProof('WHATSAPP');
+  };
+  const verifyProof = async () => {
+    const sent = otp.sent;
+    if (!sent || otp.code.length !== CODE_LENGTH) return;
+    otp.setStatus({ kind: 'verifying' });
+    try {
+      const r = await d.current.client.verifyCurrent({ requestId: sent.requestId, code: otp.code });
+      otp.setStatus({ kind: 'idle' });
+      await makeCode(r.changeToken);
+    } catch (e) {
+      otp.onVerifyError(e);
+    }
+  };
+
+  const makeCode = async (changeToken?: string) => {
     setMakeSheet(false);
     setNote(null);
-    const r = await d.current.recheck(t('rc.makeReason'));
-    if (r !== 'ok') {
-      setNote(r === 'noLock' ? 'noLock' : 'cancelled');
-      return;
+    if (!changeToken) {
+      const r = await d.current.recheck(t('rc.makeReason'));
+      if (r !== 'ok') {
+        setNote(r === 'noLock' ? 'noLock' : 'cancelled');
+        return;
+      }
+      // A code that exists is replaced only after a code to the current number (H1).
+      if (recovery?.state === 'set' || recovery?.state === 'unconfirmed') {
+        setProofExpired(false);
+        startProof();
+        return;
+      }
     }
     try {
-      const code = await d.current.client.makeRecoveryCode();
+      const code = await d.current.client.makeRecoveryCode(changeToken);
       setNewCode(code);
       setSaved(false);
       setCopied(false);
       setSaveFailed(false);
       setScreen('newcode');
-    } catch {
-      setNote('failed');
+    } catch (e) {
+      const err = e instanceof PhoneAuthError ? e : null;
+      if (err?.code === 'FRESH_PROOF_REQUIRED' && !changeToken) {
+        setProofExpired(false);
+        startProof();
+      } else if (changeToken && (err?.code === 'CHANGE_TOKEN_EXPIRED' || err?.code === 'NOT_FOUND' || err?.code === 'FRESH_PROOF_REQUIRED')) {
+        // The proof ran out: ask for a new code.
+        setProofExpired(true);
+        startProof();
+      } else {
+        setScreen('recovery');
+        setNote('failed');
+      }
     }
   };
   const onMake = () => {
@@ -384,6 +448,41 @@ export function PrivacySecurityFlow({ deps: overrides, onExit, onChangeNumber, o
           onHideToast={() => setToast(null)}
         />
       );
+    case 'proof': {
+      const sent = otp.sent;
+      const phone = splitE164(deps.phone());
+      const masked = maskCurrentNumber(deps.phone());
+      return (
+        <S02Code
+          region={phone?.region ?? DEFAULT_REGION}
+          phone={phone?.national ?? ''}
+          channel={sent?.channel ?? 'WHATSAPP'}
+          smsAvailable={sent?.smsAvailable ?? false}
+          code={otp.code}
+          onCodeChange={otp.setCode}
+          onPaste={() => void d.current.readClipboard().then((text) => {
+            const found = codeFromPaste(text);
+            if (found) otp.setCode(found);
+          })}
+          status={otp.status}
+          resendSecondsLeft={otp.resendLeft}
+          onResend={(channel) => void sendProof(channel)}
+          onVerify={() => void verifyProof()}
+          onBack={() => {
+            otp.reset();
+            setScreen('recovery');
+          }}
+          onChangeNumber={() => {}}
+          onContactSupport={() => {}}
+          copy={{
+            title: t('rc.proofTitle'),
+            subtitle: proofExpired ? t('rc.proofExpired') : t(sent?.channel === 'SMS' ? 'rc.proofSentSms' : 'rc.proofSent', { phone: masked }),
+            changeNumberLabel: null,
+            verifyLabel: t('cn.continue'),
+          }}
+        />
+      );
+    }
     case 'newcode':
       // No back and no close: the old code is already replaced, so the only way out is the tick and Continue.
       return (
