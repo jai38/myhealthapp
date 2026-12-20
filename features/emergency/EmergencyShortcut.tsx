@@ -8,7 +8,7 @@ import * as QuickActions from 'expo-quick-actions';
 import { t } from '../../design/strings';
 import { currentProfile } from '../../services/profile/current-profile';
 import { isAppLockOn, unlockWithDevice } from '../../services/security/app-lock';
-import { AppLockStateContext } from '../signin/AppLockGate';
+import { AppLockStateContext, justUnlocked } from '../signin/AppLockGate';
 import { EMERGENCY_ROUTE, EMERGENCY_SHORTCUT_ID, shortcutStep } from './shortcutModel';
 
 export interface QuickActionsLike {
@@ -55,6 +55,7 @@ export function EmergencyShortcut({
       const step = shortcutStep({ lockOn: await latest.current.lockOn(), gateLocked: lockedNow.current });
       if (step === 'open') latest.current.open();
       else if (step === 'wait') waiting.current = true;
+      else if (justUnlocked()) latest.current.open();
       else if (await latest.current.unlock(t('a01.prompt'))) latest.current.open();
     };
     // The shortcut's words never hold card content. A phone that cannot show shortcuts just has none.

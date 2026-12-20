@@ -11,6 +11,8 @@
  * Expo only inlines EXPO_PUBLIC_* values written out literally, so each is read by name below.
  */
 
+import { Platform } from 'react-native';
+
 export type AppEnv = 'prod' | 'dev' | 'local';
 
 /** Public address, not a secret. */
@@ -19,7 +21,12 @@ export const LOCAL_API_URL = 'http://localhost:4000/api/v1';
 /** Used when dev is chosen but no dev URL was given: requests fail visibly instead of reaching prod. */
 export const DEV_URL_MISSING = 'https://dev-api-url-not-set.invalid/api/v1';
 
+/** A web build that did not name its API: requests fail visibly instead of reaching prod (review M7). */
+export const WEB_API_NOT_SET = 'https://web-build-api-not-set.invalid/api/v1';
+
 export interface EnvInput {
+  /** True in the web build. The web preview never defaults to prod. */
+  web?: boolean;
   appEnv?: string;
   apiUrl?: string;
   devApiUrl?: string;
@@ -28,6 +35,7 @@ export interface EnvInput {
 
 export function readEnvInput(): EnvInput {
   return {
+    web: Platform.OS === 'web',
     appEnv: process.env.EXPO_PUBLIC_APP_ENV,
     apiUrl: process.env.EXPO_PUBLIC_API_URL,
     devApiUrl: process.env.EXPO_PUBLIC_DEV_API_URL,
@@ -51,7 +59,7 @@ export function resolveApiBaseUrl(input: EnvInput = readEnvInput()): string {
     case 'local':
       return input.localApiUrl?.trim() || LOCAL_API_URL;
     default:
-      return PROD_API_URL;
+      return input.web ? WEB_API_NOT_SET : PROD_API_URL;
   }
 }
 

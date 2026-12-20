@@ -20,7 +20,7 @@ import { ConnectivityProvider } from '../services/network/useConnectivity';
 import { PendingDeleteToast } from '../features/recordsLibrary/RecordsContainers';
 import { AppStatusGate } from '../features/app-status/AppStatusGate';
 import { SigninFlow } from '../features/signin/SigninFlow';
-import { AppLockGate } from '../features/signin/AppLockGate';
+import { AppLockGate, runWhenUnlocked } from '../features/signin/AppLockGate';
 import { initCrashReporting } from '../services/crash/crash-reporting';
 import { AppSwitcherCover, ScreenCaptureGuard } from '../features/security/CaptureProtection';
 import '../services/app-status/registerAppHeaders';
@@ -115,16 +115,16 @@ function RootLayoutContent() {
     // A tap on a reminder opens Today (D3). Nothing is recorded by it.
     const unsubNotification = registerReminderResponses(
       () => {
-        setTimeout(() => router.navigate('/'), 100);
+        setTimeout(() => runWhenUnlocked(() => router.navigate('/')), 100);
       },
       // D13: a record-checking reminder opens that record.
       (recordId) => {
-        setTimeout(() => router.navigate({ pathname: '/records/[id]', params: { id: recordId } }), 100);
+        setTimeout(() => runWhenUnlocked(() => router.navigate({ pathname: '/records/[id]', params: { id: recordId } })), 100);
       },
       // AT-NB-14: a tap on a server push marks its bell item read, then opens its place.
       {
-        phones: () => setTimeout(() => router.navigate({ pathname: '/privacy-security', params: { screen: 'phones' } }), 100),
-        centre: () => setTimeout(() => router.navigate('/notification-centre'), 100),
+        phones: () => setTimeout(() => runWhenUnlocked(() => router.navigate({ pathname: '/privacy-security', params: { screen: 'phones' } })), 100),
+        centre: () => setTimeout(() => runWhenUnlocked(() => router.navigate('/notification-centre')), 100),
         // Phase 12: a push about another profile switches to it first (only while the access is still active).
         switchProfile: (profileId) => currentProfile.switchTo(profileId),
       },

@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MedicationRecord, DoseLog, SkipReason, medicationService } from './medication-service';
 import { authService } from '../auth/auth-service';
 import { currentScopeKey, subscribeScope } from '../profile/scope';
+import { openFromStorage, sealForStorage } from '../security/at-rest';
 import { doseDisplayStateFor, nextSameMedicineMs } from './dose-model';
 
 export interface AdherenceCounts {
@@ -234,8 +235,14 @@ class MedicationStore {
     const keys = getStorageKeys(this.currentUserId);
 
     try {
-      const storedMeds = await safeStorage.getItem(keys.MEDS);
-      const storedDoses = await safeStorage.getItem(keys.DOSES);
+      const rawMeds = await safeStorage.getItem(keys.MEDS);
+      const rawDoses = await safeStorage.getItem(keys.DOSES);
+      // M6: the cache is sealed on the phone. An old plain copy is read once and saved again sealed (below).
+      const openedMeds = rawMeds ? await openFromStorage(rawMeds) : null;
+      const openedDoses = rawDoses ? await openFromStorage(rawDoses) : null;
+      const storedMeds = openedMeds && openedMeds.kind !== 'unreadable' ? openedMeds.text : null;
+      const storedDoses = openedDoses && openedDoses.kind !== 'unreadable' ? openedDoses.text : null;
+      const migrate = openedMeds?.kind === 'plain' || openedDoses?.kind === 'plain';
 
       if (storedMeds && storedDoses) {
         const parsedMeds = JSON.parse(storedMeds);
@@ -244,7 +251,7 @@ class MedicationStore {
         const loadedDoses: DoseLog[] = Array.isArray(parsedDoses) ? parsedDoses : [];
         // Purge past TAKEN records that were synthesized by the old backfill
         this.doses = loadedDoses.filter((d) => !isFabricatedBackfillDose(d));
-        if (this.doses.length !== loadedDoses.length) {
+        if (migrate || this.doses.length !== loadedDoses.length) {
           await this.persist();
         }
       } else {
@@ -288,8 +295,11 @@ class MedicationStore {
   private async persist(): Promise<void> {
     const keys = getStorageKeys(this.currentUserId);
     try {
-      await safeStorage.setItem(keys.MEDS, JSON.stringify(this.meds));
-      await safeStorage.setItem(keys.DOSES, JSON.stringify(this.doses));
+      // If the key cannot be used this throws, and nothing is written: never fall back to plain text.
+      const sealedMeds = await sealForStorage(JSON.stringify(this.meds));
+      const sealedDoses = await sealForStorage(JSON.stringify(this.doses));
+      await safeStorage.setItem(keys.MEDS, sealedMeds);
+      await safeStorage.setItem(keys.DOSES, sealedDoses);
     } catch {
       // ignore
     }

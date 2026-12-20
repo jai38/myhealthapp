@@ -5,7 +5,7 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react-native';
 import { View } from 'react-native';
-import { AppLockGate } from '../../features/signin/AppLockGate';
+import { AppLockGate, runWhenUnlocked } from '../../features/signin/AppLockGate';
 import { setAppLock, setLockAfter, withAyoreniOpenedUi } from '../../services/security/app-lock';
 import { emitAppState } from './support/react-native';
 
@@ -20,11 +20,14 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
   vi.setSystemTime(START);
   await setAppLock(true);
+  // The cold start is locked (H4): the first unlock succeeds, so each test begins inside the app. Later ones fail.
+  let first = true;
   await render(
-    <AppLockGate unlock={async () => false}>
+    <AppLockGate unlock={async () => { const ok = first; first = false; return ok; }}>
       <View testID="the-app" />
     </AppLockGate>,
   );
+  await settle();
   await settle();
 });
 
@@ -147,5 +150,68 @@ describe('Release review S06: the lock is re-checked on return from our own pick
     await awayInOwnUi(6 * 60_000);
     await settle();
     expect(locked()).toBe(true);
+  });
+});
+
+// H4 (security review 2026-12): a cold start with the lock on is locked before anything shows, and the app
+// behind it is not even mounted.
+describe('Cold start (H4)', () => {
+  const App = () => <View testID="the-app" />;
+  it('lock on: locked at start, app not mounted until the unlock succeeds', async () => {
+    await cleanup();
+    await setAppLock(true);
+    let ok!: (v: boolean) => void;
+    await render(<AppLockGate unlock={() => new Promise<boolean>((r) => (ok = r))}><App /></AppLockGate>);
+    await settle();
+    expect(locked()).toBe(true);
+    expect(screen.queryByTestId('the-app')).toBeNull();
+    await act(async () => ok(true));
+    await settle();
+    expect(locked()).toBe(false);
+    expect(screen.queryByTestId('the-app')).not.toBeNull();
+  });
+
+  it('lock on and a failed unlock: stays locked and unmounted', async () => {
+    await cleanup();
+    await setAppLock(true);
+    await render(<AppLockGate unlock={async () => false}><App /></AppLockGate>);
+    await settle();
+    expect(locked()).toBe(true);
+    expect(screen.queryByTestId('the-app')).toBeNull();
+  });
+
+  it('lock off: the app opens without a lock screen', async () => {
+    await cleanup();
+    await setAppLock(false);
+    await render(<AppLockGate unlock={async () => false}><App /></AppLockGate>);
+    await settle();
+    expect(locked()).toBe(false);
+    expect(screen.queryByTestId('the-app')).not.toBeNull();
+  });
+
+  it('the lock setting cannot be read: fails closed (locked)', async () => {
+    await cleanup();
+    const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
+    const spy = vi.spyOn(AsyncStorage, 'getItem').mockRejectedValue(new Error('storage down'));
+    // isAppLockOn swallows the error as "off", so the gate must treat the read itself as failing closed.
+    await render(<AppLockGate unlock={async () => false}><App /></AppLockGate>);
+    await settle();
+    spy.mockRestore();
+    expect(locked()).toBe(true);
+    expect(screen.queryByTestId('the-app')).toBeNull();
+  });
+
+  it('a navigation asked for while locked waits for the unlock (notification tap on a cold start)', async () => {
+    await cleanup();
+    await setAppLock(true);
+    let ok!: (v: boolean) => void;
+    await render(<AppLockGate unlock={() => new Promise<boolean>((r) => (ok = r))}><App /></AppLockGate>);
+    await settle();
+    const nav = vi.fn();
+    runWhenUnlocked(nav);
+    expect(nav).not.toHaveBeenCalled();
+    await act(async () => ok(true));
+    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    expect(nav).toHaveBeenCalledTimes(1);
   });
 });

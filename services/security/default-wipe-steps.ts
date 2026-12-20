@@ -11,6 +11,7 @@ import { cardSnapshot } from '../emergency/card-snapshot';
 import { medicationStore } from '../medications/medication-store';
 import { cancelEverything } from '../reminders/native';
 import { secureSnapshotStorage, type SnapshotStorage } from '../emergency/card-snapshot';
+import { destroyCacheKey } from './at-rest';
 import { registerWipeStep } from './local-wipe';
 
 /** The dose queue's secure-store keys (D14): one small record and numbered chunks, like the card copy. */
@@ -56,6 +57,7 @@ export function registerDefaultWipeSteps(): void {
       const keys = (await AsyncStorage.getAllKeys?.()) ?? [];
       const mine = keys.filter((k) => k.startsWith('@myhealthapp/persisted_'));
       if (mine.length > 0) await AsyncStorage.multiRemove(mine);
+      await destroyCacheKey();
     },
   });
 }
