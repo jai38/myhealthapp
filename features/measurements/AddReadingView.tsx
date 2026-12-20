@@ -206,8 +206,15 @@ export function AddReadingView(p: AddReadingViewProps) {
               <>
                 {type === 'BLOOD_PRESSURE' ? (
                   <>
-                    <ValueBox testID="hm-add-systolic" label={t('hm.bp.upper')} value={d.systolic} unit={unit} autoFocus onChangeText={(systolic) => set({ systolic })} />
-                    <ValueBox testID="hm-add-diastolic" label={t('hm.bp.lower')} value={d.diastolic} unit={unit} onChangeText={(diastolic) => set({ diastolic })} />
+                    {/* B-HM01-05: Upper and Lower side by side, as on the board. */}
+                    <View style={styles.pair}>
+                      <View style={styles.pairCell}>
+                        <ValueBox testID="hm-add-systolic" label={t('hm.bp.upper')} value={d.systolic} unit={unit} autoFocus onChangeText={(systolic) => set({ systolic })} />
+                      </View>
+                      <View style={styles.pairCell}>
+                        <ValueBox testID="hm-add-diastolic" label={t('hm.bp.lower')} value={d.diastolic} unit={unit} onChangeText={(diastolic) => set({ diastolic })} />
+                      </View>
+                    </View>
                     <ValueBox testID="hm-add-pulse" label={t('hm.bp.pulseOptional')} value={d.pulse} unit={unitLabel('beats/min')} onChangeText={(pulse) => set({ pulse })} />
                   </>
                 ) : type === 'OTHER' ? (
@@ -352,6 +359,8 @@ function unitCodeOf(d: ReadingDraft, units: Units | null): string {
 }
 
 const styles = StyleSheet.create({
+  pair: { flexDirection: 'row', gap: space.md },
+  pairCell: { flex: 1, minWidth: 0 },
   group: { gap: space.xs },
   fieldWrap: { gap: space.xs },
   box: { height: 52, borderRadius: radius.input, borderWidth: 1.5, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, gap: space.sm },
