@@ -22,7 +22,10 @@ import { ClaimStep } from '../../features/family/ClaimStep';
 import { WhoKeepsAccessScreen } from '../../features/family/WhoKeepsAccess';
 import { NoticeBannerView, ViewingBarView } from '../../features/family/ViewingBar';
 import { ProfileSwitcherView } from '../../features/family/ProfileSwitcher';
-import { FamilySectionView } from '../../features/family/FamilySection';
+import { FamilyRowView, WhoRowView, familyRowSubtitle, whoRowSubtitle } from '../../features/family/FamilyRows';
+import { HeaderSwitcherView } from '../../features/family/HeaderSwitcher';
+import { UnavailableView } from '../../features/family/ViewingBar';
+import { viewingBar } from '../../design/tokens';
 import { DeletionWarningNote } from '../../features/family/DeletionWarningNote';
 import { noFamilyNav, type FamilyNav } from '../../features/family/familyNav';
 import { ViewOnlyGate } from '../../features/family/ViewOnlyGate';
@@ -62,7 +65,7 @@ function allText(): string {
   return out.join(' ');
 }
 
-describe('Viewing bar, switcher and Family section', () => {
+describe('Viewing bar, switcher and the Family & profiles rows', () => {
   it('names the person, shows View only, and Switch Back goes home', async () => {
     const back = vi.fn();
     await render(
@@ -70,7 +73,7 @@ describe('Viewing bar, switcher and Family section', () => {
         <ViewingBarView name="Mom Test" viewOnly onSwitchBack={back} topInset={0} />
       </ThemeProvider>,
     );
-    expect(allText()).toContain('Viewing: Mom Test');
+    expect(allText()).toContain('Viewing: Mom');
     expect(maybe('viewing-bar-badge')).not.toBeNull();
     await fireEvent.press(id('viewing-bar-back'));
     expect(back).toHaveBeenCalledOnce();
@@ -82,14 +85,31 @@ describe('Viewing bar, switcher and Family section', () => {
         <ViewingBarView name="Mom Test" viewOnly={false} onSwitchBack={noop} topInset={0} />
       </ThemeProvider>,
     );
-    expect(maybe('viewing-bar-badge')).toBeNull();
+    // The chip always says the access in words: Full access here.
+    expect(allText()).toContain('Full access');
+  });
+
+  it('is violet with white words in both themes, and names the access chip', async () => {
+    for (const scheme of ['light', 'dark'] as const) {
+      await render(
+        <ThemeProvider scheme={scheme}>
+          <ViewingBarView name="Mom Test" viewOnly onSwitchBack={noop} topInset={20} />
+        </ThemeProvider>,
+      );
+      const style = id('viewing-bar').props.style;
+      const flat = Array.isArray(style) ? Object.assign({}, ...style.flat()) : style;
+      expect(flat.backgroundColor).toBe(viewingBar.bg);
+      expect(viewingBar.bg).toBe('#5B3FD6');
+      expect(allText()).toContain('View only');
+      await cleanup();
+    }
   });
 
   it('tells a removed access in the app, with OK, and not in an Alert', async () => {
     const dismiss = vi.fn();
     await render(
       <ThemeProvider scheme="light">
-        <NoticeBannerView notice={{ kind: 'access_removed', name: 'Mom Test' }} onDismiss={dismiss} topInset={0} />
+        <NoticeBannerView notice={{ kind: 'access_removed', name: 'Mom Test' }} onDismiss={dismiss} />
       </ThemeProvider>,
     );
     expect(allText()).toContain('You no longer have access to Mom Test’s profile');
@@ -102,33 +122,70 @@ describe('Viewing bar, switcher and Family section', () => {
     const paused: ManagedProfile = { ...FAKE_MOM, grantId: 'g9', profileId: 'p9', name: 'Uncle Test', available: false };
     await render(
       <ThemeProvider scheme="light">
+        <ProfileSwitcherView visible selfName="Asha Test" currentProfileId={null} managed={[FAKE_MOM, FAKE_CHILD, paused]} onPickSelf={noop} onPick={pick} onClose={noop} onEmergency={noop} onFamily={noop} />
+      </ThemeProvider>,
+    );
+    expect(allText()).toContain('Your Emergency card');
+    expect(allText()).toContain('Family & profiles');
+    await cleanup();
+    await render(
+      <ThemeProvider scheme="light">
         <ProfileSwitcherView visible selfName="Asha Test" currentProfileId={null} managed={[FAKE_MOM, FAKE_CHILD, paused]} onPickSelf={noop} onPick={pick} onClose={noop} />
       </ThemeProvider>,
     );
     expect(allText()).toContain('Asha Test (you)');
     expect(allText()).toContain('Riya Test');
+    expect(allText()).toContain('Child · Guardian');
     await fireEvent.press(id(`switcher-${FAKE_MOM.profileId}`));
     expect(pick).toHaveBeenCalledWith(FAKE_MOM.profileId);
-    // A paused owner's profile cannot be opened.
-    await fireEvent.press(id('switcher-p9'));
-    expect(pick).toHaveBeenCalledTimes(1);
+    // A paused owner's profile is listed as Paused; picking it is handed on, and the container shows "isn't available".
+    expect(allText()).toContain('Paused');
   });
 
-  it('shows the Family rows on your own profile', async () => {
-    const n = { manage: vi.fn(), who: vi.fn(), requests: vi.fn() };
-    await mountPlain(<FamilySectionView viewing={null} incoming={2} nav={n} onSwitch={noop} />);
-    expect(maybe('family-row-manage')).not.toBeNull();
-    expect(maybe('family-row-requests')).not.toBeNull();
-    await fireEvent.press(id('family-row-manage'));
-    expect(n.manage).toHaveBeenCalled();
+  it('says the profile is not available when the owner is paused', async () => {
+    const ok = vi.fn();
+    await mountPlain(<UnavailableView name="Mom Test" onDismiss={ok} />);
+    expect(allText()).toContain('Mom Test’s profile isn’t available');
+    await fireEvent.press(id('family-paused-ok'));
+    expect(ok).toHaveBeenCalledOnce();
   });
 
-  it('shows only the switch on someone else’s profile', async () => {
-    const n = { manage: vi.fn(), who: vi.fn(), requests: vi.fn() };
-    await mountPlain(<FamilySectionView viewing="Mom Test" incoming={2} nav={n} onSwitch={noop} />);
-    expect(maybe('family-row-manage')).toBeNull();
-    expect(maybe('family-row-who')).toBeNull();
-    expect(maybe('family-row-switch')).not.toBeNull();
+  it('offers Try Again when a switch fails, and keeps the sheet open', async () => {
+    const retry = vi.fn();
+    await render(
+      <ThemeProvider scheme="light">
+        <ProfileSwitcherView visible selfName="Asha Test" currentProfileId={null} managed={[FAKE_MOM]} onPickSelf={noop} onPick={noop} onClose={noop} failed={{ name: 'Mom Test', onRetry: retry }} />
+      </ThemeProvider>,
+    );
+    expect(allText()).toContain('Couldn’t switch to Mom Test’s profile');
+    await fireEvent.press(id('switcher-retry'));
+    expect(retry).toHaveBeenCalledOnce();
+  });
+
+  it('puts the switcher at the left of the header as an avatar with a ▾ badge', async () => {
+    const press = vi.fn();
+    await mountPlain(<HeaderSwitcherView name="Asha Test" kind="you" onPress={press} />);
+    expect(maybe('header-switcher-avatar-badge')).not.toBeNull();
+    await fireEvent.press(id('header-switcher'));
+    expect(press).toHaveBeenCalledOnce();
+  });
+
+  it('words the Family & profiles row and the Who can see my profile row', async () => {
+    const list = { profiles: [FAKE_MOM, FAKE_CHILD], sentRequests: [FAKE_SENT], limits: { maxProfiles: 5, used: 3, canAdd: true } };
+    expect(familyRowSubtitle(list, 0)).toBe('You manage 2 · 1 pending');
+    expect(familyRowSubtitle(null, 0)).toBe('Look after a parent or a child');
+    expect(whoRowSubtitle({ profileId: 'p', isOwner: true, entries: FAKE_ACCESS })).toBe('2 people · Asha (Full access), Ravi (View only)');
+    expect(whoRowSubtitle({ profileId: 'p', isOwner: true, entries: [] })).toBe('Only you');
+    const press = vi.fn();
+    await mountPlain(
+      <>
+        <FamilyRowView subtitle="You manage 2 · 1 pending" onPress={press} />
+        <WhoRowView subtitle="Only you" onPress={press} />
+      </>,
+    );
+    await fireEvent.press(id('profile-row-family'));
+    await fireEvent.press(id('ps-row-who'));
+    expect(press).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -145,9 +202,10 @@ describe('Manage profiles', () => {
     await waitFor(() => id('profile-row-profile-mom-0001'));
     expect(allText()).toContain('Mom Test');
     expect(allText()).toContain('Manager · Full access');
-    expect(allText()).toContain('Child · Full access');
+    expect(allText()).toContain('Child · Guardian');
     // The pending row shows only the masked number.
     expect(allText()).toContain('Request to +91 ••••• ••210');
+    expect(allText()).toContain('Pending');
     await fireEvent.press(id(`pending-share-${FAKE_SENT.requestId}`));
     await waitFor(() => expect(share).toHaveBeenCalledWith({ message: FAKE_SENT.shareText }));
     await fireEvent.press(id('profile-row-profile-mom-0001-press'));
@@ -166,7 +224,7 @@ describe('Manage profiles', () => {
     const many = Array.from({ length: 5 }, (_, i) => ({ ...FAKE_MOM, grantId: `g${i}`, profileId: `p${i}`, name: `Person ${i} Test` }));
     await mount(<ManageProfilesScreen nav={nav()} />, { profiles: many });
     await waitFor(() => id('manage-limit'));
-    expect(allText()).toContain('You manage the most profiles you can');
+    expect(allText()).toContain('You can look after up to 5 profiles. Pending requests count too.');
     expect(id('manage-add').props.accessibilityState.disabled).toBe(true);
   });
 
@@ -205,6 +263,7 @@ describe('Add an adult', () => {
   it('says a limit or a rate problem in words', async () => {
     await mount(<AddAdultScreen nav={nav()} />, { failWith: { requestAdult: new ApiError(409, 'MANAGED_PROFILE_LIMIT', 'x') } });
     await fireEvent.changeText(id('add-adult-phone'), '9876543210');
+    await fireEvent.press(screen.getByText(t('fam.access.VIEW')));
     await fireEvent.press(id('add-adult-send'));
     await waitFor(() => id('add-adult-error'));
     expect(allText()).toContain('You already manage the most profiles you can');
@@ -217,24 +276,32 @@ describe('Add a child', () => {
 
   it('needs a name, a date of birth under 18 and a gender before it goes on', async () => {
     await mount(<AddChildScreen nav={nav()} now={today} />);
+    // Create Profile stays off until the consent tick; with the tick, the missing answers are named and no code is asked for.
+    expect(id('add-child-next').props.accessibilityState.disabled).toBe(true);
+    await fireEvent.press(id('child-declaration'));
     await fireEvent.press(id('add-child-next'));
     expect(allText()).toContain(t('fam.child.errName'));
     expect(allText()).toContain(t('fam.child.errDob'));
     expect(allText()).toContain(t('fam.child.errGender'));
-    expect(maybe('child-declaration')).toBeNull();
+    expect(maybe('child-code')).toBeNull();
   });
 
   it('rejects someone who is 18 or older', async () => {
-    await mount(<AddChildScreen nav={nav()} now={today} start={{ step: 1, form: { ...filled, dateOfBirth: { year: 2008, month: 12, day: 1 } } }} />);
+    await mount(<AddChildScreen nav={nav()} now={today} start={{ step: 1, form: { ...filled, declared: true, dateOfBirth: { year: 2008, month: 12, day: 1 } } }} />);
     await fireEvent.press(id('add-child-next'));
     expect(allText()).toContain(t('fam.child.errDob'));
   });
 
-  it('keeps Continue off until the guardian declaration is ticked', async () => {
-    await mount(<AddChildScreen nav={nav()} now={today} start={{ step: 2, form: filled }} />);
-    expect(id('add-child-consent-next').props.accessibilityState.disabled).toBe(true);
+  it('keeps Create Profile off until the parental consent is ticked, then asks for the code', async () => {
+    await mount(<AddChildScreen nav={nav()} now={today} start={{ step: 1, form: filled }} />);
+    expect(allText()).toContain('[Parental consent wording — pending legal review]');
+    expect(id('add-child-next').props.accessibilityState.disabled).toBe(true);
     await fireEvent.press(id('child-declaration'));
-    expect(id('add-child-consent-next').props.accessibilityState.disabled).toBe(false);
+    expect(id('add-child-next').props.accessibilityState.disabled).toBe(false);
+    await fireEvent.press(id('add-child-next'));
+    await waitFor(() => id('child-code'));
+    expect(allText()).toContain('Confirm it’s you');
+    expect(allText()).toContain('Riya’s profile is created after this.');
   });
 
   it('asks for a code to the guardian’s own number, then creates the child with the receipt version', async () => {
@@ -284,15 +351,20 @@ describe('The request on the adult’s own phone', () => {
     await waitFor(() => id('request-allowed'));
   });
 
-  it('Decline sends no code and says they were told', async () => {
+  it('Decline asks first, sends no code and never says the requester was told', async () => {
     const { api } = await mount(<IncomingRequestScreen nav={nav()} installId={INSTALL} />, { incoming: [FAKE_INCOMING] });
     const decline = vi.spyOn(api, 'decline');
     const consentCode = vi.spyOn(api, 'consentCode');
     await waitFor(() => id('request-decline'));
     await fireEvent.press(id('request-decline'));
+    // A sheet asks first, and does not tell the requester they were declined.
+    expect(decline).not.toHaveBeenCalled();
+    expect(allText()).toContain('We won’t tell them you declined.');
+    await fireEvent.press(id('request-decline-confirm'));
     await waitFor(() => expect(decline).toHaveBeenCalledWith('grant-req-0001'));
     expect(consentCode).not.toHaveBeenCalled();
     await waitFor(() => id('request-declined'));
+    expect(allText()).not.toContain('were told');
   });
 
   it('reads a guardian invitation for a child', async () => {
@@ -306,8 +378,8 @@ describe('Who can see my profile', () => {
   it('lists each manager with access and alerts, and the activity', async () => {
     await mount(<WhoCanSeeScreen nav={nav()} installId={INSTALL} />, { access: FAKE_ACCESS, activity: FAKE_ACTIVITY });
     await waitFor(() => id('who-row-grant-asha-0001'));
-    expect(allText()).toContain('Full access · All alerts');
-    expect(allText()).toContain('View only · Important alerts only');
+    expect(allText()).toContain('Manager · Full access · since 1 Dec');
+    expect(allText()).toContain('Manager · View only · since 5 Dec');
     expect(allText()).toContain('Asha Test said yes to a request');
     expect(allText()).toContain('You changed an access level');
   });
@@ -354,7 +426,7 @@ describe('Who can see my profile', () => {
   it('says nobody else can see the profile when nobody can', async () => {
     await mount(<WhoCanSeeScreen nav={nav()} />, { access: [], activity: [] });
     await waitFor(() => id('who-none'));
-    expect(maybe('who-activity-empty')).not.toBeNull();
+    expect(allText()).toContain('Only you can see your profile');
   });
 
   it('shows a pending second guardian only as the masked number, never a name', async () => {
@@ -365,18 +437,45 @@ describe('Who can see my profile', () => {
 });
 
 describe('Per-link settings and child extras', () => {
-  it('changes only my alerts, and a guardian is not offered No alerts', async () => {
+  it('changes only my alerts, and a guardian cannot switch off "Doses not confirmed yet"', async () => {
     const { api } = await mount(<LinkSettingsScreen nav={nav()} profileId={FAKE_MOM.profileId} />, { profiles: [FAKE_MOM, FAKE_CHILD] });
     const set = vi.spyOn(api, 'setAlertLevel');
-    await waitFor(() => id('link-alert-level'));
-    expect(allText()).toContain(t('fam.alerts.NONE'));
-    await fireEvent.press(screen.getByText(t('fam.alerts.CRITICAL_ONLY')));
+    await waitFor(() => id('link-alert-reminders'));
+    expect(allText()).toContain('Doses not confirmed yet');
+    expect(id('link-alert-reminders').props.value).toBe(true);
+    await act(async () => id('link-alert-reminders').props.onValueChange(false));
     await waitFor(() => expect(set).toHaveBeenCalledWith('grant-mom-0001', 'CRITICAL_ONLY'));
+    // The two switches the server cannot store yet are not drawn at all.
+    expect(maybe('link-alert-records')).toBeNull();
+    expect(maybe('link-alert-emergency')).toBeNull();
     await cleanup();
     await mount(<LinkSettingsScreen nav={nav()} profileId={FAKE_CHILD.profileId} />, { profiles: [FAKE_CHILD] });
-    await waitFor(() => id('link-alert-level'));
-    expect(allText()).not.toContain(t('fam.alerts.NONE'));
-    expect(allText()).toContain(t('fam.link.guardianLocked'));
+    await waitFor(() => id('link-alert-notconfirmed'));
+    expect(id('link-alert-notconfirmed').props.value).toBe(true);
+    expect(id('link-alert-notconfirmed').props.accessibilityState.disabled).toBe(true);
+    expect(allText()).toContain('Always on for guardians');
+  });
+
+  it('shows all four alert switches when the server sends them, and sends only my switches', async () => {
+    const sw = { reminders: true, notConfirmed: true, records: false, emergencyReview: false };
+    const { api } = await mount(<LinkSettingsScreen nav={nav()} profileId={FAKE_MOM.profileId} />, { b3: true, profiles: [{ ...FAKE_MOM, alertSwitches: sw }] });
+    const set = vi.spyOn(api, 'setAlertSwitches');
+    await waitFor(() => id('link-alert-records'));
+    await act(async () => id('link-alert-records').props.onValueChange(true));
+    await waitFor(() => expect(set).toHaveBeenCalledWith('grant-mom-0001', { ...sw, records: true }));
+  });
+
+  it('asks for Full access from a View-only link only when the server can take the ask', async () => {
+    const view: ManagedProfile = { ...FAKE_MOM, accessLevel: 'VIEW' };
+    await mount(<LinkSettingsScreen nav={nav()} profileId={view.profileId} />, { profiles: [view] });
+    await waitFor(() => id('link-access-row'));
+    expect(maybe('link-ask-full')).toBeNull();
+    await cleanup();
+    const { api } = await mount(<LinkSettingsScreen nav={nav()} profileId={view.profileId} />, { b3: true, profiles: [view] });
+    const ask = vi.spyOn(api, 'askFullAccess');
+    await waitFor(() => id('link-ask-full'));
+    await fireEvent.press(id('link-ask-full'));
+    await waitFor(() => expect(ask).toHaveBeenCalledWith('grant-mom-0001'));
   });
 
   it('shows the access level but offers no way to change it', async () => {
@@ -410,7 +509,7 @@ describe('Per-link settings and child extras', () => {
     await fireEvent.press(id('link-stop-button'));
     await fireEvent.press(id('link-stop-sheet-risk'));
     await waitFor(() => id('link-stop-note'));
-    expect(allText()).toContain(t('fam.link.soleGuardian'));
+    expect(allText()).toContain('Riya needs at least one guardian. Your second guardian must accept first.');
     void api;
   });
 
@@ -427,7 +526,8 @@ describe('Per-link settings and child extras', () => {
   it('shows a pending second-guardian invite as a masked row, and no invite button', async () => {
     await mount(<LinkSettingsScreen nav={nav()} profileId={FAKE_CHILD.profileId} />, { profiles: [FAKE_CHILD], sentRequests: [{ ...FAKE_SENT, kind: 'SECOND_GUARDIAN', profileId: FAKE_CHILD.profileId }] });
     await waitFor(() => id(`guardian-invite-${FAKE_SENT.requestId}`));
-    expect(allText()).toContain('Invite sent to +91 ••••• ••210');
+    expect(allText()).toContain('+91 ••••• ••210');
+    expect(allText()).toContain('Cancel Invite');
     expect(maybe('link-invite')).toBeNull();
   });
 
@@ -469,7 +569,8 @@ describe('Turning 18: the guardian’s side', () => {
     await waitFor(() => expect(start).toHaveBeenCalledWith('profile-riya-0001', '+919876543210'));
     await waitFor(() => id('handover-code-code'));
     expect(allText()).toContain('K7M3-QX9R');
-    expect(allText()).toContain(t('fam.ho.codeOnce'));
+    expect(allText()).toContain('It won’t be shown again.');
+    expect(allText()).toContain('Give this code to Riya');
     await fireEvent.press(id('handover-code-copy'));
     expect(copy).toHaveBeenCalledWith('K7M3QX9R');
     // Done drops the code: it is not shown again.
@@ -481,7 +582,8 @@ describe('Turning 18: the guardian’s side', () => {
   it('shows when the cooling-off ends', async () => {
     await mount(<HandoverScreen nav={nav()} profileId={eighteen.profileId} initialStarted={{ requestId: 'r', status: 'PENDING', message: '', shareText: '', handoverCode: 'K7M3QX9R', expiresAt: '2027-01-03T10:00:00.000Z', claimableAfter: '2026-12-21T15:00:00.000Z' }} />, { profiles: [eighteen] });
     await waitFor(() => id('handover-code-cooling'));
-    expect(allText()).toContain('They can claim it after');
+    expect(allText()).toContain('Riya can take over from');
+    expect(allText()).toContain('there’s a 24-hour wait');
   });
 
   it('lets the starter Cancel, and never shows an Object button to them', async () => {
@@ -500,7 +602,7 @@ describe('Turning 18: the guardian’s side', () => {
     const object = vi.spyOn(api, 'objectHandover');
     await waitFor(() => id('handover-object'));
     expect(maybe('handover-cancel')).toBeNull();
-    expect(allText()).toContain('Ravi Test started it.');
+    expect(allText()).toContain('Ravi started a handover');
     await fireEvent.press(id('handover-object'));
     expect(object).not.toHaveBeenCalled();
     await fireEvent.press(id('handover-object-sheet-risk'));
@@ -546,14 +648,14 @@ describe('Turning 18: the young adult’s side', () => {
   it('shows the time the cooling-off ends', async () => {
     await mount(<ClaimStep onClaimed={noop} onSkip={noop} prefill={{ dob, code: 'K7M3QX9R' }} />, { claim: new ApiError(409, 'HANDOVER_COOLING_OFF', 'x', { availableAt: '2026-12-21T15:00:00.000Z' }) });
     await waitFor(() => id('claim-problem'));
-    expect(allText()).toContain('You can take over after');
+    expect(allText()).toContain('You can take over from');
     expect(allText()).toContain('21 Dec');
   });
 
   it('stops after the tries run out and the handover is cancelled', async () => {
     await mount(<ClaimStep onClaimed={noop} onSkip={noop} prefill={{ dob, code: 'K7M3QX9R' }} />, { claim: new ApiError(409, 'CLAIM_CANCELLED', 'x') });
     await waitFor(() => id('claim-problem'));
-    expect(allText()).toContain(t('fam.claim.cancelled'));
+    expect(allText()).toContain('Ask your parent to start the handover again.');
     expect(id('claim-submit').props.accessibilityState.disabled).toBe(true);
   });
 
@@ -568,23 +670,29 @@ describe('Turning 18: the young adult’s side', () => {
 describe('Who keeps access', () => {
   const waiting = FAKE_ACCESS.map((e) => ({ ...e, role: 'GUARDIAN' as const, status: 'PENDING_OWNER_DECISION' as const, needsDecision: true }));
 
-  it('removes a former guardian, or keeps them with the chosen access', async () => {
+  it('preselects nothing, keeps Done off until each guardian is chosen, then sends each choice', async () => {
     const { api } = await mount(<WhoKeepsAccessScreen onBack={noop} />, { access: waiting });
     const decide = vi.spyOn(api, 'decideFormerGuardian');
-    await waitFor(() => id('keep-grant-asha-0001'));
-    await fireEvent.press(id('remove-grant-ravi-0001'));
+    await waitFor(() => id('keep-FULL-grant-asha-0001'));
+    expect(allText()).toContain('Choose for each person to continue.');
+    expect(id('keep-done').props.accessibilityState.disabled).toBe(true);
+    await fireEvent.press(id('keep-REMOVE-grant-ravi-0001'));
+    expect(id('keep-done').props.accessibilityState.disabled).toBe(true);
+    await fireEvent.press(id('keep-VIEW-grant-asha-0001'));
+    expect(id('keep-done').props.accessibilityState.disabled).toBe(false);
+    expect(decide).not.toHaveBeenCalled();
+    await fireEvent.press(id('keep-done'));
     await waitFor(() => expect(decide).toHaveBeenCalledWith('grant-ravi-0001', 'REMOVE', undefined));
-    await fireEvent.press(id('keep-grant-asha-0001'));
-    await fireEvent.press(id('keep-confirm-grant-asha-0001'));
-    await waitFor(() => expect(decide).toHaveBeenCalledWith('grant-asha-0001', 'KEEP', 'VIEW'));
+    expect(decide).toHaveBeenCalledWith('grant-asha-0001', 'KEEP', 'VIEW');
   });
 
   it('says why a guardian at the limit cannot be kept', async () => {
     const { api } = await mount(<WhoKeepsAccessScreen onBack={noop} />, { access: waiting });
     vi.spyOn(api, 'decideFormerGuardian').mockRejectedValue(new ApiError(409, 'MANAGED_PROFILE_LIMIT', 'x'));
-    await waitFor(() => id('keep-grant-asha-0001'));
-    await fireEvent.press(id('keep-grant-asha-0001'));
-    await fireEvent.press(id('keep-confirm-grant-asha-0001'));
+    await waitFor(() => id('keep-FULL-grant-asha-0001'));
+    await fireEvent.press(id('keep-FULL-grant-asha-0001'));
+    await fireEvent.press(id('keep-FULL-grant-ravi-0001'));
+    await fireEvent.press(id('keep-done'));
     await waitFor(() => id('keep-error-grant-asha-0001'));
     expect(allText()).toContain('already manages the most profiles they can');
   });
@@ -597,8 +705,9 @@ describe('Account deletion warning', () => {
         <DeletionWarningNote warning={{ deletesChildProfiles: true, children: [{ profileId: 'p1', name: 'Riya Test' }], suggestion: 'ADD_SECOND_GUARDIAN' }} />
       </ThemeProvider>,
     );
-    expect(allText()).toContain('Riya Test');
-    expect(allText()).toContain(t('fam.del.suggest'));
+    expect(allText()).toContain('Riya’s profile will be deleted too');
+    expect(allText()).toContain('Add a second guardian first');
+    expect(maybe('delete-family-invite')).not.toBeNull();
   });
 });
 

@@ -13,6 +13,7 @@ export interface FamilyNav {
   toHandover: (profileId: string) => void;
   toKeep: () => void;
   toToday: () => void;
+  toNotifications: () => void;
 }
 
 export function useFamilyNav(): FamilyNav {
@@ -29,6 +30,7 @@ export function useFamilyNav(): FamilyNav {
       toHandover: (profileId) => router.push({ pathname: '/family-handover', params: { profileId } }),
       toKeep: () => router.push('/family-keep'),
       toToday: () => router.navigate('/'),
+      toNotifications: () => router.push('/notifications'),
     }),
     [router],
   );
@@ -45,4 +47,5 @@ export const noFamilyNav: FamilyNav = {
   toHandover: () => {},
   toKeep: () => {},
   toToday: () => {},
+  toNotifications: () => {},
 };

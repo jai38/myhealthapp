@@ -1,22 +1,47 @@
-// Turning 18, the guardian's side (brief step 8). From the 18th birthday a guardian starts the handover with the young
-// adult's number and is shown a one-time code, ONCE ("won't be shown again"), plus the time the claim opens when there
-// is a cooling-off (a second guardian exists). While one is pending: the starter can Cancel, the other guardian can
+// Turning 18, the guardian's side (PR-06 Screen H). "Start the handover": the young adult's number, then a one-time code
+// shown ONCE ("Give this code to Ravi. It won't be shown again."), plus the time the claim opens when there is a
+// cooling-off (a second guardian exists). While one is pending: the starter can Cancel Handover, the other guardian can
 // Object. The code is only ever in this screen's memory and is never logged.
 import React, { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { PrimaryButton } from '../../design/components/Glass';
+import { Text } from '../../design/components/Foundations/Text';
+import { space } from '../../design/tokens';
+import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { HandoverStarted, HandoverStatus, ManagedProfile } from '../../services/family/family-types';
 import { ConfirmSheet } from '../security/SecurityParts';
-import { DEFAULT_REGION } from '../signin/countries';
+import { DEFAULT_REGION, type Region } from '../signin/countries';
 import { parseMobile } from '../signin/phoneNumber';
-import { ErrorNote, Field, HeroIcon, InfoNote, LinkButton } from '../signin/SigninParts';
+import { ErrorNote, HeroIcon, InfoNote, LinkButton } from '../signin/SigninParts';
 import { useFamilyApi, useLoad } from './FamilyApiContext';
 import { FamilyScreen, LoadGate, PersonRow, Section } from './FamilyParts';
-import { HandoverCodeCard } from './FamilyForms';
+import { HandoverCodeCard, PhoneField } from './FamilyForms';
 import type { FamilyNav } from './familyNav';
-import { dateWord, errorCode, familyErrorText, whenWord } from './familyModel';
+import { dateWord, dayWord, errorCode, familyErrorText, handoverOpensOn, whenWord } from './familyModel';
 import { useCurrentProfile } from './CurrentProfileProvider';
+
+type Pending = Extract<HandoverStatus, { status: 'PENDING' }>;
+
+/** The pending handover: who started it, when the child can take over, Cancel Handover (starter) or Object (the other guardian). */
+export function HandoverPendingCard({ status, name, busy, onCancel, onObject }: { status: Pending; name: string; busy?: boolean; onCancel: () => void; onObject: () => void }) {
+  const { color: c } = useTheme();
+  const first = name.split(' ')[0] ?? name;
+  const title = status.startedByYou ? t('fam.ho.pendingTitle', { date: dayWord(status.startedAt) }) : status.startedByName ? t('fam.ho.pendingOther', { by: status.startedByName.split(' ')[0] ?? status.startedByName, date: dayWord(status.startedAt) }) : t('fam.ho.pendingByOtherNoName');
+  const can = status.claimableAfter ? t('fam.ho.canTake', { name: first, when: whenWord(status.claimableAfter) }) : t('fam.manage.pendingExpires', { date: dateWord(status.expiresAt) });
+  const tail = status.startedByYou ? t('fam.ho.worksUntil', { date: dayWord(status.expiresAt) }) : t('fam.ho.disagree');
+  return (
+    <View style={styles.stack} testID="handover-pending">
+      <PersonRow testID="handover-pending-row" icon="time-outline" tone="amber" name={title} subtitle={`${can} ${tail}`} />
+      {status.canCancel ? <PrimaryButton testID="handover-cancel" label={t('fam.ho.cancel')} onPress={onCancel} disabled={busy} /> : null}
+      {status.canObject ? <LinkButton tone="danger" testID="handover-object" label={t('fam.ho.object')} onPress={onObject} /> : null}
+      <Text variant="caption" style={{ color: c.text.secondary }}>
+        {t('fam.ho.pendingSub', { phone: status.phoneMasked })}
+      </Text>
+    </View>
+  );
+}
 
 interface Loaded {
   profile: ManagedProfile | null;
@@ -33,12 +58,13 @@ export function HandoverScreen({ nav, profileId, copy = (text: string) => Clipbo
     return { profile, status };
   });
   const [phone, setPhone] = useState('');
+  const [region, setRegion] = useState<Region>(DEFAULT_REGION);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [started, setStarted] = useState<HandoverStarted | null>(initialStarted ?? null);
   const [objectOpen, setObjectOpen] = useState(false);
   const [done, setDone] = useState<string | null>(null);
-  const parsed = parseMobile(phone, DEFAULT_REGION);
+  const parsed = parseMobile(phone, region);
 
   const start = async () => {
     if (!parsed || busy) return;
@@ -82,20 +108,21 @@ export function HandoverScreen({ nav, profileId, copy = (text: string) => Clipbo
     }
   };
 
-  const name = state.status === 'ready' ? (state.data.profile?.name ?? '') : '';
+  const fullName = state.status === 'ready' ? (state.data.profile?.name ?? '') : '';
+  const name = fullName.split(' ')[0] ?? fullName;
 
   // The code, once. Leaving this screen drops it; the server keeps only a hash.
   if (started) {
     return (
-      <FamilyScreen testID="handover-started" title={t('fam.ho.title', { name })} onBack={nav.back} footer={<PrimaryButton testID="handover-finish" label={t('fam.done')} onPress={() => { setStarted(null); reload(); }} />}>
+      <FamilyScreen testID="handover-started" title={t('fam.ho.codeTitle', { name })} onBack={nav.back} footer={<PrimaryButton testID="handover-finish" label={t('fam.done')} onPress={() => { setStarted(null); reload(); }} />}>
         <HeroIcon name="key-outline" tone="teal" />
-        <HandoverCodeCard testID="handover-code" code={started.handoverCode} claimableAfter={started.claimableAfter ? whenWord(started.claimableAfter) : null} onCopy={() => void copy(started.handoverCode)} />
+        <HandoverCodeCard testID="handover-code" code={started.handoverCode} name={name} claimableAfter={started.claimableAfter ? whenWord(started.claimableAfter) : null} onCopy={() => void copy(started.handoverCode)} />
       </FamilyScreen>
     );
   }
 
   return (
-    <FamilyScreen testID="handover-screen" title={t('fam.ho.title', { name })} lead={t('fam.ho.sub')} onBack={nav.back}>
+    <FamilyScreen testID="handover-screen" title={t('fam.ho.title')} lead={t('fam.ho.sub', { name })} onBack={nav.back}>
       {done ? <InfoNote body={done} testID="handover-done" /> : null}
       {error ? <ErrorNote body={error} testID="handover-error" /> : null}
       <LoadGate state={state} onRetry={reload} testID="handover">
@@ -103,28 +130,19 @@ export function HandoverScreen({ nav, profileId, copy = (text: string) => Clipbo
           if (!profile) return <ErrorNote body={t('fam.notFound')} testID="handover-gone" />;
           if (status.status === 'PENDING') {
             return (
-              <Section title={t('fam.ho.pendingTitle')} subtitle={t('fam.ho.pendingSub', { phone: status.phoneMasked })} testID="handover-pending">
-                <PersonRow
-                  testID="handover-pending-row"
-                  icon="time-outline"
-                  tone="amber"
-                  name={status.startedByYou ? t('fam.ho.pendingByYou') : status.startedByName ? t('fam.ho.pendingByOther', { name: status.startedByName }) : t('fam.ho.pendingByOtherNoName')}
-                  subtitle={status.claimableAfter ? t('fam.ho.coolingOff', { when: whenWord(status.claimableAfter) }) : t('fam.manage.pendingExpires', { date: dateWord(status.expiresAt) })}
-                />
-                {status.canCancel ? <PrimaryButton testID="handover-cancel" label={t('fam.ho.cancel')} onPress={() => void cancel()} disabled={busy} /> : null}
-                {status.canObject ? <LinkButton tone="danger" testID="handover-object" label={t('fam.ho.object')} onPress={() => setObjectOpen(true)} /> : null}
+              <Section title={t('fam.ho.pendingHeading')} testID="handover-pending-section">
+                <HandoverPendingCard status={status} name={profile.name} busy={busy} onCancel={() => void cancel()} onObject={() => setObjectOpen(true)} />
               </Section>
             );
           }
           if (!profile.dependent?.canHandOver) {
-            return <InfoNote body={`${t('fam.ho.notYet')} ${t('fam.kid.turnsOn', { date: dateWord(profile.dependent?.turnsEighteenOn) })}`} testID="handover-not-yet" />;
+            const opens = handoverOpensOn(profile.dependent?.turnsEighteenOn);
+            return <InfoNote body={opens ? t('fam.ho.opensOn', { date: dateWord(opens), name }) : t('fam.ho.notYet')} testID="handover-not-yet" />;
           }
           return (
             <>
-              <Section title={t('fam.ho.phone')} subtitle={t('fam.ho.sub')} testID="handover-start">
-                <Field testID="handover-phone" label={t('fam.ho.phone')} hideLabel value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
-              </Section>
-              <PrimaryButton testID="handover-start-button" label={busy ? t('fam.ho.starting') : t('fam.ho.start')} onPress={() => void start()} disabled={!parsed || busy} />
+              <PhoneField testID="handover-phone" label={t('fam.ho.phone', { name })} hint={t('fam.ho.phoneHint', { name })} value={phone} onChangeText={setPhone} region={region} onRegionChange={setRegion} />
+              <PrimaryButton testID="handover-start-button" label={busy ? t('fam.ho.starting') : t('fam.ho.continue')} onPress={() => void start()} disabled={!parsed || busy} />
             </>
           );
         }}
@@ -133,7 +151,7 @@ export function HandoverScreen({ nav, profileId, copy = (text: string) => Clipbo
         visible={objectOpen}
         testID="handover-object-sheet"
         title={t('fam.ho.objectTitle')}
-        body={t('fam.ho.objectBody')}
+        body={t('fam.ho.objectBody', { name: 'They' })}
         mainLabel={t('fam.cancel')}
         onMain={() => setObjectOpen(false)}
         riskLabel={t('fam.ho.objectConfirm')}
@@ -143,3 +161,4 @@ export function HandoverScreen({ nav, profileId, copy = (text: string) => Clipbo
   );
 }
 
+const styles = StyleSheet.create({ stack: { gap: space.md } });

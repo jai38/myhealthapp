@@ -3,16 +3,17 @@
 import React from 'react';
 import { t } from '../../design/strings';
 import { InfoNote } from '../signin/SigninParts';
-import { useCanWrite } from './CurrentProfileProvider';
+import { useCanWrite, useCurrentProfile } from './CurrentProfileProvider';
 import { FamilyScreen } from './FamilyParts';
 import { useFamilyNav } from './familyNav';
 
 export function ViewOnlyGate({ children }: { children: React.ReactNode }) {
   const canWrite = useCanWrite();
+  const { current } = useCurrentProfile();
   const nav = useFamilyNav();
   if (canWrite) return <>{children}</>;
   return (
-    <FamilyScreen testID="view-only-gate" title={t('fam.viewingBadge')} lead={t('fam.viewOnlyLead')} onBack={nav.back}>
+    <FamilyScreen testID="view-only-gate" title={t('fam.viewingBadge')} lead={t('fam.viewOnlyLead', { name: current?.name ?? t('fam.switchYouFallback') })} onBack={nav.back}>
       <InfoNote body={t('family.viewOnly')} testID="view-only-note" />
     </FamilyScreen>
   );

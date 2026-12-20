@@ -51,7 +51,7 @@ describe('errors and codes', () => {
 describe('the claim', () => {
   it('handles cooling-off, wrong details (3 tries), cancelled, exists, none and a missing code', () => {
     expect(claimOutcome(new ApiError(409, 'HANDOVER_COOLING_OFF', 'x', { availableAt: '2026-12-21T15:00:00.000Z' }))).toEqual({ kind: 'cooling', availableAt: '2026-12-21T15:00:00.000Z' });
-    expect(claimOutcomeText({ kind: 'cooling', availableAt: '2026-12-21T09:30:00.000Z' })).toMatch(/^You can take over after \d{1,2}:\d{2} (am|pm) on 21 Dec\./);
+    expect(claimOutcomeText({ kind: 'cooling', availableAt: '2026-12-21T09:30:00.000Z' })).toMatch(/^You can take over from 21 Dec, \d{1,2}:\d{2} (AM|PM)\./);
     expect(claimOutcomeText(claimOutcome(new ApiError(400, 'WRONG_DATE_OF_BIRTH', 'x', { attemptsLeft: 2 })))).toBe('Those details do not match. 2 tries left.');
     expect(claimOutcomeText(claimOutcome(new ApiError(400, 'WRONG_DATE_OF_BIRTH', 'x', { attemptsLeft: 1 })))).toBe('Those details do not match. 1 try left.');
     expect(claimOutcome(new ApiError(409, 'CLAIM_CANCELLED', 'x')).kind).toBe('cancelled');
@@ -163,7 +163,7 @@ describe('the bell', () => {
   });
   it('rule 15: a dose nobody confirmed is "not confirmed yet", never "missed"', () => {
     const text = familyRowText(item({ type: 'family_not_confirmed', params: { name: 'Mom Test' } }))!.title;
-    expect(text).toBe('Mom Test’s dose is not confirmed yet');
+    expect(text).toBe('Mom Test’s dose isn’t confirmed yet');
     expect(text.toLowerCase()).not.toContain('missed');
   });
   it('keeps the server’s text when it names nobody', () => {

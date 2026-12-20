@@ -6,7 +6,7 @@ import type { IconName } from '../../design/components/Foundations/iconNames';
 import { t, type StringKey } from '../../design/strings';
 import type { TodayCardReason } from '../../services/reminders/problem';
 import type { Feed, NotificationItem } from '../../services/notifications/notifications-types';
-import { familyRowText, isFamilyType } from '../family/familyModel';
+import { familyRowText, isFamilyType, param } from '../family/familyModel';
 import { clock, dateInZone, daysBetween, hhmmInZone, isoWeekday, shortDate, weekdayName } from '../medicines/medicineFormat';
 
 // ---- The bell ---------------------------------------------------------------------------------------
@@ -186,6 +186,8 @@ export interface RowModel {
   hasMenu: boolean;
   /** An unfinished Attention item: dismissing it asks first. */
   asksBeforeDismiss: boolean;
+  /** PR-06: "For Mom": whose profile the item is about, when it is not your own. Absent when the server does not say. */
+  forName?: string | null;
 }
 
 const KNOWN_ACTIONS: Record<string, QuickAction> = { extend: 'extend', finished: 'finished', this_was_me: 'this_was_me', not_me: 'not_me', allow: 'allow', decline: 'decline' };
@@ -203,6 +205,13 @@ export interface RowContext {
   zone: string;
   /** Course names by id, looked up on this phone. */
   courseNames: ReadonlyMap<string, string>;
+}
+
+/** TODO(B3): the server names the profile an item is about in `params.forName`. A child's "dose isn't confirmed yet" item already carries the child's name. */
+export function forNameOf(item: Pick<NotificationItem, 'type' | 'params'>): string | null {
+  const direct = param(item, 'forName');
+  if (direct) return direct;
+  return item.type === 'family_not_confirmed' ? (param(item, 'name') ?? param(item, 'profileName')) : null;
 }
 
 export function rowOf(item: NotificationItem, ctx: RowContext): RowModel {
@@ -241,6 +250,7 @@ export function rowOf(item: NotificationItem, ctx: RowContext): RowModel {
     actions,
     hasMenu: true,
     asksBeforeDismiss: item.group === 'attention',
+    forName: forNameOf(item),
   };
 }
 

@@ -81,6 +81,9 @@ export const HealthRecordSchema = z.object({
   id: z.string().min(1),
   title: z.string(),
   titleIsDefault: z.boolean(),
+  /** TODO(B3): when a manager added or checked the record ("Added by Asha", "Checked by Asha"). Absent: nothing is shown. */
+  addedByName: z.string().nullish(),
+  checkedByName: z.string().nullish(),
   /** The same as readingStatus, upper case, for older clients. */
   status: z.string().optional(),
   /** not_read only for a record made before Phase 5. */

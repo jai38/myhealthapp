@@ -1,45 +1,51 @@
-// "Viewing: Mom Test" with Switch Back, and a View only badge when that is the access (brief step 5, lead adjustment 7).
-// It sits above every tab and every pushed screen while the person acts for someone else, so it is never unclear whose
-// record is on screen. It also carries the "access removed" notice that replaces the old Alert.
+// PR-06 v1.3 Viewing bar: a violet bar (#5B3FD6 in both themes, white words) directly under the status bar, which turns
+// violet too. Avatar, "Viewing: Mom", an access chip (always words: Full access or View only) and a white Switch Back
+// pill. It sits above every tab and every pushed screen while the person acts for someone else. The "access removed"
+// notice is a full screen (PR-06 state "removed").
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../../design/components/Foundations/Icon';
 import { Text } from '../../design/components/Foundations/Text';
-import { radius, space } from '../../design/tokens';
+import { radius, space, viewingBar } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { ProfileNotice } from '../../services/profile/current-profile';
+import { Avatar } from './Avatar';
 import { useCurrentProfile } from './CurrentProfileProvider';
+import { PrimaryButton } from '../../design/components/Glass';
 
 export interface ViewingBarViewProps {
   name: string | null;
   viewOnly: boolean;
+  /** True for a child's profile (the avatar is amber). */
+  child?: boolean;
   onSwitchBack: () => void;
   /** The top safe-area inset: only the first banner on screen pads for it. */
   topInset: number;
 }
 
-export function ViewingBarView({ name, viewOnly, onSwitchBack, topInset }: ViewingBarViewProps) {
-  const { color: c } = useTheme();
+export function ViewingBarView({ name, viewOnly, child = false, onSwitchBack, topInset }: ViewingBarViewProps) {
   const who = name ?? t('fam.switchYouFallback');
+  // The bar says the short name ("Mom") so the chip and Switch Back always fit; the screen reader gets the whole name.
+  const short = who.split(' ')[0] ?? who;
   return (
-    <View testID="viewing-bar" style={[styles.bar, { paddingTop: topInset + space.xs, backgroundColor: c.bg.tintTeal }]} accessibilityLiveRegion="polite">
-      <Icon name="person-circle-outline" size="sm" color={c.text.teal} />
+    <View testID="viewing-bar" accessibilityLiveRegion="polite" accessibilityLabel={t('fam.viewingAnnounce', { name: who })} style={[styles.bar, { paddingTop: topInset + space.xs, backgroundColor: viewingBar.bg }]}>
+      <StatusBar style="light" />
+      <Avatar name={who} kind={child ? 'child' : 'adult'} size={28} />
       <View style={styles.words}>
-        <Text variant="bodyStrong" numberOfLines={1} style={{ color: c.text.primary }} testID="viewing-bar-name">
-          {t('fam.viewing', { name: who })}
+        <Text variant="bodyStrong" numberOfLines={1} style={{ color: viewingBar.text }} testID="viewing-bar-name">
+          {t('fam.viewing', { name: short })}
         </Text>
       </View>
-      {viewOnly ? (
-        <View testID="viewing-bar-badge" style={[styles.badge, { backgroundColor: c.bg.surface }]}>
-          <Text variant="caption" style={{ color: c.text.secondary }}>
-            {t('fam.viewingBadge')}
-          </Text>
-        </View>
-      ) : null}
-      <Pressable testID="viewing-bar-back" accessibilityRole="button" accessibilityLabel={t('fam.switchBackLabel')} onPress={onSwitchBack} style={[styles.back, { backgroundColor: c.bg.surface }]}>
-        <Text variant="bodyStrong" style={{ color: c.text.link }}>
+      <View testID="viewing-bar-badge" style={[styles.badge, { backgroundColor: viewingBar.chipBg }]}>
+        <Text variant="caption" style={{ color: viewingBar.text }}>
+          {viewOnly ? t('fam.access.VIEW') : t('fam.access.FULL')}
+        </Text>
+      </View>
+      <Pressable testID="viewing-bar-back" accessibilityRole="button" accessibilityLabel={t('fam.switchBackLabel')} onPress={onSwitchBack} style={[styles.back, { backgroundColor: viewingBar.pillBg }]}>
+        <Text variant="bodyStrong" style={{ color: viewingBar.pillText }}>
           {t('fam.switchBack')}
         </Text>
       </Pressable>
@@ -47,44 +53,62 @@ export function ViewingBarView({ name, viewOnly, onSwitchBack, topInset }: Viewi
   );
 }
 
-export function NoticeBannerView({ notice, onDismiss, topInset }: { notice: ProfileNotice; onDismiss: () => void; topInset: number }) {
+/** PR-06 state "removed": a full screen, not a banner. The details and reminders for that profile are already off this phone. */
+export function NoticeBannerView({ notice, onDismiss }: { notice: ProfileNotice; onDismiss: () => void; topInset?: number }) {
   const { color: c } = useTheme();
-  const text = notice.name ? t('fam.noticeRemoved', { name: notice.name }) : t('fam.noticeRemovedNoName');
+  const name = notice.name ?? t('fam.switchYouFallback');
   return (
-    <View testID="family-notice" accessibilityRole="alert" style={[styles.bar, { paddingTop: topInset + space.xs, backgroundColor: c.dose.notConfirmed.bg }]}>
-      <Icon name="information-circle-outline" size="md" color={c.dose.notConfirmed.fg} />
-      <View style={styles.words}>
-        <Text variant="bodyStrong" style={{ color: c.dose.notConfirmed.fg }}>
-          {t('fam.noticeRemovedTitle')}
-        </Text>
-        <Text variant="caption" style={{ color: c.dose.notConfirmed.fg }} testID="family-notice-text">
-          {text}
-        </Text>
-      </View>
-      <Pressable testID="family-notice-ok" accessibilityRole="button" accessibilityLabel={t('fam.noticeDismiss')} onPress={onDismiss} style={[styles.back, { backgroundColor: c.bg.surface }]}>
-        <Text variant="bodyStrong" style={{ color: c.text.link }}>
-          {t('fam.noticeDismiss')}
-        </Text>
-      </Pressable>
+    <View testID="family-notice" accessibilityRole="alert" style={[styles.full, { backgroundColor: c.bg.screen }]}>
+      <Avatar name={name} kind="adult" size={72} />
+      <Text variant="title2" align="center" style={{ color: c.text.primary }} testID="family-notice-title">
+        {t('fam.noticeRemovedTitle', { name })}
+      </Text>
+      <Text variant="body" align="center" style={{ color: c.text.secondary }} testID="family-notice-text">
+        {notice.name ? t('fam.noticeRemoved', { name }) : t('fam.noticeRemovedNoName')}
+      </Text>
+      <PrimaryButton testID="family-notice-ok" label={t('fam.noticeDismiss')} onPress={onDismiss} />
+    </View>
+  );
+}
+
+/** PR-06 state "paused": the owner's account is paused or closing. */
+export function UnavailableView({ name, onDismiss }: { name: string; onDismiss: () => void }) {
+  const { color: c } = useTheme();
+  return (
+    <View testID="family-paused" accessibilityRole="alert" style={[styles.full, { backgroundColor: c.bg.screen }]}>
+      <Avatar name={name} kind="adult" size={72} />
+      <Text variant="title2" align="center" style={{ color: c.text.primary }}>
+        {t('fam.ownerPausedTitle', { name })}
+      </Text>
+      <Text variant="body" align="center" style={{ color: c.text.secondary }}>
+        {t('fam.ownerPausedBody', { name })}
+      </Text>
+      <PrimaryButton testID="family-paused-ok" label={t('fam.noticeDismiss')} onPress={onDismiss} />
     </View>
   );
 }
 
 /**
- * Wraps the signed-in navigator: the Viewing bar (and the removed-access notice) above it. While a banner is showing it
- * pays for the status bar's inset, and the screens under it are told the top inset is zero, so nothing is padded twice.
+ * Wraps the signed-in navigator: the Viewing bar above it, and the removed-access full screen in place of it. While
+ * the bar is showing it pays for the status bar's inset, and the screens under it are told the top inset is zero, so
+ * nothing is padded twice.
  */
 export function FamilyChrome({ children }: { children: React.ReactNode }) {
-  const { isManaged, current, notice, switchToSelf, consumeNotice } = useCurrentProfile();
+  const { isManaged, current, managed, notice, switchToSelf, consumeNotice } = useCurrentProfile();
   const insets = useSafeAreaInsets();
-  const showBar = isManaged && current !== null;
-  const showNotice = notice !== null;
-  const banner = showBar || showNotice;
+  const showBar = isManaged && current !== null && notice === null;
+  if (notice !== null) {
+    return (
+      <View style={styles.fill}>
+        <NoticeBannerView notice={notice} onDismiss={() => void consumeNotice()} />
+      </View>
+    );
+  }
+  const isChild = current ? managed.some((m) => m.profileId === current.profileId && m.kind === 'DEPENDENT') : false;
   return (
     <View style={styles.fill}>
-      {showBar && current ? <ViewingBarView name={current.name} viewOnly={current.accessLevel === 'VIEW'} onSwitchBack={switchToSelf} topInset={insets.top} /> : null}
-      {showNotice && notice ? <NoticeBannerView notice={notice} onDismiss={() => void consumeNotice()} topInset={showBar ? 0 : insets.top} /> : null}
-      {banner ? (
+      {showBar && current ? <ViewingBarView name={current.name} viewOnly={current.accessLevel === 'VIEW'} child={isChild} onSwitchBack={switchToSelf} topInset={insets.top} /> : null}
+      {showBar ? (
         <SafeAreaInsetsContext.Provider value={{ ...insets, top: 0 }}>
           <View style={styles.fill}>{children}</View>
         </SafeAreaInsetsContext.Provider>
@@ -97,8 +121,9 @@ export function FamilyChrome({ children }: { children: React.ReactNode }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingBottom: space.xs, minHeight: 44 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingBottom: space.xs, minHeight: 48 },
   words: { flex: 1, minWidth: 0, gap: 2 },
   badge: { borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: 2 },
   back: { minHeight: 36, borderRadius: radius.full, paddingHorizontal: space.md, justifyContent: 'center' },
+  full: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg, padding: space.xl },
 });

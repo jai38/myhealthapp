@@ -6,6 +6,7 @@ import { useContext, useEffect, useRef } from 'react';
 import { router } from 'expo-router';
 import * as QuickActions from 'expo-quick-actions';
 import { t } from '../../design/strings';
+import { currentProfile } from '../../services/profile/current-profile';
 import { isAppLockOn, unlockWithDevice } from '../../services/security/app-lock';
 import { AppLockStateContext } from '../signin/AppLockGate';
 import { EMERGENCY_ROUTE, EMERGENCY_SHORTCUT_ID, shortcutStep } from './shortcutModel';
@@ -30,6 +31,8 @@ export function resetInitialShortcutForTests(): void {
 }
 
 const openCard = () => {
+  // The lock-screen and app-icon shortcut is always the phone owner's own card (PR-06 §11).
+  currentProfile.switchToSelf();
   // After the tree has mounted, as the reminder taps do.
   setTimeout(() => router.push(EMERGENCY_ROUTE as never), 100);
 };

@@ -12,6 +12,7 @@ import { Screen } from '../../design/components/Foundations/Screen';
 import { Text } from '../../design/components/Foundations/Text';
 import { Button } from '../../design/components/Actions/Button';
 import { useCanWrite } from '../family/CurrentProfileProvider';
+import { FamilyTodayNotes } from '../family/FamilyTip';
 import { UndoToast } from '../../design/components/Actions/UndoToast';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
 import { GlassCard, GroupHeader, NoticeSlot } from '../../design/components/Glass';
@@ -193,6 +194,7 @@ export default function HomeScreen({
       }
     >
       <View style={styles.page}>
+        <FamilyTodayNotes />
         {welcome ? null : <TodayGreetingV4 text={t(greeting.key, greeting.params)} />}
 
         {isOffline && lastUpdatedAt !== null ? (

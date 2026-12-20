@@ -1,6 +1,7 @@
-// Per-link settings for a profile you manage (brief steps 6 and 7): your access (set by the owner), MY alerts for this
-// link (ALL, important only, or none; a guardian cannot choose none), and Stop Managing. For a child it also holds the
-// guardians, the invite for a second guardian, the AI reading switch and the way into the handover at 18.
+// PR-06 Screen F, per-link settings for a profile you manage: YOUR ACCESS (set by the owner; Ask for Full Access when
+// View only), MY ALERTS ABOUT MOM (switches that change only your alerts), LOCK SCREEN, Stop Managing. For a child it also
+// holds the guardians, the second-guardian invite, the AI reading switch, the parental consent receipt, TURNING 18 and the
+// handover card. A "taking over" or paused profile says so instead.
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
@@ -9,58 +10,82 @@ import { Text } from '../../design/components/Foundations/Text';
 import { space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
-import type { AccessEntry, AlertLevel, ManagedProfile } from '../../services/family/family-types';
-import { DEFAULT_REGION } from '../signin/countries';
+import type { AccessEntry, AlertLevel, AlertSwitches, HandoverStatus, ManagedProfile } from '../../services/family/family-types';
+import { DEFAULT_REGION, type Region } from '../signin/countries';
 import { parseMobile } from '../signin/phoneNumber';
 import { ConfirmSheet } from '../security/SecurityParts';
 import { RowGroup, NavRow } from '../profile/ProfileParts';
 import { SwitchRow } from '../notifications/NotificationsParts';
-import { ErrorNote, Field, InfoNote, LinkButton } from '../signin/SigninParts';
+import { ErrorNote, InfoNote, LinkButton } from '../signin/SigninParts';
 import { useFamilyApi, useLoad } from './FamilyApiContext';
-import { AlertPicker, FamilyScreen, LoadGate, PersonRow, Section } from './FamilyParts';
+import { Avatar } from './Avatar';
+import { FamilyScreen, LoadGate, PersonRow, Section } from './FamilyParts';
+import { PhoneField } from './FamilyForms';
+import { HandoverPendingCard } from './HandoverScreen';
 import type { FamilyNav } from './familyNav';
-import { accessWord, dateWord, errorCode, familyErrorText, isChildProfile } from './familyModel';
+import { accessWord, ageYears, canOpenProfile, dateWord, dayWord, daysUntil, errorCode, familyErrorText, handoverOpensOn, isChildProfile, levelToSwitches, switchesToLevel } from './familyModel';
 import { useCurrentProfile } from './CurrentProfileProvider';
+import { useLockScreenNames } from './useLockScreenNames';
 import { entryName } from './WhoCanSeeScreen';
+import { profileTitle } from './ManageProfilesScreen';
 
 interface Loaded {
   profile: ManagedProfile | null;
   guardians: AccessEntry[];
-  pendingInvites: { requestId: string; phoneMasked: string }[];
+  pendingInvites: { requestId: string; phoneMasked: string; sentAt?: string | null }[];
+  handover: HandoverStatus;
 }
 
 export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profileId: string }) {
+  const { color: c } = useTheme();
   const api = useFamilyApi();
   const { refreshManaged } = useCurrentProfile();
   const { state, reload } = useLoad<Loaded>(async () => {
     const list = await api.listManaged();
     const profile = list.profiles.find((p) => p.profileId === profileId) ?? null;
     let guardians: AccessEntry[] = [];
-    if (profile && isChildProfile(profile) && profile.available && profile.status === 'ACTIVE') {
+    let handover: HandoverStatus = { status: 'NONE' };
+    if (profile && isChildProfile(profile) && canOpenProfile(profile)) {
       guardians = (await api.listAccess(profileId).catch(() => null))?.entries ?? [];
+      handover = await api.handoverStatus(profileId).catch((): HandoverStatus => ({ status: 'NONE' }));
     }
-    const pendingInvites = list.sentRequests.filter((r) => r.kind === 'SECOND_GUARDIAN' && r.profileId === profileId).map((r) => ({ requestId: r.requestId, phoneMasked: r.phoneMasked }));
-    return { profile, guardians, pendingInvites };
+    const pendingInvites = list.sentRequests.filter((r) => r.kind === 'SECOND_GUARDIAN' && r.profileId === profileId).map((r) => ({ requestId: r.requestId, phoneMasked: r.phoneMasked, sentAt: r.sentAt }));
+    return { profile, guardians, pendingInvites, handover };
   });
+  const lockNames = useLockScreenNames(api, state.status === 'ready' && state.data.profile !== null);
 
   const [alerts, setAlerts] = useState<AlertLevel | null>(null);
+  const [switches, setSwitches] = useState<AlertSwitches | null>(null);
   const [ai, setAi] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [stopOpen, setStopOpen] = useState(false);
   const [stopNote, setStopNote] = useState<string | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [objectOpen, setObjectOpen] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const title = state.status === 'ready' && state.data.profile ? profileTitle(state.data.profile) : t('fam.manage.title');
+  const hero = state.status === 'ready' && state.data.profile ? <Avatar name={state.data.profile.label ?? state.data.profile.name} kind={isChildProfile(state.data.profile) ? 'child' : 'adult'} size={56} testID="link-avatar" /> : undefined;
 
   return (
-    <FamilyScreen testID="link-screen" title={state.status === 'ready' && state.data.profile ? t('fam.link.title', { name: state.data.profile.name }) : t('fam.manage.title')} lead={t('fam.link.sub')} onBack={nav.back}>
+    <FamilyScreen testID="link-screen" title={title} onBack={nav.back} hero={hero}>
       <LoadGate state={state} onRetry={reload} testID="link">
         {(data) => {
           const p = data.profile;
           if (!p) return <ErrorNote body={t('fam.notFound')} testID="link-gone" />;
           const child = isChildProfile(p);
           const guardian = p.role === 'GUARDIAN';
+          const first = (p.label ?? p.name).split(' ')[0] ?? p.name;
+          const open = canOpenProfile(p);
           const alertLevel = alerts ?? p.alertLevel;
           const aiOn = ai ?? p.dependent?.aiReadingEnabled ?? false;
           const sole = child && p.dependent?.soleGuardian === true;
+          const age = child ? ageYears(p.dependent?.dateOfBirth) : null;
+          const sw = levelToSwitches(alertLevel);
+          const swFull: AlertSwitches | null = p.alertSwitches && api.setAlertSwitches ? (switches ?? p.alertSwitches) : null;
+          const turnsIn = child ? daysUntil(p.dependent?.turnsEighteenOn) : null;
+          const opens = child ? handoverOpensOn(p.dependent?.turnsEighteenOn) : null;
 
           const setLevel = async (level: AlertLevel) => {
             const before = alerts ?? p.alertLevel;
@@ -70,6 +95,17 @@ export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profile
               await api.setAlertLevel(p.grantId, level);
             } catch {
               setAlerts(before);
+              setError(t('fam.link.alertsFailed'));
+            }
+          };
+          const setAllSwitches = async (next: AlertSwitches) => {
+            const before = switches ?? p.alertSwitches ?? null;
+            setSwitches(next);
+            setError(null);
+            try {
+              await api.setAlertSwitches?.(p.grantId, next);
+            } catch {
+              setSwitches(before);
               setError(t('fam.link.alertsFailed'));
             }
           };
@@ -92,35 +128,147 @@ export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profile
               void refreshManaged();
               nav.toManage();
             } catch (e) {
-              setStopNote(errorCode(e) === 'SOLE_GUARDIAN' ? t('fam.link.soleGuardian') : t('fam.link.stopFailed'));
+              setStopNote(errorCode(e) === 'SOLE_GUARDIAN' ? t('fam.link.soleGuardian', { name: first }) : t('fam.link.stopFailed'));
+            }
+          };
+          const askFull = async () => {
+            setError(null);
+            try {
+              await api.askFullAccess?.(p.grantId);
+              setAsked(true);
+            } catch (e) {
+              setError(familyErrorText(e));
+            }
+          };
+          const cancelHandover = async () => {
+            setBusy(true);
+            try {
+              await api.cancelHandover(p.profileId);
+              reload();
+            } catch (e) {
+              setError(familyErrorText(e));
+            } finally {
+              setBusy(false);
+            }
+          };
+          const objectHandover = async () => {
+            setObjectOpen(false);
+            setBusy(true);
+            try {
+              await api.objectHandover(p.profileId);
+              reload();
+            } catch (e) {
+              setError(familyErrorText(e));
+            } finally {
+              setBusy(false);
             }
           };
 
+          // A guardian whose child has just claimed the profile has no access until the new owner chooses.
+          if (p.status === 'PENDING_OWNER_DECISION') {
+            return (
+              <View style={styles.stack} testID="link-taking">
+                <Text variant="title3" style={{ color: c.text.primary }}>
+                  {t('fam.link.taking', { name: first })}
+                </Text>
+                <Text variant="body" style={{ color: c.text.secondary }}>
+                  {t('fam.link.takingSub', { name: first })}
+                </Text>
+                <PrimaryButton testID="link-taking-ok" label={t('fam.noticeDismiss')} onPress={nav.back} />
+              </View>
+            );
+          }
+
           return (
             <>
-              {!p.available ? <InfoNote body={t('fam.link.paused')} testID="link-paused" /> : null}
+              <Text variant="body" style={{ color: c.text.secondary }} testID="link-lead">
+                {child ? t('fam.link.childLead', { age: age ?? '', role: guardian ? t('fam.link.youGuardian') : '' }).replace(/ · $/, '').replace(/^ · /, '') : t('fam.link.sub')}
+              </Text>
+              {!open ? <InfoNote body={t('fam.ownerPausedBody', { name: first })} testID="link-paused" /> : null}
               {error ? <ErrorNote body={error} testID="link-error" /> : null}
 
-              <Section title={t('fam.link.accessTitle')} subtitle={t('fam.link.accessSub')} testID="link-access">
-                <PersonRow testID="link-access-row" icon="shield-checkmark-outline" tone="teal" name={accessWord(p.accessLevel)} subtitle={t(`fam.accessHelp.${p.accessLevel}`)} />
-              </Section>
+              {child && open && turnsIn !== null && turnsIn >= 0 && turnsIn <= 30 && data.handover.status === 'NONE' ? (
+                <View style={styles.stack} testID="link-turns-notice">
+                  <Text variant="title3" style={{ color: c.text.primary }}>
+                    {t('fam.link.turnsOn', { name: first, date: dayWord(p.dependent?.turnsEighteenOn) })}
+                  </Text>
+                  <Text variant="caption" style={{ color: c.text.secondary }}>
+                    {t('fam.link.turnsNotice', { name: first })}
+                  </Text>
+                  <PrimaryButton testID="link-notice-start" label={t('fam.kid.handoverOpen')} onPress={() => nav.toHandover(p.profileId)} disabled={p.dependent?.canHandOver === false} />
+                </View>
+              ) : null}
 
-              {p.available ? (
-                <Section title={t('fam.link.alertsTitle')} subtitle={t('fam.link.alertsSub')} testID="link-alerts">
-                  <AlertPicker testID="link-alert-level" value={alertLevel} onChange={(l) => void setLevel(l)} guardian={guardian} />
+              {child && open && data.handover.status === 'PENDING' ? (
+                <HandoverPendingCard status={data.handover} name={p.name} busy={busy} onCancel={() => void cancelHandover()} onObject={() => setObjectOpen(true)} />
+              ) : null}
+
+              {!child ? (
+                <Section title={t('fam.link.accessTitle')} subtitle={t('fam.link.accessSub', { name: first })} testID="link-access">
+                  <PersonRow testID="link-access-row" icon="shield-checkmark-outline" tone="teal" name={accessWord(p.accessLevel)} subtitle={t(`fam.accessHelp.${p.accessLevel}`)} />
+                  {p.accessLevel === 'VIEW' && api.askFullAccess && open ? (
+                    asked ? <InfoNote body={t('fam.link.askedFull', { name: first })} testID="link-asked" /> : <PrimaryButton testID="link-ask-full" label={t('fam.link.askFull')} onPress={() => void askFull()} />
+                  ) : null}
                 </Section>
               ) : null}
 
-              {child && p.available ? (
+              {open ? (
+                <Section title={t('fam.link.alertsTitle', { name: first }).toUpperCase()} subtitle={t('fam.link.alertsSub', { name: first })} testID="link-alerts">
+                  <RowGroup testID="link-alert-switches">
+                    <SwitchRow
+                      testID="link-alert-reminders"
+                      title={t('fam.alert.reminders')}
+                      detail={t('fam.alert.remindersSub', { name: first })}
+                      value={swFull ? swFull.reminders : sw.reminders}
+                      onValueChange={(v) => (swFull ? void setAllSwitches({ ...swFull, reminders: v }) : void setLevel(switchesToLevel({ ...sw, reminders: v })))}
+                    />
+                    <SwitchRow
+                      testID="link-alert-notconfirmed"
+                      title={t('fam.alert.notConfirmed')}
+                      detail={guardian && child ? t('fam.alert.alwaysOn') : t('fam.alert.notConfirmedSub', { name: first })}
+                      value={guardian && child ? true : swFull ? swFull.notConfirmed : sw.notConfirmed}
+                      disabled={guardian && child}
+                      onValueChange={(v) => (swFull ? void setAllSwitches({ ...swFull, notConfirmed: v }) : void setLevel(switchesToLevel({ ...sw, notConfirmed: v })))}
+                    />
+                    {swFull ? (
+                      <SwitchRow testID="link-alert-records" title={t('fam.alert.records')} detail={t('fam.alert.recordsSub', { name: first })} value={swFull.records} onValueChange={(v) => void setAllSwitches({ ...swFull, records: v })} />
+                    ) : null}
+                    {swFull ? (
+                      <SwitchRow testID="link-alert-emergency" title={t('fam.alert.emergency')} detail={t('fam.alert.emergencySub', { name: first })} value={swFull.emergencyReview} onValueChange={(v) => void setAllSwitches({ ...swFull, emergencyReview: v })} />
+                    ) : null}
+                  </RowGroup>
+                  {child && guardian ? (
+                    <Text variant="caption" style={{ color: c.text.secondary }} testID="link-guardian-locked">
+                      {t('fam.link.guardianLocked')}
+                    </Text>
+                  ) : null}
+                </Section>
+              ) : null}
+
+              {open && !child ? (
+                <Section title={t('fam.link.lockTitle')} testID="link-lock">
+                  <RowGroup testID="link-lock-group">
+                    <NavRow testID="link-lock-row" icon="lock-closed-outline" title={t('fam.link.lockRow')} subtitle={t(lockNames.on === true ? 'fam.link.lockShown' : 'fam.link.lockHidden')} onPress={nav.toNotifications} />
+                  </RowGroup>
+                </Section>
+              ) : null}
+
+              {child && open ? (
                 <>
-                  <Section title={t('fam.kid.guardiansTitle')} subtitle={t('fam.kid.guardiansSub')} testID="link-guardians">
+                  <Section title={t('fam.kid.guardiansTitle').toUpperCase()} subtitle={t('fam.kid.guardiansSub')} testID="link-guardians">
                     {data.guardians.map((g) => (
-                      <PersonRow key={g.grantId ?? g.requestId ?? entryName(g)} testID={`guardian-${g.grantId ?? g.requestId}`} name={g.isYou ? t('fam.switchYou', { name: entryName(g) }) : entryName(g)} subtitle={t(`fam.status.${g.status}`)} />
+                      <PersonRow
+                        key={g.grantId ?? g.requestId ?? entryName(g)}
+                        testID={`guardian-${g.grantId ?? g.requestId}`}
+                        avatar={<Avatar name={entryName(g)} kind={g.isYou ? 'you' : 'adult'} />}
+                        name={g.isYou ? t('fam.link.youName', { name: entryName(g) }) : entryName(g)}
+                        subtitle={`${t('fam.role.GUARDIAN')}${data.handover.status === 'PENDING' && data.handover.startedByYou && g.isYou ? ` · ${t('fam.ho.startedByYou')}` : ''}`}
+                      />
                     ))}
                     {data.pendingInvites.map((i) => (
                       <View key={i.requestId} style={styles.stack}>
-                        <PersonRow testID={`guardian-invite-${i.requestId}`} icon="time-outline" tone="amber" name={t('fam.kid.pendingRow', { phone: i.phoneMasked })} subtitle={t('fam.status.PENDING')} />
-                        <LinkButton tone="danger" label={t('fam.manage.withdraw')} onPress={() => void api.cancelRequest(i.requestId).then(reload).catch((e) => setError(familyErrorText(e)))} testID={`guardian-withdraw-${i.requestId}`} />
+                        <PersonRow testID={`guardian-invite-${i.requestId}`} avatar={<Avatar name="+" kind="pending" />} name={i.phoneMasked} subtitle={`${t('fam.status.PENDING')}${i.sentAt ? ` · ${t('fam.link.invited', { date: dayWord(i.sentAt) })}` : ''}`} />
+                        <LinkButton tone="danger" label={t('fam.manage.cancelInvite')} onPress={() => void api.cancelRequest(i.requestId).then(reload).catch((e) => setError(familyErrorText(e)))} testID={`guardian-withdraw-${i.requestId}`} />
                       </View>
                     ))}
                     {(p.dependent?.guardianCount ?? 1) + data.pendingInvites.length < 2 ? (
@@ -130,35 +278,58 @@ export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profile
                     ) : null}
                   </Section>
 
-                  <Section title={t('fam.kid.aiTitle')} subtitle={t('fam.kid.aiSub')} testID="link-ai">
+                  <Section title={t('fam.kid.aiTitle', { name: first }).toUpperCase()} testID="link-ai">
                     <RowGroup testID="link-ai-group">
-                      <SwitchRow testID="link-ai-switch" icon="eye-outline" title={t('fam.kid.aiSwitch')} value={aiOn} onValueChange={(v) => void setAiReading(v)} />
+                      <SwitchRow testID="link-ai-switch" icon="eye-outline" title={t('fam.kid.aiSwitch', { name: first })} detail={aiOn ? undefined : t('fam.kid.aiOff')} value={aiOn} onValueChange={(v) => void setAiReading(v)} />
                     </RowGroup>
                   </Section>
 
-                  <Section title={t('fam.kid.turnsTitle')} subtitle={t('fam.kid.turnsSub')} testID="link-turns">
-                    <RowGroup testID="link-turns-group">
-                      <NavRow testID="link-handover" icon="person-circle-outline" title={t('fam.kid.handoverOpen')} subtitle={t('fam.kid.turnsOn', { date: dateWord(p.dependent?.turnsEighteenOn) })} onPress={() => nav.toHandover(p.profileId)} />
-                    </RowGroup>
+                  {p.consentReceipt ? (
+                    <Section title={t('fam.kid.consentTitle')} testID="link-receipt">
+                      <PersonRow testID="link-receipt-row" icon="shield-checkmark-outline" tone="teal" name={t('fam.kid.consentGiven')} subtitle={`${dateWord(p.consentReceipt.at)}${p.consentReceipt.phoneMasked ? ` · ${p.consentReceipt.phoneMasked}` : ''}`} />
+                    </Section>
+                  ) : null}
+
+                  <Section title={t('fam.kid.turnsTitle').toUpperCase()} testID="link-turns">
+                    <PrimaryButton testID="link-handover" label={t('fam.kid.handoverOpen')} onPress={() => nav.toHandover(p.profileId)} disabled={p.dependent?.canHandOver !== true} disabledReason={opens ? t('fam.link.availableFrom', { date: dateWord(opens), name: first }) : undefined} />
+                    {p.dependent?.canHandOver !== true && opens ? (
+                      <Text variant="caption" style={{ color: c.text.secondary }} testID="link-handover-when">
+                        {t('fam.link.availableFrom', { date: dateWord(opens), name: first })}
+                      </Text>
+                    ) : null}
                   </Section>
                 </>
               ) : null}
 
-              <Section title={t('fam.link.stopTitle')} subtitle={t('fam.link.stopSub')} testID="link-stop">
-                {sole ? <InfoNote body={t('fam.link.soleGuardian')} testID="link-sole" /> : null}
+              <Section title={t('fam.link.stopTitle')} testID="link-stop">
                 {stopNote ? <ErrorNote body={stopNote} testID="link-stop-note" /> : null}
-                <PrimaryButton testID="link-stop-button" label={t('fam.link.stop')} onPress={() => setStopOpen(true)} disabled={sole} disabledReason={t('fam.link.soleGuardian')} />
+                <PrimaryButton testID="link-stop-button" label={t('fam.link.stop')} onPress={() => setStopOpen(true)} disabled={sole} disabledReason={t('fam.link.soleGuardian', { name: first })} />
+                {sole ? (
+                  <Text variant="caption" style={{ color: c.text.secondary }} testID="link-sole">
+                    {t('fam.link.soleGuardian', { name: first })}
+                  </Text>
+                ) : null}
               </Section>
 
               <ConfirmSheet
                 visible={stopOpen}
                 testID="link-stop-sheet"
-                title={t('fam.link.stopConfirmTitle', { name: p.name })}
-                body={t('fam.link.stopConfirmBody')}
+                title={t('fam.link.stopConfirmTitle', { name: first })}
+                body={t('fam.link.stopConfirmBody', { name: first })}
                 mainLabel={t('fam.cancel')}
                 onMain={() => setStopOpen(false)}
                 riskLabel={t('fam.link.stopConfirm')}
                 onRisk={() => void stop()}
+              />
+              <ConfirmSheet
+                visible={objectOpen}
+                testID="handover-object-sheet"
+                title={t('fam.ho.objectTitle')}
+                body={t('fam.ho.objectBody')}
+                mainLabel={t('fam.cancel')}
+                onMain={() => setObjectOpen(false)}
+                riskLabel={t('fam.ho.objectConfirm')}
+                onRisk={() => void objectHandover()}
               />
               {inviteOpen ? <InviteSheet profileId={p.profileId} onClose={() => setInviteOpen(false)} onSent={() => { setInviteOpen(false); reload(); void refreshManaged(); }} /> : null}
             </>
@@ -173,9 +344,10 @@ export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profile
 function InviteSheet({ profileId, onClose, onSent }: { profileId: string; onClose: () => void; onSent: () => void }) {
   const api = useFamilyApi();
   const [phone, setPhone] = useState('');
+  const [region, setRegion] = useState<Region>(DEFAULT_REGION);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const parsed = parseMobile(phone, DEFAULT_REGION);
+  const parsed = parseMobile(phone, region);
   const send = async () => {
     if (!parsed) return;
     setBusy(true);
@@ -195,7 +367,7 @@ function InviteSheet({ profileId, onClose, onSent }: { profileId: string; onClos
         <Text variant="caption" tone="secondary">
           {t('fam.kid.inviteSub')}
         </Text>
-        <Field testID="invite-phone" label={t('fam.kid.invitePhone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
+        <PhoneField testID="invite-phone" label={t('fam.kid.invitePhone')} value={phone} onChangeText={setPhone} region={region} onRegionChange={setRegion} />
         {error ? <ErrorNote body={error} testID="invite-error" /> : null}
         <PrimaryButton testID="invite-send" label={t('fam.kid.inviteSend')} onPress={() => void send()} disabled={!parsed || busy} />
       </View>
@@ -203,4 +375,4 @@ function InviteSheet({ profileId, onClose, onSent }: { profileId: string; onClos
   );
 }
 
-const styles = StyleSheet.create({ stack: { gap: space.xs }, sheet: { gap: space.md, paddingBottom: space.md } });
+const styles = StyleSheet.create({ stack: { gap: space.sm }, sheet: { gap: space.md, paddingBottom: space.md } });

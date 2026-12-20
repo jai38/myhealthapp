@@ -10,14 +10,17 @@ export interface AppHeaderProps {
   testID?: string;
   /** Today's bell (NB-01). Search stays hidden until its phase (decision D3). */
   right?: React.ReactNode;
+  /** PR-06: the profile switcher, before the lockup. */
+  left?: React.ReactNode;
 }
 
 // v4 header: the logo lockup on the left and, on Today, the notification bell on the right. There is no profile icon.
 // The lockup is its own header element so the bell stays reachable by a screen reader.
-export function AppHeader({ testID, right }: AppHeaderProps) {
+export function AppHeader({ testID, right, left }: AppHeaderProps) {
   const { color: c } = useTheme();
   return (
     <View style={styles.bar} testID={testID && `${testID}-bar`}>
+      {left}
       <View
         testID={testID}
         style={styles.lockup}
@@ -44,6 +47,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   lockup: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,

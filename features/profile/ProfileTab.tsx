@@ -14,6 +14,7 @@ import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { HealthProfile } from '../../services/profile/health-profile-types';
 import type { EmergencyContactState } from '../../services/profile/emergency-contact-service';
+import { Avatar, type AvatarKind } from '../family/Avatar';
 import { LoadFailed, NavRow, RowGroup, SectionLabel, StaleNote } from './ProfileParts';
 import { allergiesSubtitle, emergencyContactSubtitle, healthDetailsSubtitle } from './profileModel';
 
@@ -32,6 +33,12 @@ export interface ProfileTabViewProps {
   onOpenContact: () => void;
   /** Edit on the header → Personal details (PR-01 §8). Phone sessions only; hidden when not given. */
   onEdit?: () => void;
+  /** PR-06: the avatar colour (you blue, an adult you manage teal, a child amber) and the Switch link under the name. */
+  avatarKind?: AvatarKind;
+  switchSlot?: React.ReactNode;
+  /** In someone else's profile: "MOM'S HEALTH" and the line saying only they change their own details. */
+  healthLabel?: string;
+  ownerNote?: string;
   /** The ACCOUNT, HELP & LEGAL and sign-out groups, which other tasks own. */
   children?: React.ReactNode;
 }
@@ -44,11 +51,15 @@ export function ProfileTabView(p: ProfileTabViewProps) {
     <View style={styles.root} testID="profile-tab">
       <GlassCard testID="profile-header">
         <View style={styles.header}>
-          <View style={[styles.avatar, { backgroundColor: c.bg.tintBlue }]}>
-            <Text variant="title2" style={{ color: c.text.link }}>
-              {p.initials}
-            </Text>
-          </View>
+          {p.avatarKind ? (
+            <Avatar name={p.name} kind={p.avatarKind} size={size.tileLg} testID="profile-avatar" />
+          ) : (
+            <View style={[styles.avatar, { backgroundColor: c.bg.tintBlue }]}>
+              <Text variant="title2" style={{ color: c.text.link }}>
+                {p.initials}
+              </Text>
+            </View>
+          )}
           <View style={styles.headerText}>
             <Text variant="title3" style={{ color: c.text.primary }} testID="profile-name" numberOfLines={2}>
               {p.name}
@@ -58,6 +69,7 @@ export function ProfileTabView(p: ProfileTabViewProps) {
                 {p.line}
               </Text>
             ) : null}
+            {p.switchSlot}
           </View>
           {p.onEdit ? (
             <Pressable
@@ -79,13 +91,19 @@ export function ProfileTabView(p: ProfileTabViewProps) {
       {nothing ? <LoadFailed onRetry={p.onRetry} testID="profile-load-failed" /> : null}
 
       <View style={styles.group}>
-        <SectionLabel>{t('pr1.groupHealth')}</SectionLabel>
+        <SectionLabel>{p.healthLabel ?? t('pr1.groupHealth')}</SectionLabel>
         <RowGroup testID="profile-health-group">
           <NavRow testID="profile-row-health" icon="body-outline" title={t('pr1.healthDetails')} subtitle={healthDetailsSubtitle(p.profile)} onPress={p.onOpenHealth} />
           <NavRow testID="profile-row-allergies" tone="amber" icon="medkit-outline" title={t('pr1.allergies')} subtitle={allergiesSubtitle(p.profile)} onPress={p.onOpenAllergies} />
           <NavRow testID="profile-row-contact" tone="teal" icon="call-outline" title={t('pr1.emergencyContact')} subtitle={emergencyContactSubtitle(p.contact)} onPress={p.onOpenContact} />
         </RowGroup>
       </View>
+
+      {p.ownerNote ? (
+        <Text variant="caption" style={{ color: c.text.secondary }} testID="profile-owner-note">
+          {p.ownerNote}
+        </Text>
+      ) : null}
 
       {p.children}
     </View>

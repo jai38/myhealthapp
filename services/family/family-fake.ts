@@ -2,7 +2,7 @@
 // nothing that looks like a real number. The reply to a number is the same whether or not it is "registered".
 import { ApiError } from '../api/client';
 import type { FamilyApi } from './family-client';
-import type { AccessEntry, ActivityList, DeletionWarning, HandoverStatus, IncomingRequest, ManagedProfile, SentRequest } from './family-types';
+import type { AccessEntry, ActivityList, BlockedNumber, DeletionWarning, HandoverStatus, IncomingRequest, ManagedProfile, SentRequest } from './family-types';
 
 export const FAKE_MOM: ManagedProfile = {
   grantId: 'grant-mom-0001',
@@ -112,6 +112,9 @@ export interface FakeFamilyOptions {
   activity?: ActivityList;
   deletionWarning?: DeletionWarning;
   handover?: HandoverStatus;
+  /** Pretends backend P12-B3 is live: labels, blocked numbers, ask for Full access, resend and alert switches. */
+  b3?: boolean;
+  blocked?: BlockedNumber[];
   lockScreenNames?: boolean;
   /** What `claim` does: succeed, or throw this error. Default: 404 (no handover waits). */
   claim?: 'ok' | ApiError;
@@ -126,18 +129,19 @@ export function createFakeFamilyApi(opts: FakeFamilyOptions = {}): FamilyApi & {
   let access = opts.access ?? [];
   let lockNames = opts.lockScreenNames ?? false;
   let handover: HandoverStatus = opts.handover ?? { status: 'NONE' };
+  let blocked = opts.blocked ?? [];
   const off = (name?: keyof FamilyApi) => {
     if (opts.enabled === false) throw new ApiError(404, 'NOT_FOUND', 'Not found');
     const fail = name ? opts.failWith?.[name] : undefined;
     if (fail) throw fail;
   };
-  return {
+  const base: FamilyApi & { setProfiles(p: ManagedProfile[]): void } = {
     setProfiles: (p) => {
       profiles = p;
     },
     async listManaged() {
       off('listManaged');
-      return { profiles, sentRequests: sent, limits: { maxProfiles: 5, used: profiles.length + sent.length, canAdd: profiles.length + sent.length < 5 } };
+      return { profiles, sentRequests: sent, limits: { maxProfiles: 5, used: profiles.length + sent.length, canAdd: profiles.length + sent.length < 5 }, ...(opts.b3 ? { features: { labels: true, children: true } } : {}) };
     },
     async requestAdult() {
       off('requestAdult');
@@ -183,7 +187,7 @@ export function createFakeFamilyApi(opts: FakeFamilyOptions = {}): FamilyApi & {
     },
     async listAccess(profileId) {
       off('listAccess');
-      return { profileId: profileId ?? 'profile-own-0001', isOwner: !profileId, entries: access };
+      return { profileId: profileId ?? 'profile-own-0001', isOwner: !profileId, entries: access, ...(opts.b3 ? { blocked } : {}) };
     },
     async accessActivity() {
       off('accessActivity');
@@ -250,4 +254,14 @@ export function createFakeFamilyApi(opts: FakeFamilyOptions = {}): FamilyApi & {
       throw opts.claim ?? new ApiError(404, 'NOT_FOUND', 'Not found');
     },
   };
+  if (opts.b3) {
+    base.resendRequest = async () => INVITE;
+    base.askFullAccess = async (grantId) => ({ grantId, status: 'REQUESTED' });
+    base.unblockNumber = async (blockId) => {
+      blocked = blocked.filter((b) => b.blockId !== blockId);
+      return { blockId };
+    };
+    base.setAlertSwitches = async (grantId) => ({ grantId });
+  }
+  return base;
 }

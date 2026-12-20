@@ -50,6 +50,8 @@ export interface PrivacyHomeProps {
   onRecovery: () => void;
   onPhones: () => void;
   onYourData?: () => void;
+  /** PR-06: the "Who can see my profile" row, when the family switch is on. */
+  whoRow?: React.ReactNode;
   onRetry: () => void;
 }
 
@@ -94,6 +96,7 @@ export function PrivacyHome(p: PrivacyHomeProps) {
           subtitle={p.devices ? phonesSubtitle(p.devices) : undefined}
           onPress={p.onPhones}
         />
+        {p.whoRow}
       </Card>
       {p.onYourData ? (
         <Card>

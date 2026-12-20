@@ -25,6 +25,7 @@ import {
   type AccessList,
   type ActivityList,
   type AlertLevel,
+  type AlertSwitches,
   type ClaimResult,
   type ConsentCode,
   type DeletionWarning,
@@ -41,15 +42,15 @@ export interface FamilyApi {
   /** GET /family/managed. 404 when `FAMILY_PROFILES_ENABLED` is off. */
   listManaged(): Promise<ManagedList>;
   /** POST /family/requests: the reply is the same for any number (no lookup). */
-  requestAdult(phone: string, accessLevel: FamilyAccessLevel): Promise<InviteReply>;
+  requestAdult(phone: string, accessLevel: FamilyAccessLevel, extra?: { label?: string; relationship?: string }): Promise<InviteReply>;
   /** GET /family/requests/incoming */
   incomingRequests(): Promise<IncomingRequest[]>;
   /** POST /family/requests/:grantId/consent/code: a code to the consenting person's own number. */
   consentCode(grantId: string, installId: string, channel?: 'SMS' | 'WHATSAPP'): Promise<ConsentCode>;
   /** POST /family/requests/:grantId/consent */
-  consent(grantId: string, body: { requestId: string; code: string; noticeVersion: string }): Promise<{ grantId: string; status: 'ACTIVE'; accessLevel: FamilyAccessLevel }>;
+  consent(grantId: string, body: { requestId: string; code: string; noticeVersion: string; accessLevel?: FamilyAccessLevel; relationshipLabel?: string }): Promise<{ grantId: string; status: 'ACTIVE'; accessLevel: FamilyAccessLevel }>;
   /** POST /family/requests/:grantId/decline */
-  decline(grantId: string): Promise<{ grantId: string; status: string }>;
+  decline(grantId: string, opts?: { block?: boolean }): Promise<{ grantId: string; status: string }>;
   /** DELETE /family/requests/:requestId: the sender withdraws a waiting request. */
   cancelRequest(requestId: string): Promise<{ requestId: string; status: string }>;
   /** PATCH /family/access/:grantId: raising to FULL needs `requestId` and `code`. */
@@ -88,6 +89,16 @@ export interface FamilyApi {
   setAlertLevel(grantId: string, alertLevel: AlertLevel): Promise<{ grantId: string; alertLevel: AlertLevel }>;
   /** PUT /auth/devices/current/lock-screen-names */
   setLockScreenNames(enabled: boolean): Promise<unknown>;
+  // TODO(B3): the routes below do not exist yet. They are optional so the screens hide what needs them. The paths are the
+  // ones the screens will use once B3 documents them; change them there, not in the screens.
+  /** TODO(B3) Send the same request again (offered 2 days after it was sent). */
+  resendRequest?(requestId: string): Promise<InviteReply>;
+  /** TODO(B3) A View-only manager asks the owner for Full access. */
+  askFullAccess?(grantId: string): Promise<{ grantId: string; status: string }>;
+  /** TODO(B3) Unblock a number the owner blocked when declining. */
+  unblockNumber?(blockId: string): Promise<{ blockId: string }>;
+  /** TODO(B3) The manager's own alert switches for one link (never the owner's). */
+  setAlertSwitches?(grantId: string, switches: AlertSwitches): Promise<{ grantId: string }>;
   /** POST /auth/claim: a new session. The caller saves it through the auth service. The code is the one the guardian read out (the server accepts it with or without a dash, any case). */
   claim(dateOfBirth: string, handoverCode: string): Promise<ClaimResult>;
 }
@@ -103,12 +114,12 @@ const enc = encodeURIComponent;
 export function createFamilyApi(client: Pick<ApiClient, 'get' | 'post' | 'put' | 'patch' | 'delete'> = defaultApi): FamilyApi {
   return {
     listManaged: () => data(client.get('/family/managed'), ManagedListSchema),
-    requestAdult: (phone, accessLevel) => data(client.post('/family/requests', { phone, accessLevel }), InviteReplySchema),
+    requestAdult: (phone, accessLevel, extra) => data(client.post('/family/requests', { phone, accessLevel, ...(extra?.label ? { label: extra.label } : {}), ...(extra?.relationship ? { relationship: extra.relationship } : {}) }), InviteReplySchema),
     incomingRequests: () => data(client.get('/family/requests/incoming'), z.array(IncomingRequestSchema)),
     consentCode: (grantId, installId, channel) =>
       data(client.post(`/family/requests/${enc(grantId)}/consent/code`, { installId, ...(channel ? { channel } : {}) }), ConsentCodeSchema),
     consent: (grantId, body) => data(client.post(`/family/requests/${enc(grantId)}/consent`, body), ConsentResultSchema),
-    decline: (grantId) => data(client.post(`/family/requests/${enc(grantId)}/decline`), GrantStatusReplySchema),
+    decline: (grantId, opts) => data(opts?.block ? client.post(`/family/requests/${enc(grantId)}/decline`, { block: true }) : client.post(`/family/requests/${enc(grantId)}/decline`), GrantStatusReplySchema),
     cancelRequest: (requestId) => data(client.delete(`/family/requests/${enc(requestId)}`), RequestCancelSchema),
     changeAccess: (grantId, body) => data(client.patch(`/family/access/${enc(grantId)}`, body), AccessChangeSchema),
     removeAccess: (grantId) => data(client.delete(`/family/access/${enc(grantId)}`), GrantStatusReplySchema),
@@ -133,6 +144,11 @@ export function createFamilyApi(client: Pick<ApiClient, 'get' | 'post' | 'put' |
     deletionWarning: () => data(client.get('/family/deletion-warning'), DeletionWarningSchema),
     setAlertLevel: (grantId, alertLevel) => data(client.patch(`/family/grants/${enc(grantId)}`, { alertLevel }), AlertChangeSchema),
     setLockScreenNames: (enabled) => data(client.put('/auth/devices/current/lock-screen-names', { enabled }), z.unknown()),
+    // TODO(B3): route names assumed; confirm against api.md once B3 documents them.
+    resendRequest: (requestId) => data(client.post(`/family/requests/${enc(requestId)}/resend`), InviteReplySchema),
+    askFullAccess: (grantId) => data(client.post(`/family/grants/${enc(grantId)}/ask-full`), GrantStatusReplySchema),
+    unblockNumber: (blockId) => data(client.delete(`/family/blocked/${enc(blockId)}`), z.object({ blockId: z.string() })),
+    setAlertSwitches: (grantId, switches) => data(client.patch(`/family/grants/${enc(grantId)}`, { alertSwitches: switches }), z.object({ grantId: z.string() })),
     claim: (dateOfBirth, handoverCode) => data(client.post('/auth/claim', { dateOfBirth, handoverCode }), ClaimResultSchema),
   };
 }
