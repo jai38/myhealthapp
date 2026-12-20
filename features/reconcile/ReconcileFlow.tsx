@@ -7,7 +7,7 @@ import * as RN from 'react-native';
 import { View } from 'react-native';
 import { t } from '../../design/strings';
 import { ApiError } from '../../services/api/client';
-import { authService } from '../../services/auth/auth-service';
+import { useCurrentProfile } from '../family/CurrentProfileProvider';
 import { createSessionCache } from '../../services/auth/session-cache';
 import { medicinesApi, type MedicinesApi } from '../../services/medicines/medicines-service';
 import type { Course } from '../../services/medicines/medicine-types';
@@ -127,8 +127,10 @@ export default function ReconcileFlow({ recordId, nav, api = reconcileApi, medic
   const offline = useConnectivity().status === 'offline';
   const tz = deviceTimeZone();
   const today = todayFor(now(), tz);
-  const first = firstNameOf(authService.getSession()?.fullName);
-  const forLine = first ? t('rx4.for', { name: first }) : t('rx4.forYou');
+  // B-SRX04-02: no "For: You" line on your own profile; a managed profile says whose medicines these are (the profile's name, not the signed-in person's).
+  const { isManaged, current } = useCurrentProfile();
+  const first = isManaged ? firstNameOf(current?.name ?? null) : null;
+  const forLine = first ? t('rx4.for', { name: first }) : '';
 
   const [load, setLoad] = useState<Load>('loading');
   const [raw, setRaw] = useState<Reconcile | null>(null);
