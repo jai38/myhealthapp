@@ -34,7 +34,7 @@ export function RecordStatusChip({ view, testID, suffix }: { view: RecordStatusV
   return (
     <View style={[styles.chip, { backgroundColor: tone.bg }]} testID={testID} accessible accessibilityLabel={label}>
       <Icon name={STATUS_ICON[view.kind]} size="sm" color={tone.fg} />
-      <Text variant="chip" style={{ color: tone.fg }}>
+      <Text variant="chip" style={[styles.chipText, { color: tone.fg }]}>
         {label}
       </Text>
     </View>
@@ -48,7 +48,7 @@ export function MarkerChip({ icon, label, testID }: { icon: IconName; label: str
   return (
     <View style={[styles.chip, { backgroundColor: tone.bg }]} testID={testID} accessible accessibilityLabel={label}>
       <Icon name={icon} size="sm" color={tone.fg} />
-      <Text variant="chip" style={{ color: tone.fg }}>
+      <Text variant="chip" style={[styles.chipText, { color: tone.fg }]}>
         {label}
       </Text>
     </View>
@@ -291,7 +291,9 @@ export const recordsStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   statusLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, marginTop: space.xxs },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: space.xxs, paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.full },
+  // Large text: the words wrap inside the chip, so it keeps a soft corner rather than a full pill.
+  chip: { flexDirection: 'row', alignItems: 'center', gap: space.xxs, paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: 14, maxWidth: '100%' },
+  chipText: { flexShrink: 1 },
   tile: { width: 40, height: 40, borderRadius: radius.iconChip, alignItems: 'center', justifyContent: 'center' },
   rowWrap: { flexDirection: 'row', alignItems: 'center', paddingRight: space.md },
   row: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 68, paddingLeft: space.md, paddingRight: space.sm, paddingVertical: space.md },

@@ -7,7 +7,7 @@ export const timelineStrings = {
   'tl.title': 'Medical Timeline',
   'tl.subtitle': 'Your health events in date order.',
   'tl.search': 'Search your timeline',
-  'tl.searchPlaceholder': 'Doctor, hospital, medicine or test',
+  'tl.searchPlaceholder': 'Search your timeline',
   'tl.searchClear': 'Clear',
   'tl.jumpToYear': 'Jump to year',
   'tl.jumpNote': 'Only years with events are shown.',
