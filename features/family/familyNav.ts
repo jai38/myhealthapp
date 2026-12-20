@@ -14,6 +14,8 @@ export interface FamilyNav {
   toKeep: () => void;
   toToday: () => void;
   toNotifications: () => void;
+  /** The Download my data screen, for the profile that is open. */
+  toDownload: () => void;
 }
 
 export function useFamilyNav(): FamilyNav {
@@ -31,6 +33,7 @@ export function useFamilyNav(): FamilyNav {
       toKeep: () => router.push('/family-keep'),
       toToday: () => router.navigate('/'),
       toNotifications: () => router.push('/notifications'),
+      toDownload: () => router.push('/download-data'),
     }),
     [router],
   );
@@ -48,4 +51,5 @@ export const noFamilyNav: FamilyNav = {
   toKeep: () => {},
   toToday: () => {},
   toNotifications: () => {},
+  toDownload: () => {},
 };

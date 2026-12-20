@@ -12,6 +12,8 @@ import { Text } from '../../design/components/Foundations/Text';
 import { space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
+import { useCurrentProfile } from '../family/CurrentProfileProvider';
+import { recordsSearchText } from '../family/familyModel';
 import type { HealthRecord } from '../../services/records/health-records-service';
 import type { RecordsSummary } from '../../services/records/records-summary';
 import { AddRecordPill, NoteCard, OfflineLine, RecordRow, RowsCard, TypeTile, recordsStyles } from '../recordsLibrary/RecordsParts';
@@ -37,6 +39,8 @@ function neutral(record: HealthRecord): HealthRecord {
 
 export function RecordsHome({ summary, failed, offline, nav, onRetry, sections, scrollToTopKey }: RecordsHomeProps) {
   const { color: c } = useTheme();
+  const { isManaged, current } = useCurrentProfile();
+  const searchText = recordsSearchText('recordsHome.search', isManaged ? (current?.name ?? null) : null);
   const rows = orderedSections(sections);
   const scroll = useRef<ScrollView>(null);
   useEffect(() => {
@@ -53,13 +57,13 @@ export function RecordsHome({ summary, failed, offline, nav, onRetry, sections, 
         <Pressable
           testID="r00-search"
           accessibilityRole="button"
-          accessibilityLabel={t('recordsHome.search')}
+          accessibilityLabel={searchText}
           onPress={() => nav.openDocuments({ search: true })}
           style={({ pressed }) => [styles.searchBar, { backgroundColor: c.bg.surface, borderColor: c.bg.glassEdge }, pressed && { opacity: 0.7 }]}
         >
           <Icon name="search" size="sm" color={c.text.secondary} />
           <Text variant="body" numberOfLines={1} style={{ color: c.text.secondary, flexShrink: 1 }}>
-            {t('recordsHome.search')}
+            {searchText}
           </Text>
         </Pressable>
       </View>

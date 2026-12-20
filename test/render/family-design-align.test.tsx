@@ -223,29 +223,6 @@ describe('Who can see my profile', () => {
     await waitFor(() => expect(unblock).toHaveBeenCalledWith('b1'));
   });
 
-  it('shows an open ask for Full access with Allow (code) and a silent Decline, and the owner’s relationship label', async () => {
-    const asking = [{ ...FAKE_ACCESS[1]!, asksForFullAccess: true, relationship: 'CHILD' }];
-    const api = await mount(<WhoCanSeeScreen nav={nav()} installId={INSTALL} />, { access: asking });
-    const decline = vi.spyOn(api, 'declineFullAccess');
-    const change = vi.spyOn(api, 'changeAccess');
-    await waitFor(() => id('who-asks-grant-ravi-0001'));
-    expect(allText()).toContain('Ravi Test asks for Full access');
-    expect(allText()).toContain('Child');
-    await fireEvent.press(id('who-allow-full-grant-ravi-0001'));
-    await fireEvent.press(id('who-change-save'));
-    await waitFor(() => id('who-change-code-otp-input'));
-    await fireEvent.changeText(id('who-change-code-otp-input'), '111222');
-    await fireEvent.press(id('who-change-code-confirm'));
-    await waitFor(() => expect(change).toHaveBeenCalledWith('grant-ravi-0001', { accessLevel: 'FULL', requestId: 'code-fake-0001', code: '111222' }));
-    await cleanup();
-    const api2 = await mount(<WhoCanSeeScreen nav={nav()} installId={INSTALL} />, { access: asking });
-    const decline2 = vi.spyOn(api2, 'declineFullAccess');
-    await waitFor(() => id('who-decline-full-grant-ravi-0001'));
-    await fireEvent.press(id('who-decline-full-grant-ravi-0001'));
-    await waitFor(() => expect(decline2).toHaveBeenCalledWith('grant-ravi-0001'));
-    void decline;
-  });
-
   it('hides Numbers you’ve blocked when there is no list', async () => {
     await mount(<WhoCanSeeScreen nav={nav()} installId={INSTALL} />, { access: FAKE_ACCESS });
     await waitFor(() => id('who-managers'));

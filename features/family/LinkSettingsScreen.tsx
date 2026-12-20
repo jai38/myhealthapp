@@ -40,7 +40,7 @@ interface Loaded {
 export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profileId: string }) {
   const { color: c } = useTheme();
   const api = useFamilyApi();
-  const { refreshManaged } = useCurrentProfile();
+  const { refreshManaged, switchTo } = useCurrentProfile();
   const { state, reload } = useLoad<Loaded>(async () => {
     const list = await api.listManaged();
     const profile = list.profiles.find((p) => p.profileId === profileId) ?? null;
@@ -67,6 +67,13 @@ export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profile
   const [objectOpen, setObjectOpen] = useState(false);
   const [asked, setAsked] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
+  // "Download Ravi's data": the guardian opens the child's profile, then the same Download my data screen runs for it
+  // (the export routes take the open profile's X-Profile-Id; an adult manager gets 404 there, so it is not offered).
+  const openDownload = async (id: string) => {
+    setError(null);
+    if (await switchTo(id)) nav.toDownload();
+    else setError(t('fam.genericError'));
+  };
 
   const title = state.status === 'ready' && state.data.profile ? profileTitle(state.data.profile) : t('fam.manage.title');
   const hero = state.status === 'ready' && state.data.profile ? <Avatar name={profileLabel(state.data.profile)} kind={isChildProfile(state.data.profile) ? 'child' : 'adult'} size={56} testID="link-avatar" /> : undefined;
@@ -287,6 +294,14 @@ export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profile
                       <SwitchRow testID="link-ai-switch" icon="eye-outline" title={t('fam.kid.aiSwitch', { name: first })} detail={aiOn ? undefined : t('fam.kid.aiOff')} value={aiOn} onValueChange={(v) => void setAiReading(v)} />
                     </RowGroup>
                   </Section>
+
+                  {guardian ? (
+                    <Section title={t('fam.kid.downloadTitle', { name: first }).toUpperCase()} testID="link-download-section">
+                      <RowGroup testID="link-download-group">
+                        <NavRow testID="link-download" icon="download-outline" title={t('fam.kid.download', { name: first })} subtitle={t('fam.kid.downloadSub', { name: first })} onPress={() => void openDownload(p.profileId)} />
+                      </RowGroup>
+                    </Section>
+                  ) : null}
 
                   {data.receipt ? (
                     <Section title={t('fam.kid.consentTitle')} testID="link-receipt">

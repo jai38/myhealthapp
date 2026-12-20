@@ -66,6 +66,11 @@ export function NoticeBannerView({ notice, onDismiss }: { notice: ProfileNotice;
       <Text variant="body" align="center" style={{ color: c.text.secondary }} testID="family-notice-text">
         {notice.name ? t('fam.noticeRemoved', { name }) : t('fam.noticeRemovedNoName')}
       </Text>
+      {notice.unsavedLost ? (
+        <Text variant="body" align="center" style={{ color: c.text.secondary }} testID="family-notice-unsaved">
+          {t('fam.noticeUnsaved')}
+        </Text>
+      ) : null}
       <PrimaryButton testID="family-notice-ok" label={t('fam.noticeDismiss')} onPress={onDismiss} />
     </View>
   );

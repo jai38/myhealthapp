@@ -221,6 +221,12 @@ export const isChildProfile = (p: ManagedProfile): boolean => p.kind === 'DEPEND
 /** What the requester calls this person ("Mom"), else their real name. The owner never sees `displayName`. */
 export const profileLabel = (p: Pick<ManagedProfile, 'name' | 'displayName'>): string => (p.displayName?.trim() ? p.displayName.trim() : p.name);
 
+/** "Search Mom's records" while another person's profile is open; the usual line on your own. */
+export function recordsSearchText(ownKey: 'recordsHome.search' | 'documents.searchPlaceholder', otherName: string | null): string {
+  if (!otherName) return t(ownKey);
+  return t('fam.searchRecords', { name: otherName.trim().split(/\s+/)[0] ?? otherName });
+}
+
 export function profileSubtitle(p: ManagedProfile): string {
   if (!p.available || p.paused === true) return t('fam.ownerPausedRow');
   if (p.status !== 'ACTIVE') return t(`fam.status.${p.status}` as StringKey);
