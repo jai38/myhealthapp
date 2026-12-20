@@ -10,6 +10,9 @@ import { radius, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import { DobWheel } from '../signin/S03CreateAccount';
+import { ChipGroup } from '../../design/components/Inputs/ChipGroup';
+import type { RequesterRelationship } from '../../services/family/family-types';
+import type { StringKey } from '../../design/strings';
 import { Field, FieldError, FieldLabel } from '../signin/SigninParts';
 import { CountryPicker } from '../signin/CountryPicker';
 import { dialCode, countryName, type Region } from '../signin/countries';
@@ -148,3 +151,30 @@ const styles = StyleSheet.create({
   dob: { height: 52, borderRadius: radius.input, borderWidth: 1.5, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   codeStack: { gap: space.md },
 });
+
+export const ADULT_RELATIONS: readonly RequesterRelationship[] = ['PARENT', 'PARTNER', 'SIBLING', 'GRANDPARENT', 'OTHER'];
+export const CHILD_RELATIONS: readonly RequesterRelationship[] = ['PARENT', 'LEGAL_GUARDIAN'];
+
+/** "What do you call them?" and "How are they related to you?" (kept on my side only; nothing preselected, tap again to clear). */
+export function CallThemFields({ name, onName, relation, onRelation, options, nameOptional, nameError, testID }: { name: string; onName: (v: string) => void; relation: RequesterRelationship | null; onRelation: (v: RequesterRelationship | null) => void; options: readonly RequesterRelationship[]; nameOptional?: boolean; nameError?: string | null; testID: string }) {
+  return (
+    <>
+      <Field testID={`${testID}-name`} label={t('fam.adult.name')} labelHint={nameOptional ? t('fam.adult.optional') : undefined} value={name} onChangeText={(v) => onName(v.slice(0, 60))} placeholder={t('fam.adult.namePlaceholder')} autoCapitalize="words" error={nameError ?? null} />
+      <Text variant="caption" tone="secondary">
+        {t('fam.adult.nameHint')}
+      </Text>
+      <View style={{ gap: space.xs }}>
+        <FieldLabel label={t('fam.adult.relation')} hint={t('fam.adult.optional')} />
+        <ChipGroup
+          testID={`${testID}-relation`}
+          options={options.map((k) => ({ value: k, label: t(`fam.relto.${k}` as StringKey) }))}
+          selected={relation ? [relation] : []}
+          onChange={(next) => {
+            const last = next[next.length - 1] as RequesterRelationship | undefined;
+            onRelation(!last || last === relation ? null : last);
+          }}
+        />
+      </View>
+    </>
+  );
+}

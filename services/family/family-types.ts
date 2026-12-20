@@ -32,17 +32,28 @@ export type AlertSwitches = z.infer<typeof AlertSwitchesSchema>;
 export const ActorSchema = z.object({ name: z.string(), isYou: z.boolean(), isProfileOwner: z.boolean() });
 export type Actor = z.infer<typeof ActorSchema>;
 
+/** What the requester calls the person ("What do you call them?") and how they are related, kept on the requester's side only. */
+export const RequesterRelationshipSchema = z.enum(['PARENT', 'PARTNER', 'SIBLING', 'GRANDPARENT', 'LEGAL_GUARDIAN', 'OTHER']);
+export type RequesterRelationship = z.infer<typeof RequesterRelationshipSchema>;
+export const DisplayNameSchema = z.string().trim().min(1).max(60);
+
 export const IncomingRequestSchema = z.object({
+  /** B4: 'access' is a request to manage (or a guardian invite); 'full_access' is a View-only manager's ask for Full access. */
+  kind: z.enum(['access', 'full_access']).default('access'),
   grantId: z.string(),
   role: RoleSchema,
   accessLevel: AccessLevelSchema,
   requestedAt: z.string(),
   expiresAt: z.string(),
+  /** full_access only: the level the manager has now (VIEW), and the owner's own label for them. */
+  currentAccessLevel: AccessLevelSchema.optional(),
+  relationship: z.string().nullish(),
   requester: z.object({
     name: z.string(),
-    /** Not sent by the server yet (B3 did not add it): the "From ••3210" line shows only when it arrives. */
+    /** B4: the requester's own last four digits, never more of the number. */
     phoneLast4: z.string().nullish(),
   }),
+  /** null for a full_access ask. */
   profile: z.object({ name: z.string() }).nullable(),
 });
 export type IncomingRequest = z.infer<typeof IncomingRequestSchema>;
@@ -61,7 +72,7 @@ export type ConsentCode = z.infer<typeof ConsentCodeSchema>;
 export const ConsentResultSchema = z.object({ grantId: z.string(), status: z.literal('ACTIVE'), accessLevel: AccessLevelSchema }).passthrough();
 export const GrantStatusReplySchema = z.object({ grantId: z.string(), status: z.string() });
 export const RequestCancelSchema = z.object({ requestId: z.string(), status: z.string() });
-export const AccessChangeSchema = z.object({ grantId: z.string(), accessLevel: AccessLevelSchema });
+export const AccessChangeSchema = z.object({ grantId: z.string(), accessLevel: AccessLevelSchema.optional(), sharePrivateConditions: z.boolean().nullish() });
 export const AlertChangeSchema = z.object({ grantId: z.string(), alertLevel: AlertLevelSchema });
 
 export const ManagedProfileSchema = z.object({
@@ -82,6 +93,10 @@ export const ManagedProfileSchema = z.object({
   paused: z.boolean().optional(),
   canAskForFullAccess: z.boolean().optional(),
   fullAccessRequestedAt: z.string().nullish(),
+  /** B4, requester side only: what I call them and how we are related (null when not given), and whether they share private conditions with me. */
+  displayName: z.string().nullish(),
+  relationship: RequesterRelationshipSchema.nullish(),
+  privateConditionsShared: z.boolean().optional(),
   dependent: z
     .object({
       dateOfBirth: z.string(),
@@ -158,6 +173,8 @@ export const AccessEntrySchema = z.object({
   relationship: z.string().nullish(),
   asksForFullAccess: z.boolean().optional(),
   fullAccessRequestedAt: z.string().nullish(),
+  /** B4, owner side: "Share my private conditions with" for this manager. null on a guardian. */
+  sharePrivateConditions: z.boolean().nullish(),
 });
 export type AccessEntry = z.infer<typeof AccessEntrySchema>;
 /** GET /family/blocked: a number the owner blocked when declining. */
@@ -206,6 +223,8 @@ export const CreatedChildSchema = z.object({
   name: z.string(),
   role: z.literal('GUARDIAN'),
   accessLevel: z.literal('FULL'),
+  displayName: z.string().nullish(),
+  relationship: RequesterRelationshipSchema.nullish(),
 });
 export const AiReadingSchema = z.object({ profileId: z.string(), enabled: z.boolean(), changedAt: z.string() });
 
@@ -235,4 +254,6 @@ export interface NewChildInput {
   noticeVersion: string;
   requestId: string;
   code: string;
+  displayName?: string;
+  relationship?: RequesterRelationship;
 }

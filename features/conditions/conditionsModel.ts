@@ -353,10 +353,16 @@ export function overBody(untilYear: string, untilMonth: number | null): Conditio
 
 export const isNotFound = (e: unknown): boolean => e instanceof ApiError && e.statusCode === 404;
 
-export type SaveRefusal = { kind: 'listed'; existingId: string } | { kind: 'failed' };
+export type SaveRefusal = { kind: 'listed'; existingId: string } | { kind: 'private_not_shared' } | { kind: 'failed' };
+
+/** 403 PRIVATE_NOT_SHARED (B4): a manager the owner has not shared private conditions with cannot create or make one private. */
+export function isPrivateNotShared(e: unknown): boolean {
+  return e instanceof ApiError && e.statusCode === 403 && e.code === 'PRIVATE_NOT_SHARED';
+}
 
 /** 409 CONDITION_ALREADY_LISTED carries the id to View; anything else is a plain failure. */
 export function refusalOf(e: unknown): SaveRefusal {
+  if (isPrivateNotShared(e)) return { kind: 'private_not_shared' };
   if (e instanceof ApiError && e.statusCode === 409 && e.code === 'CONDITION_ALREADY_LISTED') {
     const id = (e.details as { conditionId?: unknown } | undefined)?.conditionId;
     if (typeof id === 'string' && id !== '') return { kind: 'listed', existingId: id };

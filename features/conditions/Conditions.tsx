@@ -31,6 +31,7 @@ import {
   overBody,
   patchBody,
   prefilledDraft,
+  isPrivateNotShared,
   refusalOf,
   wordingLine,
   type ConditionDraft,
@@ -150,6 +151,7 @@ export function ConditionsScreen({
   const [detail, setDetail] = useState<Condition | null>(null);
   const [detailLoad, setDetailLoad] = useState<DetailLoad>('loading');
   const [actionFailed, setActionFailed] = useState(false);
+  const [privateBlocked, setPrivateBlocked] = useState(false);
   const [privateConfirmOpen, setPrivateConfirmOpen] = useState(false);
   const [overOpen, setOverOpen] = useState(false);
   const [overYear, setOverYear] = useState('');
@@ -202,6 +204,7 @@ export function ConditionsScreen({
   const resetDetailState = () => {
     linking.reset();
     setActionFailed(false);
+    setPrivateBlocked(false);
     setPrivateConfirmOpen(false);
     setOverOpen(false);
     setRemoveOpen(false);
@@ -221,6 +224,7 @@ export function ConditionsScreen({
   /** A change on the detail: saved on the server, then the page and the list follow. */
   const change = async (id: string, patch: ConditionPatch): Promise<boolean> => {
     setActionFailed(false);
+    setPrivateBlocked(false);
     try {
       const next = await api.update(id, patch, detail?.id === id ? (detail.updatedAt ?? null) : null);
       if (!live.current) return true;
@@ -230,6 +234,7 @@ export function ConditionsScreen({
     } catch (e) {
       if (live.current) {
         if (isChangedElsewhere(e)) changedElsewhere.mark();
+        else if (isPrivateNotShared(e)) setPrivateBlocked(true);
         else setActionFailed(true);
       }
       return false;
@@ -417,6 +422,7 @@ export function ConditionsScreen({
           await change(id, { isPrivate: true });
         }}
         actionFailed={actionFailed}
+        privateBlocked={privateBlocked}
         overOpen={overOpen}
         overYear={overYear}
         overMonth={overMonth}

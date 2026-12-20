@@ -23,7 +23,7 @@ import { FamilyScreen, LoadGate, PersonRow, Section } from './FamilyParts';
 import { PhoneField } from './FamilyForms';
 import { HandoverPendingCard } from './HandoverScreen';
 import type { FamilyNav } from './familyNav';
-import { accessWord, ageYears, canOpenProfile, dateWord, dayWord, daysUntil, errorCode, familyErrorText, handoverOpensOn, isChildProfile, levelToSwitches, switchesToLevel } from './familyModel';
+import { accessWord, ageYears, canOpenProfile, dateWord, dayWord, daysUntil, errorCode, familyErrorText, handoverOpensOn, isChildProfile, levelToSwitches, profileLabel, switchesToLevel } from './familyModel';
 import { useCurrentProfile } from './CurrentProfileProvider';
 import { useLockScreenNames } from './useLockScreenNames';
 import { entryName } from './WhoCanSeeScreen';
@@ -40,7 +40,7 @@ interface Loaded {
 export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profileId: string }) {
   const { color: c } = useTheme();
   const api = useFamilyApi();
-  const { refreshManaged } = useCurrentProfile();
+  const { refreshManaged, switchTo } = useCurrentProfile();
   const { state, reload } = useLoad<Loaded>(async () => {
     const list = await api.listManaged();
     const profile = list.profiles.find((p) => p.profileId === profileId) ?? null;
@@ -67,9 +67,16 @@ export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profile
   const [objectOpen, setObjectOpen] = useState(false);
   const [asked, setAsked] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
+  // "Download Ravi's data": the guardian opens the child's profile, then the same Download my data screen runs for it
+  // (the export routes take the open profile's X-Profile-Id; an adult manager gets 404 there, so it is not offered).
+  const openDownload = async (id: string) => {
+    setError(null);
+    if (await switchTo(id)) nav.toDownload();
+    else setError(t('fam.genericError'));
+  };
 
   const title = state.status === 'ready' && state.data.profile ? profileTitle(state.data.profile) : t('fam.manage.title');
-  const hero = state.status === 'ready' && state.data.profile ? <Avatar name={state.data.profile.name} kind={isChildProfile(state.data.profile) ? 'child' : 'adult'} size={56} testID="link-avatar" /> : undefined;
+  const hero = state.status === 'ready' && state.data.profile ? <Avatar name={profileLabel(state.data.profile)} kind={isChildProfile(state.data.profile) ? 'child' : 'adult'} size={56} testID="link-avatar" /> : undefined;
 
   return (
     <FamilyScreen testID="link-screen" title={title} onBack={nav.back} hero={hero}>
@@ -79,7 +86,7 @@ export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profile
           if (!p) return <ErrorNote body={t('fam.notFound')} testID="link-gone" />;
           const child = isChildProfile(p);
           const guardian = p.role === 'GUARDIAN';
-          const first = p.name.split(' ')[0] ?? p.name;
+          const first = profileLabel(p).split(' ')[0] ?? profileLabel(p);
           const open = canOpenProfile(p);
           const alertLevel = alerts ?? p.alertLevel;
           const aiOn = ai ?? p.dependent?.aiReadingEnabled ?? false;
@@ -204,7 +211,7 @@ export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profile
               ) : null}
 
               {child && open && data.handover.status === 'PENDING' ? (
-                <HandoverPendingCard status={data.handover} name={p.name} busy={busy} onCancel={() => void cancelHandover()} onObject={() => setObjectOpen(true)} />
+                <HandoverPendingCard status={data.handover} name={profileLabel(p)} busy={busy} onCancel={() => void cancelHandover()} onObject={() => setObjectOpen(true)} />
               ) : null}
 
               {!child ? (
@@ -287,6 +294,14 @@ export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profile
                       <SwitchRow testID="link-ai-switch" icon="eye-outline" title={t('fam.kid.aiSwitch', { name: first })} detail={aiOn ? undefined : t('fam.kid.aiOff')} value={aiOn} onValueChange={(v) => void setAiReading(v)} />
                     </RowGroup>
                   </Section>
+
+                  {guardian ? (
+                    <Section title={t('fam.kid.downloadTitle', { name: first }).toUpperCase()} testID="link-download-section">
+                      <RowGroup testID="link-download-group">
+                        <NavRow testID="link-download" icon="download-outline" title={t('fam.kid.download', { name: first })} subtitle={t('fam.kid.downloadSub', { name: first })} onPress={() => void openDownload(p.profileId)} />
+                      </RowGroup>
+                    </Section>
+                  ) : null}
 
                   {data.receipt ? (
                     <Section title={t('fam.kid.consentTitle')} testID="link-receipt">

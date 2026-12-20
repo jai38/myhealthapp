@@ -87,6 +87,7 @@ export function ConditionFormView(p: ConditionFormViewProps) {
         onBack={p.onBack}
         footer={
           <View style={styles.footer}>
+            {p.refusal?.kind === 'private_not_shared' ? <ErrorNote testID="con-private-not-shared" body={t('con.privateNotShared')} /> : null}
             {p.work === 'failed' && !listed ? <ErrorNote testID="con-save-failed" body={t('con.form.saveFailed')} /> : null}
             {p.offline ? <InfoNote testID="con-form-offline" body={t('con.form.offline')} /> : null}
             <PrimaryButton testID="con-save" label={saving ? t('con.form.saving') : t('con.form.save')} onPress={p.onSave} disabled={!enabled} />

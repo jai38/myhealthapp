@@ -130,9 +130,10 @@ describe('Add a profile', () => {
     const send = vi.spyOn(api, 'requestAdult');
     await waitFor(() => id('add-adult-phone'));
     await fireEvent.changeText(id('add-adult-phone'), '9876543210');
+    await fireEvent.changeText(id('add-adult-name'), 'Mom');
     await fireEvent.press(id('add-adult-level-FULL'));
     await fireEvent.press(id('add-adult-send'));
-    await waitFor(() => expect(send).toHaveBeenCalledWith('+919876543210', 'FULL'));
+    await waitFor(() => expect(send).toHaveBeenCalledWith('+919876543210', 'FULL', { displayName: 'Mom' }));
     await waitFor(() => id('add-adult-message'));
     expect(allText()).toContain('Nothing is shared until they allow it');
     expect(allText()).toContain('The request expires in 7 days.');
@@ -145,7 +146,7 @@ describe('Consent on the adult’s own phone', () => {
   it('shows the last 4 digits, the optional relationship, both access options and "You stay in control"', async () => {
     await mount(<IncomingRequestScreen nav={nav()} installId={INSTALL} />, { incoming: [req] });
     await waitFor(() => id('request-title'));
-    expect(allText()).toContain('From number ending 3210');
+    expect(allText()).toContain('From •••3210');
     expect(allText()).toContain('How do you know Asha?');
     expect(allText()).toContain('(optional, only you see it)');
     expect(allText()).toContain('Asha asked for Full access. You can choose less.');
@@ -220,29 +221,6 @@ describe('Who can see my profile', () => {
     expect(allText()).toContain('Blocked 19 Dec');
     await fireEvent.press(id('who-unblock-b1'));
     await waitFor(() => expect(unblock).toHaveBeenCalledWith('b1'));
-  });
-
-  it('shows an open ask for Full access with Allow (code) and a silent Decline, and the owner’s relationship label', async () => {
-    const asking = [{ ...FAKE_ACCESS[1]!, asksForFullAccess: true, relationship: 'CHILD' }];
-    const api = await mount(<WhoCanSeeScreen nav={nav()} installId={INSTALL} />, { access: asking });
-    const decline = vi.spyOn(api, 'declineFullAccess');
-    const change = vi.spyOn(api, 'changeAccess');
-    await waitFor(() => id('who-asks-grant-ravi-0001'));
-    expect(allText()).toContain('Ravi Test asks for Full access');
-    expect(allText()).toContain('Child');
-    await fireEvent.press(id('who-allow-full-grant-ravi-0001'));
-    await fireEvent.press(id('who-change-save'));
-    await waitFor(() => id('who-change-code-otp-input'));
-    await fireEvent.changeText(id('who-change-code-otp-input'), '111222');
-    await fireEvent.press(id('who-change-code-confirm'));
-    await waitFor(() => expect(change).toHaveBeenCalledWith('grant-ravi-0001', { accessLevel: 'FULL', requestId: 'code-fake-0001', code: '111222' }));
-    await cleanup();
-    const api2 = await mount(<WhoCanSeeScreen nav={nav()} installId={INSTALL} />, { access: asking });
-    const decline2 = vi.spyOn(api2, 'declineFullAccess');
-    await waitFor(() => id('who-decline-full-grant-ravi-0001'));
-    await fireEvent.press(id('who-decline-full-grant-ravi-0001'));
-    await waitFor(() => expect(decline2).toHaveBeenCalledWith('grant-ravi-0001'));
-    void decline;
   });
 
   it('hides Numbers you’ve blocked when there is no list', async () => {

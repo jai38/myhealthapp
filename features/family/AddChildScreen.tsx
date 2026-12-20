@@ -17,7 +17,8 @@ import { useFamilyApi } from './FamilyApiContext';
 import { authService } from '../../services/auth/auth-service';
 import { maskPhone } from '../profile/profileModel';
 import { FamilyScreen } from './FamilyParts';
-import { DobPicker, todayParts } from './FamilyForms';
+import type { RequesterRelationship } from '../../services/family/family-types';
+import { CHILD_RELATIONS, CallThemFields, DobPicker, todayParts } from './FamilyForms';
 import type { FamilyNav } from './familyNav';
 import { FAMILY_NOTICE_VERSION, errorCode, familyErrorText, isChildDob, isoDate, type DateParts } from './familyModel';
 import { useCurrentProfile } from './CurrentProfileProvider';
@@ -30,8 +31,10 @@ export interface ChildForm {
   gender: Gender | null;
   genderSelfDescription: string;
   declared: boolean;
+  displayName: string;
+  relationship: RequesterRelationship | null;
 }
-export const EMPTY_CHILD: ChildForm = { fullName: '', dateOfBirth: null, gender: null, genderSelfDescription: '', declared: false };
+export const EMPTY_CHILD: ChildForm = { fullName: '', dateOfBirth: null, gender: null, genderSelfDescription: '', declared: false, displayName: '', relationship: null };
 
 export type ChildField = 'fullName' | 'dateOfBirth' | 'gender' | 'genderSelfDescription';
 
@@ -95,6 +98,8 @@ export function AddChildScreen({ nav, now = Date.now, installId = getInstallId, 
         noticeVersion: FAMILY_NOTICE_VERSION,
         requestId,
         code,
+        ...(form.displayName.trim() ? { displayName: form.displayName.trim() } : {}),
+        ...(form.relationship ? { relationship: form.relationship } : {}),
       });
       void refreshManaged();
       setCreated({ profileId: res.profileId, name: res.name });
@@ -158,6 +163,7 @@ export function AddChildScreen({ nav, now = Date.now, installId = getInstallId, 
               />
             ) : null}
           </View>
+          <CallThemFields testID="child" name={form.displayName} onName={(displayName) => setForm({ ...form, displayName })} relation={form.relationship} onRelation={(relationship) => setForm({ ...form, relationship })} options={CHILD_RELATIONS} nameOptional />
           <View style={styles.stack}>
             <FieldLabel label={t('fam.child.consentTitle')} />
             <GlassCard testID="child-consent-box">

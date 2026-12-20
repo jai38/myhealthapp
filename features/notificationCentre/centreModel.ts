@@ -27,6 +27,7 @@ export type OpenTarget =
   | { kind: 'profile' }
   | { kind: 'download' }
   | { kind: 'remindersHelp' }
+  | { kind: 'emergencyCard' }
   /** Phase 12: a family item. The container works out the place (it needs the profiles you manage). */
   | { kind: 'family'; item: Pick<NotificationItem, 'type' | 'opens' | 'params'> };
 
@@ -54,6 +55,9 @@ export function openTarget(item: Pick<NotificationItem, 'opens' | 'recordId' | '
     case 'download_data':
       // `download_ready` (api.md, Phase 10 T3): Download my data. The item's text is generic and sent by the server.
       return { kind: 'download' };
+    case 'emergency_card':
+      // `family_emergency_shared` (api.md, B3): "Asha shared your Emergency card" opens the Emergency card.
+      return { kind: 'emergencyCard' };
     default:
       return isFamilyType(item.type ?? '') || item.opens.startsWith('family_') ? { kind: 'family', item: { type: item.type ?? '', opens: item.opens, params: item.params ?? null } } : null;
   }

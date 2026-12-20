@@ -10,6 +10,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { authService } from '../auth/auth-service';
 import { ApiError } from '../api/client';
+import { anyUnsaved } from './unsaved-changes';
 import { familyApi, type FamilyApi } from '../family/family-client';
 import type { ManagedProfile } from '../family/family-types';
 import {
@@ -61,6 +62,8 @@ export interface ProfileNotice {
   kind: 'access_removed';
   /** The name the profile had ("Mom"), or null when it is not known. */
   name: string | null;
+  /** True when a form on screen held unsaved changes at the moment access was lost (they were not kept). */
+  unsavedLost?: boolean;
 }
 
 export interface CurrentProfileState {
@@ -124,7 +127,7 @@ export function createCurrentProfileController(deps: {
     profileId: m.profileId,
     kind: 'managed',
     accessLevel: m.accessLevel,
-    name: m.name,
+    name: m.displayName?.trim() ? m.displayName.trim() : m.name,
     grantId: m.grantId,
   });
 
@@ -137,7 +140,7 @@ export function createCurrentProfileController(deps: {
     const name = cur.name;
     setActingProfile({ ...cur, profileId: cur.ownProfileId, kind: 'self', accessLevel: 'OWNER', grantId: null, name: auth.getSession()?.fullName ?? null });
     void storage.remove(keyFor(cur.userId)).catch(() => {});
-    if (wasManaged && reason === 'removed') notice = { kind: 'access_removed', name };
+    if (wasManaged && reason === 'removed') notice = { kind: 'access_removed', name, ...(anyUnsaved() ? { unsavedLost: true } : {}) };
   };
 
   /** Brings the current profile in line with the latest managed list: level, name, or back to self. */

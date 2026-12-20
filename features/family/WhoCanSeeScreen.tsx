@@ -20,6 +20,7 @@ import { AccessPicker, FamilyScreen, LoadGate, PersonRow, Section } from './Fami
 import type { FamilyNav } from './familyNav';
 import { accessWord, activityWord, dateWord, dayWord, familyErrorText } from './familyModel';
 import { Avatar } from './Avatar';
+import { SwitchRow } from '../notifications/NotificationsParts';
 import type { BlockedNumber, IncomingRequest } from '../../services/family/family-types';
 
 export interface WhoViewProps {
@@ -29,10 +30,9 @@ export interface WhoViewProps {
   /** GET /family/blocked: numbers blocked on Decline. Hidden when the list is empty. */
   blocked?: BlockedNumber[];
   onUnblock?: (b: BlockedNumber) => void;
-  onOpenRequest?: (grantId: string) => void;
-  /** A View-only manager's open ask for Full access: Allow opens the code step, Decline answers silently. */
-  onAllowFull?: (e: AccessEntry) => void;
-  onDeclineFull?: (e: AccessEntry) => void;
+  onOpenRequest?: (grantId: string, kind: IncomingRequest['kind']) => void;
+  /** B4: "Share my private conditions with", per adult manager (never for a guardian). */
+  onSharePrivate?: (e: AccessEntry, share: boolean) => void;
   onChange: (e: AccessEntry) => void;
   onRemove: (e: AccessEntry) => void;
   onDecide: () => void;
@@ -43,7 +43,7 @@ export function entryName(e: AccessEntry): string {
   return e.name ?? (e.phoneMasked ? t('fam.manage.pendingGuardianRow', { child: e.phoneMasked }) : t('fam.switchYouFallback'));
 }
 
-export function WhoCanSeeView({ access, activity, requests = [], blocked, onUnblock, onOpenRequest, onAllowFull, onDeclineFull, onChange, onRemove, onDecide, onWithdrawInvite }: WhoViewProps) {
+export function WhoCanSeeView({ access, activity, requests = [], blocked, onUnblock, onOpenRequest, onSharePrivate, onChange, onRemove, onDecide, onWithdrawInvite }: WhoViewProps) {
   const { color: c } = useTheme();
   const waiting = access.entries.filter((e) => e.needsDecision);
   const rest = access.entries.filter((e) => !e.needsDecision);
@@ -65,16 +65,16 @@ export function WhoCanSeeView({ access, activity, requests = [], blocked, onUnbl
       {requests.length > 0 ? (
         <Section title={t('fam.who.requestsTitle')} testID="who-requests">
           {requests.map((r) => (
-            <View key={r.grantId} style={styles.stack}>
+            <View key={`${r.kind}-${r.grantId}`} style={styles.stack}>
               <PersonRow
                 testID={`who-request-${r.grantId}`}
                 avatar={<Avatar name={r.requester.name} kind="pending" />}
-                name={r.requester.name}
+                name={r.kind === 'full_access' ? t('fam.req.askFull', { name: r.requester.name }) : r.requester.name}
                 subtitle={`${t('fam.who.asks', { access: accessWord(r.accessLevel) })}${r.requester.phoneLast4 ? ` · ${t('fam.req.from', { last4: r.requester.phoneLast4 })}` : ''}`}
               />
               <View style={styles.actions}>
-                <PillButton grow label={t('fam.req.allow')} onPress={() => onOpenRequest?.(r.grantId)} testID={`who-allow-${r.grantId}`} />
-                <LinkButton tone="danger" label={t('fam.req.decline')} onPress={() => onOpenRequest?.(r.grantId)} testID={`who-decline-${r.grantId}`} />
+                <PillButton grow label={t('fam.req.allow')} onPress={() => onOpenRequest?.(r.grantId, r.kind)} testID={`who-allow-${r.grantId}`} />
+                <LinkButton tone="danger" label={t('fam.req.decline')} onPress={() => onOpenRequest?.(r.grantId, r.kind)} testID={`who-decline-${r.grantId}`} />
               </View>
             </View>
           ))}
@@ -90,16 +90,15 @@ export function WhoCanSeeView({ access, activity, requests = [], blocked, onUnbl
               name={entryName(e)}
               subtitle={e.status === 'ACTIVE' ? `${t('fam.who.rowSub', { role: t(`fam.role.${e.role}`), access: accessWord(e.accessLevel), since: dayWord(e.consentedAt) })}${e.relationship ? ` · ${t(`fam.rel.${e.relationship}` as StringKey)}` : ''}` : t(`fam.status.${e.status}`)}
             />
-            {e.asksForFullAccess && e.grantId ? (
-              <View style={styles.stack} testID={`who-asks-${e.grantId}`}>
-                <Text variant="bodyStrong" style={{ color: c.text.primary }}>
-                  {t('fam.req.askFull', { name: entryName(e) })}
-                </Text>
-                <View style={styles.actions}>
-                  <PillButton grow label={t('fam.req.allow')} onPress={() => onAllowFull?.(e)} testID={`who-allow-full-${e.grantId}`} />
-                  <LinkButton tone="danger" label={t('fam.req.decline')} onPress={() => onDeclineFull?.(e)} testID={`who-decline-full-${e.grantId}`} />
-                </View>
-              </View>
+            {e.status === 'ACTIVE' && e.role === 'MANAGER' && e.grantId && typeof e.sharePrivateConditions === 'boolean' ? (
+              <SwitchRow
+                testID={`who-share-${e.grantId}`}
+                title={t('fam.who.sharePrivate')}
+                detail={t('fam.who.sharePrivateSub', { name: entryName(e) })}
+                value={e.sharePrivateConditions}
+                onValueChange={(v) => onSharePrivate?.(e, v)}
+                accessibilityLabel={t('fam.who.sharePrivateFor', { name: entryName(e) })}
+              />
             ) : null}
             <View style={styles.actions}>
               {e.canChange && e.grantId ? <PillButton grow label={t('fam.who.change')} onPress={() => onChange(e)} testID={`who-change-${e.grantId}`} /> : null}
@@ -150,7 +149,6 @@ export function WhoCanSeeScreen({ nav, installId = getInstallId }: { nav: Family
     return { access, activity, requests, blocked };
   });
   const [changing, setChanging] = useState<AccessEntry | null>(null);
-  const [preset, setPreset] = useState(false);
   const [removing, setRemoving] = useState<AccessEntry | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
@@ -178,17 +176,16 @@ export function WhoCanSeeScreen({ nav, installId = getInstallId }: { nav: Family
             requests={requests}
             blocked={blocked}
             onUnblock={(b) => void api.unblockNumber(b.blockId).then(reload).catch((e) => setNote(familyErrorText(e)))}
-            onAllowFull={(e) => { setPreset(true); setChanging(e); }}
-            onDeclineFull={(e) => void api.declineFullAccess(e.grantId!).then(reload).catch((err) => setNote(familyErrorText(err)))}
             onOpenRequest={nav.toRequest}
-            onChange={(e) => { setPreset(false); setChanging(e); }}
+            onSharePrivate={(e, share) => void api.setSharePrivate(e.grantId!, share).then(reload).catch((err) => setNote(familyErrorText(err)))}
+            onChange={setChanging}
             onRemove={setRemoving}
             onDecide={nav.toKeep}
             onWithdrawInvite={(id) => void api.cancelRequest(id).then(reload).catch((e) => setNote(familyErrorText(e)))}
           />
         )}
       </LoadGate>
-      {changing ? <ChangeSheet entry={changing} presetFull={preset} installId={installId} onClose={() => setChanging(null)} onSaved={() => { setChanging(null); reload(); }} /> : null}
+      {changing ? <ChangeSheet entry={changing} installId={installId} onClose={() => setChanging(null)} onSaved={() => { setChanging(null); reload(); }} /> : null}
       <ConfirmSheet
         visible={removing !== null}
         testID="who-remove-sheet"
@@ -204,9 +201,9 @@ export function WhoCanSeeScreen({ nav, installId = getInstallId }: { nav: Family
 }
 
 /** Change access: lowering saves at once; raising to Full asks for a code sent to my own number first. */
-function ChangeSheet({ entry, presetFull = false, installId, onClose, onSaved }: { entry: AccessEntry; presetFull?: boolean; installId: () => Promise<string>; onClose: () => void; onSaved: () => void }) {
+function ChangeSheet({ entry, installId, onClose, onSaved }: { entry: AccessEntry; installId: () => Promise<string>; onClose: () => void; onSaved: () => void }) {
   const api = useFamilyApi();
-  const [level, setLevel] = useState<FamilyAccessLevel>(presetFull ? 'FULL' : (entry.accessLevel ?? 'VIEW'));
+  const [level, setLevel] = useState<FamilyAccessLevel>(entry.accessLevel ?? 'VIEW');
   const [needsCode, setNeedsCode] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

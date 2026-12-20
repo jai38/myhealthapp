@@ -11,6 +11,8 @@ import { SegmentedControl } from '../../design/components/Containers/SegmentedCo
 import { Text } from '../../design/components/Foundations/Text';
 import { size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
+import { useCurrentProfile } from '../family/CurrentProfileProvider';
+import { recordsSearchText } from '../family/familyModel';
 import { t } from '../../design/strings';
 import type { HealthRecord } from '../../services/records/health-records-service';
 import { Icon } from '../../design/components/Foundations/Icon';
@@ -58,6 +60,7 @@ export interface DocumentsListProps {
 
 export function DocumentsList(p: DocumentsListProps) {
   const { color: c } = useTheme();
+  const { isManaged, current } = useCurrentProfile();
   const searching = p.search !== null;
   const q = p.search?.trim() ?? '';
   const filter = p.filter ?? 'all';
@@ -86,7 +89,7 @@ export function DocumentsList(p: DocumentsListProps) {
             <SearchField
               testID="rdoc-search-input"
               label={t('documents.search')}
-              placeholder={t('documents.searchPlaceholder')}
+              placeholder={recordsSearchText('documents.searchPlaceholder', isManaged ? (current?.name ?? null) : null)}
               value={p.search ?? ''}
               onChangeText={p.onSearchChange}
               autoFocus

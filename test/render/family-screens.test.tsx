@@ -252,8 +252,11 @@ describe('Add an adult', () => {
     expect(id('add-adult-send').props.accessibilityState.disabled).toBe(true);
     await fireEvent.changeText(id('add-adult-phone'), '98765 43210');
     await fireEvent.press(screen.getByText(t('fam.access.FULL')));
+    expect(id('add-adult-send').props.accessibilityState.disabled).toBe(true);
+    await fireEvent.changeText(id('add-adult-name'), 'Mom');
+    await fireEvent.press(id('add-adult-relation-PARENT'));
     await fireEvent.press(id('add-adult-send'));
-    await waitFor(() => expect(send).toHaveBeenCalledWith('+919876543210', 'FULL'));
+    await waitFor(() => expect(send).toHaveBeenCalledWith('+919876543210', 'FULL', { displayName: 'Mom', relationship: 'PARENT' }));
     await waitFor(() => id('add-adult-message'));
     expect(allText()).toContain("If they use Ayoreni, they'll get a request. Otherwise you can send an invite.");
     await fireEvent.press(id('add-adult-share'));
@@ -263,6 +266,7 @@ describe('Add an adult', () => {
   it('says a limit or a rate problem in words', async () => {
     await mount(<AddAdultScreen nav={nav()} />, { failWith: { requestAdult: new ApiError(409, 'MANAGED_PROFILE_LIMIT', 'x') } });
     await fireEvent.changeText(id('add-adult-phone'), '9876543210');
+    await fireEvent.changeText(id('add-adult-name'), 'Mom');
     await fireEvent.press(screen.getByText(t('fam.access.VIEW')));
     await fireEvent.press(id('add-adult-send'));
     await waitFor(() => id('add-adult-error'));

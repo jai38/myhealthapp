@@ -2,7 +2,8 @@
 // A save answered 409 CHANGED_ELSEWHERE wrote nothing: the screen shows the banner with Refresh. Refresh loads the
 // newer version; with unsaved changes a sheet asks first ("Refresh and lose your changes?"), with none it just
 // refreshes. Nothing newer is ever overwritten silently. Nothing here logs or reads what the person typed (rule 8).
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useId, useState } from 'react';
+import { setUnsaved } from '../../services/profile/unsaved-changes';
 import { StyleSheet, View } from 'react-native';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
 import { PrimaryButton } from '../../design/components/Glass';
@@ -37,6 +38,12 @@ export function useChangedElsewhere(opts: { hasUnsaved: boolean; reload: () => v
   const [changed, setChanged] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const { hasUnsaved, reload } = opts;
+  // Tells the removed-access screen whether a form held changes (a flag only, never what was typed).
+  const formId = useId();
+  useEffect(() => {
+    setUnsaved(formId, hasUnsaved);
+    return () => setUnsaved(formId, false);
+  }, [formId, hasUnsaved]);
   const reset = useCallback(() => {
     setChanged(false);
     setSheetOpen(false);

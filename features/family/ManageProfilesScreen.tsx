@@ -20,7 +20,7 @@ import { FamilyScreen, LoadGate, PersonRow, Section } from './FamilyParts';
 import { WhoRowView, whoRowSubtitle } from './FamilyRows';
 import { shareInvite } from './FamilyForms';
 import type { FamilyNav } from './familyNav';
-import { dayWord, isChildProfile, profileSubtitle } from './familyModel';
+import { dayWord, isChildProfile, profileLabel, profileSubtitle } from './familyModel';
 
 export interface ManageViewProps {
   list: ManagedList;
@@ -36,7 +36,7 @@ export interface ManageViewProps {
   note: string | null;
 }
 
-export const profileTitle = (p: ManagedProfile): string => p.name;
+export const profileTitle = (p: ManagedProfile): string => profileLabel(p);
 
 export function ManageProfilesView({ list, nav, selfName, whoSubtitle, onWithdraw, onShare, onResend, addOpen, onOpenAdd, onCloseAdd, note }: ManageViewProps) {
   const { color: c } = useTheme();
@@ -116,7 +116,7 @@ function PendingRow({ r, profiles, onShare, onWithdraw, onResend, onSendAgain }:
   const { color: c } = useTheme();
   const guardian = r.kind === 'SECOND_GUARDIAN';
   const child = guardian ? profiles.find((p) => p.profileId === r.profileId) : undefined;
-  const name = guardian ? t('fam.manage.pendingGuardianRow', { child: child?.name ?? t('fam.switchYouFallback') }) : t('fam.manage.pendingRow', { phone: r.phoneMasked });
+  const name = guardian ? t('fam.manage.pendingGuardianRow', { child: child ? profileLabel(child) : t('fam.switchYouFallback') }) : t('fam.manage.pendingRow', { phone: r.phoneMasked });
   const sub = guardian
     ? t('fam.manage.invitedSub', { phone: r.phoneMasked, date: dayWord(r.sentAt ?? r.expiresAt) })
     : r.sentAt
@@ -148,7 +148,7 @@ function ClosedRow({ r, profiles, onSendAgain }: { r: ClosedRequest; profiles: M
   const { color: c } = useTheme();
   const guardian = r.kind === 'SECOND_GUARDIAN';
   const child = guardian ? profiles.find((p) => p.profileId === r.profileId) : undefined;
-  const name = guardian ? t('fam.manage.pendingGuardianRow', { child: child?.name ?? t('fam.switchYouFallback') }) : t('fam.manage.pendingRow', { phone: r.phoneMasked });
+  const name = guardian ? t('fam.manage.pendingGuardianRow', { child: child ? profileLabel(child) : t('fam.switchYouFallback') }) : t('fam.manage.pendingRow', { phone: r.phoneMasked });
   return (
     <View style={styles.pending} testID={`closed-${r.requestId}`}>
       <PersonRow
@@ -174,7 +174,7 @@ function ProfileRow({ profile: p, onOpen }: { profile: ManagedProfile; onOpen: (
   return (
     <PersonRow
       testID={`profile-row-${p.profileId}`}
-      avatar={<Avatar name={p.name} kind={isChildProfile(p) ? 'child' : 'adult'} />}
+      avatar={<Avatar name={profileLabel(p)} kind={isChildProfile(p) ? 'child' : 'adult'} />}
       name={profileTitle(p)}
       subtitle={profileSubtitle(p)}
       onPress={onOpen}

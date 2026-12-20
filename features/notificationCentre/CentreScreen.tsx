@@ -44,6 +44,8 @@ export function useCentreNav(): CentreNav {
         return router.push('/profile');
       case 'download':
         return router.push('/download-data');
+      case 'emergencyCard':
+        return router.push('/emergency-card');
       case 'remindersHelp':
         return router.push('/reminders-help');
       case 'family': {

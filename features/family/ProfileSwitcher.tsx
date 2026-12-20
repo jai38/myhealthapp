@@ -14,7 +14,7 @@ import type { ManagedProfile } from '../../services/family/family-types';
 import { authService } from '../../services/auth/auth-service';
 import { getActingProfile } from '../../services/profile/acting-profile';
 import { useCurrentProfile } from './CurrentProfileProvider';
-import { canOpenProfile, isChildProfile, profileSubtitle } from './familyModel';
+import { canOpenProfile, isChildProfile, profileLabel, profileSubtitle } from './familyModel';
 import { Avatar, type AvatarKind } from './Avatar';
 import { useFamilyNav } from './familyNav';
 import { UnavailableView } from './ViewingBar';
@@ -62,8 +62,8 @@ export function ProfileSwitcherView(p: ProfileSwitcherViewProps) {
             key={m.profileId}
             testID={`switcher-${m.profileId}`}
             kind={isChildProfile(m) ? 'child' : 'adult'}
-            name={m.name}
-            title={m.name}
+            name={profileLabel(m)}
+            title={profileLabel(m)}
             subtitle={isChildProfile(m) ? t('fam.manage.childSub') : accessLabel(m)}
             selected={p.currentProfileId === m.profileId}
             onPress={() => p.onPick(m.profileId)}
@@ -139,7 +139,7 @@ export function ProfileSwitcher({ visible, onClose }: { visible: boolean; onClos
     const m = managed.find((x) => x.profileId === id);
     if (m && !canOpenProfile(m)) {
       onClose();
-      setPaused(m.name);
+      setPaused(profileLabel(m));
       return;
     }
     setFailed(null);
@@ -147,9 +147,9 @@ export function ProfileSwitcher({ visible, onClose }: { visible: boolean; onClos
     void switchTo(id)
       .then(() => {
         if (getActingProfile()?.profileId === id) onClose();
-        else setFailed({ id, name: m?.name ?? t('fam.switchYouFallback') });
+        else setFailed({ id, name: m ? profileLabel(m) : t('fam.switchYouFallback') });
       })
-      .catch(() => setFailed({ id, name: m?.name ?? t('fam.switchYouFallback') }));
+      .catch(() => setFailed({ id, name: m ? profileLabel(m) : t('fam.switchYouFallback') }));
   };
   return (
     <>
