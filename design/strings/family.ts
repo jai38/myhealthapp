@@ -55,6 +55,7 @@ export const familyStrings = {
   // ---- Viewing bar ----
   'fam.viewing': 'Viewing: {name}',
   'fam.viewingBadge': 'View only',
+  'fam.viewOnlyLead': 'You can look at this profile, not change it.',
   'fam.switchBack': 'Switch Back',
   'fam.switchBackLabel': 'Switch back to your own profile',
 

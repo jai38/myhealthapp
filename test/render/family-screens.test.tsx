@@ -25,6 +25,8 @@ import { ProfileSwitcherView } from '../../features/family/ProfileSwitcher';
 import { FamilySectionView } from '../../features/family/FamilySection';
 import { DeletionWarningNote } from '../../features/family/DeletionWarningNote';
 import { noFamilyNav, type FamilyNav } from '../../features/family/familyNav';
+import { ViewOnlyGate } from '../../features/family/ViewOnlyGate';
+import { setActingProfile, type ActingProfile } from '../../services/profile/acting-profile';
 import { FamilyPreview, FAMILY_STATE_NAMES } from '../../features/dev-preview/FamilyPreview';
 
 const id = (s: string) => screen.getByTestId(s);
@@ -643,5 +645,27 @@ describe('Access removed is told in the app', () => {
     const src = readFileSync('app/_layout.tsx', 'utf8');
     expect(src).not.toMatch(/Alert\.alert|import \{[^}]*\bAlert\b/);
     expect(src).toContain('FamilyChrome');
+  });
+});
+
+describe('View only', () => {
+  const acting = (level: 'OWNER' | 'FULL' | 'VIEW'): ActingProfile => ({ userId: 'usr_t_1', ownProfileId: 'profile-own-0001', profileId: level === 'OWNER' ? 'profile-own-0001' : 'profile-mom-0001', kind: level === 'OWNER' ? 'self' : 'managed', accessLevel: level, name: 'Mom Test', grantId: null });
+  afterEach(() => setActingProfile(null));
+  const Probe = () => <React.Fragment>{React.createElement(require('react-native').Text, { testID: 'record-screen' }, 'record')}</React.Fragment>;
+
+  it('opens a record or add screen only with Full access or on your own profile', async () => {
+    for (const level of ['OWNER', 'FULL'] as const) {
+      setActingProfile(acting(level));
+      await render(<ThemeProvider scheme="light"><ViewOnlyGate><Probe /></ViewOnlyGate></ThemeProvider>);
+      expect(maybe('record-screen'), level).not.toBeNull();
+      await cleanup();
+    }
+  });
+
+  it('shows the View only note instead on a profile that is View only', async () => {
+    setActingProfile(acting('VIEW'));
+    await render(<ThemeProvider scheme="light"><ViewOnlyGate><Probe /></ViewOnlyGate></ThemeProvider>);
+    expect(maybe('record-screen')).toBeNull();
+    expect(allText()).toContain(t('family.viewOnly'));
   });
 });
