@@ -7,6 +7,8 @@ import { hhmmInZone } from '../medicines/medicineFormat';
 import { anyUnread, groupUpdates, openTarget, phoneRow, rowOf, type OpenTarget, type QuickAction, type RowModel } from './centreModel';
 import { CentreView } from './CentreView';
 import { useNotificationFeed, type FeedDeps } from './useNotificationFeed';
+import { useCurrentProfile } from '../family/CurrentProfileProvider';
+import { familyTarget, param, visibleOnProfile } from '../family/familyModel';
 
 export interface CentreNav {
   back: () => void;
@@ -21,6 +23,7 @@ export interface CentreNav {
 
 export function useCentreNav(): CentreNav {
   const router = useRouter();
+  const { managed, switchTo } = useCurrentProfile();
   const open = (target: OpenTarget): void => {
     switch (target.kind) {
       case 'review':
@@ -43,6 +46,20 @@ export function useCentreNav(): CentreNav {
         return router.push('/download-data');
       case 'remindersHelp':
         return router.push('/reminders-help');
+      case 'family': {
+        // Phase 12: each family item opens its own place; one that names a profile you manage switches to it first.
+        const place = familyTarget(target.item, managed.map((m) => m.profileId));
+        if (!place) return;
+        if (place.kind === 'request') {
+          const grantId = param(target.item, 'grantId');
+          return router.push(grantId ? { pathname: '/family-request', params: { grantId } } : '/family-request');
+        }
+        if (place.kind === 'manage') return router.push('/manage-profiles');
+        if (place.kind === 'who') return router.push('/family-who');
+        if (place.kind === 'handover') return place.profileId ? router.push({ pathname: '/family-handover', params: { profileId: place.profileId } }) : router.push('/manage-profiles');
+        if (place.switchTo) return void switchTo(place.switchTo).then(() => router.navigate('/'));
+        return router.navigate('/');
+      }
     }
   };
   return {
@@ -70,8 +87,10 @@ export function CentreContainer({ nav, deps }: { nav: CentreNav; deps?: FeedDeps
   );
 
   const { ctx } = feed;
-  const attention = useMemo(() => (feed.feed?.attention ?? []).map((i) => rowOf(i, ctx)), [feed.feed, ctx]);
-  const updates = useMemo(() => groupUpdates(feed.feed?.updates ?? [], ctx), [feed.feed, ctx]);
+  // Owner-only items (new phone, recovery code, family requests) never show on someone else's profile.
+  const { isManaged } = useCurrentProfile();
+  const attention = useMemo(() => visibleOnProfile(feed.feed?.attention ?? [], isManaged).map((i) => rowOf(i, ctx)), [feed.feed, ctx, isManaged]);
+  const updates = useMemo(() => groupUpdates(visibleOnProfile(feed.feed?.updates ?? [], isManaged), ctx), [feed.feed, ctx, isManaged]);
   const phone = feed.phoneProblem ? phoneRow(feed.phoneProblem) : null;
 
   const onOpen = (row: RowModel) => {
@@ -95,6 +114,15 @@ export function CentreContainer({ nav, deps }: { nav: CentreNav; deps?: FeedDeps
       case 'not_me':
         feed.markRead(item);
         return nav.notMe(item.deviceId);
+      case 'allow':
+      case 'decline':
+        // Answered on the request screen, which asks for the code (Allow) or confirms (Decline).
+        feed.markRead(item);
+        {
+          const target = openTarget(item);
+          if (target) nav.open(target);
+        }
+        return;
     }
   };
 

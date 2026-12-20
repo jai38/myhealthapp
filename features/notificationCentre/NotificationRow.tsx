@@ -8,18 +8,21 @@ import { MedicineIcon } from '../../design/components/Foundations/MedicineIcon';
 import { Text } from '../../design/components/Foundations/Text';
 import { font, radius, size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
-import { t } from '../../design/strings';
+import { t, type StringKey } from '../../design/strings';
 import { endsSwipeDismiss, startsSwipe, toneFor, type IconTone, type QuickAction, type RowModel } from './centreModel';
 
 export const QUICK_BUTTON_HEIGHT = 40;
 export const MENU_BUTTON_SIZE = 44;
 export const TAP_AREA = size.touchMin; // 48
 
-const ACTION_LABEL: Record<QuickAction, 'nb.action.extend' | 'nb.action.finished' | 'nb.action.thisWasMe' | 'nb.action.notMe'> = {
+const ACTION_LABEL: Record<QuickAction, StringKey> = {
   extend: 'nb.action.extend',
   finished: 'nb.action.finished',
   this_was_me: 'nb.action.thisWasMe',
   not_me: 'nb.action.notMe',
+  // Phase 12: a family request is answered on its own screen, which asks for the code.
+  allow: 'fam.req.allow',
+  decline: 'fam.req.decline',
 };
 
 export interface NotificationRowProps {

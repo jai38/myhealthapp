@@ -14,6 +14,9 @@ import { ReminderHelpView } from './ReminderHelpView';
 import { helpItems, previewCourse, type HelpAction } from './notificationsModel';
 import { withAyoreniOpenedUi } from '../../services/security/app-lock';
 import { useReminderStatus, usePhoneCount, useScheduledCourses, useThisPhoneReminders } from './useReminderData';
+import { useCurrentProfile } from '../family/CurrentProfileProvider';
+import { useFamilyApi } from '../family/FamilyApiContext';
+import { useLockScreenNames } from '../family/useLockScreenNames';
 
 type Api = Pick<MedicinesApi, 'listCourses' | 'setReminders'>;
 
@@ -60,6 +63,8 @@ export function NotificationsContainer({ nav, api = medicinesApi }: { nav: Notif
   const phone = useThisPhoneReminders();
   const { courses, reload } = useScheduledCourses(api);
   const namesShown = useShowMedicineNames();
+  const { familyEnabled } = useCurrentProfile();
+  const lockNames = useLockScreenNames(useFamilyApi(), familyEnabled === true);
   const [confirm, setConfirm] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   useReloadOnFocus(() => {
@@ -94,6 +99,7 @@ export function NotificationsContainer({ nav, api = medicinesApi }: { nav: Notif
       onTest={() => void onTest()}
       onHelp={nav.openHelp}
       // Turning names on asks first (anyone who sees the phone or watch could see the medicines). Off needs no confirm.
+      peopleNames={lockNames.on === null || familyEnabled !== true ? undefined : { on: lockNames.on, failed: lockNames.failed, onChange: lockNames.change }}
       onNames={(on) => (on ? setConfirm(true) : void setShowMedicineNames(false))}
       onConfirmShow={() => {
         setConfirm(false);
