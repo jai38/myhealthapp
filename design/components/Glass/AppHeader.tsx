@@ -43,6 +43,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    // PF-20: the lockup has flex 1, so it sits straight after the switcher; the gap keeps them apart.
+    gap: space.sm,
     paddingHorizontal: layout.screenMargin,
     minHeight: 48,
   },
