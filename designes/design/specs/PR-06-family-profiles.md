@@ -1,7 +1,8 @@
 # PR-06 · Family profiles — screen specification
 
-**Status:** SPEC DRAFT v1.1 2026-12-19 · for owner review · **Date:** 2026-12-19 · **Flow:** Profile → **Family & profiles** (the "Family & caregivers" row PR-01 kept hidden until built) · the **profile switcher** on every tab · the owner’s **Who can see my profile** (Privacy & Security). Plan v2 **Phase 12** (brief `ayoreni-docs/docs/phases/v2-12-family-brief.md`, owner-approved 19 Dec 2026 with the lead’s seven adjustments).
+**Status:** SPEC DRAFT v1.2 2026-12-20 · for owner review · **Date:** 2026-12-19 · **Flow:** Profile → **Family & profiles** (the "Family & caregivers" row PR-01 kept hidden until built) · the **profile switcher** on every tab · the owner’s **Who can see my profile** (Privacy & Security). Plan v2 **Phase 12** (brief `ayoreni-docs/docs/phases/v2-12-family-brief.md`, owner-approved 19 Dec 2026 with the lead’s seven adjustments).
 **v1.1 (lead decisions 19 Dec, owner-delegated; data design `v2-12-family-data-design.md`):** the app never reveals whether a number is registered (one reply + Send Invite + a Pending row); at 18 guardians have **no access** while the young adult decides; a child’s critical alert reads "not confirmed yet", never "missed" (rule 15); new edge states for a paused or closing owner and for a sole guardian deleting their account; an owner’s **Activity** list (later task); a Full-access manager’s confirmation counts as confirmed (rule 10), recorded as theirs; guardians can remove only themselves; claim refused if the young adult already has an account (merge later); the guardian sets the child’s AI-reading switch; turning the child switch off blocks only new child profiles.
+**v1.2 (security review 19–20 Dec, via lead):** the turning-18 handover uses a one-time **8-character handover code** shown once to the guardian, a **24-hour wait** when there are two guardians (Cancel Handover / Object, bell items to both), and a claim with **date of birth + code** (3 tries, "Those details do not match"); a pending second-guardian invite shows a **masked number only**; managers never see the owner’s **security alerts**.
 **Sources (APPROVED):** the Phase 12 brief (profiles separate from logins; alerts per link; an adult keeps control and consents from their own phone by OTP; Full access / View only; unregistered adult → invite; children up to two guardians, critical alerts always on for guardians; turning-18 handover; "Viewing: Mom" bar on every screen; notifications name the person but stay generic on the lock screen unless names are on; words Manager / Guardian / Owner; lead defaults: max 5 managed profiles, View only can’t record doses or confirm readings, Full access can do everything except account security and managing other managers); A04 (no login under 18); S03 (name, date of birth, gender incl. Other / Self-describe); S01 v1.2 (country picker, WhatsApp code); PR-01 (Profile structure; Family hidden until built); PR-04 (account security; Signed-in phones); PR-05 v1.3 (names on lock screen per phone; reminders on this phone); NB-01 (bell; "For Ravi" later); EM-01 (card per person); R-CON-01 (Keep private); DOC-08 (restricted); rules 3, 4, 8, 13, 14, 15.
 **Labels:** APPROVED · PROPOSED · OPEN.
 
@@ -78,7 +79,7 @@ Opened from a row in Family & profiles. Header: avatar · "Mom · Sunita Test".
 - **Your access:** "Full access" (read-only; "Only Mom can change this.") · **Ask for Full Access** when View only (sends a request Mom allows by OTP).
 - **MY ALERTS ABOUT MOM** — subtitle "These change only your alerts, never Mom’s." Switches: **Medicine reminders** (on) · **Doses not confirmed yet** (on) · **Records to check** (off) · **Emergency card review** (off). For a **child**: "**Doses not confirmed yet**" is **always on** for guardians (switch shown on and disabled with "Always on for guardians"). Alerts say "**Ravi’s 8:00 AM dose isn’t confirmed yet**", never "missed" (rule 15; v1.1). The adult rows use the same wording: "Doses not confirmed yet".
 - **Lock screen:** follows your Notifications setting "Show names" (PR-05), with a link.
-- **Guardians** (child only): "You · Asha" · "Rahul Test · pending / active" · **Invite a Second Guardian** (max 2). A guardian can remove only themselves, never the other guardian (v1.1).
+- **Guardians** (child only): "You · Asha" · a pending invite shows the **masked number only** — "**+91 •••••• 4567 · Pending**" — never a name until they accept (v1.2); then "Rahul Test · active" · **Invite a Second Guardian** (max 2). A guardian can remove only themselves, never the other guardian (v1.1).
 - **AI reading for this child** (child only): switch set by the guardian (v1.1).
 - **Stop Managing** (red) → "Stop managing Mom’s profile?" / "You won’t see Mom’s profile any more. Mom keeps everything." For a child with one guardian, not allowed: "A child needs at least one guardian."
 
@@ -91,8 +92,9 @@ Opened from a row in Family & profiles. Header: avatar · "Mom · Sunita Test".
 
 ## 10. Screen H · Turning 18
 - **30 days before:** guardians get a bell item + notification "**Ravi turns 18 on 3 Mar**" · "Ravi can then take over their own profile." · **Start Handover**.
-- **Start Handover** (guardian, from the child’s Screen F, available from 18 or 30 days before): enter Ravi’s mobile number → Ravi gets an invite (as §4 B1).
-- **On Ravi’s phone** (signs up / in with S01–S02; A04 no longer blocks at 18): "**Take over your health record**" · "Your parents kept your health record in Ayoreni. It’s yours now." · **Continue** → OTP (already verified at sign-in) → "**Who keeps access?**" — each guardian with **Full access · View only · Remove**, **nothing preselected**; **Done**. Then Ravi is the owner; guardians become managers (or lose access) as chosen; Ravi sees Screen D like any owner.
+- **Start Handover** (guardian, from the child’s Screen F, available from 18 or 30 days before): enter Ravi’s mobile number → a **one-time handover code** (8 characters, e.g. "K7QF-29XD") on its own screen: "**Give this code to Ravi. It won’t be shown again.**" · **Copy Code** · **Done** (v1.2). With two guardians, also: "**Ravi can take over from 21 Dec, 9:40 PM**" (24-hour wait).
+- **Handover pending** (shown on the child’s Screen F and in Family & profiles): "Handover started 20 Dec · Ravi can take over from 21 Dec, 9:40 PM" · **Cancel Handover** (the guardian who started it) · **Object** (the other guardian, with confirm "Object to this handover? It will be stopped."). Both guardians get a bell item when a handover **starts, is cancelled or is objected to** (v1.2).
+- **On Ravi’s phone** (signs up / in with S01–S02; A04 no longer blocks at 18): "**Take over your health record**" · "Your parents kept your health record in Ayoreni. It’s yours now." · fields **Date of birth** and **Handover code** ("8 letters and numbers · the dash is optional") · **Continue** (v1.2). Wait not over: "**You can take over from 21 Dec, 9:40 PM.**" Wrong code or date: "**Those details do not match.**" (3 tries, then "Ask your parent to start the handover again."). Then OTP (already verified at sign-in) → "**Who keeps access?**" — each guardian with **Full access · View only · Remove**, **nothing preselected**; **Done**. Then Ravi is the owner; guardians become managers (or lose access) as chosen; Ravi sees Screen D like any owner.
 - Until Ravi claims, guardians keep access; the profile shows a small line "Ravi is 18 · Start Handover".
 - **While Ravi decides** (after the claim, before Done), guardians have **no access**; they see "**Ravi is taking over their profile** · You’ll get access again only if Ravi chooses." (v1.1)
 - **Ravi already has an Ayoreni account:** the claim is refused for now — "**You already have an Ayoreni account.** Taking over your old record into it isn’t available yet." (merging later; v1.1)
@@ -100,6 +102,7 @@ Opened from a row in Family & profiles. Header: avatar · "Mom · Sunita Test".
 ## 11. Naming the person (notifications, bell, Emergency card)
 - **Lock screen (names off, default):** "**Time for medicines**" (no person, no medicine) for anyone you manage; your own reminders keep PR-05 wording.
 - **Names on (PR-05 setting):** "**Time for Mom’s medicines** · Testmed A 500 mg and 1 more".
+- **Owner-only alerts** (v1.2): a managed profile’s Notification centre never shows the owner’s **security alerts** (new phone signed in, recovery code used, phone number changed); those go to the owner only.
 - **Inside the app / bell:** every item for another profile carries "**For Mom**" (NB-01 later item): "For Mom · Your prescription is ready to check". Tapping switches to Mom’s profile (with the Viewing bar) and opens the item.
 - **Reminders on this phone (PR-05):** each managed profile’s reminders ring only if that profile’s "Medicine reminders" alert is on in Screen F.
 - **Emergency card:** ✚ Emergency opens the **current profile’s** card; header "Emergency card · Mom"; Share Card names the person; a manager with View only can view and share it but not edit. Your own card is always one tap away from the switcher sheet ("Your Emergency card").
@@ -142,6 +145,11 @@ Opened from a row in Family & profiles. Header: avatar · "Mom · Sunita Test".
 | AT-PR6-16 | Ravi claims at 18, before Done | Guardians have no access |
 | AT-PR6-17 | Child dose unconfirmed | Guardian alert "isn’t confirmed yet", never "missed" |
 | AT-PR6-18 | Owner deactivated | Manager sees "paused or closing" |
+| AT-PR6-20 | Guardian starts the handover | 8-character code shown once; with two guardians a 24-hour wait time |
+| AT-PR6-21 | Other guardian objects | Handover stopped; both get a bell item |
+| AT-PR6-22 | Ravi enters a wrong code or date | "Those details do not match"; 3 tries |
+| AT-PR6-23 | Second guardian invited, not yet accepted | Masked number only |
+| AT-PR6-24 | Mom’s new-phone alert | Not in Asha’s view of Mom’s bell |
 | AT-PR6-19 | Sole guardian deletes account | Warning with Invite a Second Guardian first |
 
 ## 15. Open items

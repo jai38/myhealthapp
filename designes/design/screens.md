@@ -283,7 +283,7 @@ Spec: `specs/PR-05-notifications.md`. Settings → Notifications: delivery-probl
 ### EM-01 · Emergency card — v1.3 LOCKED 2026-12-05 (canvas boards EM-01 Emergency card, states A and B, incl. PR-03 v1.2 Implants and devices; help: `help/emergency-card.md`)
 Spec: `specs/EM-01-emergency-card.md`. Profile → ✚ Emergency (Phase 17): full-page, always-light, large-text card — name, age, blood group, allergies (always shown), current medicines, current non-private conditions, implants, emergency contact with Call; "Checked by you on…" freshness; Edit (choose what shows, add implants); Add to Phone’s Medical ID (guided, Copy Card Text); Share or Print (made on the phone). Inside the app only; works offline.
 
-### PR-06 · Family profiles — SPEC DRAFT v1.1 2026-12-19 (lead decisions) · owner review
+### PR-06 · Family profiles — SPEC DRAFT v1.2 2026-12-20 (lead decisions + security review) · owner review
 Spec: `specs/PR-06-family-profiles.md` (Phase 12 brief). Family & profiles (manage list, Add: adult by number with consent on their phone by OTP, or child behind the legal switch); Who can see my profile (owner: Change / Remove); switcher on every tab + violet "Viewing: Mom" bar on every screen; per-link alerts (child missed doses always on); turning-18 handover; "For Mom" naming; View-only and removed-access states.
 
 ### P01 · Change phone number — SPEC APPROVED 2026-12-04 · v1.3 · LOCKED 2026-12-05 (spec and design approved; canvas board P01 States)
