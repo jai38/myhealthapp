@@ -127,6 +127,9 @@ export const SentRequestSchema = z.object({
   canResend: z.boolean().optional(),
   resendAvailableAt: z.string().nullish(),
   canCancel: z.boolean().optional(),
+  /** PF-04: the label and relationship the requester gave when sending ("Dad", PARENT). Requester side only; null or absent when none. */
+  displayName: z.string().nullish(),
+  relationship: RequesterRelationshipSchema.nullish().catch(null),
 });
 
 export type SentRequest = z.infer<typeof SentRequestSchema>;
@@ -141,6 +144,9 @@ export const ClosedRequestSchema = z.object({
   profileId: z.string().nullable(),
   sentAt: z.string().nullish(),
   closedAt: z.string().nullish(),
+  /** PF-04: as on SentRequest. */
+  displayName: z.string().nullish(),
+  relationship: RequesterRelationshipSchema.nullish().catch(null),
 });
 export type ClosedRequest = z.infer<typeof ClosedRequestSchema>;
 

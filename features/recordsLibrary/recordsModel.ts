@@ -133,10 +133,34 @@ export function recordDateText(record: Pick<HealthRecord, 'documentDate'>): stri
   return formatDocumentDate(record.documentDate) ?? t('records.dateUnknown');
 }
 
-/** Line 2 of a row: "22 Nov 2026 · 3 pages". A restricted record shows its date only (R-DOC-01 §5). */
+/** "1,23,450" or "123450.5" as "₹1,23,450" (Indian digit grouping). Text that is not a plain number is shown as kept. */
+export function formatRupees(amount: string): string {
+  const raw = amount.replace(/[₹,\s]/g, '');
+  const m = /^(\d+)(\.\d+)?$/.exec(raw);
+  if (!m) return `₹${amount.trim()}`;
+  const int = m[1].replace(/^0+(?=\d)/, '');
+  const grouped = int.length > 3 ? `${int.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',')},${int.slice(-3)}` : int;
+  return `₹${grouped}${m[2] ?? ''}`;
+}
+
+/** "4 medicines", "6 results", "5 doses", "₹1,23,450"; null when the server sent none (or a restricted record). */
+export function rowExtraText(record: Pick<HealthRecord, 'rowExtra' | 'isRestricted'>): string | null {
+  const extra = record.rowExtra;
+  if (!extra || record.isRestricted) return null;
+  if (extra.kind === 'bill_total') return extra.amount.trim() ? formatRupees(extra.amount) : null;
+  if (extra.count < 1) return null;
+  const one = extra.count === 1;
+  const key = extra.kind === 'medicines' ? (one ? 'documents.extraMedicineOne' : 'documents.extraMedicines') : extra.kind === 'results' ? (one ? 'documents.extraResultOne' : 'documents.extraResults') : one ? 'documents.extraDoseOne' : 'documents.extraDoses';
+  return t(key, { count: extra.count });
+}
+
+/** Line 2 of a row: "22 Nov 2026 · 4 medicines", else "22 Nov 2026 · 3 pages". A restricted record shows its date only (R-DOC-01 §5). */
 export function rowLine2(record: HealthRecord): string {
   const date = recordDateText(record);
-  if (record.isRestricted || record.pageCount < 1) return date;
+  if (record.isRestricted) return date;
+  const extra = rowExtraText(record);
+  if (extra) return `${date} · ${extra}`;
+  if (record.pageCount < 1) return date;
   return `${date} · ${pagesText(record)}`;
 }
 

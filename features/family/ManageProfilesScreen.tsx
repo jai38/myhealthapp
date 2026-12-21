@@ -112,11 +112,17 @@ export function ManageProfilesView({ list, nav, selfName, whoSubtitle, onWithdra
   );
 }
 
+/** PF-04: "Dad" when the requester gave a label, else "Request to +91 ••••• ••210". */
+function requestName(r: { displayName?: string | null; phoneMasked: string }): string {
+  const label = r.displayName?.trim();
+  return label ? label : t('fam.manage.pendingRow', { phone: r.phoneMasked });
+}
+
 function PendingRow({ r, profiles, onShare, onWithdraw, onResend, onSendAgain }: { r: SentRequest; profiles: ManagedProfile[]; onShare: (r: SentRequest) => void; onWithdraw: (id: string) => void; onResend?: (id: string) => void; onSendAgain: () => void }) {
   const { color: c } = useTheme();
   const guardian = r.kind === 'SECOND_GUARDIAN';
   const child = guardian ? profiles.find((p) => p.profileId === r.profileId) : undefined;
-  const name = guardian ? t('fam.manage.pendingGuardianRow', { child: child ? profileLabel(child) : t('fam.switchYouFallback') }) : t('fam.manage.pendingRow', { phone: r.phoneMasked });
+  const name = guardian ? t('fam.manage.pendingGuardianRow', { child: child ? profileLabel(child) : t('fam.switchYouFallback') }) : requestName(r);
   const sub = guardian
     ? t('fam.manage.invitedSub', { phone: r.phoneMasked, date: dayWord(r.sentAt ?? r.expiresAt) })
     : r.sentAt
@@ -148,7 +154,7 @@ function ClosedRow({ r, profiles, onSendAgain }: { r: ClosedRequest; profiles: M
   const { color: c } = useTheme();
   const guardian = r.kind === 'SECOND_GUARDIAN';
   const child = guardian ? profiles.find((p) => p.profileId === r.profileId) : undefined;
-  const name = guardian ? t('fam.manage.pendingGuardianRow', { child: child ? profileLabel(child) : t('fam.switchYouFallback') }) : t('fam.manage.pendingRow', { phone: r.phoneMasked });
+  const name = guardian ? t('fam.manage.pendingGuardianRow', { child: child ? profileLabel(child) : t('fam.switchYouFallback') }) : requestName(r);
   return (
     <View style={styles.pending} testID={`closed-${r.requestId}`}>
       <PersonRow
