@@ -41,6 +41,20 @@ describe('R-DOC-01 titles and dates (B-RDOC01-03/04/05)', () => {
     expect(recordTitle(board('b-cert'))).toBe('Medical certificate');
   });
 
+  it('line 2 shows rowExtra when the server sends it, else the pages', () => {
+    const rx = board('b-rx');
+    expect(rowLine2({ ...rx, rowExtra: { kind: 'medicines', count: 4 } })).toBe('22 Nov 2026 · 4 medicines');
+    expect(rowLine2({ ...rx, rowExtra: { kind: 'medicines', count: 1 } })).toBe('22 Nov 2026 · 1 medicine');
+    expect(rowLine2({ ...rx, rowExtra: { kind: 'results', count: 6 } })).toBe('22 Nov 2026 · 6 results');
+    expect(rowLine2({ ...rx, rowExtra: { kind: 'doses', count: 5 } })).toBe('22 Nov 2026 · 5 doses');
+    expect(rowLine2({ ...rx, rowExtra: { kind: 'bill_total', amount: '1,23,450' } })).toBe('22 Nov 2026 · ₹1,23,450');
+    expect(rowLine2({ ...rx, rowExtra: { kind: 'bill_total', amount: '123450' } })).toBe('22 Nov 2026 · ₹1,23,450');
+    expect(rowLine2({ ...rx, rowExtra: { kind: 'bill_total', amount: '12345678.50' } })).toBe('22 Nov 2026 · ₹1,23,45,678.50');
+    expect(rowLine2({ ...rx, rowExtra: null })).toBe('22 Nov 2026 · 2 pages');
+    expect(rowLine2({ ...rx, rowExtra: { kind: 'medicines', count: 0 } })).toBe('22 Nov 2026 · 2 pages');
+    expect(rowLine2({ ...board('b-restricted'), rowExtra: { kind: 'medicines', count: 4 } })).toBe('Date unknown');
+  });
+
   it('line 2 is the document date, then the pages; no date reads "Date unknown", never the upload date', () => {
     expect(rowLine2(board('b-rx'))).toBe('22 Nov 2026 · 2 pages');
     expect(rowLine2(board('b-stay'))).toBe('3 Nov 2026 · PDF · 4 pages');

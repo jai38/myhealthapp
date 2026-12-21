@@ -106,6 +106,14 @@ export const HealthRecordSchema = z.object({
   progress: ProgressSchema.nullish(),
   /** The lab, centre, hospital or doctor from the details card, once the person checked it (api.md Record). null on a restricted record in a list. */
   provider: z.string().nullish(),
+  /** Row line 2 extra (api.md "Record rows"): counted from kept items only. null when there is none. */
+  rowExtra: z
+    .union([
+      z.object({ kind: z.enum(['medicines', 'results', 'doses']), count: z.number().int().nonnegative() }),
+      z.object({ kind: z.literal('bill_total'), amount: z.string() }),
+    ])
+    .nullish()
+    .catch(null),
   fileType: z.enum(['IMAGES', 'PDF']),
   pageCount: z.number().int().nonnegative(),
   /** Phase 8 D13: the person's optional "finish checking" reminder, an ISO instant. Absent or null: none. */

@@ -212,6 +212,14 @@ describe('Manage profiles', () => {
     expect(toLink).toHaveBeenCalledWith('profile-mom-0001');
   });
 
+  it('PF-04: a pending row reads the label the requester gave, and falls back to the masked number', async () => {
+    await mount(<ManageProfilesScreen nav={nav()} />, { profiles: [], sentRequests: [{ ...FAKE_SENT, displayName: 'Dad', relationship: 'PARENT' }] });
+    await waitFor(() => id(`pending-row-${FAKE_SENT.requestId}`));
+    expect(allText()).toContain('Dad');
+    expect(allText()).toContain('Pending');
+    expect(allText()).not.toContain('Request to');
+  });
+
   it('withdraws a waiting request', async () => {
     const { api } = await mount(<ManageProfilesScreen nav={nav()} />, { profiles: [], sentRequests: [FAKE_SENT] });
     const cancel = vi.spyOn(api, 'cancelRequest');
