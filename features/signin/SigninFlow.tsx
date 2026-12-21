@@ -63,7 +63,7 @@ export interface SigninDeps {
   openSupport: () => void;
   setAppLock: (on: boolean) => Promise<void>;
   now: () => number;
-  /** The phone's own region: a UK phone opens S01 on +44. */
+  /** The region S01 opens on (always India). */
   region: () => Region;
   /** How often S02 asks whether the code was delivered (the late "no WhatsApp"). */
   pollMs: number;
@@ -556,13 +556,6 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
         <S01MobileNumber
           notice={notice}
           region={region}
-          onRegionChange={(next) => {
-            setRegion(next);
-            // A02: a new country re-reads what is typed with that country's rules.
-            const digits = phoneField ? fieldDigits(phoneField, next).digits : '';
-            setPhoneField(digits);
-            if (s01 !== 'sending' && s01 !== 'unavailable') setS01(digits && !parseMobile(digits, next) ? 'invalid' : 'idle');
-          }}
           phone={phoneField}
           onPhoneChange={(text) => {
             const next = fieldDigits(text, region);
@@ -693,6 +686,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
           submitting={savingCode}
           error={saveFailed ? t('a02.savingFailed') : null}
           onContinue={() => void onCodeSaved()}
+          onSkip={state.recoveryCodeUsed || state.recovered ? undefined : () => dispatch({ type: 'RECOVERY_CODE_SKIPPED' })}
         />
       );
     case 'A03_OTHERS':

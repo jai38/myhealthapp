@@ -91,7 +91,7 @@ export function AddAdultScreen({ nav, share = shareInvite }: { nav: FamilyNav; s
       footer={<PrimaryButton testID="add-adult-send" label={busy ? t('fam.adult.sending') : t('fam.adult.send')} onPress={() => void send()} disabled={!ready || busy} />}
     >
       <CallThemFields testID="add-adult" name={callName} onName={setCallName} relation={relation} onRelation={setRelation} options={ADULT_RELATIONS} />
-      <PhoneField testID="add-adult-phone" label={t('fam.adult.phone')} value={phone} onChangeText={setPhone} region={region} onRegionChange={setRegion} error={isOwnNumber ? t('fam.adult.ownNumber') : null} />
+      <PhoneField testID="add-adult-phone" label={t('fam.adult.phone')} value={phone} onChangeText={setPhone} region={region} error={isOwnNumber ? t('fam.adult.ownNumber') : null} />
       <View style={styles.stack}>
         <FieldLabel label={t('fam.adult.accessTitle')} />
         <AccessPicker testID="add-adult-level" value={level} onChange={setLevel} />

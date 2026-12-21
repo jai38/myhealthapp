@@ -14,15 +14,13 @@ import { ChipGroup } from '../../design/components/Inputs/ChipGroup';
 import type { RequesterRelationship } from '../../services/family/family-types';
 import type { StringKey } from '../../design/strings';
 import { Field, FieldError, FieldLabel } from '../signin/SigninParts';
-import { CountryPicker } from '../signin/CountryPicker';
-import { dialCode, countryName, type Region } from '../signin/countries';
+import { DialCodeChip } from '../signin/DialCodeChip';
+import type { Region } from '../signin/countries';
 import { PillButton } from '../signin/SigninParts';
 import { showHandoverCode, type DateParts } from './familyModel';
 
-/** A mobile number with the country button (+91 ▾) of S01 v1.2. The parent keeps the region and the typed text. */
-export function PhoneField({ label, value, onChangeText, region, onRegionChange, error, hint, testID }: { label: string; value: string; onChangeText: (v: string) => void; region: Region; onRegionChange: (r: Region) => void; error?: string | null; hint?: string; testID: string }) {
-  const { color: c } = useTheme();
-  const [open, setOpen] = useState(false);
+/** A mobile number with the +91 code beside it. The parent keeps the region and the typed text. */
+export function PhoneField({ label, value, onChangeText, region, error, hint, testID }: { label: string; value: string; onChangeText: (v: string) => void; region: Region; error?: string | null; hint?: string; testID: string }) {
   return (
     <View style={styles.group}>
       <Field
@@ -35,16 +33,8 @@ export function PhoneField({ label, value, onChangeText, region, onRegionChange,
         autoComplete="tel"
         textContentType="telephoneNumber"
         error={error ?? null}
-        leading={
-          <Pressable testID={`${testID}-country`} accessibilityRole="button" accessibilityLabel={t('s01.countryButton', { country: countryName(region), code: dialCode(region) })} onPress={() => setOpen(true)} style={[styles.cc, { backgroundColor: c.bg.surface, borderColor: c.bg.fieldEdge }]}>
-            <Text variant="bodyStrong" tabular style={{ color: c.text.primary }}>
-              {dialCode(region)}
-            </Text>
-            <Icon name="chevron-down" size="sm" color={c.text.secondary} />
-          </Pressable>
-        }
+        leading={<DialCodeChip testID={`${testID}-country`} region={region} />}
       />
-      <CountryPicker visible={open} selected={region} onClose={() => setOpen(false)} onSelect={(r) => { onRegionChange(r); setOpen(false); }} />
     </View>
   );
 }

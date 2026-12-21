@@ -130,6 +130,8 @@ export type SigninEvent =
   | { type: 'APP_LOCK_DECIDED' }
   /** hasOtherPhones: a new-phone sign-in with other phones listed. */
   | { type: 'RECOVERY_CODE_SAVED'; hasOtherPhones?: boolean }
+  /** A new account chose Skip for Now on A02: the code stays unsaved and Today reminds them. */
+  | { type: 'RECOVERY_CODE_SKIPPED' }
   | { type: 'OTHERS_DONE' }
   | { type: 'RESTART' };
 
@@ -231,6 +233,9 @@ export function signinReducer(state: SigninState, e: SigninEvent): SigninState {
       if (state.step !== 'A02_SHOW') return state;
       if (state.recovered) return { ...state, step: 'A01_OFFER' };
       return { ...state, step: state.recoveryCodeUsed && e.hasOtherPhones ? 'A03_OTHERS' : 'DONE' };
+    case 'RECOVERY_CODE_SKIPPED':
+      // Only a first code is skippable. A replacement (recovery, new phone) must be saved: the old one no longer works.
+      return state.step === 'A02_SHOW' && !state.recoveryCodeUsed && !state.recovered ? { ...state, step: 'DONE' } : state;
     case 'OTHERS_DONE':
       return state.step === 'A03_OTHERS' ? { ...state, step: 'DONE' } : state;
     case 'RESTART':

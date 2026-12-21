@@ -36,12 +36,11 @@ function s01(
   status: S01Status,
   phone = PHONE,
   terms = true,
-  extra: { region?: Region; smsOffered?: boolean; sendingBy?: 'WHATSAPP' | 'SMS'; pickerOpen?: boolean; pickerQuery?: string; legalDoc?: 'terms-of-use' | 'privacy-policy' } = {},
+  extra: { region?: Region; smsOffered?: boolean; sendingBy?: 'WHATSAPP' | 'SMS'; legalDoc?: 'terms-of-use' | 'privacy-policy' } = {},
 ) {
   return (
     <S01MobileNumber
       region={extra.region ?? 'IN'}
-      onRegionChange={noop}
       phone={phone}
       onPhoneChange={noop}
       termsAccepted={terms}
@@ -49,9 +48,6 @@ function s01(
       status={status}
       smsOffered={extra.smsOffered}
       sendingBy={extra.sendingBy}
-      pickerOpen={extra.pickerOpen ?? false}
-      pickerQuery={extra.pickerQuery}
-      onPickerOpenChange={noop}
       onContinue={noop}
       onSendSms={noop}
       legalDoc={extra.legalDoc}
@@ -106,12 +102,10 @@ export const SIGNIN_PREVIEW_STATES: Record<string, () => React.ReactElement> = {
   's01-country-unsupported': () => s01('countryUnsupported', UK_PHONE, true, { region: 'GB' }),
   's01-no-internet': () => s01('noInternet'),
   's01-rate-limited': () => s01('rateLimited'),
-  // S01 v1.2: country picker (COMMON, ALL COUNTRIES, a search), another country, its error, SMS backup.
+  // S01: a pasted foreign number, its error, SMS backup.
   // A-S01-02: the Terms and Privacy words open the legal documents.
   's01-terms': () => s01('idle', PHONE, true, { legalDoc: 'terms-of-use' }),
   's01-privacy': () => s01('idle', PHONE, true, { legalDoc: 'privacy-policy' }),
-  's01-picker': () => s01('idle', PHONE, true, { pickerOpen: true }),
-  's01-picker-search': () => s01('idle', PHONE, true, { pickerOpen: true, pickerQuery: 'uk' }),
   's01-intl': () => s01('idle', UK_PHONE, true, { region: 'GB' }),
   's01-intl-error': () => s01('invalid', '791112', true, { region: 'GB' }),
   's01-no-whatsapp-sms': () => s01('noWhatsapp', PHONE, true, { smsOffered: true }),
@@ -150,7 +144,7 @@ export const SIGNIN_PREVIEW_STATES: Record<string, () => React.ReactElement> = {
   'a01-locked': () => <A01Locked failed={false} onUnlock={noop} onUsePin={noop} />,
   'a01-failed': () => <A01Locked failed onUnlock={noop} onUsePin={noop} />,
   // A synthetic code from the real alphabet (no 0/O, 1/I/L).
-  'a02-show': () => <A02Show code="K7QF-29XD-M4PN-8RWC" saved={false} copied={false} onCopy={noop} onToggleSaved={noop} onContinue={noop} />,
+  'a02-show': () => <A02Show code="K7QF-29XD-M4PN-8RWC" saved={false} copied={false} onCopy={noop} onToggleSaved={noop} onContinue={noop} onSkip={noop} />,
   'a02-copied': () => <A02Show code="K7QF-29XD-M4PN-8RWC" saved copied onCopy={noop} onToggleSaved={noop} onContinue={noop} />,
   'a02-enter': () => <A02Enter value="K7QF-29XD" onChange={noop} error={null} submitting={false} onSubmit={noop} onBack={noop} onNoCode={noop} />,
   'a02-wrong': () => <A02Enter value="K7QF-29XD-M4PN-8RWA" onChange={noop} error={t('a02.wrong')} submitting={false} onSubmit={noop} onBack={noop} onNoCode={noop} />,

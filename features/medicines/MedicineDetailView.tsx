@@ -18,7 +18,8 @@ import { reactionLine } from './reactionNotice';
 import { useCanWrite } from '../family/CurrentProfileProvider';
 import { t, type StringKey } from '../../design/strings';
 import type { CourseDetail, Dose } from '../../services/medicines/medicine-types';
-import { clock, hhmmInZone, shortDate, shownDoseTime, shownScheduleTime, timeWithNote } from './medicineFormat';
+import { ZoneNote } from './ZoneNote';
+import { anyZoneDiffers, clock, hhmmInZone, shortDate, shownDoseTime, shownScheduleTime } from './medicineFormat';
 import { doseAmount } from '../today/todayModel';
 import { draftFromCourse, nextDoses } from './scheduleModel';
 import {
@@ -189,7 +190,7 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
       iso && !iso.asNeeded && !k.whenNeeded && iso.times.length > 0
         ? iso.times.flatMap((x) => {
             const amount = iso.amounts?.[x] ?? k.amountPerDose;
-            return amount ? [t('med.detail.amountAt', { amount, time: timeWithNote(shownScheduleTime(x, iso.timeZone, q.timeZone, q.today)) })] : [];
+            return amount ? [t('med.detail.amountAt', { amount, time: shownScheduleTime(x, iso.timeZone, q.timeZone, q.today).time })] : [];
           })
         : k.amountPerDose
           ? [k.amountPerDose]
@@ -266,6 +267,13 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
             {t('med.detail.talkToDoctor')}
           </Text>
         ) : null}
+
+        <ZoneNote
+          show={
+            anyZoneDiffers(k.todaysDoses.map((d) => shownDoseTime(d, q.timeZone))) ||
+            (!!iso && !iso.asNeeded && iso.times.some((x) => shownScheduleTime(x, iso.timeZone, q.timeZone, q.today).differs))
+          }
+        />
 
         {!canWrite ? (
           <Text variant="callout" style={{ color: c.text.secondary }} testID="med-detail-view-only">
@@ -545,10 +553,10 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
   }
 }
 
-/** The schedule's times as the phone's clock says them, with the schedule's own time as a note when the zones differ (D7). */
+/** The schedule's times as the phone's clock says them, in the phone's time only (D7). */
 function scheduleTimes(s: NonNullable<CourseDetail['schedule']>, deviceZone: string, today: string): string {
   if (s.everyHours) return scheduleSummary(s);
-  return s.times.map((x) => timeWithNote(shownScheduleTime(x, s.timeZone, deviceZone, today))).join(' · ');
+  return s.times.map((x) => shownScheduleTime(x, s.timeZone, deviceZone, today).time).join(' · ');
 }
 
 /** One row of the How to take card: the label at the left, the value and a small line under it, an optional link at the right. */
@@ -614,7 +622,7 @@ function DoseLine({ dose, formatTime, zone }: { dose: Dose; formatTime: (d: Date
           {shownDoseTime(dose, zone).time}
         </Text>
         <Text variant="caption" style={{ color: c.text.secondary }} testID={`med-dose-${key}-detail`}>
-          {[t(`med.detail.group.${dose.group}` as StringKey), doseAmount(dose), shownDoseTime(dose, zone).note].filter((x) => x).join(' · ')}
+          {[t(`med.detail.group.${dose.group}` as StringKey), doseAmount(dose)].filter((x) => x).join(' · ')}
         </Text>
       </View>
       <View style={styles.chipCol}>

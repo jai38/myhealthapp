@@ -14,7 +14,7 @@ import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { Dose, IntakeBody, SkipReason } from '../../services/medicines/medicine-types';
-import { clock, shownDoseTime, timeWithNote } from '../medicines/medicineFormat';
+import { clock, shownDoseTime } from '../medicines/medicineFormat';
 import { EMPTY_DRAFT, SKIP_REASONS, buildDoseUpdate, canSave, latestTakenTime, medicineFormFor } from './todayModel';
 import type { DoseChoice, DoseUpdateDraft, TakenWhen } from './todayModel';
 
@@ -130,7 +130,6 @@ export function DoseUpdateSheet({
   const name = dose.nameAsWritten || t('today.unknownMedicine');
   const shown = zone ? shownDoseTime(dose, zone) : null;
   const time = shown ? shown.time : clock(dose.displayTime);
-  const timeLine = shown ? timeWithNote(shown) : time;
   const strength = (dose.strength ?? '').trim();
   const supplement = dose.kind === 'supplement';
 
@@ -187,8 +186,8 @@ export function DoseUpdateSheet({
               </Text>
               <Text variant="callout" tabular style={{ color: c.text.secondary }}>
                 {strength
-                  ? t('doseUpdate.scheduled', { dose: strength, time: timeLine })
-                  : t('doseUpdate.scheduledNoDose', { time: timeLine })}
+                  ? t('doseUpdate.scheduled', { dose: strength, time: time })
+                  : t('doseUpdate.scheduledNoDose', { time: time })}
               </Text>
             </View>
           </View>

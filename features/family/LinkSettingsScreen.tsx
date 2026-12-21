@@ -382,7 +382,7 @@ function InviteSheet({ profileId, onClose, onSent }: { profileId: string; onClos
         <Text variant="caption" tone="secondary">
           {t('fam.kid.inviteSub')}
         </Text>
-        <PhoneField testID="invite-phone" label={t('fam.kid.invitePhone')} value={phone} onChangeText={setPhone} region={region} onRegionChange={setRegion} />
+        <PhoneField testID="invite-phone" label={t('fam.kid.invitePhone')} value={phone} onChangeText={setPhone} region={region} />
         {error ? <ErrorNote body={error} testID="invite-error" /> : null}
         <PrimaryButton testID="invite-send" label={t('fam.kid.inviteSend')} onPress={() => void send()} disabled={!parsed || busy} />
       </View>

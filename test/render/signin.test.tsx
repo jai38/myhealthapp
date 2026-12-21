@@ -115,24 +115,13 @@ describe('S01 v1.2 country picker and Terms', () => {
     expect(screen.getByTestId('s01-continue').props.accessibilityState?.disabled).toBe(false);
   });
 
-  it('a UK phone opens on +44', async () => {
-    const { deps } = makeDeps();
-    await render(<SigninFlow deps={{ ...deps, region: () => 'GB' }} />);
-    expect(screen.getByTestId('s01-country-code')).toHaveTextContent('+44');
-  });
-
-  it('the picker lists COMMON and ALL COUNTRIES, finds UK by search and ticks the choice', async () => {
+  it('India only: a UK phone still opens on +91, and the code is not a picker', async () => {
     const { deps } = makeDeps();
     await render(<SigninFlow deps={deps} />);
-    await fireEvent.press(screen.getByTestId('s01-country'));
-    expect(await screen.findByText('COMMON')).toBeTruthy();
-    expect(screen.getByText('ALL COUNTRIES')).toBeTruthy();
-    expect(screen.getByTestId('country-IN').props.accessibilityState?.selected).toBe(true);
-    await fireEvent.changeText(screen.getByTestId('country-search'), 'uk');
-    expect(screen.queryByTestId('country-DE')).toBeNull();
-    await fireEvent.press(screen.getByTestId('country-GB'));
-    expect(screen.getByTestId('s01-country-code')).toHaveTextContent('+44');
-    expect(screen.getByTestId('s01-country').props.accessibilityLabel).toBe('Country code, United Kingdom, +44');
+    expect(screen.getByTestId('s01-country-code')).toHaveTextContent('+91');
+    expect(screen.getByTestId('s01-country').props.accessibilityRole).not.toBe('button');
+    expect(screen.queryByTestId('country-search')).toBeNull();
+    expect(screen.queryByText('ALL COUNTRIES')).toBeNull();
   });
 
   it('a pasted +44 number switches the picker; a bad UK number is only judged on Continue', async () => {
@@ -399,6 +388,28 @@ describe('S03 consent record', () => {
 });
 
 describe('new user: S03 → S04 → A01 → A02', () => {
+  it('a first recovery code can be skipped with a one-line warning, and never blocks sign-up', async () => {
+    const { deps, auth } = makeDeps();
+    await toS02(deps);
+    await fireEvent.press(screen.getByTestId('s02-paste'));
+    await screen.findByTestId('s03', {}, { timeout: 3000 });
+    await fireEvent.changeText(screen.getByTestId('s03-name'), 'Asha Test');
+    await fireEvent.press(screen.getByTestId('s03-dob'));
+    await fireEvent.press(screen.getByTestId('s03-dob-sheet-confirm'));
+    await fireEvent.press(screen.getByTestId('s03-gender-FEMALE'));
+    await fireEvent.press(screen.getByTestId('s03-consent'));
+    await fireEvent.press(screen.getByTestId('s03-continue'));
+    await fireEvent.press(await screen.findByTestId('s04-skip'));
+    await fireEvent.press(await screen.findByTestId('a01-not-now'));
+    await screen.findByTestId('a02-show');
+    expect(screen.getByTestId('a02-skip-warning')).toHaveTextContent('If you lose this number, you may lose your account.');
+    // Continue still needs the tick; Skip for now does not.
+    expect(screen.getByTestId('a02-continue').props.accessibilityState?.disabled).toBe(true);
+    await fireEvent.press(screen.getByTestId('a02-skip'));
+    await waitFor(() => expect(auth.finishOnboarding).toHaveBeenCalled());
+    expect(screen.queryByTestId('a02-show')).toBeNull();
+  });
+
   it('saves the account, offers app lock and shows the recovery code once', async () => {
     const { deps, client, auth } = makeDeps();
     await toS02(deps);
@@ -470,6 +481,8 @@ describe('new phone: A03 → A02 enter', () => {
     await fireEvent.press(screen.getByTestId('a02-submit'));
     await waitFor(() => expect(client.secondFactor).toHaveBeenCalledWith('sf', 'K7QF-29XD-M4PN-8RWC'));
     expect(await screen.findByTestId('a02-show')).toHaveTextContent(/Make a new recovery code/);
+    // A replacement cannot be skipped: the old code no longer works.
+    expect(screen.queryByTestId('a02-skip')).toBeNull();
   });
 
   it('"I don\'t have my code" shows records hidden when the server says so', async () => {
@@ -668,17 +681,6 @@ describe('Release review A02 and A03', () => {
     expect(screen.queryByTestId('s02-wrong')).toBeNull();
     expect(screen.getByTestId('s02-box-0')).toHaveTextContent('');
     expect(screen.getByTestId('s02-verify').props.accessibilityState?.disabled).toBe(true);
-  });
-
-  it('changing the country revalidates the typed number (A02)', async () => {
-    const { deps } = makeDeps();
-    await render(<SigninFlow deps={deps} />);
-    await fireEvent.changeText(screen.getByTestId('s01-number'), '9876543210');
-    expect(screen.queryByTestId('s01-number-error')).toBeNull();
-    await fireEvent.press(screen.getByTestId('s01-country'));
-    await fireEvent.changeText(await screen.findByTestId('country-search'), 'uk');
-    await fireEvent.press(screen.getByTestId('country-GB'));
-    expect(screen.getByTestId('s01-number-error')).toHaveTextContent('Enter a valid UK mobile number.');
   });
 
   it('Terms and Privacy Policy read as links (A03)', async () => {

@@ -142,7 +142,7 @@ export function HandoverScreen({ nav, profileId, copy = (text: string) => Clipbo
           }
           return (
             <>
-              <PhoneField testID="handover-phone" label={t('fam.ho.phone', { name })} hint={t('fam.ho.phoneHint', { name })} value={phone} onChangeText={setPhone} region={region} onRegionChange={setRegion} />
+              <PhoneField testID="handover-phone" label={t('fam.ho.phone', { name })} hint={t('fam.ho.phoneHint', { name })} value={phone} onChangeText={setPhone} region={region} />
               <PrimaryButton testID="handover-start-button" label={busy ? t('fam.ho.starting') : t('fam.ho.continue')} onPress={() => void start()} disabled={!parsed || busy} />
             </>
           );

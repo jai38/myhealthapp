@@ -20,7 +20,7 @@ import { useTheme } from '../../design/theme';
 import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
 import { t } from '../../design/strings';
 import type { Dose, TodayCompact } from '../../services/medicines/medicine-types';
-import { clock, shownDoseTime, timeWithNote } from '../medicines/medicineFormat';
+import { clock, shownDoseTime } from '../medicines/medicineFormat';
 import {
   DAY_PART_TITLE,
   ROWS_BEFORE_SHOW_ALL,
@@ -126,7 +126,7 @@ export function DoseRow({
     <MedicineRow
       testID={testID ?? `today-row-${doseKey(dose)}`}
       name={dose.nameAsWritten || t('today.unknownMedicine')}
-      detail={doseDetail({ strength: dose.strength, amount: doseAmount(dose), time: zone ? timeWithNote(shownDoseTime(dose, zone)) : clock(dose.displayTime) })}
+      detail={doseDetail({ strength: dose.strength, amount: doseAmount(dose), time: zone ? shownDoseTime(dose, zone).time : clock(dose.displayTime) })}
       form={medicineFormFor(dose.form)}
       supplement={dose.kind === 'supplement'}
       state={doseState(dose)}

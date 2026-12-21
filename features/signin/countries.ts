@@ -126,21 +126,7 @@ export function regionFromInternational(input: string): Region | null {
   return null;
 }
 
-/**
- * The picker's first choice: the phone's own region when it is on the list (a UK phone opens on
- * +44), else India (AT-S12-01, AT-S12-11). `locale` is a BCP 47 tag such as "en-GB".
- */
-export function regionFromLocale(locale: string | undefined | null): Region {
-  const m = /[-_]([A-Za-z]{2})(?:[-_]|$)/.exec(locale ?? '');
-  const code = m?.[1]?.toUpperCase();
-  return isRegion(code) ? code : DEFAULT_REGION;
-}
-
-/** The phone's locale, read once; never throws. */
+/** Ayoreni opens in India only (owner, 21 Dec 2026), whatever the phone's region. */
 export function deviceRegion(): Region {
-  try {
-    return regionFromLocale(Intl.DateTimeFormat().resolvedOptions().locale);
-  } catch {
-    return DEFAULT_REGION;
-  }
+  return DEFAULT_REGION;
 }
