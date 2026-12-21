@@ -14,6 +14,7 @@ import { Text } from '../../design/components/Foundations/Text';
 import { radius, size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
+import { useKeyboardOpen } from './S01Illustration';
 import { keyboardBehavior } from '../../design/components/Foundations/keyboardBehavior';
 
 /** A full-height sign-in screen: scrolling content, and the main button pinned at the bottom. */
@@ -22,15 +23,21 @@ export function SigninLayout({
   footer,
   testID,
   scrollTo,
+  inlineFooter = false,
 }: {
   children: React.ReactNode;
   footer?: React.ReactNode;
+  /** Draw the footer at the end of the scrolling content (a normal gap under the last block), not pinned to the bottom. */
+  inlineFooter?: boolean;
   testID?: string;
   /** Scrolls the content to this offset once it is known (Settings opened at Your data). */
   scrollTo?: number | null;
 }) {
   const { color: c } = useTheme();
   const insets = useSafeAreaInsets();
+  // With the keyboard up, the system bar is hidden behind it: the pinned footer must not add its inset
+  // again, or a tall empty band opens between the last link and the keyboard.
+  const keyboardOpen = useKeyboardOpen();
   const scroller = React.useRef<{ scrollTo?: (o: { y: number; animated?: boolean }) => void } | null>(null);
   React.useEffect(() => {
     if (typeof scrollTo === 'number') scroller.current?.scrollTo?.({ y: scrollTo, animated: false });
@@ -41,10 +48,29 @@ export function SigninLayout({
       behavior={keyboardBehavior(Platform.OS)}
       style={[styles.root, { paddingTop: insets.top }]}
     >
-      <ScrollView ref={scroller as never} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        ref={scroller as never}
+        testID={testID && `${testID}-scroll`}
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
         {children}
+        {footer && inlineFooter ? (
+          <View testID={testID && `${testID}-footer`} style={styles.inlineFooter}>
+            {footer}
+          </View>
+        ) : null}
       </ScrollView>
-      {footer ? <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space.lg) + space.sm }]}>{footer}</View> : null}
+      {footer && !inlineFooter ? (
+        <View
+          testID={testID && `${testID}-footer`}
+          style={[styles.footer, { paddingBottom: keyboardOpen ? space.md : Math.max(insets.bottom, space.lg) + space.sm }]}
+        >
+          {footer}
+        </View>
+      ) : null}
     </KeyboardAvoidingView>
   );
 }
@@ -381,7 +407,11 @@ const styles = StyleSheet.create({
   pillFill: { alignSelf: 'stretch' },
   pillGrow: { flex: 1 },
   pillFit: { alignSelf: 'center' },
-  content: { flexGrow: 1, paddingHorizontal: 20, paddingTop: space.sm, paddingBottom: space.xl, gap: space.lg },
+  // One approach for every code-entry and sign-in screen: the content scrolls (it is never squeezed to fit
+  // above the keyboard), and no child grows or shrinks to fill the page: each keeps its own size.
+  scroll: { flex: 1 },
+  content: { paddingHorizontal: 20, paddingTop: space.sm, paddingBottom: space.xl, gap: space.lg },
+  inlineFooter: { gap: space.sm },
   footer: { paddingHorizontal: 20, paddingTop: space.sm, gap: space.sm },
   brand: { alignItems: 'center', gap: 2, marginTop: space.md },
   backBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },

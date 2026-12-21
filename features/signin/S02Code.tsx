@@ -321,14 +321,17 @@ function boldPart(text: string, part: string, color: string): React.ReactNode {
 // The Paste pill is 36 tall; 6 of slop above and below gives a 48 touch target (accessibility pass, Phase 11 T3).
 const PASTE_HIT_SLOP = { top: 6, bottom: 6 } as const;
 
+/** The code boxes keep this height whatever the keyboard does (owner test, Samsung: they had collapsed to a line). */
+export const CODE_BOX_HEIGHT = 58;
+
 const styles = StyleSheet.create({
-  heading: { gap: space.xs },
+  heading: { gap: space.xs, flexShrink: 0 },
   cooldown: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  boxes: { flexDirection: 'row', justifyContent: 'flex-start', gap: space.sm, position: 'relative' },
-  box: { flex: 1, maxWidth: 48, minWidth: 36, height: 58, borderRadius: radius.input, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  boxes: { flexDirection: 'row', justifyContent: 'flex-start', gap: space.sm, position: 'relative', flexShrink: 0, minHeight: CODE_BOX_HEIGHT },
+  box: { flex: 1, maxWidth: 48, minWidth: 36, height: CODE_BOX_HEIGHT, flexShrink: 0, borderRadius: radius.input, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   gap: { marginLeft: space.sm },
   hiddenInput: { position: 'absolute', opacity: 0, width: 1, height: 1, left: 0, top: 0 },
-  timerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: size.touchMin },
+  timerRow: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: size.touchMin },
   paste: { flexDirection: 'row', alignItems: 'center', gap: space.xs, borderWidth: 1, borderRadius: radius.full, paddingHorizontal: space.md, minHeight: 36 },
   verified: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
   stack: { gap: space.xs },
