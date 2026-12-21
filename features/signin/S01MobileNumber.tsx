@@ -89,6 +89,7 @@ export function S01MobileNumber({
     <SigninLayout
       testID="s01"
       footer={footer}
+      inlineFooter
     >
       {notice}
       <BrandBlock tagline={t('s01.tagline')} compact={keyboardOpen} />
@@ -101,7 +102,7 @@ export function S01MobileNumber({
           <Text variant="display" align="center" style={{ color: c.action.blue }}>
             {t('s01.titleAccent')}
           </Text>
-          <Lead>{t('s01.lead')}</Lead>
+          <Lead align="center">{t('s01.lead')}</Lead>
         </View>
       )}
       <GlassCard>
