@@ -206,6 +206,7 @@ export function A02Show({
   onCopy,
   onToggleSaved,
   onContinue,
+  onSkip,
 }: {
   code: string | null;
   saved: boolean;
@@ -218,6 +219,8 @@ export function A02Show({
   onCopy: () => void;
   onToggleSaved: () => void;
   onContinue: () => void;
+  /** Only for a first code: Skip for Now, with its warning. Never offered for a replacement. */
+  onSkip?: () => void;
 }) {
   const { color: c } = useTheme();
   // The code is never screenshot, whatever Allow screenshots says (PR-04 AT-PR4-16): Copy Code is the way to save it.
@@ -254,6 +257,14 @@ export function A02Show({
       <CautionNote testID="a02-note" body={t('a02.note')} />
       <CheckRow testID="a02-saved" checked={saved} onToggle={onToggleSaved} label={t('a02.saved')} large />
       {error ? <ErrorNote testID="a02-error" body={error} /> : null}
+      {onSkip ? (
+        <View style={styles.skip}>
+          <Text variant="caption" align="center" style={{ color: c.text.secondary }} testID="a02-skip-warning">
+            {t('a02.skipWarning')}
+          </Text>
+          <LinkButton testID="a02-skip" label={t('a02.skip')} onPress={onSkip} tone="secondary" disabled={submitting} />
+        </View>
+      ) : null}
     </SigninLayout>
   );
 }
@@ -457,6 +468,7 @@ export function A03Hidden({ onContactSupport, onSignOut }: { onContactSupport: (
 
 const styles = StyleSheet.create({
   heading: { gap: space.xs },
+  skip: { gap: space.xs, alignItems: 'center' },
   headingCentre: { gap: space.xs, alignItems: 'center' },
   bigTile: { alignSelf: 'center', width: 104, height: 104, borderRadius: 30, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginTop: space.lg },
   neither: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs },

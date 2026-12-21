@@ -430,10 +430,6 @@ export function ChangeNumberFlow({ deps: overrides, onExit }: ChangeNumberFlowPr
           lead={t('cn.newLead')}
           sameNumberText={t('cn.sameNumber')}
           region={region}
-          onRegionChange={(r) => {
-            setRegion(r);
-            if (numberStatus !== 'sending') setNumberStatus('idle');
-          }}
           phone={phoneField}
           onPhoneChange={(text) => {
             const next = fieldDigits(text, region);

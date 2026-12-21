@@ -169,15 +169,21 @@ describe('S06 Today', () => {
     expect(screen.queryByTestId('today-hero')).toBeNull();
   });
 
-  it('offline: cached day, the offline banner and stamp, and Mark as Taken kept on the phone (D14)', async () => {
+  it('offline: cached day, one slim line instead of the banner, and Mark as Taken kept on the phone (D14)', async () => {
     await renderPreview('today', 'offline');
     await hero();
-    expect(screen.getByTestId('offline-banner')).toBeTruthy();
+    expect(screen.queryByTestId('offline-banner')).toBeNull();
     expect(screen.queryByTestId('today-notice-offline')).toBeNull();
-    expect(screen.getByTestId('today-last-updated')).toHaveTextContent(/Last updated/);
+    expect(screen.queryByTestId('today-last-updated')).toBeNull();
+    expect(screen.getByTestId('today-offline-note')).toHaveTextContent(/^Offline · last updated /);
     await fireEvent.press(screen.getByTestId('today-mark-taken'));
     expect(await screen.findByTestId('today-undo-toast')).toBeTruthy();
     expect(await screen.findByTestId('today-unsent-line')).toHaveTextContent(t('edge.updateWaiting'));
+  });
+
+  it('offline: other screens keep the full banner', async () => {
+    await renderPreview('medicines', 'offline');
+    expect(await screen.findByTestId('offline-banner')).toBeTruthy();
   });
 
   it('uploading: progress in the notice slot, nothing stacked', async () => {

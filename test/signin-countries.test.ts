@@ -1,6 +1,6 @@
 // S01 v1.2: the country list, the search and the per-country number rules.
 import { describe, expect, it } from 'vitest';
-import { COUNTRIES, allCountriesAtoZ, commonCountries, countryShortName, regionFromInternational, regionFromLocale, searchCountries } from '../features/signin/countries';
+import { COUNTRIES, allCountriesAtoZ, commonCountries, countryShortName, deviceRegion, regionFromInternational, searchCountries } from '../features/signin/countries';
 import { fieldDigits, formatInternational, formatNational, isValidMobile, maskMobile, parseMobile, splitE164 } from '../features/signin/phoneNumber';
 import { formatWait } from '../features/signin/signinModel';
 
@@ -22,11 +22,8 @@ describe('countries', () => {
     expect(searchCountries('zzz')).toEqual([]);
     expect(searchCountries('')).toHaveLength(32);
   });
-  it('opens on the phone region when it is on the list, else India (AT-S12-11)', () => {
-    expect(regionFromLocale('en-GB')).toBe('GB');
-    expect(regionFromLocale('en-IN')).toBe('IN');
-    expect(regionFromLocale('en-US')).toBe('IN');
-    expect(regionFromLocale(undefined)).toBe('IN');
+  it('always opens on India, whatever the phone region (owner, 21 Dec 2026)', () => {
+    expect(deviceRegion()).toBe('IN');
   });
   it('reads a pasted +code, longest first', () => {
     expect(regionFromInternational('+44 7911 123456')).toBe('GB');

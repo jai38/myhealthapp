@@ -29,13 +29,13 @@ describe('S-RX-03: Keep Checking', () => {
 
 describe('M02: one time formatter (D8)', () => {
   const zones = { deviceZone: 'UTC', today: '2026-12-19' };
-  it('reminder rows, the edit card and the summary show the phone time with the schedule time as a note', () => {
+  it('reminder rows, the edit card and the summary show the phone time only', () => {
     const s = schedule(['07:30']);
-    expect(timesLine(s, zones)).toBe('2:00 AM (7:30 AM India time)');
-    expect(scheduleSummary(s, zones)).toBe('Every day · 2:00 AM (7:30 AM India time)');
-    expect(courseSubtitle({ strength: '500 mg', whenNeeded: false, schedule: s }, 'UTC')).toBe('500 mg · Every day · 2:00 AM (7:30 AM India time)');
+    expect(timesLine(s, zones)).toBe('2:00 AM');
+    expect(scheduleSummary(s, zones)).toBe('Every day · 2:00 AM');
+    expect(courseSubtitle({ strength: '500 mg', whenNeeded: false, schedule: s }, 'UTC')).toBe('500 mg · Every day · 2:00 AM');
   });
-  it('no note when the zones agree, and the plain wall clock when no zone is known', () => {
+  it('the same when the zones agree, and the plain wall clock when no zone is known', () => {
     expect(timesLine(schedule(['07:30']), { deviceZone: 'Asia/Kolkata', today: '2026-12-19' })).toBe('7:30 AM');
     expect(timesLine(schedule(['07:30']))).toBe('7:30 AM');
     expect(shownTimesLine(['07:30', '19:00'], null, null, '')).toBe('7:30 AM · 7:00 PM');

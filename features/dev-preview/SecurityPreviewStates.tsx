@@ -171,7 +171,6 @@ function entry(kind: 'cn' | 'rec', status: NumberStatus = 'idle', phone = PHONE)
       sameNumberText={cn ? t('cn.sameNumber') : t('rec.sameNumber')}
       sendLabel={cn ? undefined : t('rec.verify')}
       region="IN"
-      onRegionChange={noop}
       phone={phone}
       onPhoneChange={noop}
       status={status}

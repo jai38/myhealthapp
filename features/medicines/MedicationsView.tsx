@@ -23,7 +23,8 @@ import { t } from '../../design/strings';
 import type { Course, CourseTab, KindFilter } from '../../services/medicines/medicine-types';
 import { clock } from './medicineFormat';
 import { useCanWrite } from '../family/CurrentProfileProvider';
-import { endsLine, historyLine, matchesSearch, notStartedLine, nextLine, pausedLine, SEE_ALL_LIMIT, splitHistory } from './medicineModel';
+import { ZoneNote } from './ZoneNote';
+import { courseZoneDiffers, endsLine, historyLine, matchesSearch, notStartedLine, nextLine, pausedLine, SEE_ALL_LIMIT, splitHistory } from './medicineModel';
 import { CourseRow, NoteCard, RowsCard, SectionTitle } from './MedicineParts';
 
 export type AddChoice = 'scan' | 'schedule' | 'record';
@@ -130,6 +131,7 @@ export function MedicationsView(p: MedicationsViewProps) {
             <Text variant="callout" style={{ color: c.text.secondary }} testID="med-subtitle">
               {t(SUBTITLE[p.tab])}
             </Text>
+            <ZoneNote show={!!filtered && filtered.some((x) => courseZoneDiffers(x, p.today, p.timeZone))} />
             {p.tab !== 'paused' && (p.pauseLines?.length ?? 0) > 0 ? (
               <View style={styles.pauses} testID="med-account-paused">
                 {p.pauseLines!.map((line) => (

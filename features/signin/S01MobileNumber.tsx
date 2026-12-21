@@ -1,17 +1,16 @@
 // S01 Mobile Number (LOCKED 2026-11-16, WhatsApp update LOCKED 2026-11-21; screens.md).
 // A view: the flow container owns the number, the box and the status.
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { GlassCard, PrimaryButton } from '../../design/components/Glass';
-import { Icon } from '../../design/components/Foundations/Icon';
 import { Text } from '../../design/components/Foundations/Text';
-import { radius, space } from '../../design/tokens';
+import { space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import { SUPPORT_EMAIL } from '../../services/config/support';
 import { canContinueS01 } from './signinModel';
-import { CountryPicker } from './CountryPicker';
-import { countryName, countryShortName, dialCode } from './countries';
+import { DialCodeChip } from './DialCodeChip';
+import { countryShortName } from './countries';
 import type { Region } from './countries';
 import { formatNational } from './phoneNumber';
 import { BrandBlock, CheckRow, ErrorNote, Field, InfoNote, InlineLink, Lead, LinkButton, SigninLayout } from './SigninParts';
@@ -22,9 +21,8 @@ import type { LegalDocumentId } from '../legal/LegalPrivacyView';
 export type S01Status = 'idle' | 'sending' | 'invalid' | 'noInternet' | 'rateLimited' | 'unavailable' | 'countryUnsupported' | 'noWhatsapp' | 'failed';
 
 export interface S01Props {
-  /** The country of the number (+91 India unless the user, or the phone's region, says otherwise). */
+  /** The country of the number (+91 India; a pasted foreign number is told it is not available yet). */
   region: Region;
-  onRegionChange: (region: Region) => void;
   /** Digits only. */
   phone: string;
   onPhoneChange: (text: string) => void;
@@ -40,10 +38,6 @@ export interface S01Props {
   /** A01: ask the server again (the outage note's Check Again). */
   onCheckAgain?: () => void;
   onContactSupport?: () => void;
-  /** Control the country sheet from outside (the dev preview opens it). */
-  pickerOpen?: boolean;
-  onPickerOpenChange?: (open: boolean) => void;
-  pickerQuery?: string;
   /** Open the Terms or the Privacy Policy at once (the dev preview shows the sheet). */
   legalDoc?: LegalDocumentId | null;
   /** The "You've been signed out" note (ED-01 §4), at the top. */
@@ -52,7 +46,6 @@ export interface S01Props {
 
 export function S01MobileNumber({
   region,
-  onRegionChange,
   phone,
   onPhoneChange,
   termsAccepted,
@@ -64,18 +57,12 @@ export function S01MobileNumber({
   onSendSms,
   onCheckAgain,
   onContactSupport,
-  pickerOpen,
-  onPickerOpenChange,
-  pickerQuery,
   legalDoc,
   notice,
 }: S01Props) {
   const { color: c } = useTheme();
-  const [localOpen, setLocalOpen] = useState(false);
   const [legal, setLegal] = useState<LegalDocumentId | null>(legalDoc ?? null);
   const keyboardOpen = useKeyboardOpen();
-  const open = pickerOpen ?? localOpen;
-  const setOpen = onPickerOpenChange ?? setLocalOpen;
   const sending = status === 'sending';
   const outage = status === 'unavailable';
   const showSms = (status === 'noWhatsapp' || outage) && smsOffered;
@@ -137,20 +124,7 @@ export function S01MobileNumber({
           maxLength={16}
           editable={!sending}
           error={status === 'invalid' ? invalidText : null}
-          leading={
-            <Pressable
-              testID="s01-country"
-              accessibilityRole="button"
-              accessibilityLabel={t('s01.countryButton', { country: countryName(region), code: dialCode(region) })}
-              onPress={() => !sending && setOpen(true)}
-              style={[styles.cc, { backgroundColor: c.bg.surface, borderColor: c.bg.fieldEdge }]}
-            >
-              <Text variant="bodyStrong" tabular style={{ color: c.text.primary }} testID="s01-country-code">
-                {dialCode(region)}
-              </Text>
-              <Icon name="chevron-down" size="sm" color={c.text.secondary} />
-            </Pressable>
-          }
+          leading={<DialCodeChip testID="s01-country" codeTestID="s01-country-code" region={region} />}
         />
         {status === 'noWhatsapp' ? (
           <View style={styles.note}>
@@ -192,23 +166,12 @@ export function S01MobileNumber({
         </CheckRow>
       </GlassCard>
       <LegalPrivacySheet visible={legal !== null} initialDocumentId={legal ?? undefined} onClose={() => setLegal(null)} />
-      <CountryPicker
-        visible={open}
-        selected={region}
-        initialQuery={pickerQuery}
-        onClose={() => setOpen(false)}
-        onSelect={(next) => {
-          onRegionChange(next);
-          setOpen(false);
-        }}
-      />
     </SigninLayout>
   );
 }
 
 const styles = StyleSheet.create({
   heading: { gap: space.xs },
-  cc: { minWidth: 84, height: 52, borderRadius: radius.input, borderWidth: 1.5, paddingHorizontal: space.sm, flexDirection: 'row', gap: space.xs, alignItems: 'center', justifyContent: 'center' },
   note: { marginTop: space.md },
   outageActions: { flexDirection: 'row', justifyContent: 'space-around', marginTop: space.xs },
 });

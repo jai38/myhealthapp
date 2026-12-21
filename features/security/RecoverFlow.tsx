@@ -250,10 +250,6 @@ export function RecoverFlow({ oldPhone, onBack, onCreateNew, onMoved, deps: over
           sameNumberText={t('rec.sameNumber')}
           sendLabel={t('rec.verify')}
           region={region}
-          onRegionChange={(r) => {
-            setRegion(r);
-            if (numberStatus !== 'sending') setNumberStatus('idle');
-          }}
           phone={phoneField}
           onPhoneChange={(text) => {
             const next = fieldDigits(text, region);

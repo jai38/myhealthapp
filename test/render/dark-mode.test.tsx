@@ -140,7 +140,7 @@ const PARTS: Record<string, () => React.ReactElement> = {
   'LegalPrivacyView (document)': () => <LegalPrivacyView onBack={noop} initialDocumentId="privacy-policy" />,
   'ConnectivityBanner (offline)': () => (
     <ConnectivityContext.Provider value={offline}>
-      <ConnectivityBanner />
+      <ConnectivityBanner hidden={false} />
     </ConnectivityContext.Provider>
   ),
   'RequiredUpdateScreen': () => <RequiredUpdateScreen onUpdate={noop} />,

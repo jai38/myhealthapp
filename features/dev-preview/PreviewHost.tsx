@@ -176,7 +176,7 @@ export function PreviewHost({ screen, state, fontScale, theme = 'light' }: Previ
           style={styles.root}
           testID={`preview-${screen}-${state}`}
         >
-          <ConnectivityBanner />
+          <ConnectivityBanner hidden={screen === 'today'} />
           {screen === 'medicines' ? null : screen === 'profile' ? <ProfileHeader /> : <ScreenHeader title={t(titleKey)} variant={screen === 'today' ? 'brand' : 'title'} />}
           <View style={styles.body}>
             <ScreenFor screen={screen} state={state} />

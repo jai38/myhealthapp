@@ -79,6 +79,18 @@ describe('sign-in flow', () => {
   });
 });
 
+describe('A02 skip (owner, 21 Dec 2026)', () => {
+  const atA02 = run([sent, { type: 'SIGNED_IN', isNewUser: true, profileComplete: false }, { type: 'ACCOUNT_SAVED' }, { type: 'HEALTH_PROFILE_DONE' }, { type: 'APP_LOCK_DECIDED' }]);
+  it('a new account may skip its first code and goes on to the app', () => {
+    expect(atA02.step).toBe('A02_SHOW');
+    expect(run([{ type: 'RECOVERY_CODE_SKIPPED' }], atA02).step).toBe('DONE');
+  });
+  it('a replacement code (the old one was used, or the account was recovered) cannot be skipped', () => {
+    expect(run([{ type: 'RECOVERY_CODE_SKIPPED' }], { ...atA02, recoveryCodeUsed: true }).step).toBe('A02_SHOW');
+    expect(run([{ type: 'RECOVERY_CODE_SKIPPED' }], { ...atA02, recovered: true }).step).toBe('A02_SHOW');
+  });
+});
+
 describe('S01/S02 v1.2 flow state', () => {
   it('keeps the country and channel of the code, and WhatsApp starts every sign-in', () => {
     let s = run([{ ...sent, region: 'GB', phone: '7911123456', channel: 'SMS', smsAvailable: true }]);

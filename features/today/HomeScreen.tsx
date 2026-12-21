@@ -11,7 +11,7 @@ import { ReadingToastHost } from '../measurements/ReadingToastHost';
 import { Screen } from '../../design/components/Foundations/Screen';
 import { Text } from '../../design/components/Foundations/Text';
 import { Button } from '../../design/components/Actions/Button';
-import { useCanWrite } from '../family/CurrentProfileProvider';
+import { useCanWrite, useCurrentProfile } from '../family/CurrentProfileProvider';
 import { FamilyTodayNotes } from '../family/FamilyTip';
 import { UndoToast } from '../../design/components/Actions/UndoToast';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
@@ -23,6 +23,8 @@ import type { IntakeBody } from '../../services/medicines/medicine-types';
 import { medicineOpenTarget } from '../shell/tabs';
 import { initialProcessingStatus, previewDoseUpdate, previewGetStarted } from '../dev-preview/previewSeam';
 import { useToday, type TodayApi, type TodayOfflineDeps } from './useToday';
+import { RecoveryReminderCard, useRecoveryReminder } from '../security/RecoveryReminder';
+import { ZoneNote } from '../medicines/ZoneNote';
 import { RefusedItem, UnsentLine } from './OfflineParts';
 import {
   allDoses,
@@ -52,7 +54,7 @@ import {
   TodayQuickActionsV4,
   TodaySkeleton,
 } from './TodayParts';
-import { clock, hhmmInZone, shownDoseTime, timeWithNote } from '../medicines/medicineFormat';
+import { anyZoneDiffers, clock, hhmmInZone, shownDoseTime } from '../medicines/medicineFormat';
 import { TodayReminderCardView, useTodayReminderCard } from '../notifications/TodayReminderCard';
 import { refreshBell } from '../notificationCentre/useBell';
 import { ScheduleBackCardView, useScheduleBack } from './ScheduleBackCard';
@@ -66,7 +68,8 @@ export default function HomeScreen({
   now,
   notifications,
   offlineQueue,
-}: { api?: TodayApi; now?: () => number; notifications?: Pick<NotificationsApi, 'list' | 'dismiss'>; offlineQueue?: TodayOfflineDeps } = {}) {
+  accountApi,
+}: { api?: TodayApi; now?: () => number; notifications?: Pick<NotificationsApi, 'list' | 'dismiss'>; offlineQueue?: TodayOfflineDeps; accountApi?: Parameters<typeof useRecoveryReminder>[0] } = {}) {
   const router = useRouter();
   const [expanded, setExpanded] = useState<ReadonlySet<DayPart>>(new Set());
   const [undo, setUndo] = useState<{ entryId: string; before: Dose; message: string } | null>(null);
@@ -77,6 +80,9 @@ export default function HomeScreen({
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   // Phase 12: a profile that is View only records and confirms nothing, even before the new screens exist.
   const canWrite = useCanWrite();
+  // Own account only: not shown while viewing someone else's profile.
+  const isManaged = useCurrentProfile().isManaged;
+  const recoveryReminder = useRecoveryReminder(accountApi, !isManaged && authService.getSession()?.kind === 'phone');
   const health = useHealthProfile();
   const toReview = useRecordsToReview();
   const openReviewList = () => router.push('/documents?filter=pending');
@@ -194,14 +200,17 @@ export default function HomeScreen({
       }
     >
       <View style={styles.page}>
-        <FamilyTodayNotes />
-        {welcome ? null : <TodayGreetingV4 text={t(greeting.key, greeting.params)} />}
-
-        {isOffline && lastUpdatedAt !== null ? (
-          <Text variant="caption" tone="secondary" tabular testID="today-last-updated">
-            {t('feedback.lastUpdated', { time: formatTime(new Date(lastUpdatedAt)) })}
+        {isOffline ? (
+          <Text variant="caption" tone="secondary" tabular testID="today-offline-note" accessibilityLiveRegion="polite">
+            {lastUpdatedAt !== null ? t('feedback.offlineSlimUpdated', { time: formatTime(new Date(lastUpdatedAt)) }) : t('feedback.offlineSlim')}
           </Text>
         ) : null}
+        <FamilyTodayNotes />
+        {welcome ? null : <TodayGreetingV4 text={t(greeting.key, greeting.params)} />}
+        {recoveryReminder.show ? (
+          <RecoveryReminderCard onSetUp={() => router.push('/privacy-security?screen=recovery')} onNotNow={recoveryReminder.dismiss} />
+        ) : null}
+
 
         <NoticeSlot
           testID="today-notice"
@@ -231,7 +240,7 @@ export default function HomeScreen({
             {refused.map((r) => {
               const doses = allDoses(today);
               const dose = doses.find((d) => d.courseId === r.courseId && d.scheduledDate === r.scheduledDate && d.scheduledTime === r.scheduledTime) ?? doses.find((d) => d.courseId === r.courseId);
-              const shown = dose && dose.scheduledDate === r.scheduledDate && dose.scheduledTime === r.scheduledTime ? timeWithNote(shownDoseTime(dose, zone)) : clock(r.scheduledTime);
+              const shown = dose && dose.scheduledDate === r.scheduledDate && dose.scheduledTime === r.scheduledTime ? shownDoseTime(dose, zone).time : clock(r.scheduledTime);
               return (
                 <RefusedItem
                   key={r.id}
@@ -257,6 +266,7 @@ export default function HomeScreen({
               <TodayReminderCardView reason={remindersCard.reason} onFix={() => router.push('/reminders-help')} onNotNow={() => void remindersCard.dismiss()} />
             ) : null}
             <ReviewRow count={toReview} offline={isOffline} onPress={openReviewList} />
+            <ZoneNote show={anyZoneDiffers(allDoses(today).map((d) => shownDoseTime(d, zone)))} testID="today-zone-note" />
             {dayGroups(today).map((group) => (
               <TodayGroupCard
                 key={group.part}

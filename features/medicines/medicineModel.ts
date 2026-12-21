@@ -16,7 +16,10 @@ import {
   dateInZone,
   hhmmInZone,
   isoWeekday,
+  anyZoneDiffers,
   nextWhen,
+  shownDoseTime,
+  shownScheduleTime,
   shortDate,
   shownTimesLine,
   weekdayName,
@@ -33,6 +36,13 @@ export function courseMeta(c: Pick<Course, 'strength' | 'form'>): string {
 export function matchesSearch(c: Pick<Course, 'nameAsWritten'>, q: string): boolean {
   const needle = q.trim().toLowerCase();
   return needle === '' || c.nameAsWritten.toLowerCase().includes(needle);
+}
+
+/** True when a course's next dose or schedule times are in a zone other than the phone's (one list note, not a second time per row). */
+export function courseZoneDiffers(c: Pick<Course, 'status' | 'nextDose' | 'schedule'>, today: string, deviceZone: string): boolean {
+  if (c.nextDose && anyZoneDiffers([shownDoseTime(c.nextDose, deviceZone)])) return true;
+  const s = c.schedule;
+  return !!s && !s.asNeeded && s.times.some((x) => shownScheduleTime(x, s.timeZone, deviceZone, today).differs);
 }
 
 /** "Next: 8:00 PM" for an active scheduled course; null when it has no next dose. */

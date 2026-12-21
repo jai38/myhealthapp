@@ -10,7 +10,7 @@ import { radius, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import { canContinueS01 } from '../signin/signinModel';
-import { CountryPicker } from '../signin/CountryPicker';
+import { DialCodeChip } from '../signin/DialCodeChip';
 import { countryName, countryShortName, dialCode } from '../signin/countries';
 import type { Region } from '../signin/countries';
 import { formatNational } from '../signin/phoneNumber';
@@ -37,7 +37,6 @@ export interface NumberEntryProps {
   lead: string;
   sameNumberText: string;
   region: Region;
-  onRegionChange: (r: Region) => void;
   phone: string;
   onPhoneChange: (text: string) => void;
   status: NumberStatus;
@@ -54,7 +53,6 @@ export interface NumberEntryProps {
 /** The new number: the S01 country field and its states, without the brand block or the Terms tick. */
 export function NumberEntry(p: NumberEntryProps) {
   const { color: c } = useTheme();
-  const [open, setOpen] = useState(false);
   const sending = p.status === 'sending';
   const showSms = p.status === 'noWhatsapp' && p.smsOffered === true;
   const enabled = canContinueS01(p.phone, true) && !sending && (p.status !== 'noWhatsapp' || showSms);
@@ -88,20 +86,7 @@ export function NumberEntry(p: NumberEntryProps) {
           maxLength={16}
           editable={!sending}
           error={error}
-          leading={
-            <Pressable
-              testID={`${p.testID}-country`}
-              accessibilityRole="button"
-              accessibilityLabel={t('s01.countryButton', { country: countryName(p.region), code: dialCode(p.region) })}
-              onPress={() => !sending && setOpen(true)}
-              style={[styles.cc, { backgroundColor: c.bg.surface, borderColor: c.bg.divider }]}
-            >
-              <Text variant="bodyStrong" tabular style={{ color: c.text.primary }}>
-                {dialCode(p.region)}
-              </Text>
-              <Icon name="chevron-down" size="sm" color={c.text.secondary} />
-            </Pressable>
-          }
+          leading={<DialCodeChip testID={`${p.testID}-country`} region={p.region} />}
         />
         {p.status === 'noWhatsapp' ? (
           <View style={styles.note}>
@@ -134,15 +119,6 @@ export function NumberEntry(p: NumberEntryProps) {
           </View>
         ) : null}
       </GlassCard>
-      <CountryPicker
-        visible={open}
-        selected={p.region}
-        onClose={() => setOpen(false)}
-        onSelect={(next) => {
-          p.onRegionChange(next);
-          setOpen(false);
-        }}
-      />
     </SigninLayout>
   );
 }
