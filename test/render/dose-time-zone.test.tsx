@@ -19,7 +19,7 @@ import type { Dose } from '../../services/medicines/medicine-types';
 const IST = 'Asia/Kolkata';
 const UTC = 'UTC';
 const NOTE_UTC = 'India time';
-const ZONE_NOTE = 'Reminders follow this phone’s time zone.';
+const ZONE_NOTE = 'Times are shown in this phone’s time zone. Doses stay at the moment they were set for.';
 // 07:30 India time on 7 Nov 2026 is 02:00 UTC the same day.
 const AT = '2026-11-07T02:00:00.000Z';
 const NOW = Date.parse('2026-11-07T00:30:00.000Z');

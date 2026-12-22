@@ -2,7 +2,7 @@
 // violet too. Avatar, "Viewing: Mom", an access chip (always words: Full access or View only) and a white Switch Back
 // pill. It sits above every tab and every pushed screen while the person acts for someone else. The "access removed"
 // notice is a full screen (PR-06 state "removed").
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +11,8 @@ import { Text } from '../../design/components/Foundations/Text';
 import { radius, space, viewingBar } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
+import { Dialog } from '../../design/components/Containers/Dialog';
+import { anyUnsaved } from '../../services/profile/unsaved-changes';
 import type { ProfileNotice } from '../../services/profile/current-profile';
 import { Avatar } from './Avatar';
 import { useCurrentProfile } from './CurrentProfileProvider';
@@ -101,6 +103,9 @@ export function UnavailableView({ name, onDismiss }: { name: string; onDismiss: 
 export function FamilyChrome({ children }: { children: React.ReactNode }) {
   const { isManaged, current, managed, notice, switchToSelf, consumeNotice } = useCurrentProfile();
   const insets = useSafeAreaInsets();
+  // T3-21: switching rebuilds every screen, so ask first when a form holds something not saved.
+  const [askSwitch, setAskSwitch] = useState(false);
+  const onSwitchBack = () => (anyUnsaved() ? setAskSwitch(true) : switchToSelf());
   const showBar = isManaged && current !== null && notice === null;
   if (notice !== null) {
     return (
@@ -112,7 +117,22 @@ export function FamilyChrome({ children }: { children: React.ReactNode }) {
   const isChild = current ? managed.some((m) => m.profileId === current.profileId && m.kind === 'DEPENDENT') : false;
   return (
     <View style={styles.fill}>
-      {showBar && current ? <ViewingBarView name={current.name} viewOnly={current.accessLevel === 'VIEW'} child={isChild} onSwitchBack={switchToSelf} topInset={insets.top} /> : null}
+      {showBar && current ? <ViewingBarView name={current.name} viewOnly={current.accessLevel === 'VIEW'} child={isChild} onSwitchBack={onSwitchBack} topInset={insets.top} /> : null}
+      <Dialog
+        visible={askSwitch && showBar}
+        title={t('fam.switchUnsaved.title')}
+        body={t('fam.switchUnsaved.body')}
+        primaryLabel={t('fam.switchUnsaved.go')}
+        onPrimary={() => {
+          setAskSwitch(false);
+          switchToSelf();
+        }}
+        secondaryLabel={t('fam.switchUnsaved.stay')}
+        onSecondary={() => setAskSwitch(false)}
+        onClose={() => setAskSwitch(false)}
+        destructive
+        testID="viewing-unsaved"
+      />
       {showBar ? (
         <SafeAreaInsetsContext.Provider value={{ ...insets, top: 0 }}>
           <View style={styles.fill}>{children}</View>

@@ -2,6 +2,8 @@
 // Schedule (PUT /courses/:id/schedule, a new version from now) and Start a New Course (POST
 // /courses/:id/new-course). Confirm is one tap and idempotent: a second tap while saving is ignored.
 // Nothing is sent until Confirm, and no time is ever filled in for the person (B1, D5).
+import { useUnsaved } from '../shell/useUnsaved';
+import { useHardwareBack } from '../shell/useHardwareBack';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { t, type StringKey } from '../../design/strings';
@@ -251,6 +253,9 @@ export function ScheduleContainer({
     // Stay "saving" after success: the screen is leaving, and a second tap must not send again.
     busy.current = true;
   };
+
+  useHardwareBack(back);
+  useUnsaved(draft !== null && mode === 'add' && draftIsDirty(draft, today));
 
   if (!draft) {
     return (

@@ -185,3 +185,11 @@ describe('T3-14 "Record deleted · Undo" then a profile switch inside the 5 seco
     expect(store.getState().failed).toBe(false);
   });
 });
+
+describe('T3-23 a request that never answers', () => {
+  it('fails after the time limit as a network error', async () => {
+    const { fetchWithTimeout } = await import('../../services/api/fetchWithTimeout');
+    global.fetch = vi.fn((_url: unknown, init: RequestInit) => new Promise((_resolve, reject) => init.signal!.addEventListener('abort', () => reject(new Error('aborted'))))) as never;
+    await expect(fetchWithTimeout('http://localhost/x', {}, 10)).rejects.toThrow('aborted');
+  });
+});

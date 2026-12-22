@@ -1,4 +1,5 @@
 import { z, ZodSchema } from 'zod';
+import { fetchWithTimeout } from './fetchWithTimeout';
 import { t } from '../../design/strings';
 import { CONSENT_REQUIRED, reportConsentRequired } from '../consent/consentSignal';
 import { appHeaders } from '../app-status/appHeaders';
@@ -135,7 +136,7 @@ export class ApiClient {
 
     let response: Response;
     try {
-      response = await fetch(url, {
+      response = await fetchWithTimeout(url, {
         ...fetchOptions,
         headers,
       });

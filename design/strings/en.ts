@@ -582,7 +582,12 @@ export const en = {
   'time.minute': 'Minute',
   'time.am': 'AM',
   'time.pm': 'PM',
-  'time.followsPhone': 'Reminders follow this phone’s time zone.',
+  'delete.warningFailed': 'Couldn’t check what else this deletes. Try again',
+  'fam.switchUnsaved.title': 'Switch back without saving?',
+  'fam.switchUnsaved.body': 'What you typed here isn’t saved yet and will be lost.',
+  'fam.switchUnsaved.go': 'Switch back',
+  'fam.switchUnsaved.stay': 'Keep editing',
+  'time.followsPhone': 'Times are shown in this phone’s time zone. Doses stay at the moment they were set for.',
   'time.invalid': 'Enter a valid time',
 
   'severity.1': 'Very mild',

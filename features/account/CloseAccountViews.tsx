@@ -167,6 +167,8 @@ export interface DeleteSheetProps {
   date: string;
   /** Phase 12: a note above the steps (the child profiles this deletion would delete). */
   warning?: React.ReactNode;
+  /** The warning could not be read yet: Continue waits for it. */
+  blocked?: boolean;
   /** The Download button on "Your file is ready": the same Save path as Download my data (T12). */
   onDownload?: () => void;
   /** The file's size, for "Not enough space" after a Save that found the phone too full. */
@@ -196,7 +198,7 @@ export function DeleteSheet(p: DeleteSheetProps) {
         testID="delete-intro"
         footer={
           <View style={styles.stack}>
-            <Button testID="delete-intro-continue" icon="finger-print" variant="danger" fullWidth label={t('delete.continue')} onPress={p.onIntroContinue} disabled={p.working} />
+            <Button testID="delete-intro-continue" icon="finger-print" variant="danger" fullWidth label={t('delete.continue')} onPress={p.onIntroContinue} disabled={p.working || p.blocked} />
             <LinkButton testID="delete-intro-cancel" label={t('common.cancel')} onPress={p.onClose} />
           </View>
         }

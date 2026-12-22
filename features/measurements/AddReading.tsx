@@ -3,6 +3,8 @@
 // identity). The server may ask for a second look first: 409 CHECK_THIS_NUMBER shows "Check this number."
 // and Save Anyway sends it again with saveAnyway; 409 ALREADY_ADDED shows Add Anyway. Nothing is saved
 // until the person taps. A failed save keeps what was typed. No value is logged (rule 8).
+import { useUnsaved } from '../shell/useUnsaved';
+import { useHardwareBack } from '../shell/useHardwareBack';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { measurementsApi, refusalOf, type MeasurementsApi } from '../../services/measurements/measurements-service';
@@ -131,6 +133,9 @@ export function AddReadingScreen({ onClose, onOpenUnits, api = measurementsApi, 
   };
 
   const dirty = editing ? isDirtyDraft(draft, original) : hasEntries(draft);
+  const back = () => (dirty ? setDiscardOpen(true) : onClose());
+  useHardwareBack(back);
+  useUnsaved(dirty);
 
   return (
     <AddReadingView
@@ -151,7 +156,7 @@ export function AddReadingScreen({ onClose, onOpenUnits, api = measurementsApi, 
       onSaveAnyway={() => void save({ saveAnyway: true, another: lastAnother.current })}
       onAddAnyway={() => void save({ addAnyway: true, another: lastAnother.current })}
       onClearNotice={() => setNotice(null)}
-      onBack={() => (dirty ? setDiscardOpen(true) : onClose())}
+      onBack={back}
       onRetry={() => void loadReading()}
       onChangeUnits={onOpenUnits}
       discardOpen={discardOpen}

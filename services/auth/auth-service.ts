@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { fetchWithTimeout } from '../api/fetchWithTimeout';
 import { needsRefresh, type SessionEndReason } from '../../features/auth/authGate';
 import { cancelEverything } from '../reminders/native';
 import { removePushToken } from '../reminders/device';
@@ -409,7 +410,7 @@ class AuthService {
     }
     let res: Response;
     try {
-      res = await fetch(`${this.getBaseUrl()}/auth/refresh`, {
+      res = await fetchWithTimeout(`${this.getBaseUrl()}/auth/refresh`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...appHeaders() },
         body: JSON.stringify({ refreshToken: started.refreshToken }),

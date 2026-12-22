@@ -1,6 +1,8 @@
 // M04 container: the draft and the save. POST /medicine-records makes a course with its dose
 // entries and no schedule. Nothing is sent until Save; a second tap while saving is ignored.
 // Undo (on the tab) deletes the course just made, so no entry is left behind.
+import { useUnsaved } from '../shell/useUnsaved';
+import { useHardwareBack } from '../shell/useHardwareBack';
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { t } from '../../design/strings';
@@ -98,6 +100,10 @@ export function RecordContainer({
   const reactionOnRecord = reactionMatches.length > 0;
   const who = firstName ?? (authService.getSession()?.fullName ?? '').trim().split(/\s+/)[0] ?? '';
 
+  const back = () => (recordIsDirty(draft) && !fromId ? setDiscardOpen(true) : nav.leave());
+  useHardwareBack(back);
+  useUnsaved(recordIsDirty(draft) && !fromId);
+
   const save = async () => {
     if (busy.current || recordIssue(draft, now(), tz) !== null || offline) return;
     busy.current = true;
@@ -129,7 +135,7 @@ export function RecordContainer({
       firstName={who}
       reactionOnRecord={reactionOnRecord}
       reactionSlot={<ReactionNotice matches={reactionMatches} onView={(id) => nav.viewReaction?.(id)} />}
-      onBack={() => (recordIsDirty(draft) && !fromId ? setDiscardOpen(true) : nav.leave())}
+      onBack={back}
       onSave={() => void save()}
       saving={saving}
       saveFailed={saveFailed}
