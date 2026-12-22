@@ -324,6 +324,8 @@ export function A02Enter({
   return (
     <SigninLayout
       testID="a02-enter"
+      // As S02: the button must never sit behind the keyboard.
+      inlineFooter
       footer={
         <PrimaryButton
           testID="a02-submit"
