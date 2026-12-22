@@ -1,13 +1,14 @@
-// Phase 5: the WhatsApp phone sign-in (S01–S03, A01–A04) is built against backend PR #12,
-// which isn't live. Until it is, it stays behind this dev-only switch and email sign-in stays
-// the default (working agreement rule 5). Production builds can never turn it on.
+// WhatsApp/SMS phone sign-in is the only sign-in in a production build (go-live T6-03). Email
+// sign-in stays only in dev and local builds, which are not shipped to users.
 //
-//   EXPO_PUBLIC_PHONE_SIGN_IN=on  with  EXPO_PUBLIC_APP_ENV=dev or local
+//   prod                       always phone sign-in; no flag can change this
+//   dev / local + flag "on"    phone sign-in
+//   dev / local otherwise      email sign-in (dev tooling only)
 import { readEnvInput, resolveAppEnv, type EnvInput } from './environment';
 
 export function isPhoneSignInEnabled(
   input: EnvInput & { phoneSignIn?: string } = { ...readEnvInput(), phoneSignIn: process.env.EXPO_PUBLIC_PHONE_SIGN_IN },
 ): boolean {
-  if (resolveAppEnv(input) === 'prod') return false;
+  if (resolveAppEnv(input) === 'prod') return true;
   return (input.phoneSignIn ?? '').trim().toLowerCase() === 'on';
 }

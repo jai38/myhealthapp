@@ -11,6 +11,19 @@ import {
 
 const DEV = 'https://abc123.execute-api.ap-south-1.amazonaws.com/api/v1';
 
+describe('API base URLs are pinned', () => {
+  it('prod builds call api.ayoreni.com, never the raw API Gateway address', () => {
+    expect(PROD_API_URL).toBe('https://api.ayoreni.com/api/v1');
+    expect(resolveApiBaseUrl({ appEnv: 'prod' })).toBe('https://api.ayoreni.com/api/v1');
+    expect(resolveApiBaseUrl({})).not.toMatch(/execute-api/);
+  });
+  it('dev builds stay on the dev API and never reach the prod host', () => {
+    const dev = 'https://xql2eh3n05.execute-api.ap-south-1.amazonaws.com/api/v1';
+    expect(resolveApiBaseUrl({ appEnv: 'dev', devApiUrl: dev })).toBe(dev);
+    expect(resolveApiBaseUrl({ appEnv: 'dev' })).not.toContain('api.ayoreni.com');
+  });
+});
+
 describe('backend environment switch', () => {
   it('defaults to prod when nothing is set or the value is unknown', () => {
     expect(resolveAppEnv({})).toBe('prod');

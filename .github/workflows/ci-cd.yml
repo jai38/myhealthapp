@@ -73,7 +73,7 @@ jobs:
           EXPO_BASE_URL: /myhealthapp
         run: |
           test -n "$EXPO_PUBLIC_DEV_API_URL" || { echo "EXPO_PUBLIC_DEV_API_URL is not set"; exit 1; }
-          case "$EXPO_PUBLIC_DEV_API_URL" in *b3tvclkxnc*) echo "The web build must not point at the prod API"; exit 1;; esac
+          case "$EXPO_PUBLIC_DEV_API_URL" in *b3tvclkxnc*|*api.ayoreni.com*) echo "The web build must not point at the prod API"; exit 1;; esac
           npx expo export -p web
 
       - name: Setup Pages
