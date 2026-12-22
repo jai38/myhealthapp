@@ -99,8 +99,17 @@ describe('sign-in with a handover waiting', () => {
   it('a sign-in with no handover is unchanged', () => {
     expect(signinReducer(at('S02'), { type: 'SIGNED_IN', isNewUser: true, profileComplete: false }).step).toBe('S03');
     expect(signinReducer(at('S02'), { type: 'SIGNED_IN', isNewUser: false, profileComplete: true }).step).toBe('DONE');
-    // An account that already has its own details is never offered the claim (the server would refuse it).
-    expect(signinReducer(at('S02'), { type: 'SIGNED_IN', isNewUser: false, profileComplete: true, claimAvailable: true }).step).toBe('DONE');
+  });
+  it('offers the claim to an account that has finished sign-up too; "Not now" opens the app', () => {
+    const s = signinReducer(at('S02'), { type: 'SIGNED_IN', isNewUser: false, profileComplete: true, claimAvailable: true });
+    expect(s.step).toBe('CLAIM');
+    expect(signinReducer(s, { type: 'CLAIM_SKIPPED' }).step).toBe('DONE');
+    expect(signinReducer(signinReducer(s, { type: 'CLAIMED' }), { type: 'KEEP_DONE' }).step).toBe('A01_OFFER');
+  });
+  it('a recovery move’s new code is still shown after the claim', () => {
+    const s = signinReducer(at('RECOVER'), { type: 'SIGNED_IN', isNewUser: false, profileComplete: true, recoveryCodeUsed: true, recovered: true, claimAvailable: true });
+    const after = signinReducer(signinReducer(s, { type: 'CLAIMED' }), { type: 'KEEP_DONE' });
+    expect(after.step).toBe('A02_SHOW');
   });
 });
 
@@ -159,7 +168,7 @@ describe('the bell', () => {
     expect(row('family_claimed', { name: 'Riya Test', outcome: 'started', byYou: true }).title).toBe('You started handing over Riya Test’s profile');
     expect(row('family_claimed', { name: 'Riya Test', outcome: 'withdrawn' }).title).toBe('The handover of Riya Test’s profile was cancelled');
     expect(row('family_claimed', { name: 'Riya Test', outcome: 'objected', byName: 'Ravi Test' }).title).toBe('Ravi Test objected to handing over Riya Test’s profile');
-    expect(row('family_claimed', { name: 'Riya Test', outcome: 'claimed' }).title).toBe('Riya Test took over their profile');
+    expect(row('family_claimed', { name: 'Riya Test', outcome: 'claimed' }).title).toBe('Riya Test’s profile was claimed');
   });
   it('rule 15: a dose nobody confirmed is "not confirmed yet", never "missed"', () => {
     const text = familyRowText(item({ type: 'family_not_confirmed', params: { name: 'Mom Test' } }))!.title;

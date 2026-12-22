@@ -1,6 +1,6 @@
 // Turning 18, the guardian's side (PR-06 Screen H). "Start the handover": the young adult's number, then a one-time code
 // shown ONCE ("Give this code to Ravi. It won't be shown again."), plus the time the claim opens when there is a
-// cooling-off (a second guardian exists). While one is pending: the starter can Cancel Handover, the other guardian can
+// cooling-off (a second guardian, or a wait that reaches past the birthday). While one is pending: the starter can Cancel Handover, the other guardian can
 // Object. The code is only ever in this screen's memory and is never logged.
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -30,7 +30,7 @@ export function HandoverPendingCard({ status, name, busy, onCancel, onObject }: 
   const first = name.split(' ')[0] ?? name;
   const title = status.startedByYou ? t('fam.ho.pendingTitle', { date: dayWord(status.startedAt) }) : status.startedByName ? t('fam.ho.pendingOther', { by: status.startedByName.split(' ')[0] ?? status.startedByName, date: dayWord(status.startedAt) }) : t('fam.ho.pendingByOtherNoName');
   const can = status.claimableAfter ? t('fam.ho.canTake', { name: first, when: whenWord(status.claimableAfter) }) : t('fam.manage.pendingExpires', { date: dateWord(status.expiresAt) });
-  const tail = status.startedByYou ? t('fam.ho.worksUntil', { date: dayWord(status.expiresAt) }) : t('fam.ho.disagree');
+  const tail = !status.startedByYou && status.canObject ? t('fam.ho.disagree') : t('fam.ho.worksUntil', { date: dayWord(status.expiresAt) });
   return (
     <View style={styles.stack} testID="handover-pending">
       <PersonRow testID="handover-pending-row" icon="time-outline" tone="amber" name={title} subtitle={`${can} ${tail}`} />
@@ -107,6 +107,8 @@ export function HandoverScreen({ nav, profileId, copy = (text: string) => Clipbo
       reload();
     } catch (e) {
       setError(familyErrorText(e));
+      // The server's answer changes what is offered: read it again so Object goes away.
+      if (errorCode(e) === 'OBJECTION_ALREADY_USED' || errorCode(e) === 'OBJECTION_WINDOW_CLOSED') reload();
     } finally {
       setBusy(false);
     }
@@ -128,7 +130,7 @@ export function HandoverScreen({ nav, profileId, copy = (text: string) => Clipbo
     return (
       <FamilyScreen testID="handover-started" title={t('fam.ho.codeTitle', { name })} onBack={nav.back} footer={<PrimaryButton testID="handover-finish" label={t('fam.done')} onPress={() => { setStarted(null); reload(); }} />}>
         <HeroIcon name="key-outline" tone="teal" />
-        <HandoverCodeCard testID="handover-code" code={started.handoverCode} name={name} claimableAfter={started.claimableAfter ? whenWord(started.claimableAfter) : null} onCopy={() => void copy(started.handoverCode)} />
+        <HandoverCodeCard testID="handover-code" code={started.handoverCode} name={name} claimableAfter={started.claimableAfter ? whenWord(started.claimableAfter) : null} secondGuardian={ready?.profile?.dependent?.soleGuardian === false} onCopy={() => void copy(started.handoverCode)} />
       </FamilyScreen>
     );
   }

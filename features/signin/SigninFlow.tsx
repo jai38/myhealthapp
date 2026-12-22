@@ -49,6 +49,7 @@ import { SignOutOthers } from '../security/SignOutOthers';
 import { ClaimStep } from '../family/ClaimStep';
 import { AfterClaimStep } from '../family/AfterClaimStep';
 import { claimedSession } from '../family/claimSession';
+import { notifyAccountChanged } from '../../services/auth/account-changes';
 import { RecoverFlow } from '../security/RecoverFlow';
 import type { RecoverDeps } from '../security/RecoverFlow';
 import { useOtpPage } from '../security/useOtpPage';
@@ -386,7 +387,8 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
   const finishSignIn = useCallback(async (r: SignedIn, opts: { recovered?: boolean; newCode?: string } = {}) => {
     const d = depsRef.current;
     const me = await d.client.me(r.accessToken);
-    const pending = r.isNewUser || !r.profileComplete || Boolean(r.recoveryCodeUsed);
+    // A waiting handover keeps the flow open, or the app would open over the claim step.
+    const pending = r.isNewUser || !r.profileComplete || Boolean(r.recoveryCodeUsed) || Boolean(r.claimAvailable);
     await d.auth.signInWithPhone({
       accessToken: r.accessToken,
       refreshToken: r.refreshToken,
@@ -890,6 +892,8 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
             const current = depsRef.current.auth.getSession();
             if (!current) return;
             await depsRef.current.auth.signInWithPhone(claimedSession(current, r));
+            // The name and date of birth are now the claimed profile's: anything showing them reads the account again.
+            notifyAccountChanged();
             dispatch({ type: 'CLAIMED' });
           }}
         />

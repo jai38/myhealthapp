@@ -157,7 +157,7 @@ describe('View only', () => {
 
 // ---- The current profile --------------------------------------------------------------------------------------
 
-function harness(opts: { profiles?: typeof FAKE_MOM[]; enabled?: boolean; storage?: KeyValueStore } = {}) {
+function harness(opts: { profiles?: typeof FAKE_MOM[]; enabled?: boolean; storage?: KeyValueStore; now?: () => number } = {}) {
   type S = { userId: string; patientProfileId: string; fullName?: string } | null;
   let session: S = { userId: 'usr_a1', patientProfileId: OWN, fullName: 'Asha Test' };
   const listeners = new Set<(s: S) => void>();
@@ -176,7 +176,17 @@ function harness(opts: { profiles?: typeof FAKE_MOM[]; enabled?: boolean; storag
     remove: async (k) => void map.delete(k),
   };
   const family = createFakeFamilyApi({ profiles: opts.profiles ?? [FAKE_MOM], enabled: opts.enabled });
-  const controller = createCurrentProfileController({ auth, family, storage });
+  const resumes = new Set<() => void>();
+  const controller = createCurrentProfileController({
+    auth,
+    family,
+    storage,
+    now: opts.now,
+    onResume: (l) => {
+      resumes.add(l);
+      return () => resumes.delete(l);
+    },
+  });
   const stop = controller.start();
   return {
     controller,
@@ -184,6 +194,7 @@ function harness(opts: { profiles?: typeof FAKE_MOM[]; enabled?: boolean; storag
     map,
     storage,
     stop,
+    resume: () => resumes.forEach((l) => l()),
     signOut() {
       session = null;
       listeners.forEach((l) => l(null));
@@ -234,6 +245,73 @@ describe('turning 18 ends a guardian’s access (22 Dec 2026)', () => {
     expect(getActingProfile()?.profileId).toBe(OWN);
     expect(again.controller.consumeNotice()).toEqual({ kind: 'turned_18', name: 'Riya Test' });
     again.stop();
+  });
+});
+
+describe('the 18th birthday closes a dependent’s profile without the server (R3-06)', () => {
+  const RIYA = { ...FAKE_CHILD, dependent: { ...FAKE_CHILD.dependent!, turnsEighteenOn: '2026-12-23' } };
+  // 23:59 and 00:00 India time: the date changes at 18:30 UTC, whatever zone the phone is in.
+  const BEFORE = Date.parse('2026-12-22T18:29:00Z');
+  const AFTER = Date.parse('2026-12-22T18:30:00Z');
+  const settle = async () => {
+    for (let i = 0; i < 20; i += 1) await flush();
+  };
+  const offline = (h: ReturnType<typeof harness>) => vi.spyOn(h.family, 'listManaged').mockRejectedValue(new Error('offline'));
+  const watch = () => {
+    const wiped: string[] = [];
+    return { wiped, off: registerProfileWipeStep((_u, p) => void wiped.push(p)) };
+  };
+
+  it('on resume: leaves the profile, wipes it once and will not open it again, with no server', async () => {
+    const { wiped, off } = watch();
+    let now = BEFORE;
+    const h = harness({ profiles: [FAKE_MOM, RIYA], now: () => now });
+    expect(await h.controller.switchTo(RIYA.profileId)).toBe(true);
+    const spy = offline(h);
+    h.resume();
+    await settle();
+    expect(getActingProfile()?.profileId).toBe(RIYA.profileId);
+    expect(wiped).toEqual([]);
+    now = AFTER;
+    h.resume();
+    h.resume();
+    await settle();
+    expect(getActingProfile()?.profileId).toBe(OWN);
+    expect(wiped).toEqual([RIYA.profileId]);
+    expect(h.controller.consumeNotice()).toEqual({ kind: 'turned_18', name: 'Riya Test' });
+    expect(h.controller.getState().managed.map((m) => m.profileId)).toEqual([MOM]);
+    expect(await h.controller.switchTo(RIYA.profileId)).toBe(false);
+    expect(spy).toHaveBeenCalledTimes(1);
+    off();
+    h.stop();
+  });
+
+  it('at start offline: wipes from the stored date and says why, keeping other profiles', async () => {
+    const { wiped, off } = watch();
+    const h = harness({ profiles: [FAKE_MOM, RIYA], now: () => BEFORE });
+    await h.controller.switchTo(RIYA.profileId);
+    h.stop();
+    setActingProfile(null);
+    const again = harness({ storage: h.storage, now: () => AFTER });
+    const spy = offline(again);
+    await settle();
+    expect(wiped).toEqual([RIYA.profileId]);
+    expect(spy).not.toHaveBeenCalled();
+    expect(getActingProfile()?.profileId).toBe(OWN);
+    expect(h.map.has(`${CURRENT_PROFILE_KEY_PREFIX}usr_a1`)).toBe(false);
+    expect(again.controller.consumeNotice()).toEqual({ kind: 'turned_18', name: null });
+    off();
+    again.stop();
+  });
+
+  it('does not open a profile the server still lists once the phone’s India date is the birthday', async () => {
+    const { wiped, off } = watch();
+    const h = harness({ profiles: [RIYA], now: () => AFTER });
+    expect(await h.controller.switchTo(RIYA.profileId)).toBe(false);
+    expect(wiped).toEqual([RIYA.profileId]);
+    expect(h.controller.getState().managed).toEqual([]);
+    off();
+    h.stop();
   });
 });
 
