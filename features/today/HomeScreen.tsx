@@ -57,6 +57,7 @@ import {
 } from './TodayParts';
 import { anyZoneDiffers, clock, dateInZone, shortDate, hhmmInZone, shownDoseTime } from '../medicines/medicineFormat';
 import { TodayReminderCardView, useTodayReminderCard } from '../notifications/TodayReminderCard';
+import { openAllowStep } from '../../services/reminders/allowStep';
 import { refreshBell } from '../notificationCentre/useBell';
 import { ScheduleBackCardView, useScheduleBack } from './ScheduleBackCard';
 import type { NotificationsApi } from '../../services/notifications/notifications-client';
@@ -271,7 +272,7 @@ export default function HomeScreen({
               />
             ) : null}
             {remindersCard.reason ? (
-              <TodayReminderCardView reason={remindersCard.reason} onFix={() => router.push('/reminders-help')} onNotNow={() => void remindersCard.dismiss()} />
+              <TodayReminderCardView reason={remindersCard.reason} onFix={() => (remindersCard.reason === 'not_allowed' ? openAllowStep() : router.push('/reminders-help'))} onNotNow={() => void remindersCard.dismiss()} />
             ) : null}
             <ReviewRow count={toReview} offline={isOffline} onPress={openReviewList} />
             <ZoneNote show={anyZoneDiffers(allDoses(today).map((d) => shownDoseTime(d, zone)))} testID="today-zone-note" />

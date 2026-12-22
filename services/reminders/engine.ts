@@ -12,7 +12,7 @@ import { profileNamedBy, switchForTap } from '../profile/tap-profile';
 import { notificationsApi } from '../notifications/notifications-client';
 import type { Course } from '../medicines/medicine-types';
 import { onCoursesChanged } from './changes';
-import { registerPushToken, remindersOnThisPhone, removePushToken } from './device';
+import { registerPushToken, remindersOnThisPhone, removePushToken, setPhoneOffByChoice } from './device';
 import {
   ACTION_SNOOZE,
   CATEGORY_MEDICINE,
@@ -423,6 +423,7 @@ export function startReminders(engine = reminderEngine): () => void {
       if (switched) void removePushToken();
       void resetShowMedicineNames();
       void resetTodayCardDismissal();
+      void setPhoneOffByChoice(false);
       void engine.cancelAll();
     }
     if (next !== null) {

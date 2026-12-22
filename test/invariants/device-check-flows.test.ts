@@ -33,6 +33,23 @@ describe('device check: sign-in', () => {
   });
 });
 
+describe('device check: "Allow reminders"', () => {
+  const smoke = read('e2e/maestro/smoke.yaml');
+  const step = read('e2e/maestro/allow-reminders.yaml');
+
+  it('answers the step after the code and again before the tab bar', () => {
+    const first = smoke.indexOf('- runFlow: allow-reminders.yaml');
+    expect(first).toBeGreaterThan(smoke.indexOf('id: "s02-verify"'));
+    expect(smoke.lastIndexOf('- runFlow: allow-reminders.yaml')).toBeGreaterThan(first);
+    expect(smoke.lastIndexOf('- runFlow: allow-reminders.yaml')).toBeLessThan(smoke.lastIndexOf('id: "tab-bar"\n'));
+  });
+
+  it('uses the ids the screen has', () => {
+    expect(step).toContain('id: "allow-reminders-allow"');
+    expect(read('features/notifications/AllowReminders.tsx')).toContain('testID="allow-reminders-allow"');
+  });
+});
+
 describe('device check: failure capture', () => {
   const workflow = read('.github/workflows/android-device-check.yml');
   const script = read('e2e/scripts/capture-failure.sh');

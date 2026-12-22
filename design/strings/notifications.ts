@@ -106,6 +106,21 @@ export const notificationStrings = {
   'pn.card.bodyPhone': 'Reminders are turned off on this phone.',
   'pn.card.fix': 'Fix This',
   'pn.card.notNow': 'Not Now',
+  'pn.card.titleAllow': 'Reminders are off',
+  'pn.card.bodyAllow': 'Turn them on so Ayoreni can remind you to take your medicines.',
+  'pn.card.turnOn': 'Turn On',
+
+  // ---- Allow reminders (after sign-in) ----
+  'pn.allow.title': 'Allow reminders',
+  'pn.allow.lead': 'So Ayoreni can remind you when a medicine is due. You can turn reminders off in Settings.',
+  'pn.allow.notifyTitle': 'Notifications',
+  'pn.allow.notifyBody': 'Tap Allow when your phone asks.',
+  'pn.allow.alarmTitle': 'Alarms & reminders',
+  'pn.allow.alarmBody': 'So they ring on time. On the next screen, turn it on for Ayoreni, then come back.',
+  'pn.allow.battery': 'If reminders are late, turn off battery optimisation for Ayoreni.',
+  'pn.allow.batteryButton': 'Open app settings',
+  'pn.allow.button': 'Allow reminders',
+  'pn.allow.notNow': 'Not now',
 
   // ---- M02 ----
   'pn.m02.switch': 'Remind me',

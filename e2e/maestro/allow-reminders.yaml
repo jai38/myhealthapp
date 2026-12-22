@@ -1,0 +1,25 @@
+# The "Allow reminders" step, when it is showing: Allow, then come back from Android's "Alarms & reminders" page.
+# Notifications are already granted (adb pm grant in the workflow), so usually no system prompt appears.
+appId: com.ayoreni.app.dev
+---
+- runFlow:
+    when:
+      visible:
+        id: "allow-reminders-allow"
+    commands:
+      - tapOn:
+          id: "allow-reminders-allow"
+      - runFlow:
+          when:
+            visible: "Allow"
+          commands:
+            - tapOn: "Allow"
+      - runFlow:
+          when:
+            visible: "Alarms & reminders|.*set alarms.*"
+          commands:
+            - back
+      - extendedWaitUntil:
+          notVisible:
+            id: "allow-reminders-allow"
+          timeout: 20000

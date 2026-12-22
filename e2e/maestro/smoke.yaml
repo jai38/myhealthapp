@@ -62,6 +62,13 @@ env:
     commands:
       - tapOn:
           id: "s02-verify"
+# "Allow reminders" comes first, straight after the code, when it is needed.
+- extendedWaitUntil:
+    visible:
+      id: "allow-reminders-allow"
+    timeout: 8000
+    optional: true
+- runFlow: allow-reminders.yaml
 # Optional prompts after sign-in: app lock offer, notification permission.
 - runFlow:
     when:
@@ -102,6 +109,8 @@ env:
           notVisible:
             id: "reconsent-agree"
           timeout: 30000
+# It may sit under the consent sheet, so it is checked once more.
+- runFlow: allow-reminders.yaml
 - extendedWaitUntil:
     visible:
       id: "tab-bar"
