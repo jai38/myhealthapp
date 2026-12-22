@@ -7,6 +7,7 @@
 //   lives on this phone only.
 // - It is cancelled when the record is fully checked or deleted (cancelCheckReminder).
 import { t } from '../../design/strings';
+import { noteProfileReminder } from '../notifications/profile-notifications';
 import { CHANNEL_RECORD, ensureSetup, getNotifications } from './native';
 import { getReminderStatus, requestReminderPermission } from './permission';
 
@@ -84,6 +85,7 @@ export async function setCheckReminder(recordId: string, at: Date, opts: { keepA
       },
       trigger: { type: types.DATE ?? 'date', date: at, channelId: CHANNEL_RECORD },
     });
+    await noteProfileReminder(checkReminderId(recordId)).catch(() => {});
     // The server copy is best effort: the phone still rings if it fails.
     try {
       await sink?.put(recordId, at.toISOString());
@@ -126,6 +128,7 @@ export async function syncCheckReminder(recordId: string, serverAt: string | nul
       content: { title: t('pn.rec.notification'), sound: 'default', data: { type: TYPE_RECORD_REMINDER, recordId }, interruptionLevel: 'active' },
       trigger: { type: types.DATE ?? 'date', date: at, channelId: CHANNEL_RECORD },
     });
+    await noteProfileReminder(checkReminderId(recordId)).catch(() => {});
   } catch {
     // Shown anyway; the next open tries again.
   }

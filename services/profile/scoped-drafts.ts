@@ -2,6 +2,8 @@
 // written while acting for Mom is never read back on your own profile, nor the other way round, and every draft is
 // dropped on sign-out. Nothing is written to disk and nothing is logged (rule 8). Keys are the caller's own labels.
 import { currentScopeKey, subscribeScope } from './scope';
+import { registerProfileWipeStep } from './profile-wipe';
+import { scopeKeyFor } from './acting-profile';
 
 export interface ScopedDrafts<T> {
   get(key: string): T | undefined;
@@ -26,6 +28,7 @@ export function createScopedDrafts<T>(scope: () => string | null = currentScopeK
   subscribeScope(() => {
     if (scope() === null) byScope.clear();
   });
+  registerProfileWipeStep((userId, profileId) => void byScope.delete(scopeKeyFor(userId, profileId)));
   return {
     get: (key) => bucket(false)?.get(key),
     set: (key, value) => void bucket(true)?.set(key, value),

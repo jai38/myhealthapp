@@ -47,8 +47,7 @@ import { accountSecurity } from '../../services/auth/account-security-client';
 import type { AccountSecurityClient, SignedInDevice } from '../../services/auth/account-security-client';
 import { SignOutOthers } from '../security/SignOutOthers';
 import { ClaimStep } from '../family/ClaimStep';
-import { WhoKeepsAccessBody } from '../family/WhoKeepsAccess';
-import { FamilyScreen } from '../family/FamilyParts';
+import { AfterClaimStep } from '../family/AfterClaimStep';
 import { claimedSession } from '../family/claimSession';
 import { RecoverFlow } from '../security/RecoverFlow';
 import type { RecoverDeps } from '../security/RecoverFlow';
@@ -897,9 +896,8 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
       );
     case 'KEEP':
       return (
-        <FamilyScreen testID="keep-step" title={t('fam.keep.title')} lead={t('fam.keep.sub')}>
-          <WhoKeepsAccessBody onDone={() => dispatch({ type: 'KEEP_DONE' })} />
-        </FamilyScreen>
+        // No guardian carries over (access ended on the birthday), so there is nothing to decide: say how to let one back.
+        <AfterClaimStep onDone={() => dispatch({ type: 'KEEP_DONE' })} />
       );
     case 'DONE':
       return null;

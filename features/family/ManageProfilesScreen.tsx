@@ -11,7 +11,7 @@ import { space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import { authService } from '../../services/auth/auth-service';
-import type { AccessList, ClosedRequest, ManagedList, ManagedProfile, SentRequest } from '../../services/family/family-types';
+import type { AccessList, ClosedRequest, EndedDependent, ManagedList, ManagedProfile, SentRequest } from '../../services/family/family-types';
 import { NavRow, RowGroup } from '../profile/ProfileParts';
 import { ErrorNote, LinkButton, PillButton } from '../signin/SigninParts';
 import { useFamilyApi, useLoad } from './FamilyApiContext';
@@ -20,7 +20,7 @@ import { FamilyScreen, LoadGate, PersonRow, Section } from './FamilyParts';
 import { WhoRowView, whoRowSubtitle } from './FamilyRows';
 import { shareInvite } from './FamilyForms';
 import type { FamilyNav } from './familyNav';
-import { dayWord, isChildProfile, profileLabel, profileSubtitle } from './familyModel';
+import { dayWord, firstName, isChildProfile, profileLabel, profileSubtitle } from './familyModel';
 
 export interface ManageViewProps {
   list: ManagedList;
@@ -40,7 +40,10 @@ export const profileTitle = (p: ManagedProfile): string => profileLabel(p);
 
 export function ManageProfilesView({ list, nav, selfName, whoSubtitle, onWithdraw, onShare, onResend, addOpen, onOpenAdd, onCloseAdd, note }: ManageViewProps) {
   const { color: c } = useTheme();
-  const active = list.profiles.filter((p) => p.status !== 'REVOKED' && p.status !== 'EXPIRED');
+  // Turned 18: no access and no switching in; the row only offers the claim invite.
+  const ended = list.endedAtEighteen ?? [];
+  const active = list.profiles.filter((p) => p.status !== 'REVOKED' && p.status !== 'EXPIRED' && !ended.some((e) => e.profileId === p.profileId));
+  const shown = active.length + ended.length;
   const pending = list.sentRequests;
   const closed = list.closedRequests ?? [];
   const atLimit = !list.limits.canAdd;
@@ -53,7 +56,7 @@ export function ManageProfilesView({ list, nav, selfName, whoSubtitle, onWithdra
         <PersonRow testID="manage-you-row" avatar={<Avatar name={selfName} kind="you" />} name={selfName ? t('fam.switchYou', { name: selfName }) : t('fam.switchYouFallback')} subtitle={t('fam.manage.youSub')} />
       </Section>
 
-      {active.length === 0 ? (
+      {shown === 0 ? (
         <View style={styles.empty} testID="manage-empty">
           <Icon name="person-circle-outline" size="lg" color={c.text.link} />
           <Text variant="title3" style={{ color: c.text.primary }}>
@@ -69,10 +72,13 @@ export function ManageProfilesView({ list, nav, selfName, whoSubtitle, onWithdra
           {active.map((p) => (
             <ProfileRow key={p.grantId} profile={p} onOpen={() => nav.toLink(p.profileId)} />
           ))}
+          {ended.map((e) => (
+            <EndedRow key={e.profileId} ended={e} onResend={() => nav.toHandover(e.profileId)} />
+          ))}
         </Section>
       )}
 
-      {!atLimit && (active.length > 0 || pending.length > 0 || closed.length > 0) ? addButton : null}
+      {!atLimit && (shown > 0 || pending.length > 0 || closed.length > 0) ? addButton : null}
 
       {pending.length > 0 || closed.length > 0 ? (
         <Section title={t('fam.manage.pendingTitle')} subtitle={t('fam.manage.pendingSub')} testID="manage-pending">
@@ -87,7 +93,7 @@ export function ManageProfilesView({ list, nav, selfName, whoSubtitle, onWithdra
 
       {atLimit ? (
         <>
-          {pending.length === 0 && closed.length === 0 && active.length === 0 ? null : addButton}
+          {pending.length === 0 && closed.length === 0 && shown === 0 ? null : addButton}
           <Text variant="caption" style={{ color: c.text.secondary, paddingHorizontal: space.xs }} testID="manage-limit">
             {t('fam.manage.limitReached')}
           </Text>
@@ -170,6 +176,23 @@ function ClosedRow({ r, profiles, onSendAgain }: { r: ClosedRequest; profiles: M
       />
       <View style={styles.pendingActions}>
         <PillButton grow label={t('fam.manage.sendAgain')} onPress={onSendAgain} testID={`closed-again-${r.requestId}`} />
+      </View>
+    </View>
+  );
+}
+
+function EndedRow({ ended, onResend }: { ended: EndedDependent; onResend: () => void }) {
+  const name = firstName(ended.name);
+  return (
+    <View style={styles.pending} testID={`ended-${ended.profileId}`}>
+      <PersonRow
+        testID={`ended-row-${ended.profileId}`}
+        avatar={<Avatar name={ended.name ?? name} kind="child" />}
+        name={ended.name ?? name}
+        subtitle={t('fam.turned18.row', { name })}
+      />
+      <View style={styles.pendingActions}>
+        <PillButton grow label={t(ended.claimStatus === 'NOT_CLAIMED' ? 'fam.turned18.send' : 'fam.turned18.resend')} icon="refresh" onPress={onResend} testID={`ended-resend-${ended.profileId}`} />
       </View>
     </View>
   );

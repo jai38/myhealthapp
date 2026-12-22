@@ -85,7 +85,8 @@
         }
       ],
       "expo-quick-actions",
-      "./plugins/withNoAppDataTransfer"
+      "./plugins/withNoAppDataTransfer",
+      "./plugins/withNetworkSecurity"
     ],
     "extra": {
       "router": {

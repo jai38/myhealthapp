@@ -2,7 +2,8 @@
 // nothing that looks like a real number. The reply to a number is the same whether or not it is "registered".
 import { ApiError } from '../api/client';
 import type { FamilyApi } from './family-client';
-import type { AccessEntry, ActivityList, BlockedNumber, ClosedRequest, ConsentReceipt, DeletionWarning, HandoverStatus, IncomingRequest, ManagedProfile, SentRequest } from './family-types';
+import type { AccessEntry, ActivityList, BlockedNumber, ClosedRequest,
+  EndedDependent, ConsentReceipt, DeletionWarning, HandoverStatus, IncomingRequest, ManagedProfile, SentRequest } from './family-types';
 
 export const FAKE_MOM: ManagedProfile = {
   grantId: 'grant-mom-0001',
@@ -113,6 +114,7 @@ export interface FakeFamilyOptions {
   activity?: ActivityList;
   deletionWarning?: DeletionWarning;
   handover?: HandoverStatus;
+  endedAtEighteen?: EndedDependent[];
   blocked?: BlockedNumber[];
   closed?: ClosedRequest[];
   receipt?: ConsentReceipt;
@@ -142,7 +144,7 @@ export function createFakeFamilyApi(opts: FakeFamilyOptions = {}): FamilyApi & {
     },
     async listManaged() {
       off('listManaged');
-      return { profiles, sentRequests: sent, limits: { maxProfiles: 5, used: profiles.length + sent.length, canAdd: profiles.length + sent.length < 5 }, ...(opts.closed ? { closedRequests: opts.closed } : {}) };
+      return { profiles, sentRequests: sent, limits: { maxProfiles: 5, used: profiles.length + sent.length, canAdd: profiles.length + sent.length < 5 }, ...(opts.closed ? { closedRequests: opts.closed } : {}), ...(opts.endedAtEighteen ? { endedAtEighteen: opts.endedAtEighteen } : {}) };
     },
     async requestAdult() {
       off('requestAdult');

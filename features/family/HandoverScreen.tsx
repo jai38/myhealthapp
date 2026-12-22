@@ -10,7 +10,7 @@ import { Text } from '../../design/components/Foundations/Text';
 import { space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
-import type { HandoverStarted, HandoverStatus, ManagedProfile } from '../../services/family/family-types';
+import type { EndedDependent, HandoverStarted, HandoverStatus, ManagedProfile } from '../../services/family/family-types';
 import { ConfirmSheet } from '../security/SecurityParts';
 import { DEFAULT_REGION, type Region } from '../signin/countries';
 import { parseMobile } from '../signin/phoneNumber';
@@ -19,7 +19,7 @@ import { useFamilyApi, useLoad } from './FamilyApiContext';
 import { FamilyScreen, LoadGate, PersonRow, Section } from './FamilyParts';
 import { HandoverCodeCard, PhoneField } from './FamilyForms';
 import type { FamilyNav } from './familyNav';
-import { dateWord, dayWord, errorCode, errorDetails, familyErrorText, handoverOpensOn, whenWord } from './familyModel';
+import { dateWord, dayWord, errorCode, errorDetails, familyErrorText, firstName, handoverOpensOn, whenWord } from './familyModel';
 import { useCurrentProfile } from './CurrentProfileProvider';
 
 type Pending = Extract<HandoverStatus, { status: 'PENDING' }>;
@@ -45,6 +45,8 @@ export function HandoverPendingCard({ status, name, busy, onCancel, onObject }: 
 
 interface Loaded {
   profile: ManagedProfile | null;
+  /** Set once the dependent has turned 18: the former guardian may only send the invite again. */
+  ended: EndedDependent | null;
   status: HandoverStatus;
 }
 
@@ -54,8 +56,9 @@ export function HandoverScreen({ nav, profileId, copy = (text: string) => Clipbo
   const { state, reload } = useLoad<Loaded>(async () => {
     const list = await api.listManaged();
     const profile = list.profiles.find((p) => p.profileId === profileId) ?? null;
-    const status = profile ? await api.handoverStatus(profileId).catch((): HandoverStatus => ({ status: 'NONE' })) : ({ status: 'NONE' } as HandoverStatus);
-    return { profile, status };
+    const ended = list.endedAtEighteen?.find((p) => p.profileId === profileId) ?? null;
+    const status = profile || ended ? await api.handoverStatus(profileId).catch((): HandoverStatus => ({ status: 'NONE' })) : ({ status: 'NONE' } as HandoverStatus);
+    return { profile: ended ? null : profile, ended, status };
   });
   const [phone, setPhone] = useState('');
   const [region, setRegion] = useState<Region>(DEFAULT_REGION);
@@ -109,8 +112,16 @@ export function HandoverScreen({ nav, profileId, copy = (text: string) => Clipbo
     }
   };
 
-  const fullName = state.status === 'ready' ? (state.data.profile?.name ?? '') : '';
-  const name = fullName.split(' ')[0] ?? fullName;
+  const ready = state.status === 'ready' ? state.data : null;
+  const fullName = ready ? (ready.profile?.name ?? ready.ended?.name ?? '') : '';
+  const name = ready?.ended ? firstName(fullName) : (fullName.split(' ')[0] ?? fullName);
+  const inviteLabel = t(ready?.ended?.claimStatus === 'NOT_CLAIMED' ? 'fam.turned18.send' : 'fam.turned18.resend');
+  const phoneForm = (label: string) => (
+    <>
+      <PhoneField testID="handover-phone" label={t('fam.ho.phone', { name })} hint={t('fam.ho.phoneHint', { name })} value={phone} onChangeText={setPhone} region={region} />
+      <PrimaryButton testID="handover-start-button" label={busy ? t('fam.ho.starting') : label} onPress={() => void start()} disabled={!parsed || busy} />
+    </>
+  );
 
   // The code, once. Leaving this screen drops it; the server keeps only a hash.
   if (started) {
@@ -123,29 +134,29 @@ export function HandoverScreen({ nav, profileId, copy = (text: string) => Clipbo
   }
 
   return (
-    <FamilyScreen testID="handover-screen" title={t('fam.ho.title')} lead={t('fam.ho.sub', { name })} onBack={nav.back}>
+    <FamilyScreen testID="handover-screen" title={ready?.ended ? inviteLabel : t('fam.ho.title')} lead={ready?.ended ? t('fam.turned18.lead', { name }) : t('fam.ho.sub', { name })} onBack={nav.back}>
       {done ? <InfoNote body={done} testID="handover-done" /> : null}
       {error ? <ErrorNote body={error} testID="handover-error" /> : null}
       <LoadGate state={state} onRetry={reload} testID="handover">
-        {({ profile, status }) => {
-          if (!profile) return <ErrorNote body={t('fam.notFound')} testID="handover-gone" />;
+        {({ profile, ended, status }) => {
+          if (!profile && !ended) return <ErrorNote body={t('fam.notFound')} testID="handover-gone" />;
           if (status.status === 'PENDING') {
             return (
-              <Section title={t('fam.ho.pendingHeading')} testID="handover-pending-section">
-                <HandoverPendingCard status={status} name={profile.name} busy={busy} onCancel={() => void cancel()} onObject={() => setObjectOpen(true)} />
-              </Section>
+              <>
+                <Section title={t('fam.ho.pendingHeading')} testID="handover-pending-section">
+                  <HandoverPendingCard status={status} name={fullName || name} busy={busy} onCancel={() => void cancel()} onObject={() => setObjectOpen(true)} />
+                </Section>
+                {/* After 18, whoever started it can send it again: a new code replaces the old one. */}
+                {ended && status.startedByYou ? phoneForm(inviteLabel) : null}
+              </>
             );
           }
-          if (!profile.dependent?.canHandOver) {
-            const opens = handoverOpensOn(profile.dependent?.turnsEighteenOn);
+          if (ended) return phoneForm(inviteLabel);
+          if (!profile?.dependent?.canHandOver) {
+            const opens = handoverOpensOn(profile?.dependent?.turnsEighteenOn);
             return <InfoNote body={opens ? t('fam.ho.opensOn', { date: dateWord(opens), name }) : t('fam.ho.notYet')} testID="handover-not-yet" />;
           }
-          return (
-            <>
-              <PhoneField testID="handover-phone" label={t('fam.ho.phone', { name })} hint={t('fam.ho.phoneHint', { name })} value={phone} onChangeText={setPhone} region={region} />
-              <PrimaryButton testID="handover-start-button" label={busy ? t('fam.ho.starting') : t('fam.ho.continue')} onPress={() => void start()} disabled={!parsed || busy} />
-            </>
-          );
+          return phoneForm(t('fam.ho.continue'));
         }}
       </LoadGate>
       <ConfirmSheet

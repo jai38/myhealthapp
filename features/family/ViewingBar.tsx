@@ -16,6 +16,7 @@ import { anyUnsaved } from '../../services/profile/unsaved-changes';
 import type { ProfileNotice } from '../../services/profile/current-profile';
 import { Avatar } from './Avatar';
 import { useCurrentProfile } from './CurrentProfileProvider';
+import { firstName } from './familyModel';
 import { PrimaryButton } from '../../design/components/Glass';
 
 export interface ViewingBarViewProps {
@@ -78,6 +79,31 @@ export function NoticeBannerView({ notice, onDismiss }: { notice: ProfileNotice;
   );
 }
 
+/** The dependent turned 18 while the guardian was viewing them: they are already back on their own profile. */
+export function TurnedEighteenNotice({ notice, onDismiss, topInset }: { notice: ProfileNotice; onDismiss: () => void; topInset: number }) {
+  const { color: c } = useTheme();
+  const name = firstName(notice.name);
+  return (
+    <View testID="family-turned18" accessibilityRole="alert" style={[styles.line, { paddingTop: topInset + space.xs, backgroundColor: c.bg.tintBlue }]}>
+      <View style={styles.words}>
+        <Text variant="body" style={{ color: c.text.primary }} testID="family-turned18-text">
+          {t('fam.turned18.notice', { name })}
+        </Text>
+        {notice.unsavedLost ? (
+          <Text variant="caption" style={{ color: c.text.secondary }}>
+            {t('fam.noticeUnsaved')}
+          </Text>
+        ) : null}
+      </View>
+      <Pressable testID="family-turned18-ok" accessibilityRole="button" onPress={onDismiss} style={styles.lineOk}>
+        <Text variant="bodyStrong" style={{ color: c.text.link }}>
+          {t('fam.noticeDismiss')}
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
 /** PR-06 state "paused": the owner's account is paused or closing. */
 export function UnavailableView({ name, onDismiss }: { name: string; onDismiss: () => void }) {
   const { color: c } = useTheme();
@@ -106,17 +132,20 @@ export function FamilyChrome({ children }: { children: React.ReactNode }) {
   // T3-21: switching rebuilds every screen, so ask first when a form holds something not saved.
   const [askSwitch, setAskSwitch] = useState(false);
   const onSwitchBack = () => (anyUnsaved() ? setAskSwitch(true) : switchToSelf());
+  const removed = notice?.kind === 'access_removed' ? notice : null;
+  const turned18 = notice?.kind === 'turned_18' ? notice : null;
   const showBar = isManaged && current !== null && notice === null;
-  if (notice !== null) {
+  if (removed !== null) {
     return (
       <View style={styles.fill}>
-        <NoticeBannerView notice={notice} onDismiss={() => void consumeNotice()} />
+        <NoticeBannerView notice={removed} onDismiss={() => void consumeNotice()} />
       </View>
     );
   }
   const isChild = current ? managed.some((m) => m.profileId === current.profileId && m.kind === 'DEPENDENT') : false;
   return (
     <View style={styles.fill}>
+      {turned18 ? <TurnedEighteenNotice notice={turned18} onDismiss={() => void consumeNotice()} topInset={insets.top} /> : null}
       {showBar && current ? <ViewingBarView name={current.name} viewOnly={current.accessLevel === 'VIEW'} child={isChild} onSwitchBack={onSwitchBack} topInset={insets.top} /> : null}
       <Dialog
         visible={askSwitch && showBar}
@@ -133,7 +162,7 @@ export function FamilyChrome({ children }: { children: React.ReactNode }) {
         destructive
         testID="viewing-unsaved"
       />
-      {showBar ? (
+      {showBar || turned18 ? (
         <SafeAreaInsetsContext.Provider value={{ ...insets, top: 0 }}>
           <View style={styles.fill}>{children}</View>
         </SafeAreaInsetsContext.Provider>
@@ -151,5 +180,7 @@ const styles = StyleSheet.create({
   words: { flexGrow: 1, flexShrink: 1, flexBasis: 120, minWidth: 120, gap: 2 },
   badge: { flexShrink: 0, borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: 2 },
   back: { minHeight: 32, borderRadius: radius.full, paddingHorizontal: space.sm + 2, flexShrink: 0, justifyContent: 'center' },
+  line: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingBottom: space.xs },
+  lineOk: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
   full: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg, padding: space.xl },
 });
