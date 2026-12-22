@@ -165,6 +165,8 @@ export function createReminderEngine(overrides: Partial<EngineDeps> = {}) {
         const stale = (await scheduled()).map((n) => n.identifier);
         await cancel(stale.filter((id) => id.startsWith(SLOT_PREFIX) || id.startsWith(SNOOZE_PREFIX)));
         await N.dismissAllNotificationsAsync?.().catch(() => {});
+        // The last person's "Not now" on the reminders card is not this person's (T3-33).
+        void resetTodayCardDismissal();
       }
       if (owner !== user) await AsyncStorage.setItem(OWNER_KEY, user).catch(() => {});
     }

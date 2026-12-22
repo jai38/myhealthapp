@@ -59,6 +59,8 @@ export function AppLockGate({ children, initiallyLocked = false, unlock = unlock
   const [failed, setFailed] = useState(false);
   const [noPhoneLock, setNoPhoneLock] = useState(false);
   const enabled = useRef(false);
+  // The lock delay as last read, so a return can be decided at once, before anything shows (T3-20).
+  const delay = useRef<Awaited<ReturnType<typeof getLockAfter>> | null>(null);
   // When the app went to the background, or null when that move did not count (opened UI, or not left at all).
   const leftAt = useRef<number | null>(null);
   // The app was left for something Ayoreni opened: the lock waits a short grace, then applies on return (S06).
@@ -88,6 +90,7 @@ export function AppLockGate({ children, initiallyLocked = false, unlock = unlock
         if (next === 'background' && !leftForOwnUi.current) {
           void Promise.all([isAppLockOn(), getLockAfter()]).then(([on, choice]) => {
             enabled.current = on;
+            delay.current = choice;
             if (on && choice === 'now') {
               setFailed(false);
               setLocked(true);
@@ -101,8 +104,13 @@ export function AppLockGate({ children, initiallyLocked = false, unlock = unlock
       const ownUi = leftForOwnUi.current;
       leftAt.current = null;
       leftForOwnUi.current = false;
+      if (delay.current && shouldLockOnReturn({ enabled: enabled.current, choice: delay.current, leftAt: left, now: Date.now(), ownUi })) {
+        setFailed(false);
+        setLocked(true);
+      }
       void Promise.all([isAppLockOn(), getLockAfter()]).then(([on, choice]) => {
         enabled.current = on;
+        delay.current = choice;
         if (shouldLockOnReturn({ enabled: on, choice, leftAt: left, now: Date.now(), ownUi })) {
           setFailed(false);
           setLocked(true);

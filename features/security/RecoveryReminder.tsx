@@ -5,14 +5,17 @@ import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { t } from '../../design/strings';
 import { accountSecurity, recoveryCodeOf } from '../../services/auth/account-security-client';
+import { authService } from '../../services/auth/auth-service';
 import type { RecoveryCodeInfo } from '../../services/auth/phone-auth-client';
 import { AmberCard } from '../notifications/NotificationsParts';
 
-let hiddenThisSession = false;
+// Who said "Not now" in this app run; another person signing in is reminded (T3-33).
+let hiddenFor: string | null = null;
+const currentUser = () => authService.getSession()?.userId ?? '';
 
 /** Only for tests: a new app session. */
 export function resetRecoveryReminderSession(): void {
-  hiddenThisSession = false;
+  hiddenFor = null;
 }
 
 /** The card shows until the recovery code is set (none, not confirmed as saved, or used up). */
@@ -22,7 +25,7 @@ export function needsRecoveryReminder(state: RecoveryCodeInfo['state']): boolean
 
 export function useRecoveryReminder(api: { account: () => Promise<Parameters<typeof recoveryCodeOf>[0]> } = accountSecurity, enabled = true) {
   const [needed, setNeeded] = useState(false);
-  const [hidden, setHidden] = useState(hiddenThisSession);
+  const [hidden, setHidden] = useState(() => hiddenFor === currentUser());
   const load = useCallback(() => {
     if (!enabled) return;
     void api
@@ -35,7 +38,7 @@ export function useRecoveryReminder(api: { account: () => Promise<Parameters<typ
   // Back from setting it up: read the account again so the card goes.
   useFocusEffect(load);
   const dismiss = useCallback(() => {
-    hiddenThisSession = true;
+    hiddenFor = currentUser();
     setHidden(true);
   }, []);
   return { show: enabled && needed && !hidden, dismiss };
