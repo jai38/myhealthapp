@@ -81,6 +81,9 @@ jobs:
             bash e2e/scripts/assert-above-navbar.sh med-m03-next
             maestro test --test-output-dir screens e2e/maestro/navbar-3.yaml || (bash e2e/scripts/capture-failure.sh navbar-3; exit 1)
             bash e2e/scripts/assert-above-navbar.sh med-m03-confirm
+            # A pinned button on a Profile-tab screen ends above the floating tab bar (R2-01).
+            maestro test --test-output-dir screens e2e/maestro/profile-pinned.yaml || (bash e2e/scripts/capture-failure.sh profile-pinned; exit 1)
+            bash e2e/scripts/assert-above.sh em-save tab-bar
       - name: Publish screenshots
         if: always()
         env:

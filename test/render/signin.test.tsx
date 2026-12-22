@@ -522,6 +522,33 @@ describe('new user: S03 → S04 → A01 → A02', () => {
   });
 });
 
+describe('A02 after the app was closed on the code screen (R2-02)', () => {
+  it('proves the number with a code, then makes the recovery code', async () => {
+    const createRecoveryCode = vi.fn(async (_t: string, _f?: unknown, changeToken?: string) => {
+      if (!changeToken) throw new PhoneAuthError('FRESH_PROOF_REQUIRED', 403);
+      return 'K7QF-29XD-M4PN-8RWC';
+    });
+    const { deps, auth } = makeDeps({ createRecoveryCode: createRecoveryCode as never });
+    const security = {
+      devices: vi.fn(async () => []),
+      signOutDevice: vi.fn(),
+      startChange: vi.fn(async () => ({ requestId: 'proof-1', codeLength: 6, expiresInSeconds: 600, resendAfterSeconds: 30, channel: 'WHATSAPP' as const })),
+      verifyCurrent: vi.fn(async () => ({ changeToken: 'ct', expiresInSeconds: 600 })),
+      deliveryOf: vi.fn(async () => ({ delivery: 'DELIVERED' as const })),
+    };
+    auth.getSession.mockReturnValue({ accessToken: 'a', phone: '+919876543210', onboarding: 'pending', profileComplete: true } as never);
+    await render(<SigninFlow deps={{ ...deps, security: security as never }} resume />);
+    await fireEvent.press(screen.getByTestId('a01-not-now'));
+    await fireEvent.press(await screen.findByTestId('a02-set-up'));
+    await screen.findByTestId('s02');
+    await fireEvent.changeText(screen.getByTestId('s02-code'), '123456');
+    await fireEvent.press(screen.getByTestId('s02-verify'));
+    expect(await screen.findByText('K7QF-29XD-M4PN-8RWC')).toBeTruthy();
+    expect(security.verifyCurrent).toHaveBeenCalledWith({ requestId: 'proof-1', code: '123456' });
+    expect(createRecoveryCode).toHaveBeenLastCalledWith('a', undefined, 'ct');
+  });
+});
+
 describe('new phone: A03 → A02 enter', () => {
   it('a used-up recovery code leads to a new one', async () => {
     const { deps, client } = makeDeps({

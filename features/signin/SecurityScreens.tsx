@@ -243,11 +243,14 @@ export function A02Show({
     <SigninLayout
       testID="a02-show"
       footer={
-        offer ? (
-          <PrimaryButton testID="a02-set-up" label={settingUp ? t('a02.settingUp') : t('a02.setUp')} onPress={onSetUp} disabled={settingUp} />
-        ) : (
-          <PrimaryButton testID="a02-continue" label={t('a02.continue')} onPress={onContinue} disabled={!saved || !code || submitting} />
-        )
+        <>
+          {offer ? (
+            <PrimaryButton testID="a02-set-up" label={settingUp ? t('a02.settingUp') : t('a02.setUp')} onPress={onSetUp} disabled={settingUp} />
+          ) : (
+            <PrimaryButton testID="a02-continue" label={t('a02.continue')} onPress={onContinue} disabled={!saved || !code || submitting} />
+          )}
+          {onSkip ? <LinkButton testID="a02-skip" label={t('a02.skip')} onPress={onSkip} tone="secondary" disabled={submitting} /> : null}
+        </>
       }
     >
       <HeroIcon name="key-outline" />
@@ -280,12 +283,9 @@ export function A02Show({
       {offer ? null : <CheckRow testID="a02-saved" checked={saved} onToggle={onToggleSaved} label={t('a02.saved')} large />}
       {error ? <ErrorNote testID="a02-error" body={error} /> : null}
       {onSkip ? (
-        <View style={styles.skip}>
-          <Text variant="caption" align="center" style={{ color: c.text.secondary }} testID="a02-skip-warning">
-            {t('a02.skipWarning')}
-          </Text>
-          <LinkButton testID="a02-skip" label={t('a02.skip')} onPress={onSkip} tone="secondary" disabled={submitting} />
-        </View>
+        <Text variant="caption" align="center" style={{ color: c.text.secondary }} testID="a02-skip-warning">
+          {t('a02.skipWarning')}
+        </Text>
       ) : null}
     </SigninLayout>
   );
@@ -493,7 +493,6 @@ export function A03Hidden({ onContactSupport, onSignOut }: { onContactSupport: (
 
 const styles = StyleSheet.create({
   heading: { gap: space.xs },
-  skip: { gap: space.xs, alignItems: 'center' },
   headingCentre: { gap: space.xs, alignItems: 'center' },
   bigTile: { alignSelf: 'center', width: 104, height: 104, borderRadius: 30, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginTop: space.lg },
   neither: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs },

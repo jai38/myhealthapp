@@ -12,6 +12,7 @@ import { Text } from '../../design/components/Foundations/Text';
 import { radius, size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
+import { NARROW_ROW_WIDTH } from '../../design/components/Glass/MedicineRow';
 import { ErrorNote, InfoNote, LinkButton, SigninLayout } from '../signin/SigninParts';
 
 /** A detail screen: a round back button, the title, scrolling content and an optional pinned footer. */
@@ -127,7 +128,10 @@ export interface NavRowProps {
 
 export function NavRow({ tone = 'blue', title, subtitle, value, valueMissing, icon, onPress, testID, accessibilityLabel, subtitleTone = 'plain', destructive = false, addPill }: NavRowProps) {
   // At large text a value beside its label leaves the label one letter wide (T4-02): it goes underneath.
+  const { width } = useWindowDimensions();
   const stacked = useFontScale() >= STACK_AT_FONT_SCALE;
+  // A value beside an "Add" pill leaves the label too little on a phone: the value goes under it.
+  const valueBelow = stacked || (addPill !== undefined && width < NARROW_ROW_WIDTH);
   const { color: c } = useTheme();
   const spoken = accessibilityLabel ?? [title, subtitle ?? value].filter(Boolean).join(', ');
   return (
@@ -144,7 +148,7 @@ export function NavRow({ tone = 'blue', title, subtitle, value, valueMissing, ic
             {subtitle}
           </Text>
         ) : null}
-        {stacked && value !== undefined && !addPill ? (
+        {valueBelow && value !== undefined ? (
           <Text variant="bodyStrong" tabular style={{ color: valueMissing ? c.text.tertiary : c.text.primary }} testID={`${testID}-value`}>
             {value}
           </Text>
@@ -152,16 +156,18 @@ export function NavRow({ tone = 'blue', title, subtitle, value, valueMissing, ic
       </View>
       {value !== undefined && addPill ? (
         <View style={styles.addWrap}>
-          <Text variant="bodyStrong" style={{ color: c.text.tertiary }} testID={`${testID}-value`}>
-            {value}
-          </Text>
+          {valueBelow ? null : (
+            <Text variant="bodyStrong" style={{ color: c.text.tertiary }} testID={`${testID}-value`}>
+              {value}
+            </Text>
+          )}
           <View testID={`${testID}-add`} style={[styles.addPill, { backgroundColor: c.bg.tintBlue }]}>
             <Text variant="bodyStrong" style={{ color: c.text.link }}>
               {addPill}
             </Text>
           </View>
         </View>
-      ) : value !== undefined && !stacked ? (
+      ) : value !== undefined && !valueBelow ? (
         <Text
           variant="bodyStrong"
           tabular

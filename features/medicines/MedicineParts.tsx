@@ -1,8 +1,9 @@
 // Shared parts of the medicine screens (M01 to M04), on the v4 theme. Views only: no data, no clock.
 import { useKeyboardOpen } from '../signin/S01Illustration';
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GlassCard } from '../../design/components/Glass';
+import { NARROW_ROW_WIDTH } from '../../design/components/Glass/MedicineRow';
 import { GlassCircleButton } from '../../design/components/Actions/GlassCircleButton';
 import { Icon } from '../../design/components/Foundations/Icon';
 import type { IconName } from '../../design/components/Foundations/iconNames';
@@ -157,7 +158,8 @@ export function CourseRow({
   testID?: string;
 }) {
   const { color: c } = useTheme();
-  const stacked = useFontScale() > STACK_AT_FONT_SCALE;
+  const { width } = useWindowDimensions();
+  const stacked = useFontScale() >= STACK_AT_FONT_SCALE || width < NARROW_ROW_WIDTH;
   const id = testID ?? `med-row-${course.id}`;
   const supplement = course.kind === 'supplement';
   const meta = [course.strength, course.form].filter((x): x is string => !!x).join(' · ');

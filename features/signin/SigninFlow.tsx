@@ -31,7 +31,7 @@ import type { S03Form } from './signinModel';
 import { DEFAULT_REGION, countryOf, deviceRegion } from './countries';
 import type { Region } from './countries';
 import { waitWords } from './signinModel';
-import { fieldDigits, parseMobile, splitE164 } from './phoneNumber';
+import { fieldDigits, maskMobile, parseMobile, splitE164 } from './phoneNumber';
 import type { PhoneNumber } from './phoneNumber';
 import { S01MobileNumber } from './S01MobileNumber';
 import type { S01Status } from './S01MobileNumber';
@@ -52,6 +52,7 @@ import { FamilyScreen } from '../family/FamilyParts';
 import { claimedSession } from '../family/claimSession';
 import { RecoverFlow } from '../security/RecoverFlow';
 import type { RecoverDeps } from '../security/RecoverFlow';
+import { useOtpPage } from '../security/useOtpPage';
 import { HealthProfileFlow } from '../healthProfile/HealthProfileFlow';
 import type { HealthProfileStore } from '../../services/profile/health-profile-service';
 
@@ -73,7 +74,7 @@ export interface SigninDeps {
   /** P02: the recover flow's own calls, for tests. */
   recover?: Partial<RecoverDeps>;
   /** PR-04 §5: the signed-in phones, after a new-phone sign-in. */
-  security: Pick<AccountSecurityClient, 'devices' | 'signOutDevice'>;
+  security: Pick<AccountSecurityClient, 'devices' | 'signOutDevice' | 'startChange' | 'verifyCurrent' | 'deliveryOf'>;
 }
 
 const defaultDeps: SigninDeps = {
@@ -215,17 +216,50 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
   // on the account after Skip, and a new phone then asked for a code nobody had saved.
   const [makingCode, setMakingCode] = useState(false);
   const [makeFailed, setMakeFailed] = useState(false);
-  const onSetUpCode = async () => {
+  // The app was closed on the code screen: the unsaved code on the account is replaced only after a code to this
+  // number (H1), as in Privacy & Security.
+  const [proving, setProving] = useState(false);
+  const proof = useOtpPage({ now: () => depsRef.current.now(), pollMs: deps.pollMs, delivery: (id) => depsRef.current.security.deliveryOf(id) });
+  const onSetUpCode = async (changeToken?: string) => {
     const token = depsRef.current.auth.getSession()?.accessToken;
     if (!token || makingCode) return;
     setMakingCode(true);
     setMakeFailed(false);
     try {
-      setRecoveryCode(await depsRef.current.client.createRecoveryCode(token));
-    } catch {
-      setMakeFailed(true);
+      setRecoveryCode(await depsRef.current.client.createRecoveryCode(token, undefined, changeToken));
+      setProving(false);
+    } catch (e) {
+      if (e instanceof PhoneAuthError && e.code === 'FRESH_PROOF_REQUIRED' && !changeToken) {
+        proof.reset();
+        setProving(true);
+        void sendProof('WHATSAPP');
+      } else {
+        setProving(false);
+        setMakeFailed(true);
+      }
     } finally {
       setMakingCode(false);
+    }
+  };
+  const sendProof = async (channel: OtpChannel) => {
+    const d = depsRef.current;
+    proof.sending(channel);
+    try {
+      proof.onSent(await d.security.startChange({ installId: await d.installId(), channel }));
+    } catch (e) {
+      proof.onSendError(e);
+    }
+  };
+  const verifyProof = async () => {
+    const sent = proof.sent;
+    if (!sent || proof.code.length !== CODE_LENGTH) return;
+    proof.setStatus({ kind: 'verifying' });
+    try {
+      const r = await depsRef.current.security.verifyCurrent({ requestId: sent.requestId, code: proof.code });
+      proof.setStatus({ kind: 'idle' });
+      await onSetUpCode(r.changeToken);
+    } catch (e) {
+      proof.onVerifyError(e);
     }
   };
 
@@ -721,6 +755,38 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
         />
       );
     case 'A02_SHOW':
+      if (proving) {
+        return (
+          <S02Code
+            region={state.region}
+            phone={state.phone ?? ''}
+            channel={proof.sent?.channel ?? 'WHATSAPP'}
+            smsAvailable={proof.sent?.smsAvailable ?? false}
+            code={proof.code}
+            onCodeChange={proof.setCode}
+            onPaste={() => void depsRef.current.readClipboard().then((text) => {
+              const found = codeFromPaste(text);
+              if (found) proof.setCode(found);
+            })}
+            status={proof.status}
+            resendSecondsLeft={proof.resendLeft}
+            onResend={(channel) => void sendProof(channel)}
+            onVerify={() => void verifyProof()}
+            onBack={() => {
+              proof.reset();
+              setProving(false);
+            }}
+            onChangeNumber={() => {}}
+            onContactSupport={() => depsRef.current.openSupport()}
+            copy={{
+              title: t('rc.proofTitle'),
+              subtitle: t(proof.sent?.channel === 'SMS' ? 'rc.proofSentSms' : 'rc.proofSent', { phone: maskMobile(state.region, state.phone ?? '') }),
+              changeNumberLabel: null,
+              verifyLabel: t('cn.continue'),
+            }}
+          />
+        );
+      }
       return (
         <A02Show
           code={recoveryCode}

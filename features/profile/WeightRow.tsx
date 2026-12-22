@@ -3,7 +3,9 @@
 // and one Update button. The row opens the weight history; Update (or Add, with no reading) opens Add Reading.
 // Two targets, nothing else. No second weight field anywhere (HM-01 §11.2).
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { NARROW_ROW_WIDTH } from '../../design/components/Glass/MedicineRow';
+import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
 import { Icon } from '../../design/components/Foundations/Icon';
 import { Text } from '../../design/components/Foundations/Text';
 import { radius, size, space } from '../../design/tokens';
@@ -21,6 +23,9 @@ export interface WeightRowProps {
 
 export function WeightRow({ value, sourceLine, onOpen, onUpdate }: WeightRowProps) {
   const { color: c } = useTheme();
+  const { width } = useWindowDimensions();
+  // On a narrow phone or at Large text the value goes under the label, so neither breaks letter by letter (T4-02).
+  const valueBelow = useFontScale() >= STACK_AT_FONT_SCALE || width < NARROW_ROW_WIDTH;
   const label = t('s04.weight');
   if (value === null) {
     // Not added · Add: the whole row opens Add Reading for weight.
@@ -29,12 +34,21 @@ export function WeightRow({ value, sourceLine, onOpen, onUpdate }: WeightRowProp
         <View style={[styles.chip, { backgroundColor: c.bg.tintTeal }]}>
           <Icon name="fitness" size="md" color={c.text.teal} />
         </View>
-        <Text variant="bodyStrong" style={[styles.title, { color: c.text.primary }]} testID="health-weight-title">
-          {label}
-        </Text>
-        <Text variant="bodyStrong" style={{ color: c.text.tertiary, flexShrink: 1, textAlign: 'right' }} testID="health-weight-value">
-          {t('pr3.notAdded')}
-        </Text>
+        <View style={styles.text}>
+          <Text variant="bodyStrong" style={{ color: c.text.primary }} testID="health-weight-title">
+            {label}
+          </Text>
+          {valueBelow ? (
+            <Text variant="bodyStrong" style={{ color: c.text.tertiary }} testID="health-weight-value">
+              {t('pr3.notAdded')}
+            </Text>
+          ) : null}
+        </View>
+        {valueBelow ? null : (
+          <Text variant="bodyStrong" style={{ color: c.text.tertiary, flexShrink: 1, textAlign: 'right' }} testID="health-weight-value">
+            {t('pr3.notAdded')}
+          </Text>
+        )}
         <View testID="health-weight-add" style={[styles.addPill, { backgroundColor: c.bg.tintBlue }]}>
           <Text variant="bodyStrong" style={{ color: c.text.link }}>
             {t('pr3.addPill')}
@@ -60,15 +74,22 @@ export function WeightRow({ value, sourceLine, onOpen, onUpdate }: WeightRowProp
           <Text variant="bodyStrong" style={{ color: c.text.primary }} testID="health-weight-title">
             {label}
           </Text>
+          {valueBelow ? (
+            <Text variant="bodyStrong" tabular style={{ color: c.text.primary }} testID="health-weight-value">
+              {value}
+            </Text>
+          ) : null}
           {sourceLine ? (
             <Text variant="caption" style={{ color: c.text.secondary }} testID="health-weight-source">
               {sourceLine}
             </Text>
           ) : null}
         </View>
-        <Text variant="bodyStrong" tabular style={{ color: c.text.primary, flexShrink: 1, textAlign: 'right' }} testID="health-weight-value">
-          {value}
-        </Text>
+        {valueBelow ? null : (
+          <Text variant="bodyStrong" tabular style={{ color: c.text.primary, flexShrink: 1, textAlign: 'right' }} testID="health-weight-value">
+            {value}
+          </Text>
+        )}
       </Pressable>
       <Pressable
         testID="health-weight-update"
@@ -91,6 +112,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: size.touchMin + 8, paddingHorizontal: space.lg, paddingVertical: space.sm },
   main: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: size.touchMin },
   text: { flex: 1, minWidth: 0, gap: 2 },
-  title: { flex: 1 },
   update: { minHeight: size.touchMin, minWidth: size.touchMin, paddingHorizontal: space.md, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
 });

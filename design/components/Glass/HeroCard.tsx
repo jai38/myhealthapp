@@ -60,7 +60,7 @@ export function HeroCard({ label, headline, lines = [], taken, total, pill, test
         ]}
       />
       <View style={[styles.row, stacked && styles.rowStacked]}>
-        <View style={[styles.words, stacked && styles.wordsStacked]}>
+        <View style={stacked ? styles.wordsStacked : styles.words}>
           <Text variant="overline" style={{ color: c.text.inverse }}>
             {label}
           </Text>
@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   words: { flex: 1, gap: space.xs },
   rowStacked: { flexDirection: 'column', alignItems: 'flex-start' },
-  wordsStacked: { flex: 0, alignSelf: 'stretch' },
+  wordsStacked: { alignSelf: 'stretch', gap: space.xs },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',

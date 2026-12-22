@@ -6,6 +6,7 @@ import React from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import type { KeyboardTypeOptions, TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTabBarClearance } from '../../design/components/Navigation/TabBarClearance';
 import { LOGO_ASPECT, LogoMark } from '../../design/assets/LogoMark';
 import { Icon } from '../../design/components/Foundations/Icon';
 import { GlassCircleButton } from '../../design/components/Actions/GlassCircleButton';
@@ -36,6 +37,8 @@ export function SigninLayout({
 }) {
   const { color: c } = useTheme();
   const insets = useSafeAreaInsets();
+  // Profile-tab screens keep the floating tab bar over them (0 outside the tabs).
+  const tabBar = useTabBarClearance();
   // With the keyboard up, the system bar is hidden behind it: the pinned footer must not add its inset
   // again, or a tall empty band opens between the last link and the keyboard.
   const keyboardOpen = useKeyboardOpen();
@@ -53,7 +56,7 @@ export function SigninLayout({
         ref={scroller as never}
         testID={testID && `${testID}-scroll`}
         style={styles.scroll}
-        contentContainerStyle={[styles.content, (!footer || inlineFooter) && !keyboardOpen ? { paddingBottom: space.xl + insets.bottom } : null]}
+        contentContainerStyle={[styles.content, (!footer || inlineFooter) && !keyboardOpen ? { paddingBottom: space.xl + (tabBar || insets.bottom) } : null]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
@@ -67,7 +70,7 @@ export function SigninLayout({
       {footer && !inlineFooter ? (
         <View
           testID={testID && `${testID}-footer`}
-          style={[styles.footer, { paddingBottom: keyboardOpen ? space.md : Math.max(insets.bottom, space.lg) + space.sm }]}
+          style={[styles.footer, { paddingBottom: keyboardOpen ? space.md : tabBar || Math.max(insets.bottom, space.lg) + space.sm }]}
         >
           {footer}
         </View>

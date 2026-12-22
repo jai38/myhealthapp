@@ -17,6 +17,9 @@ export function useOtpPage(opts: OtpPageOptions) {
   const o = useRef(opts);
   o.current = opts;
   const [sent, setSent] = useState<{ requestId: string; channel: OtpChannel; smsAvailable: boolean; sentAtMs: number; resendAfterSeconds: number } | null>(null);
+  // Whether a code is out: "too soon" with none out must say how long to wait.
+  const hasSent = useRef(false);
+  hasSent.current = sent !== null;
   const [code, setCode] = useState('');
   const [status, setStatus] = useState<S02Status>({ kind: 'idle' });
   const [cooldownEndsAt, setCooldownEndsAt] = useState<number | null>(null);
@@ -67,7 +70,7 @@ export function useOtpPage(opts: OtpPageOptions) {
     const n = o.current.now();
     if (err?.code === 'WHATSAPP_UNAVAILABLE') setStatus({ kind: 'noWhatsapp' });
     else if (err?.code === 'NETWORK') setStatus({ kind: 'noInternet' });
-    else if (err?.code === 'RATE_LIMITED' && err.details.reason === 'RESEND_TOO_SOON') setStatus({ kind: 'idle' });
+    else if (err?.code === 'RATE_LIMITED' && err.details.reason === 'RESEND_TOO_SOON' && hasSent.current) setStatus({ kind: 'idle' });
     else if (err?.code === 'RATE_LIMITED') {
       setCooldownEndsAt(n + (err.details.retryAfterSeconds ?? 600) * 1000);
       setNowMs(n);
