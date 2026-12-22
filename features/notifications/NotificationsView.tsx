@@ -1,6 +1,7 @@
 // PR-05 Screen A, Notifications (Phase 8 T3). Views only: the container owns the reads and the writes.
 // Order: delivery problem card, REMINDERS, LOCK SCREEN, ACCOUNT ALERTS, footnotes. No health data on it, and
 // nothing on it marks a dose (rules 14 and 15).
+import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../design/components/Foundations/Text';
@@ -76,6 +77,12 @@ export function LockPreview({ namesShown, course }: { namesShown: boolean; cours
 
 export function NotificationsView(p: NotificationsViewProps) {
   const { color: c } = useTheme();
+  const stacked = useFontScale() >= STACK_AT_FONT_SCALE;
+  const always = (
+    <Text variant="caption" style={{ color: c.text.secondary }} testID="pn-account-always">
+      {t('pn.account.always')}
+    </Text>
+  );
   const a = screenAState(p.status);
   const phoneOff = p.morePhones && !p.thisPhoneOn;
   return (
@@ -151,10 +158,9 @@ export function NotificationsView(p: NotificationsViewProps) {
               <Text variant="caption" style={{ color: c.text.secondary }}>
                 {t('pn.account.detail')}
               </Text>
+              {stacked ? always : null}
             </View>
-            <Text variant="caption" style={{ color: c.text.secondary }} testID="pn-account-always">
-              {t('pn.account.always')}
-            </Text>
+            {stacked ? null : always}
           </View>
         </RowGroup>
         <Note testID="pn-account-note">{t('pn.account.note')}</Note>

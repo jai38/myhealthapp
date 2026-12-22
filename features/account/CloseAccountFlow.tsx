@@ -3,6 +3,7 @@
 // prompt right before the server call (PR-04 §6: choose, then prove). On success the server has signed out every
 // phone, so this phone deletes its local data and cancels its reminders at once (D12, D5).
 // Nothing here logs: only codes (rule 8). Nothing is restored from here: coming back is a tap at sign-in (D4).
+import { LinkButton } from '../signin/SigninParts';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { authService } from '../../services/auth/auth-service';
 import { accountSecurity } from '../../services/auth/account-security-client';
@@ -62,20 +63,33 @@ export function CloseAccountFlow({ request, onClose, onDeletionCancelled, deps: 
   const { familyEnabled } = useCurrentProfile();
   const family = useFamilyApi();
   const [childWarning, setChildWarning] = useState<React.ReactNode>(null);
+  // T3-24: until the warning has been read, Continue stays off; a failed read says so and offers to try again.
+  const [warningState, setWarningState] = useState<'ready' | 'loading' | 'failed'>('ready');
+  const [warningTry, setWarningTry] = useState(0);
   useEffect(() => {
     if (request !== 'delete' || familyEnabled !== true) {
       setChildWarning(null);
+      setWarningState('ready');
       return;
     }
     let alive = true;
+    setWarningState('loading');
     family
       .deletionWarning()
-      .then((w) => alive && setChildWarning(w.deletesChildProfiles ? <DeletionWarningNote warning={w} /> : null))
-      .catch(() => alive && setChildWarning(null));
+      .then((w) => {
+        if (!alive) return;
+        setChildWarning(w.deletesChildProfiles ? <DeletionWarningNote warning={w} /> : null);
+        setWarningState('ready');
+      })
+      .catch(() => {
+        if (!alive) return;
+        setChildWarning(null);
+        setWarningState('failed');
+      });
     return () => {
       alive = false;
     };
-  }, [request, familyEnabled, family]);
+  }, [request, familyEnabled, family, warningTry]);
   const [working, setWorking] = useState(false);
   const [note, setNote] = useState<CloseNote>(null);
   const alive = useRef(true);
@@ -259,7 +273,10 @@ export function CloseAccountFlow({ request, onClose, onDeletionCancelled, deps: 
         working={working}
         note={note}
         date={deletionDatePreview(deps.now())}
-        warning={childWarning}
+        warning={
+          warningState === 'failed' ? <LinkButton testID="delete-warning-retry" label={t('delete.warningFailed')} onPress={() => setWarningTry((n) => n + 1)} /> : childWarning
+        }
+        blocked={warningState !== 'ready'}
         onDownload={() => void downloadFile()}
         spaceBytes={spaceBytes}
         onIntroContinue={() => void introContinue()}

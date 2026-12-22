@@ -205,6 +205,7 @@ describe('cancel on leaving (D8)', () => {
     const f = createFakeMedicines(seed());
     const engine = createReminderEngine({ loadCourses: async () => [], now: () => NOW });
     const stop = startReminders(engine);
+    await new Promise((r) => setTimeout(r, 20)); // its first top-up (no courses) is done
     await createReminderEngine({ loadCourses: async () => f.courses, now: () => NOW }).refresh();
     const had = n.store.size;
     expect(had).toBeGreaterThan(0);

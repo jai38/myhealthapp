@@ -1,6 +1,7 @@
 // Plan v2 Phase 4: documents upload (three steps) and health records (api.md, "Documents" and
 // "Health records"). Identity comes from the token: no patient id is ever sent. Nothing here logs
 // file names, sizes, titles or bytes (rule 8).
+import { PROFILE_HEADER } from '../profile/acting-profile';
 import { z } from 'zod';
 import { api, ApiError, type ApiClient } from '../api/client';
 import { cancelLocalCheckReminder } from '../reminders/checkReminder';
@@ -184,7 +185,8 @@ export interface HealthRecordsApi {
   /** PATCH /records/:id: the title, trimmed, 1 to 100 characters. */
   renameRecord(id: string, title: string, ifMatch?: string | null): Promise<HealthRecordDetail>;
   /** DELETE /records/:id: a soft delete (D3). There is no restore route. */
-  deleteRecord(id: string): Promise<void>;
+  /** `profileId` binds the delete to the profile the record was on, whichever is current when it is sent (T3-14). */
+  deleteRecord(id: string, profileId?: string): Promise<void>;
   /** GET /records/:id/pages/:pageId/signed-url: lasts 15 minutes at most; ask again when it ends. */
   pageSignedUrl(id: string, pageId: string, purpose?: 'view' | 'share' | 'save'): Promise<PageSignedUrl>;
   /** GET /records/:id/pages/:pageId/render?page=N: one page of a PDF as a PNG (at most 1400 px), link of 900 s or less. 503 RENDER_UNAVAILABLE when it can't be drawn. */
@@ -252,8 +254,10 @@ export function createHealthRecordsApi(client: ApiClient = api): HealthRecordsAp
       return record;
     },
     renameRecord: (id, title, ifMatch) => data(client.patch(`/records/${encodeURIComponent(id)}`, { title }, undefined, ifMatch), HealthRecordDetailSchema),
-    async deleteRecord(id) {
-      await client.delete(`/records/${encodeURIComponent(id)}`);
+    async deleteRecord(id, profileId) {
+      const path = `/records/${encodeURIComponent(id)}`;
+      if (profileId) await client.request(path, { method: 'DELETE', headers: { [PROFILE_HEADER]: profileId } });
+      else await client.delete(path);
       void cancelLocalCheckReminder(id);
     },
     // The purpose is always sent: a View-only manager is refused `share` and `save` (403 VIEW_ONLY).

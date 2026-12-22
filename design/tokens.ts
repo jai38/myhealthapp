@@ -156,7 +156,7 @@ const lightColors: ThemeColors = {
     primaryTo: fixedLight.primaryTo,
     disabledBg: fixedLight.disabledBg,
   },
-  brand: { teal: '#00C69C', tealGlow: '#6CE7D8', alertDot: '#FF091B' },
+  brand: { teal: '#00C69C', tealGlow: '#6CE7D8', alertDot: '#D0101F' },
   hero,
   mesh: { teal: 'rgba(0,198,156,0.20)', blue: 'rgba(0,128,252,0.16)' },
   dose: {
@@ -188,7 +188,7 @@ const darkColors: ThemeColors = {
     secondary: '#B7C4D6',
     tertiary: '#8EA0B5',
     inverse: '#FFFFFF',
-    link: '#2E90FF',
+    link: '#6BB1FF', // 4.5:1 on the tinted pills (T4-10)
     teal: '#20D7C5',
     error: '#FF6B76',
     disabled: '#8EA0B5',
@@ -202,7 +202,7 @@ const darkColors: ThemeColors = {
     primaryTo: fixedLight.primaryTo,
     disabledBg: 'rgba(255,255,255,0.07)',
   },
-  brand: { teal: '#00C69C', tealGlow: '#6CE7D8', alertDot: '#FF091B' },
+  brand: { teal: '#00C69C', tealGlow: '#6CE7D8', alertDot: '#D0101F' },
   hero,
   mesh: { teal: 'rgba(0,198,156,0.13)', blue: 'rgba(0,128,252,0.20)' },
   dose: {

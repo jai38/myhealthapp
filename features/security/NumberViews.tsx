@@ -83,7 +83,7 @@ export function NumberEntry(p: NumberEntryProps) {
           keyboardType="phone-pad"
           textContentType="telephoneNumber"
           autoComplete="tel"
-          maxLength={16}
+          maxLength={20}
           editable={!sending}
           error={error}
           leading={<DialCodeChip testID={`${p.testID}-country`} region={p.region} />}

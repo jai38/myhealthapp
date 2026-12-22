@@ -5,6 +5,8 @@
 // closes). V02 choice: warn and count, not a persisted draft. The screen says so before the first capture, on
 // exit and while waiting, and shows how many pages are on the phone, waiting and uploaded. Offline, pages are
 // kept while this screen is open and the upload starts by itself when the connection returns.
+import { useHardwareBack } from '../shell/useHardwareBack';
+import { useUnsaved } from '../shell/useUnsaved';
 import React, { useEffect, useRef, useState } from 'react';
 import { t } from '../../design/strings';
 import { exactCopyCard } from '../recordsLibrary/recordsModel';
@@ -96,6 +98,8 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
     mounted.current = true;
     return () => {
       mounted.current = false;
+      // Leaving the screen (back, a profile switch) ends the upload: nothing runs on unseen (T3-03).
+      stopped.current = true;
     };
   }, []);
 
@@ -249,6 +253,19 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
     onExit();
   };
 
+  // Back during an upload acts like Stop; otherwise it returns to S-RX-01 with the pages and edits kept.
+  const backFromReview = () => {
+    if (upload.kind === 'uploading') setStopAsk(true);
+    else setStage('add');
+  };
+  const backFromAdd = () => {
+    if (upload.kind === 'uploading') return;
+    if (selection.pages.length > 0) setDiscard(true);
+    else onExit();
+  };
+  useHardwareBack(stage === 'review' ? backFromReview : backFromAdd);
+  useUnsaved(selection.pages.length > 0);
+
   if (stage === 'review') {
     return (
       <ReviewDocument
@@ -315,11 +332,7 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
         onContinue={onContinue}
         onTryAgain={() => void start()}
         onCancelWaiting={() => setUpload({ kind: 'idle' })}
-        onBack={() => {
-          // Back during an upload acts like Stop; otherwise it returns to S-RX-01 with the pages and edits kept.
-          if (upload.kind === 'uploading') setStopAsk(true);
-          else setStage('add');
-        }}
+        onBack={backFromReview}
       />
     );
   }
@@ -364,11 +377,7 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
       }}
       onTryAgain={() => void start()}
       onCancelWaiting={() => setUpload({ kind: 'idle' })}
-      onBack={() => {
-        if (upload.kind === 'uploading') return;
-        if (selection.pages.length > 0) setDiscard(true);
-        else onExit();
-      }}
+      onBack={backFromAdd}
       discardOpen={discard}
       onDiscard={() => {
         setDiscard(false);

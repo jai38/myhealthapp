@@ -1,5 +1,7 @@
 import { z, ZodSchema } from 'zod';
+import { fetchWithTimeout } from './fetchWithTimeout';
 import { t } from '../../design/strings';
+import { CONSENT_REQUIRED, reportConsentRequired } from '../consent/consentSignal';
 import { appHeaders } from '../app-status/appHeaders';
 import { ACCOUNT_INACTIVE, gateSignalFor, reportGateSignal, responseCode } from '../app-status/gateSignal';
 import {
@@ -104,7 +106,9 @@ export class ApiClient {
     const url = `${this.baseUrl}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
 
     // Every request names the profile it is about, including the person's own (api.md, "Acting profile").
-    const target = profileFor(endpoint, this.fixedProfileId);
+    // A caller that names the profile itself (a delete sent after a switch, T3-14) is bound to it like forProfile.
+    const named = (customHeaders as Record<string, string> | undefined)?.[PROFILE_HEADER] ?? this.fixedProfileId;
+    const target = profileFor(endpoint, named);
     const method = (fetchOptions.method ?? 'GET').toUpperCase();
     // View only: nothing is sent for a write, so nothing can be written (the server refuses it as well).
     if (target?.level === 'VIEW' && !viewOnlyMayCall(method, endpoint)) {
@@ -132,7 +136,7 @@ export class ApiClient {
 
     let response: Response;
     try {
-      response = await fetch(url, {
+      response = await fetchWithTimeout(url, {
         ...fetchOptions,
         headers,
       });
@@ -179,6 +183,8 @@ export class ApiClient {
       const gate = gateSignalFor(response.status, code, errorPayload?.error?.message);
       if (gate) reportGateSignal(gate);
       // The code only is logged (rule 8). A build that sends the header on every request should never see this.
+      // Only the person's own consent is theirs to give: a refusal about a managed profile is not asked of them.
+      if (response.status === 403 && code === CONSENT_REQUIRED && !target?.managed) reportConsentRequired();
       if (code === PROFILE_REQUIRED) console.warn(`[api] ${PROFILE_REQUIRED}`);
       // 404 while acting for someone else: access may have been removed. The controller checks the list.
       if (response.status === 404 && target?.managed && sentProfile) reportPossibleAccessLoss(sentProfile);
@@ -195,6 +201,12 @@ export class ApiClient {
     const echoed = response.headers?.get?.(PROFILE_HEADER);
     if (echoed && sentProfile && echoed.toLowerCase() !== sentProfile.toLowerCase()) {
       throw new ApiError(0, 'PROFILE_MISMATCH', t('api.networkError'));
+    }
+
+    // A read asked about the current person and profile that lands after either changed is never handed on, so no
+    // cache or screen keeps it as the new one's (T3-02).
+    if (method === 'GET' && !named && target && profileFor(endpoint, null)?.id !== target.id) {
+      throw new ApiError(0, 'PROFILE_CHANGED', t('api.networkError'));
     }
 
     successListeners.forEach((l) => {

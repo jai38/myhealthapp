@@ -1,6 +1,7 @@
 // Shared parts of S-RX-04 on the v4 theme: the frame (header with the "saved" pill, body, pinned
 // footer), a status label (icon and word, never colour alone), a decision chip, a field row and a
 // row of action buttons. Views only: no data, no clock.
+import { KeyboardAvoider } from '../../design/components/Containers/KeyboardAvoider';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Button } from '../../design/components/Actions/Button';
@@ -99,7 +100,7 @@ export function Frame({
 }) {
   const { color: c } = useTheme();
   return (
-    <View style={partStyles.fill} testID={testID}>
+    <KeyboardAvoider style={partStyles.fill} testID={testID}>
       <View style={styles.header}>
         {onBack ? <RoundButton testID="rx4-back" icon="chevron-back" label={t('common.back')} onPress={onBack} /> : <View style={styles.headerSpacer} />}
         <Text variant="title3" numberOfLines={1} accessibilityRole="header" style={[styles.headerTitle, { color: c.text.primary }]}>
@@ -120,7 +121,7 @@ export function Frame({
           {footer}
         </View>
       ) : null}
-    </View>
+    </KeyboardAvoider>
   );
 }
 

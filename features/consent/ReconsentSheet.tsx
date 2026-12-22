@@ -12,6 +12,8 @@ import { ErrorNote, LinkButton } from '../signin/SigninParts';
 
 export interface ReconsentSheetProps {
   visible: boolean;
+  /** Consent was withdrawn earlier (T5-02), rather than the text having changed. */
+  again?: boolean;
   /** The "I don't agree" step: explains what withdrawing does. */
   declining: boolean;
   work: 'idle' | 'working' | 'failed';
@@ -26,10 +28,10 @@ export function ReconsentSheet(p: ReconsentSheetProps) {
   const { color: c } = useTheme();
   // Not dismissable: the person answers with one of the buttons.
   return (
-    <BottomSheet visible={p.visible} dismissable={false} onClose={p.declining ? p.onBackToConsent : () => {}} title={p.declining ? t('reconsent.declineTitle') : t('reconsent.title')} testID="reconsent">
+    <BottomSheet visible={p.visible} dismissable={false} onClose={p.declining ? p.onBackToConsent : () => {}} title={p.declining ? t('reconsent.declineTitle') : t(p.again ? 'reconsent.againTitle' : 'reconsent.title')} testID="reconsent">
       <View style={styles.stack}>
         <Text variant="body" style={{ color: c.text.secondary }} testID="reconsent-body">
-          {p.declining ? t('consentPrefs.healthWithdrawBody') : t('reconsent.body')}
+          {p.declining ? t('consentPrefs.healthWithdrawBody') : t(p.again ? 'reconsent.againBody' : 'reconsent.body')}
         </Text>
         {p.work === 'failed' ? <ErrorNote testID="reconsent-failed" body={t('reconsent.failed')} /> : null}
         {p.declining ? (

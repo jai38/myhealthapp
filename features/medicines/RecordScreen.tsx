@@ -1,6 +1,8 @@
 // M04 container: the draft and the save. POST /medicine-records makes a course with its dose
 // entries and no schedule. Nothing is sent until Save; a second tap while saving is ignored.
 // Undo (on the tab) deletes the course just made, so no entry is left behind.
+import { useUnsaved } from '../shell/useUnsaved';
+import { useHardwareBack } from '../shell/useHardwareBack';
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { t } from '../../design/strings';
@@ -16,6 +18,7 @@ import { ReactionNotice, useAllergyMatches } from './reactionNotice';
 import { healthProfileApi, type HealthProfileApi } from '../../services/profile/health-profile-service';
 import { authService } from '../../services/auth/auth-service';
 import { systemNow } from '../../services/time/system-now';
+import { useClientCourseId } from './useClientCourseId';
 
 export interface RecordNav {
   leave: () => void;
@@ -62,6 +65,7 @@ export function RecordContainer({
   const [saveFailed, setSaveFailed] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const busy = useRef(false);
+  const withCourseId = useClientCourseId();
 
   // I Took This / Record Another Dose: name, strength, form and amount from the earlier entry. Dates stay empty.
   useEffect(() => {
@@ -96,13 +100,17 @@ export function RecordContainer({
   const reactionOnRecord = reactionMatches.length > 0;
   const who = firstName ?? (authService.getSession()?.fullName ?? '').trim().split(/\s+/)[0] ?? '';
 
+  const back = () => (recordIsDirty(draft) && !fromId ? setDiscardOpen(true) : nav.leave());
+  useHardwareBack(back);
+  useUnsaved(recordIsDirty(draft) && !fromId);
+
   const save = async () => {
     if (busy.current || recordIssue(draft, now(), tz) !== null || offline) return;
     busy.current = true;
     setSaving(true);
     setSaveFailed(false);
     try {
-      const made = await api.recordMedicine(recordBody(reactionOnRecord ? draft : { ...draft, felt: '' }, tz));
+      const made = await api.recordMedicine(withCourseId(recordBody(reactionOnRecord ? draft : { ...draft, felt: '' }, tz)));
       notices.set({
         message: t('med.m04.saved', { name: made.nameAsWritten, when: savedWhen(draft, todayFor(now(), tz)) }),
         undoCourseId: made.id,
@@ -127,7 +135,7 @@ export function RecordContainer({
       firstName={who}
       reactionOnRecord={reactionOnRecord}
       reactionSlot={<ReactionNotice matches={reactionMatches} onView={(id) => nav.viewReaction?.(id)} />}
-      onBack={() => (recordIsDirty(draft) && !fromId ? setDiscardOpen(true) : nav.leave())}
+      onBack={back}
       onSave={() => void save()}
       saving={saving}
       saveFailed={saveFailed}

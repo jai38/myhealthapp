@@ -87,7 +87,7 @@ describe('S01', () => {
   it('a number from a country the server does not serve shows a calm note, not "invalid"', async () => {
     const { deps } = makeDeps({ requestCode: vi.fn(async () => { throw new PhoneAuthError('COUNTRY_NOT_SUPPORTED', 422); }) });
     await render(<SigninFlow deps={deps} />);
-    await fireEvent.changeText(screen.getByTestId('s01-number'), '+44 7911 123456');
+    await fireEvent.changeText(screen.getByTestId('s01-number'), '9876543210');
     await fireEvent.press(screen.getByTestId('s01-terms'));
     await fireEvent.press(screen.getByTestId('s01-continue'));
     expect(await screen.findByTestId('s01-country-unsupported')).toBeTruthy();
@@ -124,21 +124,14 @@ describe('S01 v1.2 country picker and Terms', () => {
     expect(screen.queryByText('ALL COUNTRIES')).toBeNull();
   });
 
-  it('a pasted +44 number switches the picker; a bad UK number is only judged on Continue', async () => {
+  it('India only: a pasted +44 number does not switch the country, and is not sent (T3-10)', async () => {
     const { deps, client } = makeDeps();
     await render(<SigninFlow deps={deps} />);
     await s01Fill('+44 7911 123456');
-    expect(screen.getByTestId('s01-country-code')).toHaveTextContent('+44');
-    expect(screen.getByTestId('s01-number').props.value).toBe('7911 123456');
-    await fireEvent.changeText(screen.getByTestId('s01-number'), '791112');
-    expect(screen.queryByTestId('s01-number-error')).toBeNull();
+    expect(screen.getByTestId('s01-country-code')).toHaveTextContent('+91');
     await fireEvent.press(screen.getByTestId('s01-continue'));
-    expect(screen.getByTestId('s01-number-error')).toHaveTextContent('Enter a valid UK mobile number.');
+    expect(screen.getByTestId('s01-number-error')).toHaveTextContent('Enter a valid 10-digit mobile number.');
     expect(client.requestCode).not.toHaveBeenCalled();
-    await fireEvent.changeText(screen.getByTestId('s01-number'), '7911123456');
-    await fireEvent.press(screen.getByTestId('s01-continue'));
-    await waitFor(() => expect(client.requestCode).toHaveBeenCalledWith(expect.objectContaining({ phone: '+447911123456', channel: 'WHATSAPP' })));
-    expect(await screen.findByTestId('s02')).toHaveTextContent(/\+44 ••••• •3456/);
   });
 
   it('India still says 10-digit', async () => {
@@ -403,10 +396,12 @@ describe('new user: S03 → S04 → A01 → A02', () => {
     await fireEvent.press(await screen.findByTestId('a01-not-now'));
     await screen.findByTestId('a02-show');
     expect(screen.getByTestId('a02-skip-warning')).toHaveTextContent('If you lose this number, you may lose your account.');
-    // Continue still needs the tick; Skip for now does not.
-    expect(screen.getByTestId('a02-continue').props.accessibilityState?.disabled).toBe(true);
+    // No code yet: Show my recovery code, or Skip for now.
+    expect(screen.getByTestId('a02-set-up')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('a02-skip'));
     await waitFor(() => expect(auth.finishOnboarding).toHaveBeenCalled());
+    // T3-34: skipping leaves the account with no recovery code at all.
+    expect(deps.client?.createRecoveryCode).not.toHaveBeenCalled();
     expect(screen.queryByTestId('a02-show')).toBeNull();
   });
 
@@ -436,7 +431,13 @@ describe('new user: S03 → S04 → A01 → A02', () => {
 
     await fireEvent.press(screen.getByTestId('a01-turn-on'));
     expect(deps.setAppLock).toHaveBeenCalledWith(true);
+    // T3-34: no code is made until the person asks for one.
+    await screen.findByTestId('a02-show');
+    expect(client.createRecoveryCode).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('a02-set-up'));
     expect(await screen.findByTestId('a02-code')).toHaveTextContent('K7QF-29XD-M4PN-8RWC');
+    // With a code on the account, it cannot be skipped.
+    expect(screen.queryByTestId('a02-skip')).toBeNull();
     // Large text: the code wraps instead of being cut off (accessibility pass, Phase 11 T3).
     expect(screen.getByTestId('a02-code').props.numberOfLines).toBeUndefined();
     expect(screen.getByTestId('a02-continue').props.accessibilityState?.disabled).toBe(true);

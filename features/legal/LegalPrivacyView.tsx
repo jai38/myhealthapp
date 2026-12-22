@@ -1,6 +1,7 @@
 // Legal & privacy (Plan v2 Phase 10 T8, PR-01 §7). The list of eight documents, one document at a time,
 // and the "We've updated our Privacy Policy" notice. The documents are bundled in the app (D18), so this
 // opens offline and before sign-in. Every document is marked as a draft until the lawyer's review.
+import { LockAware } from '../../design/components/Containers/LockAware';
 import React, { useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 import { Text } from '../../design/components/Foundations/Text';
@@ -105,8 +106,10 @@ export function LegalPrivacySheet({
 }) {
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+<LockAware>
       {visible ? <LegalPrivacyView onBack={onClose} initialDocumentId={initialDocumentId} /> : null}
-    </Modal>
+    </LockAware>
+</Modal>
   );
 }
 

@@ -14,7 +14,7 @@ import { currentDevice } from '../../services/auth/device-info';
 import { SUPPORT_EMAIL } from '../../services/config/support';
 import { setAppLock } from '../../services/security/app-lock';
 import { INITIAL_SIGNIN, signinReducer } from './signinFlow';
-import type { SigninState } from './signinFlow';
+import type { SigninEvent, SigninState } from './signinFlow';
 import {
   CODE_LENGTH,
   EMPTY_S03,
@@ -30,6 +30,7 @@ import {
 import type { S03Form } from './signinModel';
 import { DEFAULT_REGION, countryOf, deviceRegion } from './countries';
 import type { Region } from './countries';
+import { waitWords } from './signinModel';
 import { fieldDigits, parseMobile, splitE164 } from './phoneNumber';
 import type { PhoneNumber } from './phoneNumber';
 import { S01MobileNumber } from './S01MobileNumber';
@@ -122,6 +123,8 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
     const region = split?.region ?? DEFAULT_REGION;
     // Profile not finished: back to S03, then A01 and A02 as for a new account.
     if (s && s.profileComplete === false) return { ...INITIAL_SIGNIN, step: 'S03', phone, region, isNewUser: true };
+    // Closed during the steps after S03 (T3-27): the lock offer and recovery code are still to do.
+    if (s?.onboarding === 'pending') return { ...INITIAL_SIGNIN, step: 'A01_OFFER', phone, region, isNewUser: true };
     return { ...INITIAL_SIGNIN, step: 'DONE', phone, region };
   });
 
@@ -135,6 +138,9 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
   // WhatsApp was tried for this number and could not deliver; `sms` says whether SMS may be offered.
   const [noWhatsappFor, setNoWhatsappFor] = useState<{ key: string; sms: boolean } | null>(null);
   const [cooldownEndsAt, setCooldownEndsAt] = useState<number | null>(null);
+  const [rateLimitText, setRateLimitText] = useState<string | undefined>(undefined);
+  // The last code that went out, so "too soon" can go back to it instead of asking for a wait (T3-15).
+  const lastSent = useRef<{ key: string; action: Extract<SigninEvent, { type: 'CODE_SENT' }> } | null>(null);
   // S02
   const [code, setCode] = useState('');
   const [s02, setS02] = useState<S02Status>({ kind: 'idle' });
@@ -200,16 +206,23 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
     if (state.step === 'DONE' && depsRef.current.auth.getSession()) void depsRef.current.auth.finishOnboarding();
   }, [state.step]);
 
-  // A02 show: make the code once, when the screen opens.
-  useEffect(() => {
-    if (state.step !== 'A02_SHOW' || recoveryCode) return;
+  // A02 show: the code is made only when the person asks for one (T3-34). A code made just by opening the screen stayed
+  // on the account after Skip, and a new phone then asked for a code nobody had saved.
+  const [makingCode, setMakingCode] = useState(false);
+  const [makeFailed, setMakeFailed] = useState(false);
+  const onSetUpCode = async () => {
     const token = depsRef.current.auth.getSession()?.accessToken;
-    if (!token) return;
-    void depsRef.current.client
-      .createRecoveryCode(token)
-      .then(setRecoveryCode)
-      .catch(() => setRecoveryCode(null));
-  }, [state.step, recoveryCode]);
+    if (!token || makingCode) return;
+    setMakingCode(true);
+    setMakeFailed(false);
+    try {
+      setRecoveryCode(await depsRef.current.client.createRecoveryCode(token));
+    } catch {
+      setMakeFailed(true);
+    } finally {
+      setMakingCode(false);
+    }
+  };
 
   // ---- S01 ----------------------------------------------------------------------------------
 
@@ -227,8 +240,8 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
       setS02({ kind: 'idle' });
       setCooldownEndsAt(null);
       setNowMs(d.now());
-      dispatch({
-        type: 'CODE_SENT',
+      const action = {
+        type: 'CODE_SENT' as const,
         phone: phone.national,
         region: phone.region,
         channel: r.channel,
@@ -236,7 +249,9 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
         requestId: r.requestId,
         sentAtMs: d.now(),
         resendAfterSeconds: r.resendAfterSeconds,
-      });
+      };
+      lastSent.current = { key: `${phone.region}:${phone.national}`, action };
+      dispatch(action);
       setS01('idle');
     } catch (e) {
       const err = e instanceof PhoneAuthError ? e : null;
@@ -258,6 +273,19 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
           setS02({ kind: 'idle' });
         } else setS02({ kind: 'sendFailed' });
         return;
+      }
+      if (code === 'RATE_LIMITED') {
+        const tooSoon = err?.details.reason === 'RESEND_TOO_SOON';
+        const last = lastSent.current;
+        if (tooSoon && last?.key === key) {
+          // The code asked for a moment ago is still good: back to it.
+          setS02({ kind: 'idle' });
+          setNowMs(d.now());
+          dispatch(last.action);
+          setS01('idle');
+          return;
+        }
+        setRateLimitText(t(tooSoon ? 's01.tooSoon' : 's01.rateLimited', { wait: waitWords(err?.details.retryAfterSeconds) }));
       }
       if (code === 'OTP_UNAVAILABLE') setOutageSms(err?.details.smsAvailable === true);
       setS01(
@@ -567,6 +595,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
           termsAccepted={terms}
           onToggleTerms={() => setTerms((v) => !v)}
           status={noWhatsappHere && s01 === 'idle' ? 'noWhatsapp' : s01}
+          rateLimitText={rateLimitText}
           smsOffered={(noWhatsappHere && noWhatsappFor?.sms === true) || (s01 === 'unavailable' && outageSms)}
           sendingBy={sendingBy}
           onContinue={onS01Continue}
@@ -684,9 +713,12 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
           onCopy={() => void onCopy()}
           onToggleSaved={() => setCodeSaved((v) => !v)}
           submitting={savingCode}
-          error={saveFailed ? t('a02.savingFailed') : null}
+          error={saveFailed ? t('a02.savingFailed') : makeFailed ? t('a02.setUpFailed') : null}
+          onSetUp={() => void onSetUpCode()}
+          settingUp={makingCode}
           onContinue={() => void onCodeSaved()}
-          onSkip={state.recoveryCodeUsed || state.recovered ? undefined : () => dispatch({ type: 'RECOVERY_CODE_SKIPPED' })}
+          // Once a code is on the account it has to be saved: skipping then would be the lock-out.
+          onSkip={state.recoveryCodeUsed || state.recovered || recoveryCode ? undefined : () => dispatch({ type: 'RECOVERY_CODE_SKIPPED' })}
         />
       );
     case 'A03_OTHERS':

@@ -5,8 +5,10 @@
 import React, { createContext, useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { t } from '../../design/strings';
-import { getLockAfter, isAppLockOn, isAppLockOnFailClosed, isAyoreniOpenedUiActive, shouldLockOnReturn, unlockWithDevice } from '../../services/security/app-lock';
+import { canUseAppLock, getLockAfter, isAppLockOn, isAppLockOnFailClosed, isAyoreniOpenedUiActive, shouldLockOnReturn, unlockWithDevice } from '../../services/security/app-lock';
 import type { AppStateName } from '../../services/security/app-lock';
+import { LockCoverContext } from '../../design/components/Containers/LockAware';
+import { authService } from '../../services/auth/auth-service';
 import { A01Locked } from './SecurityScreens';
 
 /** True while app lock is covering the app. Read by anything that must wait for the person to unlock (the Emergency card shortcut). */
@@ -44,9 +46,10 @@ export interface AppLockGateProps {
   /** For tests and the preview: start locked, and use this unlock instead of the phone's. */
   initiallyLocked?: boolean;
   unlock?: (prompt: string) => Promise<boolean>;
+  canUnlock?: () => Promise<boolean>;
 }
 
-export function AppLockGate({ children, initiallyLocked = false, unlock = unlockWithDevice }: AppLockGateProps) {
+export function AppLockGate({ children, initiallyLocked = false, unlock = unlockWithDevice, canUnlock = canUseAppLock }: AppLockGateProps) {
   const [locked, setLocked] = useState(initiallyLocked);
   // Cold start: until the lock setting has been read, and until the first unlock when it is on, the app is not
   // rendered at all, so no health data is mounted, fetched or readable behind the cover (MASVS-AUTH-2).
@@ -54,7 +57,10 @@ export function AppLockGate({ children, initiallyLocked = false, unlock = unlock
   const [started, setStarted] = useState(initiallyLocked);
   const [firstUnlockDone, setFirstUnlockDone] = useState(initiallyLocked);
   const [failed, setFailed] = useState(false);
+  const [noPhoneLock, setNoPhoneLock] = useState(false);
   const enabled = useRef(false);
+  // The lock delay as last read, so a return can be decided at once, before anything shows (T3-20).
+  const delay = useRef<Awaited<ReturnType<typeof getLockAfter>> | null>(null);
   // When the app went to the background, or null when that move did not count (opened UI, or not left at all).
   const leftAt = useRef<number | null>(null);
   // The app was left for something Ayoreni opened: the lock waits a short grace, then applies on return (S06).
@@ -84,6 +90,7 @@ export function AppLockGate({ children, initiallyLocked = false, unlock = unlock
         if (next === 'background' && !leftForOwnUi.current) {
           void Promise.all([isAppLockOn(), getLockAfter()]).then(([on, choice]) => {
             enabled.current = on;
+            delay.current = choice;
             if (on && choice === 'now') {
               setFailed(false);
               setLocked(true);
@@ -97,8 +104,13 @@ export function AppLockGate({ children, initiallyLocked = false, unlock = unlock
       const ownUi = leftForOwnUi.current;
       leftAt.current = null;
       leftForOwnUi.current = false;
+      if (delay.current && shouldLockOnReturn({ enabled: enabled.current, choice: delay.current, leftAt: left, now: Date.now(), ownUi })) {
+        setFailed(false);
+        setLocked(true);
+      }
       void Promise.all([isAppLockOn(), getLockAfter()]).then(([on, choice]) => {
         enabled.current = on;
+        delay.current = choice;
         if (shouldLockOnReturn({ enabled: on, choice, leftAt: left, now: Date.now(), ownUi })) {
           setFailed(false);
           setLocked(true);
@@ -123,11 +135,12 @@ export function AppLockGate({ children, initiallyLocked = false, unlock = unlock
         setFailed(false);
       } else {
         setFailed(true);
+        setNoPhoneLock(!(await canUnlock()));
       }
     } finally {
       prompting.current = false;
     }
-  }, [unlock]);
+  }, [unlock, canUnlock]);
 
   // A01: "The system prompt opens on its own when the screen appears."
   useEffect(() => {
@@ -140,6 +153,15 @@ export function AppLockGate({ children, initiallyLocked = false, unlock = unlock
   }, [open]);
   useEffect(() => () => { gateOpen = true; recentUnlockAt = 0; }, []);
 
+  // Signing out deletes this phone's copy of the data, so the lock gives nothing away.
+  const signInAgain = () => {
+    void authService.logout().then(() => {
+      setLocked(false);
+      setFirstUnlockDone(true);
+    });
+  };
+  const lockScreen = <A01Locked failed={failed} onUnlock={() => void tryUnlock()} onUsePin={() => void tryUnlock()} onSignInAgain={noPhoneLock ? signInAgain : undefined} />;
+
   return (
     <View style={styles.root}>
       {started && firstUnlockDone ? (
@@ -149,13 +171,15 @@ export function AppLockGate({ children, initiallyLocked = false, unlock = unlock
           importantForAccessibility={locked ? 'no-hide-descendants' : 'auto'}
           testID="app-lock-content"
         >
-          <AppLockStateContext.Provider value={locked}>{children}</AppLockStateContext.Provider>
+          <AppLockStateContext.Provider value={locked}>
+            <LockCoverContext.Provider value={locked ? lockScreen : null}>{children}</LockCoverContext.Provider>
+          </AppLockStateContext.Provider>
         </View>
       ) : null}
       {!started ? <View style={StyleSheet.absoluteFill} testID="app-lock-loading" /> : null}
       {locked ? (
         <View style={StyleSheet.absoluteFill} testID="app-lock-screen">
-          <A01Locked failed={failed} onUnlock={() => void tryUnlock()} onUsePin={() => void tryUnlock()} />
+          {lockScreen}
         </View>
       ) : null}
     </View>

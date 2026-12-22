@@ -1,0 +1,78 @@
+# Keyboard open on forms (T4-05, T4-26): Schedule page 2 "Amount at this time" and the height sheet. The screenshots are
+# the check: the focused field and the main button must be visible. Saves nothing.
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- tapOn:
+    id: "tab-bar-medicines"
+- tapOn:
+    id: "med-add"
+- tapOn:
+    id: "med-add-schedule"
+- extendedWaitUntil:
+    visible:
+      id: "med-m03-page1"
+    timeout: 15000
+- tapOn: "Medicine"
+- scrollUntilVisible:
+    element:
+      id: "med-name"
+    direction: DOWN
+- tapOn:
+    id: "med-name"
+- inputText: "Testmed K"
+- takeScreenshot: f-kb-01-schedule-name
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "med-amount"
+    direction: DOWN
+- tapOn:
+    id: "med-amount"
+- inputText: "1"
+- takeScreenshot: f-kb-02-schedule-amount
+- hideKeyboard
+- tapOn:
+    text: "tablet.*"
+    optional: true
+- tapOn:
+    id: "med-m03-next"
+- scrollUntilVisible:
+    element:
+      id: "med-time-0"
+    direction: DOWN
+- tapOn:
+    id: "med-time-0"
+- tapOn:
+    id: "med-time-0-done"
+- tapOn:
+    id: "med-time-amount-0"
+    optional: true
+- takeScreenshot: f-kb-03-time-amount
+- assertVisible:
+    id: "med-m03-next"
+- hideKeyboard
+- launchApp:
+    clearState: false
+    stopApp: true
+- tapOn:
+    id: "tab-bar-profile"
+- tapOn:
+    id: "profile-row-health"
+- tapOn:
+    id: "health-height"
+- extendedWaitUntil:
+    visible:
+      id: "height-cm"
+    timeout: 15000
+- tapOn:
+    id: "height-cm"
+- takeScreenshot: f-kb-04-height-sheet
+- assertVisible:
+    id: "height-sheet-confirm"

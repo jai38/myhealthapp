@@ -2,6 +2,7 @@
 // ayoreni-docs docs/contracts/api.md "Phone sign-in"). No React, no clock reads: dates and
 // times are parameters.
 import type { StringKey } from '../../design/strings';
+import { t } from '../../design/strings';
 
 /** Versions of the texts the user agrees to; sent to the server and recorded with a time. */
 export const TERMS_VERSION = '2026-11-terms-privacy-v1';
@@ -20,6 +21,8 @@ export const MIN_AGE_YEARS = 18;
  */
 export function normalizeIndianMobile(input: string): string | null {
   let digits = (input ?? '').replace(/[^\d+]/g, '');
+  // "0091 …": the international prefix written as 00.
+  if (digits.startsWith('0091')) digits = `+${digits.slice(2)}`;
   if (digits.startsWith('+91')) digits = digits.slice(3);
   digits = digits.replace(/\+/g, '');
   if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
@@ -221,4 +224,11 @@ export function formatRecoveryCode(input: string): string {
 
 export function isCompleteRecoveryCode(formatted: string): boolean {
   return formatted.replace(/-/g, '').length === 16;
+}
+
+/** "30 seconds", "1 hour", "24 hours": the server's wait, rounded up, in words (T3-15). 10 minutes when it says none. */
+export function waitWords(seconds: number | undefined): string {
+  const s = seconds && seconds > 0 ? Math.ceil(seconds) : 600;
+  const [n, unit] = s < 60 ? [s, 'second' as const] : s < 3600 ? [Math.ceil(s / 60), 'minute' as const] : [Math.ceil(s / 3600), 'hour' as const];
+  return n === 1 ? t(`wait.${unit}`) : t(`wait.${unit}s`, { count: n });
 }

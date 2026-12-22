@@ -2,6 +2,8 @@
 // Schedule (PUT /courses/:id/schedule, a new version from now) and Start a New Course (POST
 // /courses/:id/new-course). Confirm is one tap and idempotent: a second tap while saving is ignored.
 // Nothing is sent until Confirm, and no time is ever filled in for the person (B1, D5).
+import { useUnsaved } from '../shell/useUnsaved';
+import { useHardwareBack } from '../shell/useHardwareBack';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { t, type StringKey } from '../../design/strings';
@@ -25,6 +27,7 @@ import { Skeleton } from '../../design/components/Feedback/Skeleton';
 import { View } from 'react-native';
 import { ChangedElsewhereBanner, RefreshLoseSheet, isChangedElsewhere, useChangedElsewhere } from '../system/ChangedElsewhere';
 import { systemNow } from '../../services/time/system-now';
+import { useClientCourseId } from './useClientCourseId';
 
 export type ScheduleMode = 'add' | 'edit' | 'new' | 'start';
 
@@ -106,6 +109,7 @@ export function ScheduleContainer({
   const [saveFailed, setSaveFailed] = useState<string | null>(null);
   const [duplicate, setDuplicate] = useState<DuplicateCheck>({ kind: 'checking' });
   const busy = useRef(false);
+  const withCourseId = useClientCourseId();
   const [baseName, setBaseName] = useState('');
   // D15: the updatedAt of the last read of the course, sent as If-Match with Edit Schedule.
   const updatedAt = useRef<string | null>(null);
@@ -214,7 +218,7 @@ export function ScheduleContainer({
         notices.set({ message: t('med.m03.dup.timeAdded', { name: mergeInput.name }) });
         nav.openCourse(mergeInput.courseId);
       } else if (mode === 'add') {
-        const made = await api.createCourse(createBody(draft, timeZone));
+        const made = await api.createCourse(withCourseId(createBody(draft, timeZone)));
         notices.set({ message: t('med.m03.added', { name: made.nameAsWritten }) });
         nav.leave();
       } else if (mode === 'start' && courseId) {
@@ -249,6 +253,9 @@ export function ScheduleContainer({
     // Stay "saving" after success: the screen is leaving, and a second tap must not send again.
     busy.current = true;
   };
+
+  useHardwareBack(back);
+  useUnsaved(draft !== null && mode === 'add' && draftIsDirty(draft, today));
 
   if (!draft) {
     return (

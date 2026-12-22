@@ -3,6 +3,7 @@
 // Nothing is pre-filled that the person did not choose: dose times start empty (B1, D5), the
 // "every few hours" from and to start empty, and the reminders switch starts off and asks for no permission. The reaction
 // warning for a recorded reaction is Phase 7; `reactionSlot` is its hook and is empty here.
+import { KeyboardAvoider } from '../../design/components/Containers/KeyboardAvoider';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { MedicineIcon } from '../../design/components/Foundations/MedicineIcon';
@@ -187,7 +188,7 @@ function DuplicateChoice({ dup, name, gate, onView }: { dup: Extract<DuplicateCh
 export function ScheduleView(p: ScheduleViewProps) {
   const title = p.mode === 'edit' ? t('med.m03.titleEdit') : p.mode === 'start' ? (p.page === 3 ? t('med.m03.reviewStartTitle', { name: p.draft.name.trim() }) : t('med.m03.titleStart')) : p.mode === 'new' ? t('med.m03.titleNew') : p.page === 3 ? t('med.m03.reviewTitle') : t('med.m03.title');
   return (
-    <View style={partStyles.fill} testID={`med-m03-page${p.page}`}>
+    <KeyboardAvoider style={partStyles.fill} testID={`med-m03-page${p.page}`}>
       <PageHeader title={title} onBack={p.onBack} />
       <View style={styles.stepper}>
         <LabelledSteps testID="med-m03-steps" steps={stepNames()} current={p.page - 1} />
@@ -210,7 +211,7 @@ export function ScheduleView(p: ScheduleViewProps) {
         onClose={p.onKeepEditing}
         testID="med-m03-discard"
       />
-    </View>
+    </KeyboardAvoider>
   );
 }
 

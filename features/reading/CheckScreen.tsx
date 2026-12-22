@@ -1,6 +1,7 @@
 // 3C Check what we read: the shell around a type's review (S-RX-03 §6, §10 and v1.1 to v1.8). The
 // header, the type with Change, View Original, the progress line, the type's disclaimer, and the
 // pinned Save Record. The body is the per-type review from the registry (checkViews.tsx).
+import { KeyboardAvoider } from '../../design/components/Containers/KeyboardAvoider';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Button } from '../../design/components/Actions/Button';
@@ -58,7 +59,7 @@ export function CheckScreen(p: CheckScreenProps) {
   const scrollRef = React.useRef<ScrollView>(null);
   const itemsY = React.useRef(0);
   return (
-    <View style={styles.fill} testID="check-screen">
+    <KeyboardAvoider style={styles.fill} testID="check-screen">
       <ScreenHeader
         title={t(titleKey)}
         onBack={p.onBack}
@@ -66,7 +67,7 @@ export function CheckScreen(p: CheckScreenProps) {
           // The board has "Original" as a small pill at the top right of the header (R03 check).
           <View style={styles.headRight}>
             {review.restricted ? <Icon name="lock-closed-outline" size="md" color={c.text.secondary} /> : null}
-            <Pressable testID="check-view-original" accessibilityRole="button" accessibilityLabel={t('reading.viewOriginal')} onPress={p.onViewOriginal} style={({ pressed }) => [styles.originalPill, { backgroundColor: c.bg.tintBlue }, pressed && styles.dim]}>
+            <Pressable testID="check-view-original" hitSlop={8} accessibilityRole="button" accessibilityLabel={t('reading.viewOriginal')} onPress={p.onViewOriginal} style={({ pressed }) => [styles.originalPill, { backgroundColor: c.bg.tintBlue }, pressed && styles.dim]}>
               <Icon name="images-outline" size="sm" color={c.text.link} />
               <Text variant="chip" style={{ color: c.text.link }}>
                 {t('reading.original')}
@@ -154,7 +155,7 @@ export function CheckScreen(p: CheckScreenProps) {
           />
         ) : null}
       </Footer>
-    </View>
+    </KeyboardAvoider>
   );
 }
 

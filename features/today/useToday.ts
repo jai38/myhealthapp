@@ -11,11 +11,12 @@ import { createSessionCache } from '../../services/auth/session-cache';
 import { medicinesApi, type MedicinesApi } from '../../services/medicines/medicines-service';
 import type { Dose, IntakeBody, Today } from '../../services/medicines/medicine-types';
 import { useConnectivity } from '../../services/network/useConnectivity';
-import { deviceTimeZone } from '../medicines/medicineFormat';
+import { dateInZone, deviceTimeZone } from '../medicines/medicineFormat';
 import { doseQueue, newClientEntryId, type DoseQueue, type QueuedDose, type RefusedDose } from '../../services/offline/dose-queue';
 import { createReplayer, doseReplayer, type Replayer } from '../../services/offline/dose-replay';
 import {
   QUEUED_ENTRY_PREFIX,
+  advanceStatuses,
   applyQueued,
   markTakenBody,
   todayScreenState,
@@ -39,6 +40,8 @@ export function clearTodayCache(): void {
 export interface UseTodayResult {
   screenState: TodayScreenState;
   today: Today | null;
+  /** Set when the day shown is an earlier one than the phone's and can't be refreshed: its date (T3-16). */
+  staleDay: string | null;
   isOffline: boolean;
   /** The last load failed (the cached day, if any, is still shown). */
   failed: boolean;
@@ -302,13 +305,21 @@ export function useToday(
   const dismissRefused = useCallback((id: string) => queue.dismissRefused(id), [queue]);
 
   // The day with the person's own unsent taps laid over it.
-  const today = useMemo(() => (rawToday ? applyQueued(rawToday, queued, nowMs) : null), [rawToday, queued, nowMs]);
+  // Offline or after a failed load, statuses follow the phone's clock (T3-16); online the server's word stands (D2).
+  const stale = offline || failed;
+  const today = useMemo(() => {
+    if (!rawToday) return null;
+    const day = applyQueued(rawToday, queued, nowMs);
+    return stale ? advanceStatuses(day, nowMs) : day;
+  }, [rawToday, queued, nowMs, stale]);
+  const staleDay = stale && today && today.date < dateInZone(nowMs, today.timeZone) ? today.date : null;
   const unsentKeys = useMemo(() => unsentDoseKeys(queued), [queued]);
 
   const screenState = todayScreenState({ today, failed, hasCourses });
   return {
     screenState,
     today,
+    staleDay,
     failed,
     isOffline: offline,
     lastUpdatedAt,

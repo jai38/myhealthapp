@@ -244,6 +244,6 @@ export function ManageProfilesScreen({ nav }: { nav: FamilyNav }) {
 const styles = StyleSheet.create({
   empty: { gap: space.sm, paddingVertical: space.md, paddingHorizontal: space.xs },
   pending: { gap: space.sm },
-  pendingActions: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  pendingActions: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', gap: space.md },
   stack: { gap: space.sm, paddingBottom: space.md },
 });

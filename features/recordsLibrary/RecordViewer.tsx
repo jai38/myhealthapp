@@ -1,6 +1,7 @@
 // The full-screen page viewer (R-DOC-02): pinch to zoom, swipe between pages, rotate. Pages come
 // from signed links that last 15 minutes at most; a link that has run out is fetched again, and
 // nothing is saved to the photo library or kept on disk (D4).
+import { LockAware } from '../../design/components/Containers/LockAware';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -91,6 +92,7 @@ export function RecordViewer({ visible, pages: filePages, startIndex, cache, onC
 
   return (
     <Modal visible={visible} animationType="fade" onRequestClose={onClose} testID="viewer">
+<LockAware>
       <SafeAreaView style={[styles.fill, { backgroundColor: c.bg.viewer }]} testID="viewer-backdrop">
         <View style={styles.bar}>
           <HeaderIcon onViewer testID="viewer-close" icon="close" label={t('viewer.close')} onPress={onClose} />
@@ -162,7 +164,8 @@ export function RecordViewer({ visible, pages: filePages, startIndex, cache, onC
           </Text>
         </View>
       </SafeAreaView>
-    </Modal>
+    </LockAware>
+</Modal>
   );
 }
 

@@ -2,6 +2,7 @@
 // slots (slots.ts) and makes the phone's scheduled notifications match, idempotently. It writes nothing to
 // the server: no intake, no course, nothing. A reminder is a prompt; only the person's own action on a dose
 // ever records one (rules 14 and 15). Medicine names never leave the phone.
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from 'react-native';
 import { authService } from '../auth/auth-service';
 import { api as appApi } from '../api/client';
@@ -23,8 +24,9 @@ import {
 } from './native';
 import { resetTodayCardDismissal } from './dismissal';
 import { canNotify, onPermissionGranted } from './permission';
+import { recordedDoses } from './recorded';
 import { loadShowMedicineNames, resetShowMedicineNames, showMedicineNames, subscribeShowNames } from './settings';
-import { planSlots, remindsAt, SLOT_PREFIX, type ReminderCourse, type ReminderSlot } from './slots';
+import { instantOf, planSlots, remindsAt, SLOT_PREFIX, type ReminderCourse, type ReminderSlot } from './slots';
 
 export const SNOOZE_PREFIX = 'ayo-snz-';
 export const SNOOZE_SECONDS = 15 * 60;
@@ -38,6 +40,34 @@ export interface EngineDeps {
   showNames: () => boolean;
   remindersOnThisPhone: () => Promise<boolean>;
   canNotify: () => Promise<boolean>;
+  /** Who is signed in, to drop what was scheduled for someone else (T3-13). */
+  userId: () => string | null;
+  /** Doses that already have an entry: from today's answer and from this phone (T3-12, T5-12). */
+  loadRecorded: (courses: ReadonlyArray<ReminderCourse>) => Promise<{ courseId: string; at: number }[]>;
+}
+
+/** Whose reminders are on the phone. Not wiped with the session: it is needed after the session has expired. */
+export const OWNER_KEY = '@ayoreni/reminders-owner';
+
+export async function loadRecordedDoses(courses: ReadonlyArray<ReminderCourse>): Promise<{ courseId: string; at: number }[]> {
+  const out: { courseId: string; at: number }[] = [];
+  for (const d of await recordedDoses()) {
+    const zone = courses.find((c) => c.id === d.courseId)?.schedule?.timeZone;
+    if (!zone) continue;
+    const [h, m] = d.time.split(':').map(Number) as [number, number];
+    const at = h === 24 ? instantOf(d.date, 23, 60, zone) : instantOf(d.date, h, m, zone);
+    if (at !== null) out.push({ courseId: d.courseId, at });
+  }
+  try {
+    // Doses recorded elsewhere (another phone, a manager). Offline, what this phone knows stands.
+    const own = getActingProfile()?.ownProfileId;
+    const today = await (own ? createMedicinesApi(appApi.forProfile(own)) : medicinesApi).getToday(deviceZone());
+    const doses = [...today.groups.flatMap((g) => g.doses), ...today.compact.flatMap((c) => c.doses)];
+    for (const d of doses) if (d.entry) out.push({ courseId: d.courseId, at: Date.parse(d.scheduledAt) });
+  } catch {
+    // Nothing more to go on.
+  }
+  return out;
 }
 
 export interface RefreshResult {
@@ -72,9 +102,11 @@ const defaultDeps: EngineDeps = {
   showNames: showMedicineNames,
   remindersOnThisPhone,
   canNotify,
+  userId: () => authService.getSession()?.userId ?? null,
+  loadRecorded: loadRecordedDoses,
 };
 
-type ScheduledRequest = { identifier: string; content?: { data?: { courseIds?: unknown } | null } };
+type ScheduledRequest = { identifier: string; content?: { data?: { courseIds?: unknown; doseAt?: unknown } | null } };
 
 export function createReminderEngine(overrides: Partial<EngineDeps> = {}) {
   const deps: EngineDeps = { ...defaultDeps, ...overrides };
@@ -125,6 +157,20 @@ export function createReminderEngine(overrides: Partial<EngineDeps> = {}) {
     configureForegroundHandler();
     await ensureSetup();
 
+    // Another person signed in after a session expired (which keeps reminders): the last person's go first (T3-13).
+    const user = deps.userId();
+    if (user) {
+      const owner = await AsyncStorage.getItem(OWNER_KEY).catch(() => null);
+      if (owner && owner !== user) {
+        const stale = (await scheduled()).map((n) => n.identifier);
+        await cancel(stale.filter((id) => id.startsWith(SLOT_PREFIX) || id.startsWith(SNOOZE_PREFIX)));
+        await N.dismissAllNotificationsAsync?.().catch(() => {});
+        // The last person's "Not now" on the reminders card is not this person's (T3-33).
+        void resetTodayCardDismissal();
+      }
+      if (owner !== user) await AsyncStorage.setItem(OWNER_KEY, user).catch(() => {});
+    }
+
     // Not allowed to notify: nothing can ring, and we never ask here. Leave what exists as it is.
     if (!(await deps.canNotify())) return { outcome: 'skipped', scheduled: 0 };
 
@@ -145,7 +191,8 @@ export function createReminderEngine(overrides: Partial<EngineDeps> = {}) {
       return { outcome: 'skipped', scheduled: 0 }; // offline: what is scheduled keeps ringing
     }
 
-    const plan = planSlots(courses, { now: deps.now(), showNames: deps.showNames(), displayZone: deps.displayZone() });
+    const done = new Set((await deps.loadRecorded(courses).catch(() => [])).map((d) => `${d.courseId}|${d.at}`));
+    const plan = planSlots(courses, { now: deps.now(), showNames: deps.showNames(), displayZone: deps.displayZone(), recorded: done });
     const want = new Map(plan.slots.map((s) => [s.id, s]));
     const have = new Set(ours.map((n) => n.identifier));
 
@@ -156,7 +203,11 @@ export function createReminderEngine(overrides: Partial<EngineDeps> = {}) {
       snoozes
         .filter((n) => {
           const ids = n.content?.data?.courseIds;
-          return Array.isArray(ids) && !ids.some((id) => live.has(String(id)));
+          const doseAt = n.content?.data?.doseAt;
+          if (!Array.isArray(ids)) return false;
+          // Every medicine of the snoozed reminder was recorded for that time: it must not ring again (T3-12).
+          if (typeof doseAt === 'number' && ids.length > 0 && ids.every((id) => done.has(`${String(id)}|${doseAt}`))) return true;
+          return !ids.some((id) => live.has(String(id)));
         })
         .map((n) => n.identifier),
     );
@@ -278,6 +329,9 @@ export async function handleReminderResponse(res: ResponseLike, openToday: () =>
     const N = getNotifications();
     if (!N) return;
     const types = N.SchedulableTriggerInputTypes ?? { TIME_INTERVAL: 'timeInterval' };
+    // The minute of the dose the reminder was for, from its id, or the one an earlier snooze carried.
+    const slot = new RegExp(`^${SLOT_PREFIX}dose-(\\d+)-`).exec(res.notification?.request?.identifier ?? '');
+    const doseAt = slot ? Number(slot[1]) * 60_000 : (data as { doseAt?: unknown }).doseAt;
     try {
       await N.scheduleNotificationAsync({
         identifier: `${SNOOZE_PREFIX}${Date.now().toString(36)}`,
@@ -285,7 +339,7 @@ export async function handleReminderResponse(res: ResponseLike, openToday: () =>
           title: content?.title ?? '',
           ...(content?.body ? { body: content.body } : {}),
           sound: 'default',
-          data: { type: TYPE_DOSE, courseIds: Array.isArray(data.courseIds) ? data.courseIds : [] },
+          data: { type: TYPE_DOSE, courseIds: Array.isArray(data.courseIds) ? data.courseIds : [], ...(typeof doseAt === 'number' ? { doseAt } : {}) },
           categoryIdentifier: CATEGORY_MEDICINE,
           interruptionLevel: 'timeSensitive',
         },
@@ -354,7 +408,8 @@ export function startReminders(engine = reminderEngine): () => void {
       // refresh the server refused (refresh token expired, this device revoked). Only an explicit sign-out
       // (logout) or the server saying the account is inactive (401 ACCOUNT_INACTIVE, Phase 10 D5/D12)
       // cancels them; the wipe in auth-service.ts follows the same rule.
-      void removePushToken();
+      // Sign-out removes the token itself while it still has a session (T3-30); only a direct switch needs it here.
+      if (switched) void removePushToken();
       void resetShowMedicineNames();
       void resetTodayCardDismissal();
       void engine.cancelAll();

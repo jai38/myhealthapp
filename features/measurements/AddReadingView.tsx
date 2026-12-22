@@ -3,6 +3,7 @@
 // chips, timing, notes, and Save with Save & Add Another. While a check card shows ("Check this number."
 // or "You already added this reading.") the bottom buttons are hidden: only its own buttons remain
 // (§13.3). Nothing here judges a value (AT-HM-08). The same form edits a reading the person added.
+import { maxFontScaleFor } from '../../design/typography';
 import React, { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
@@ -99,6 +100,7 @@ function ValueBox({
       </Text>
       <View style={[styles.box, { backgroundColor: c.bg.surface, borderColor: hasError ? c.text.error : c.bg.divider }]}>
         <TextInput
+          maxFontSizeMultiplier={maxFontScaleFor('body')}
           testID={testID}
           accessibilityLabel={`${label}, ${unit}`}
           value={value}

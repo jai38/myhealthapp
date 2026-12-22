@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { KeyboardAvoider } from '../Containers/KeyboardAvoider';
+import { LockAware } from '../Containers/LockAware';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Icon, Text } from '../Foundations';
 import { elevation, radius, size, space } from '../../tokens';
@@ -65,7 +67,8 @@ export function SelectSheet({
       </Pressable>
 
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-        <View style={styles.modalRoot}>
+<LockAware>
+        <KeyboardAvoider style={styles.modalRoot}>
           {/* Tap-outside to close; hidden from screen readers, which use the Close button. */}
           <Pressable
             accessible={false}
@@ -118,8 +121,9 @@ export function SelectSheet({
               </Text>
             </Pressable>
           </View>
-        </View>
-      </Modal>
+        </KeyboardAvoider>
+      </LockAware>
+</Modal>
     </View>
   );
 }

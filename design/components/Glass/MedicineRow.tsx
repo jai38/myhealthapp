@@ -1,6 +1,6 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import type { DoseDisplayState } from '../../status';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { doseStatusDisplay, type DoseDisplayState } from '../../status';
 import { radius, size, space } from '../../tokens';
 import { useTheme } from '../../theme';
 import { STACK_AT_FONT_SCALE, useFontScale } from '../../useFontScale';
@@ -11,6 +11,9 @@ import type { MedicineForm } from '../Foundations/iconNames';
 import { Text } from '../Foundations/Text';
 import { DoseChip } from './DoseChip';
 import { chipSubLine } from './glassStyle';
+
+/** Under this window width the status goes below the name. */
+export const NARROW_ROW_WIDTH = 380;
 
 export interface MedicineRowProps {
   name: string;
@@ -50,10 +53,17 @@ export function MedicineRow({
   testID,
 }: MedicineRowProps) {
   const { color: c } = useTheme();
-  const stacked = useFontScale() > STACK_AT_FONT_SCALE;
+  // Android's "Large" is 1.3 itself, and on a 360 dp phone the side-by-side row leaves the name about 60 dp (T4-01).
+  const { width } = useWindowDimensions();
+  const stacked = useFontScale() >= STACK_AT_FONT_SCALE || width < NARROW_ROW_WIDTH;
   // ST-01: a snooze has no word of its own. A snoozed dose keeps Due now, with its "Reminder again at" line.
   const shown: DoseDisplayState = state.kind === 'snoozed' ? { kind: 'dueNow', remindAt: state.remindAt } : state;
   const sub = chipSubLine(shown, formatTime);
+  const word = doseStatusDisplay(shown, formatTime);
+  // TalkBack reads the button as one thing, so its name carries the time, amount and status, not only the name (T4-04).
+  const spoken = [name, detail, supplement ? t('dose.supplement') : null, word ? t(word.labelKey, word.labelParams) : null, sub, by ? t('fam.by', { name: by }) : null, unsentLabel, hint]
+    .filter(Boolean)
+    .join(', ');
   const status = (
     <View style={[styles.status, stacked && styles.statusStacked]}>
       <DoseChip state={shown} formatTime={formatTime} wordOnly testID={testID && `${testID}-status`} />
@@ -87,7 +97,7 @@ export function MedicineRow({
       <Pressable
         testID={testID && `${testID}-open`}
         accessibilityRole="button"
-        accessibilityLabel={name}
+        accessibilityLabel={spoken}
         accessibilityHint={hint}
         disabled={!onPress}
         onPress={onPress}

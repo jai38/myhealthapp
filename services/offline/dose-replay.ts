@@ -3,8 +3,8 @@
 // of its own: it only sends what the person explicitly tapped (rule 14); the entry carries the tap time, so a late
 // send keeps the time the person tapped.
 //
-// A network failure, a server error or a 401 stops the run and keeps the entry for the next one. A refusal
-// (409 INTAKE_EXISTS, 404, any other 4xx) removes it from the queue and makes it a refused item the person sees:
+// A network failure, a server error, a 401, "update the app" or an account-level 403 stops the run and keeps the entry
+// for the next one. A refusal (409 INTAKE_EXISTS, 404, any other 4xx with an API error code) removes it from the queue and makes it a refused item the person sees:
 // the server's entry wins and nothing is dropped without saying so (ED-01 §6).
 import { ApiError } from '../api/client';
 import { api as appApi } from '../api/client';
@@ -39,6 +39,10 @@ export function classify(e: unknown): 'later' | RefusedReason {
   if (!(e instanceof ApiError)) return 'later';
   const s = e.statusCode;
   if (s === 0 || s >= 500 || s === 401 || s === 408 || s === 429) return 'later';
+  // An answer that is not about this dose never throws it away (T3-05): a reply with no API error code (a firewall or
+  // gateway page), "update the app", or a 403 about the account. Only View only refuses the dose itself.
+  if (e.code === 'HTTP_ERROR' || e.code === 'UNKNOWN_ERROR') return 'later';
+  if (s === 426 || (s === 403 && e.code !== 'VIEW_ONLY')) return 'later';
   if (s === 404) return 'gone';
   if (s === 409 && e.code === 'INTAKE_EXISTS') return 'exists';
   return 'rejected';

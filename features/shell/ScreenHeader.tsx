@@ -39,7 +39,7 @@ export function ScreenHeader({ title, variant = 'title', right, switcher = true,
       ) : (
         <View style={styles.large}>
           {switcher ? <HeaderSwitcher /> : null}
-          <Text variant="display" numberOfLines={1} accessibilityRole="header" style={styles.largeTitle} testID={testID}>
+          <Text variant="display" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityRole="header" style={styles.largeTitle} testID={testID}>
             {title}
           </Text>
           {right ? <View style={styles.right}>{right}</View> : null}

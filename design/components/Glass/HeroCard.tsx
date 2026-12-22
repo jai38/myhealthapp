@@ -1,4 +1,5 @@
 import React from 'react';
+import { STACK_AT_FONT_SCALE, useFontScale } from '../../useFontScale';
 import { StyleSheet, View } from 'react-native';
 import { darkHeroEdge, layout, radius, space } from '../../tokens';
 import { useTheme } from '../../theme';
@@ -40,6 +41,7 @@ export function heroEndColor(mid: string, teal: string): string {
 // v4 hero: blue to teal gradient, white text kept in the left 60% (the blue side), ring on the right.
 export function HeroCard({ label, headline, lines = [], taken, total, pill, testID }: HeroCardProps) {
   const { name, color: c, shadow } = useTheme();
+  const stacked = useFontScale() >= STACK_AT_FONT_SCALE;
   return (
     <View
       testID={testID}
@@ -57,8 +59,8 @@ export function HeroCard({ label, headline, lines = [], taken, total, pill, test
           { offset: 1, color: heroEndColor(c.hero.mid, c.hero.to) },
         ]}
       />
-      <View style={styles.row}>
-        <View style={styles.words}>
+      <View style={[styles.row, stacked && styles.rowStacked]}>
+        <View style={[styles.words, stacked && styles.wordsStacked]}>
           <Text variant="overline" style={{ color: c.text.inverse }}>
             {label}
           </Text>
@@ -102,6 +104,8 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   words: { flex: 1, gap: space.xs },
+  rowStacked: { flexDirection: 'column', alignItems: 'flex-start' },
+  wordsStacked: { flex: 0, alignSelf: 'stretch' },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',

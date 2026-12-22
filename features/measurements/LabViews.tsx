@@ -2,6 +2,7 @@
 // containers are in Lab.tsx. Lab results are listed, never charted (D3). Every value, range and flag is the
 // lab's own, as printed, and the app never says high, low or normal itself (AT-HM-08); a result is corrected
 // only on its record (AT-HM-07), so nothing here edits.
+import { maxFontScaleFor } from '../../design/typography';
 import React from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
@@ -122,6 +123,7 @@ export function LabSectionView(p: LabSectionViewProps) {
         <>
           {showSearch ? (
             <TextInput
+              maxFontSizeMultiplier={maxFontScaleFor('body')}
               testID="lab-search"
               accessibilityLabel={t('hm.lab.search')}
               placeholder={t('hm.lab.searchPlaceholder')}

@@ -173,7 +173,7 @@ export function NotificationRow({ row, busy = false, onOpen, onMenu, onAction, o
                 accessibilityRole="button"
                 accessibilityLabel={t('nb.row.more', { title: row.title })}
                 onPress={() => onMenu(row)}
-                hitSlop={{ top: 2, bottom: 2, left: 2, right: 2 }}
+                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                 style={styles.menu}
               >
                 <Icon name="ellipsis-horizontal" size="md" color={c.text.secondary} />

@@ -256,7 +256,8 @@ describe('keyed to the user, cleared on sign-out (rules 14, 15; D12; AT-ED-11)',
     for (let i = 0; i < 4; i += 1) await queue.enqueueRecord({ ...d1, scheduledTime: `0${i}:00`, status: 'taken' }, at('08:05'));
     expect(await queue.count()).toBe(4);
     expect(storage.map.has(DOSE_QUEUE_META_KEY)).toBe(true);
-    expect(storage.map.has(doseQueueChunkKey(0))).toBe(true);
+    // The copy may be in either half of the chunk keys (T3-06).
+    expect([...storage.map.keys()].some((k) => k.startsWith('dose_queue_') && k !== DOSE_QUEUE_META_KEY)).toBe(true);
     await clearDoseQueue(storage);
     expect(storage.map.size).toBe(0);
     await queue.clear();

@@ -89,7 +89,7 @@ export function TabBar({ active, onSelect, testID }: TabBarProps) {
                 )}
               </View>
               {/* The tab style caps system text at TAB_LABEL_MAX_SCALE (typography.ts). */}
-              <Text variant="tab" style={{ color: fg }} numberOfLines={1}>
+              <Text variant="tab" style={{ color: fg }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
                 {t(tab.labelKey)}
               </Text>
             </Pressable>

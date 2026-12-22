@@ -724,6 +724,7 @@ describe('After a new-phone sign-in (A03 → A02 → sign out phones you don’t
     await fireEvent.press(await screen.findByTestId('a03-recovery'));
     await fireEvent.changeText(screen.getByTestId('a02-input'), 'K7QF29XDM4PN8RWC');
     await fireEvent.press(screen.getByTestId('a02-submit'));
+    await fireEvent.press(await screen.findByTestId('a02-set-up'));
     await fireEvent.press(await screen.findByTestId('a02-saved'));
     await fireEvent.press(screen.getByTestId('a02-continue'));
   }

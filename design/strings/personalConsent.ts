@@ -58,6 +58,8 @@ export const personalConsentStrings = {
   'consentPrefs.aiWithdrawTitle': 'Turn off AI reading?',
 
   // ---- The re-consent sheet (D7) ----
+  'reconsent.againTitle': 'Agree to health data consent',
+  'reconsent.againBody': 'Ayoreni has no health data consent from you at the moment. Read it and agree to keep using your health records.',
   'reconsent.title': 'We’ve updated our health data consent',
   'reconsent.body': 'Please read it and agree again to keep your health records in Ayoreni.',
   'reconsent.read': 'Read the consent',

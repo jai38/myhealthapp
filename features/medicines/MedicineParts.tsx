@@ -1,4 +1,5 @@
 // Shared parts of the medicine screens (M01 to M04), on the v4 theme. Views only: no data, no clock.
+import { useKeyboardOpen } from '../signin/S01Illustration';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { GlassCard } from '../../design/components/Glass';
@@ -82,6 +83,7 @@ export function LabelledSteps({ steps, current, testID }: { steps: string[]; cur
 /** The pinned bottom of a form: an optional text link, the line that names what is missing, then the full-width button. */
 export function PinnedFooter({ children, hint, hintTestID = 'med-footer-hint', back, testID }: { children: React.ReactNode; hint?: string | null; hintTestID?: string; back?: { label: string; onPress: () => void; testID?: string }; testID?: string }) {
   const { color: c } = useTheme();
+  const keyboardOpen = useKeyboardOpen();
   return (
     <View style={[styles.footer, { borderTopColor: c.bg.divider }]} testID={testID}>
       {back ? (
@@ -91,7 +93,7 @@ export function PinnedFooter({ children, hint, hintTestID = 'med-footer-hint', b
           </Text>
         </Pressable>
       ) : null}
-      {hint ? (
+      {hint && !keyboardOpen ? (
         <Text variant="caption" align="center" style={{ color: c.text.secondary }} testID={hintTestID} accessibilityLiveRegion="polite">
           {hint}
         </Text>
@@ -158,7 +160,8 @@ export function CourseRow({
   const supplement = course.kind === 'supplement';
   const meta = [course.strength, course.form].filter((x): x is string => !!x).join(' · ');
   const line = [meta, detailLine].filter(Boolean).join(' · ');
-  const a11y = t('med.row.open', { name: course.nameAsWritten, detail: [line, extra].filter(Boolean).join(', ') });
+  const flags = [supplement ? t('dose.supplement') : null, course.reactionOnRecord ? t('med.flag.reaction') : null];
+  const a11y = t('med.row.open', { name: course.nameAsWritten, detail: [line, extra, ...flags].filter(Boolean).join(', ') });
   const tagText = [supplement ? t('dose.supplement') : null, course.source === 'ADDED_BY_YOU' || course.source === 'RECORDED' ? t('med.addedByYou') : null].filter(Boolean).join(' · ');
   const tag = tagText ? (
     <View style={[styles.rowTag, stacked && styles.rowTagStacked, { backgroundColor: c.dose.upcoming.bg }]} testID={`${id}-tag`}>

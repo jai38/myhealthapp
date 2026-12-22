@@ -15,7 +15,7 @@ import { setNotificationsModuleForTesting } from '../services/reminders/native';
 const ok = (body: unknown) =>
   ({ ok: true, status: 200, json: async () => body, text: async () => '' }) as unknown as Response;
 const status = (code: number) =>
-  ({ ok: false, status: code, json: async () => ({}), text: async () => '' }) as unknown as Response;
+  ({ ok: false, status: code, json: async () => ({ error: { code: 'UNAUTHORIZED', message: 'x' } }), text: async () => '', clone() { return this; } }) as unknown as Response;
 
 const refreshBody = (n: number) =>
   ok({

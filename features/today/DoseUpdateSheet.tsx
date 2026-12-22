@@ -148,6 +148,8 @@ export function DoseUpdateSheet({
   };
 
   const ready = canSave(draft) && buildDoseUpdate(draft, dose, nowMs) !== null && !saving;
+  // T3-29: a time after the phone's clock can't be saved; say so instead of a silent, disabled Save.
+  const clockBehind = draft.choice === 'took' && canSave(draft) && buildDoseUpdate(draft, dose, nowMs) === null;
   const save = async () => {
     const request = buildDoseUpdate(draft, dose, nowMs);
     if (!request) return;
@@ -175,6 +177,11 @@ export function DoseUpdateSheet({
       testID="dose-update"
     >
       <View style={styles.body}>
+        {clockBehind ? (
+          <Text variant="callout" style={{ color: c.text.error }} testID="dose-update-clock" accessibilityRole="alert">
+            {t('doseUpdate.timeAhead')}
+          </Text>
+        ) : null}
         <GlassCard testID="dose-update-medicine">
           <View style={styles.medicine}>
             <View style={[styles.tile, { backgroundColor: supplement ? c.bg.tintTeal : c.bg.tintBlue }]}>

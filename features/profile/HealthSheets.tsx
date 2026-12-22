@@ -6,6 +6,7 @@
 //
 // A value is checked against its limits before it is sent. Out of range is refused, never
 // rounded or guessed (rule 13). A failed save keeps what was typed (PR-03 §5).
+import { maxFontScaleFor } from '../../design/typography';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { PrimaryButton } from '../../design/components/Glass';
@@ -93,6 +94,7 @@ function NumberBox({
   return (
     <View style={[styles.box, { backgroundColor: c.bg.surface, borderColor: hasError ? c.text.error : c.bg.divider }]}>
       <TextInput
+        maxFontSizeMultiplier={maxFontScaleFor('body')}
         testID={testID}
         accessibilityLabel={label}
         value={value}
