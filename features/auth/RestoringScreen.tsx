@@ -5,7 +5,7 @@ import { space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 
-// Shown while the saved session loads. White with the gradient mark, like the native splash.
+// Shown while the saved session loads. Full-colour mark, like the native splash.
 export function RestoringScreen() {
   const { color } = useTheme();
   return (
