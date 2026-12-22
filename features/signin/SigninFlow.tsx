@@ -898,7 +898,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
     case 'KEEP':
       return (
         <FamilyScreen testID="keep-step" title={t('fam.keep.title')} lead={t('fam.keep.sub')}>
-          <WhoKeepsAccessBody onDone={() => dispatch({ type: 'KEEP_DONE' })} />
+          <WhoKeepsAccessBody skipWhenEmpty onDone={() => dispatch({ type: 'KEEP_DONE' })} />
         </FamilyScreen>
       );
     case 'DONE':

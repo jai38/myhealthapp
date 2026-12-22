@@ -170,7 +170,7 @@ describe('the bell', () => {
     const labels = new Map([['p1', 'Mom']]);
     expect(familyRowText(item({ type: 'family_not_confirmed', params: { name: 'Mom Test', profileId: 'p1', doseTime: '8:00 AM' } }), labels)!.title).toBe('Mom’s 8:00 AM dose isn’t confirmed yet');
     expect(familyRowText(item({ type: 'family_not_confirmed', params: { name: 'Mom Test', profileId: 'p1' } }), labels)!.title).toBe('Mom’s dose isn’t confirmed yet');
-    expect(familyRowText(item({ type: 'family_turns_18', params: { name: 'Riya Test' } }))!.detail).toBe('Riya Test can then take over their own profile.');
+    expect(familyRowText(item({ type: 'family_turns_18', params: { name: 'Riya Test' } }))!.detail).toBe('At 18, Riya Test controls their own health record and your access ends.');
   });
   it('keeps the server’s text when it names nobody', () => {
     expect(rowOf(item({ type: 'family_request', title: 'Asha wants to manage your profile' }), { nowMs: 0, zone: 'UTC', courseNames: new Map() }).title).toBe('Asha wants to manage your profile');
@@ -188,5 +188,13 @@ describe('the bell', () => {
   it('colours a request amber and keeps unknown opens null for other types', () => {
     expect(toneFor('family_request')).toBe('amber');
     expect(openTarget(item({ type: 'record_ready', opens: 'mystery' }))).toBeNull();
+  });
+});
+
+describe('turning 18: the former guardian’s bell', () => {
+  const ended = { type: 'family_claimed', title: 'server title', detail: 'server detail', opens: 'family_access', params: { outcome: 'ended_at_18', name: 'Riya Test' } };
+  it('says the young adult controls the record and can invite them back, and opens Family & profiles', () => {
+    expect(familyRowText(ended as never)).toEqual({ title: 'Riya Test turned 18, so your access has ended', detail: 'Riya Test now controls their health record and can invite you back.' });
+    expect(familyTarget(ended as never, [])).toEqual({ kind: 'manage' });
   });
 });

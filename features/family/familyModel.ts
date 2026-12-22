@@ -218,6 +218,9 @@ export const isActive = (p: ManagedProfile): boolean => p.status === 'ACTIVE';
 export const canOpenProfile = (p: ManagedProfile): boolean => p.status === 'ACTIVE' && p.available && p.paused !== true;
 export const isChildProfile = (p: ManagedProfile): boolean => p.kind === 'DEPENDENT' && p.dependent !== null;
 
+/** "Riya" from "Riya Test"; "Your child" when the server has no name for them. */
+export const firstName = (name: string | null | undefined): string => name?.trim().split(/\s+/)[0] || t('fam.turned18.fallbackName');
+
 /** What the requester calls this person ("Mom"), else their real name. The owner never sees `displayName`. */
 export const profileLabel = (p: Pick<ManagedProfile, 'name' | 'displayName'>): string => (p.displayName?.trim() ? p.displayName.trim() : p.name);
 
@@ -307,7 +310,9 @@ export function familyRowText(
       if (!name || !outcome) return null;
       switch (outcome) {
         case 'claimed':
-          return { title: t('fam.nb.claimed.claimed', { name }), detail: item.detail };
+          return { title: t('fam.nb.claimed.claimed', { name }), detail: t('fam.nb.nowControls', { name }) };
+        case 'ended_at_18':
+          return { title: t('fam.nb.claimed.endedAt18', { name }), detail: t('fam.nb.nowControls', { name }) };
         case 'started':
           return { title: byYou ? t('fam.nb.claimed.startedYou', { name }) : t('fam.nb.claimed.started', { by: by || t('fam.ho.pendingByOtherNoName'), name }), detail: item.detail };
         case 'withdrawn':
@@ -340,6 +345,10 @@ export type FamilyTarget =
 export function familyTarget(item: Pick<NotificationItem, 'type' | 'opens' | 'params'>, managedIds: readonly string[]): FamilyTarget | null {
   const profileId = param(item, 'profileId');
   const known = profileId && managedIds.includes(profileId) ? profileId : null;
+  // A former guardian's news about a dependent who turned 18 opens Family & profiles (where Resend invite is), not
+  // their own "Who can see my profile".
+  const outcome = item.type === 'family_claimed' ? param(item, 'outcome') : null;
+  if (outcome === 'ended_at_18' || outcome === 'claimed') return { kind: 'manage' };
   switch (item.opens) {
     case 'family_request':
       return { kind: 'request' };

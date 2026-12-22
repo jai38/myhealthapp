@@ -5,6 +5,8 @@
 //  - switches to a managed profile only when that list says ACTIVE and available;
 //  - when a request for a managed profile came back 404, reads the list again and, if the access is gone, goes
 //    back to the person's own profile and leaves a notice ("You no longer have access to Mom's profile");
+//  - a dependent the list reports as turned 18 (`endedAtEighteen`) is never open; if it was the current or the saved
+//    profile, the notice says so instead;
 //  - with `FAMILY_PROFILES_ENABLED` off the /family routes are 404: it stays on the own profile.
 // It never reads or writes a dose, a medicine or a record, and logs nothing (rule 8).
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -12,7 +14,7 @@ import { authService } from '../auth/auth-service';
 import { ApiError } from '../api/client';
 import { anyUnsaved } from './unsaved-changes';
 import { familyApi, type FamilyApi } from '../family/family-client';
-import type { ManagedProfile } from '../family/family-types';
+import type { EndedDependent, ManagedProfile } from '../family/family-types';
 import {
   getActingProfile,
   setAccessLostHandler,
@@ -59,7 +61,8 @@ export const defaultProfileStorage: KeyValueStore = {
 };
 
 export interface ProfileNotice {
-  kind: 'access_removed';
+  /** `turned_18`: the guardian's access ended on the dependent's 18th birthday; a one-line notice, not the full screen. */
+  kind: 'access_removed' | 'turned_18';
   /** The name the profile had ("Mom"), or null when it is not known. */
   name: string | null;
   /** True when a form on screen held unsaved changes at the moment access was lost (they were not kept). */
@@ -90,6 +93,7 @@ export function createCurrentProfileController(deps: {
   const storage = deps.storage ?? defaultProfileStorage;
   const listeners = new Set<() => void>();
   let managed: ManagedProfile[] = [];
+  let ended: EndedDependent[] = [];
   let familyEnabled: boolean | null = null;
   let notice: ProfileNotice | null = null;
   let snapshot: CurrentProfileState = { current: null, managed, familyEnabled, notice };
@@ -131,16 +135,21 @@ export function createCurrentProfileController(deps: {
     grantId: m.grantId,
   });
 
-  const usable = (m: ManagedProfile | undefined): m is ManagedProfile => !!m && m.status === 'ACTIVE' && m.available;
+  const usable = (m: ManagedProfile | undefined): m is ManagedProfile =>
+    !!m && m.status === 'ACTIVE' && m.available && !ended.some((e) => e.profileId === m.profileId);
 
-  const goSelf = (reason: 'removed' | 'user' | 'off'): void => {
+  const turned18 = (profileId: string): EndedDependent | undefined => ended.find((e) => e.profileId === profileId);
+
+  const goSelf = (reason: 'removed' | 'turned_18' | 'user' | 'off'): void => {
     const cur = getActingProfile();
     if (!cur) return;
     const wasManaged = cur.kind === 'managed';
     const name = cur.name;
     setActingProfile({ ...cur, profileId: cur.ownProfileId, kind: 'self', accessLevel: 'OWNER', grantId: null, name: auth.getSession()?.fullName ?? null });
     void storage.remove(keyFor(cur.userId)).catch(() => {});
-    if (wasManaged && reason === 'removed') notice = { kind: 'access_removed', name, ...(anyUnsaved() ? { unsavedLost: true } : {}) };
+    if (wasManaged && (reason === 'removed' || reason === 'turned_18')) {
+      notice = { kind: reason === 'removed' ? 'access_removed' : 'turned_18', name, ...(anyUnsaved() ? { unsavedLost: true } : {}) };
+    }
   };
 
   /** Brings the current profile in line with the latest managed list: level, name, or back to self. */
@@ -149,7 +158,7 @@ export function createCurrentProfileController(deps: {
     if (!cur || cur.kind !== 'managed') return;
     const entry = managed.find((m) => m.profileId === cur.profileId);
     if (!usable(entry)) {
-      goSelf('removed');
+      goSelf(turned18(cur.profileId) ? 'turned_18' : 'removed');
       return;
     }
     setActingProfile(managedOf(cur, entry));
@@ -165,12 +174,14 @@ export function createCurrentProfileController(deps: {
         const list = await family.listManaged();
         if (mine !== epoch) return;
         managed = list.profiles;
+        ended = list.endedAtEighteen ?? [];
         familyEnabled = true;
       } catch (e) {
         if (mine !== epoch) return;
         if (e instanceof ApiError && e.statusCode === 404) {
           // The family switch is off: no profiles, and the person stays on their own.
           managed = [];
+          ended = [];
           familyEnabled = false;
         } else {
           return; // offline or a server error: change nothing
@@ -202,6 +213,14 @@ export function createCurrentProfileController(deps: {
     if (now && now.kind === 'self' && familyEnabled && usable(entry)) {
       setActingProfile(managedOf(now, entry));
       publish();
+      return;
+    }
+    // The profile open when the app was closed has since turned 18: say why the person is on their own now.
+    const gone = turned18(saved);
+    if (now && now.kind === 'self' && gone) {
+      notice = { kind: 'turned_18', name: gone.name };
+      void storage.remove(keyFor(cur.userId)).catch(() => {});
+      publish();
     }
   }
 
@@ -213,6 +232,7 @@ export function createCurrentProfileController(deps: {
       lastUserId = null;
       epoch += 1;
       managed = [];
+      ended = [];
       familyEnabled = null;
       notice = null;
       setActingProfile(null);
@@ -222,6 +242,7 @@ export function createCurrentProfileController(deps: {
     if (!cur || cur.userId !== session.userId || cur.ownProfileId !== session.patientProfileId) {
       epoch += 1;
       managed = [];
+      ended = [];
       familyEnabled = null;
       notice = null;
       lastUserId = session.userId;

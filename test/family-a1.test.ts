@@ -17,7 +17,7 @@ import { createDoseQueue } from '../services/offline/dose-queue';
 import { createReplayer, type ReplayApi } from '../services/offline/dose-replay';
 import { createCardSnapshotStore, scopedSnapshotAuth } from '../services/emergency/card-snapshot';
 import { buildCard, fakeAuth, freshState, memoryStorage } from '../features/dev-preview/emergencyFixtures';
-import { createFakeFamilyApi, FAKE_MOM } from '../services/family/family-fake';
+import { createFakeFamilyApi, FAKE_CHILD, FAKE_MOM } from '../services/family/family-fake';
 import { createFamilyApi } from '../services/family/family-client';
 import { handleReminderResponse, resetHandledResponsesForTesting, loadActiveCourses } from '../services/reminders/engine';
 import { wipeLocalData } from '../services/security/local-wipe';
@@ -192,6 +192,47 @@ function harness(opts: { profiles?: typeof FAKE_MOM[]; enabled?: boolean; storag
   };
 }
 const flush = () => new Promise((r) => setTimeout(r, 0));
+
+describe('turning 18 ends a guardian’s access (22 Dec 2026)', () => {
+  const RIYA = { ...FAKE_CHILD };
+  const ENDED = { profileId: RIYA.profileId, name: 'Riya Test', claimStatus: 'NOT_CLAIMED' as const };
+  const after18 = (h: ReturnType<typeof harness>) =>
+    vi.spyOn(h.family, 'listManaged').mockResolvedValue({ profiles: [], sentRequests: [], limits: { maxProfiles: 5, used: 0, canAdd: true }, endedAtEighteen: [ENDED] });
+
+  it('switches a guardian who is viewing the profile back to their own, with the turned-18 notice', async () => {
+    const h = harness({ profiles: [RIYA] });
+    await h.controller.switchTo(RIYA.profileId);
+    after18(h);
+    await h.controller.refreshManaged();
+    expect(getActingProfile()).toMatchObject({ profileId: OWN, kind: 'self' });
+    expect(h.controller.consumeNotice()).toEqual({ kind: 'turned_18', name: 'Riya Test' });
+    expect(h.map.size).toBe(0);
+    expect(await h.controller.switchTo(RIYA.profileId)).toBe(false);
+    h.stop();
+  });
+
+  it('never opens a profile the list reports as turned 18, even if it is also still listed', async () => {
+    const h = harness({ profiles: [RIYA] });
+    vi.spyOn(h.family, 'listManaged').mockResolvedValue({ profiles: [RIYA], sentRequests: [], limits: { maxProfiles: 5, used: 1, canAdd: true }, endedAtEighteen: [ENDED] });
+    expect(await h.controller.switchTo(RIYA.profileId)).toBe(false);
+    expect(getActingProfile()?.profileId).toBe(OWN);
+    h.stop();
+  });
+
+  it('says why after a restart when the saved profile has since turned 18', async () => {
+    const h = harness({ profiles: [RIYA] });
+    await h.controller.switchTo(RIYA.profileId);
+    h.stop();
+    setActingProfile(null);
+    const again = harness({ storage: h.storage, profiles: [RIYA] });
+    after18(again);
+    await flush();
+    await flush();
+    expect(getActingProfile()?.profileId).toBe(OWN);
+    expect(again.controller.consumeNotice()).toEqual({ kind: 'turned_18', name: 'Riya Test' });
+    again.stop();
+  });
+});
 
 describe('the current profile', () => {
   it('defaults to the person’s own profile', () => {

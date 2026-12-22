@@ -150,7 +150,22 @@ export const ClosedRequestSchema = z.object({
 });
 export type ClosedRequest = z.infer<typeof ClosedRequestSchema>;
 
+/**
+ * A dependent whose 18th birthday ended this guardian's access (owner decision, 22 Dec 2026). No health data and no
+ * date of birth: the name, and whether a claim invite is waiting. The profile is no longer in `profiles`.
+ */
+export const EndedDependentSchema = z.object({
+  profileId: z.string(),
+  name: z.string().nullable(),
+  claimStatus: z.enum(['INVITE_SENT', 'NOT_CLAIMED']),
+  phoneMasked: z.string().nullish(),
+  inviteExpiresAt: z.string().nullish(),
+  sentByYou: z.boolean().nullish(),
+});
+export type EndedDependent = z.infer<typeof EndedDependentSchema>;
+
 export const ManagedListSchema = z.object({
+  endedAtEighteen: z.array(EndedDependentSchema).optional(),
   profiles: z.array(ManagedProfileSchema),
   sentRequests: z.array(SentRequestSchema),
   limits: z.object({ maxProfiles: z.number(), used: z.number(), canAdd: z.boolean() }),

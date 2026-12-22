@@ -285,7 +285,7 @@ describe('Turning 18: the young adult’s side', () => {
     await mount(<ClaimStep onClaimed={() => {}} onSkip={skip} prefill={{ dob, code: 'K7M3QX9R' }} />, { claim: new ApiError(409, 'CLAIM_ACCOUNT_EXISTS', 'x') });
     await waitFor(() => id('claim-exists'));
     expect(allText()).toContain('You already have an Ayoreni account');
-    expect(allText()).toContain('Your parent can keep looking after your old record until it is.');
+    expect(allText()).not.toContain('keep looking after');
     await fireEvent.press(id('claim-exists-ok'));
     expect(skip).toHaveBeenCalled();
   });
