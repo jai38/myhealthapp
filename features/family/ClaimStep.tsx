@@ -35,7 +35,7 @@ export function ClaimStep({ onClaimed, onSkip, now = Date.now, prefill }: { onCl
       const o = claimOutcome(e);
       setProblem(claimOutcomeText(o));
       // Cancelled or no handover: nothing more to try here. Wrong details keep the form so the digit can be fixed.
-      setLocked(o.kind === 'cancelled' || o.kind === 'none' || o.kind === 'exists' || o.kind === 'expired');
+      setLocked(o.kind === 'cancelled' || o.kind === 'none' || o.kind === 'exists' || o.kind === 'expired' || o.kind === 'guardianPhone');
       if (o.kind === 'exists') setExists(true);
       if (o.kind === 'wrong') setCode('');
     } finally {

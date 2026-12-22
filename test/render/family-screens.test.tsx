@@ -595,10 +595,63 @@ describe('Turning 18: the guardian’s side', () => {
   });
 
   it('shows when the cooling-off ends', async () => {
+    const two: ManagedProfile = { ...eighteen, dependent: { ...eighteen.dependent!, soleGuardian: false, guardianCount: 2 } };
+    await mount(<HandoverScreen nav={nav()} profileId={eighteen.profileId} initialStarted={{ requestId: 'r', status: 'PENDING', message: '', shareText: '', handoverCode: 'K7M3QX9R', expiresAt: '2027-01-03T10:00:00.000Z', claimableAfter: '2026-12-21T15:00:00.000Z' }} />, { profiles: [two] });
+    await waitFor(() => id('handover-code-cooling'));
+    expect(allText()).toContain('Riya can take over from');
+    await waitFor(() => expect(allText()).toContain('has two guardians'));
+  });
+
+  it('shows the wait to a sole guardian without mentioning a second one', async () => {
     await mount(<HandoverScreen nav={nav()} profileId={eighteen.profileId} initialStarted={{ requestId: 'r', status: 'PENDING', message: '', shareText: '', handoverCode: 'K7M3QX9R', expiresAt: '2027-01-03T10:00:00.000Z', claimableAfter: '2026-12-21T15:00:00.000Z' }} />, { profiles: [eighteen] });
     await waitFor(() => id('handover-code-cooling'));
     expect(allText()).toContain('Riya can take over from');
-    expect(allText()).toContain('there’s a 24-hour wait');
+    expect(allText()).toContain('There’s a 24-hour wait');
+    expect(allText()).not.toContain('guardian');
+  });
+
+  it('hides Object when the server says this guardian can no longer object', async () => {
+    const pending = { status: 'PENDING' as const, requestId: 'r', phoneMasked: '+91 ••••• ••210', startedByYou: false, startedByName: 'Ravi Test', startedAt: '2026-12-20T08:00:00.000Z', expiresAt: '2027-01-03T08:00:00.000Z', claimableAfter: null, canCancel: false, canObject: false };
+    await mount(<HandoverScreen nav={nav()} profileId={eighteen.profileId} />, { profiles: [eighteen], handover: pending });
+    await waitFor(() => id('handover-pending'));
+    expect(screen.queryByTestId('handover-object')).toBeNull();
+    expect(allText()).not.toContain('you can stop it');
+  });
+
+  it('a second objection is explained, and Object goes away', async () => {
+    const pending = { status: 'PENDING' as const, requestId: 'r', phoneMasked: '+91 ••••• ••210', startedByYou: false, startedByName: 'Ravi Test', startedAt: '2026-12-20T08:00:00.000Z', expiresAt: '2027-01-03T08:00:00.000Z', claimableAfter: null, canCancel: false, canObject: true };
+    const { api } = await mount(<HandoverScreen nav={nav()} profileId={eighteen.profileId} />, { profiles: [eighteen], handover: pending });
+    vi.spyOn(api, 'objectHandover').mockRejectedValue(new ApiError(409, 'OBJECTION_ALREADY_USED', 'x'));
+    vi.spyOn(api, 'handoverStatus').mockResolvedValue({ ...pending, canObject: false });
+    await waitFor(() => id('handover-object'));
+    await fireEvent.press(id('handover-object'));
+    await fireEvent.press(id('handover-object-sheet-risk'));
+    await waitFor(() => id('handover-error'));
+    expect(allText()).toContain('You’ve already objected once.');
+    await waitFor(() => expect(screen.queryByTestId('handover-object')).toBeNull());
+  });
+
+  it('once the time to object has passed, says so and Object goes away', async () => {
+    const pending = { status: 'PENDING' as const, requestId: 'r', phoneMasked: '+91 ••••• ••210', startedByYou: false, startedByName: 'Ravi Test', startedAt: '2026-12-20T08:00:00.000Z', expiresAt: '2027-01-03T08:00:00.000Z', claimableAfter: null, canCancel: false, canObject: true };
+    const { api } = await mount(<HandoverScreen nav={nav()} profileId={eighteen.profileId} />, { profiles: [eighteen], handover: pending });
+    vi.spyOn(api, 'objectHandover').mockRejectedValue(new ApiError(409, 'OBJECTION_WINDOW_CLOSED', 'x'));
+    vi.spyOn(api, 'handoverStatus').mockResolvedValue({ ...pending, canObject: false });
+    await waitFor(() => id('handover-object'));
+    await fireEvent.press(id('handover-object'));
+    await fireEvent.press(id('handover-object-sheet-risk'));
+    await waitFor(() => id('handover-error'));
+    expect(allText()).toContain('The time to object has passed. This handover stands.');
+    await waitFor(() => expect(screen.queryByTestId('handover-object')).toBeNull());
+  });
+
+  it('the invite limit is said plainly', async () => {
+    const { api } = await mount(<HandoverScreen nav={nav()} profileId={eighteen.profileId} />, { profiles: [eighteen] });
+    vi.spyOn(api, 'startHandover').mockRejectedValue(new ApiError(409, 'INVITE_LIMIT_REACHED', 'x', { max: 2 }));
+    await waitFor(() => id('handover-phone'));
+    await fireEvent.changeText(id('handover-phone'), '9000000310');
+    await fireEvent.press(id('handover-start-button'));
+    await waitFor(() => id('handover-error'));
+    expect(allText()).toContain('You’ve used all the invites allowed for this profile');
   });
 
   it('lets the starter Cancel, and never shows an Object button to them', async () => {
@@ -658,6 +711,13 @@ describe('Turning 18: the young adult’s side', () => {
     await mount(<ClaimStep onClaimed={noop} onSkip={noop} prefill={{ dob, code: 'K7M3QX9R' }} />, { claim: new ApiError(400, 'WRONG_DATE_OF_BIRTH', 'Those details do not match', { attemptsLeft: 2 }) });
     await waitFor(() => id('claim-problem'));
     expect(allText()).toContain('Those details do not match. 2 tries left.');
+  });
+
+  it('a guardian’s phone is refused with a plain line, and the form locks', async () => {
+    await mount(<ClaimStep onClaimed={noop} onSkip={noop} prefill={{ dob, code: 'K7M3QX9R' }} />, { claim: new ApiError(403, 'CLAIM_NOT_ALLOWED_FROM_THIS_PHONE', 'x') });
+    await waitFor(() => id('claim-problem'));
+    expect(allText()).toContain('This phone was used by the person who looked after this profile. Claim it on your own phone.');
+    expect(id('claim-submit').props.accessibilityState.disabled).toBe(true);
   });
 
   it('shows the time the cooling-off ends', async () => {

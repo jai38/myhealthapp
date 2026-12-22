@@ -7,8 +7,11 @@
 //    back to the person's own profile and leaves a notice ("You no longer have access to Mom's profile");
 //  - a dependent the list reports as turned 18 (`endedAtEighteen`) is never open; if it was the current or the saved
 //    profile, the notice says so instead;
+//  - at start and on resume, closes and wipes a dependent's profile whose 18th birthday has come by the phone's India
+//    date (R3-06), from the stored `turnsEighteenOn`, without waiting for the server;
 //  - with `FAMILY_PROFILES_ENABLED` off the /family routes are 404: it stays on the own profile.
 // It never reads or writes a dose, a medicine or a record, and logs nothing (rule 8).
+import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { authService } from '../auth/auth-service';
 import { ApiError } from '../api/client';
@@ -28,6 +31,19 @@ export const CURRENT_PROFILE_KEY_PREFIX = '@myhealthapp/persisted_current_profil
 
 /** The ids of the profiles this account manages, so one that is gone after a restart is still wiped. Ids only. */
 export const MANAGED_IDS_KEY_PREFIX = '@myhealthapp/persisted_managed_ids_';
+
+/** Dependents' id to `turnsEighteenOn`, so the phone can close a profile on the birthday while offline (R3-06). */
+export const DEPENDENT_BIRTHDAYS_KEY_PREFIX = '@myhealthapp/persisted_dependent_birthdays_';
+
+/** The calendar date in India (YYYY-MM-DD) at `ms`, whatever zone the phone is set to. */
+export const indiaDay = (ms: number): string => new Date(ms + 5.5 * 3_600_000).toISOString().slice(0, 10);
+
+const onAppResume = (listener: () => void): (() => void) => {
+  const sub = AppState.addEventListener('change', (s) => {
+    if (s === 'active') listener();
+  });
+  return () => sub?.remove();
+};
 
 export interface KeyValueStore {
   get(key: string): Promise<string | null>;
@@ -93,10 +109,18 @@ export function createCurrentProfileController(deps: {
   family: Pick<FamilyApi, 'listManaged'>;
   storage?: KeyValueStore;
   wipeProfile?: (userId: string, profileId: string) => Promise<void>;
+  now?: () => number;
+  /** Calls the listener each time the app comes back to the front. Returns the stop function. */
+  onResume?: (listener: () => void) => () => void;
 }) {
   const { auth, family } = deps;
   const storage = deps.storage ?? defaultProfileStorage;
   const wipeProfile = deps.wipeProfile ?? wipeProfileData;
+  const now = deps.now ?? Date.now;
+  const onResume = deps.onResume ?? onAppResume;
+  // Dependents closed here because the phone's India date reached their 18th birthday.
+  const closedByDate = new Set<string>();
+  let closing: Promise<void> = Promise.resolve();
   // Profiles already wiped since sign-in, so a turned-18 profile (listed for as long as it is unclaimed) goes once.
   const wiped = new Set<string>();
   const listeners = new Set<() => void>();
@@ -143,10 +167,12 @@ export function createCurrentProfileController(deps: {
     grantId: m.grantId,
   });
 
-  const usable = (m: ManagedProfile | undefined): m is ManagedProfile =>
-    !!m && m.status === 'ACTIVE' && m.available && !ended.some((e) => e.profileId === m.profileId);
+  const pastBirthday = (turnsEighteenOn: string | undefined): boolean => !!turnsEighteenOn && turnsEighteenOn.slice(0, 10) <= indiaDay(now());
 
-  const turned18 = (profileId: string): EndedDependent | undefined => ended.find((e) => e.profileId === profileId);
+  const usable = (m: ManagedProfile | undefined): m is ManagedProfile =>
+    !!m && m.status === 'ACTIVE' && m.available && !turned18(m.profileId) && !pastBirthday(m.dependent?.turnsEighteenOn);
+
+  const turned18 = (profileId: string): boolean => closedByDate.has(profileId) || ended.some((e) => e.profileId === profileId);
 
   const goSelf = (reason: 'removed' | 'turned_18' | 'user' | 'off'): void => {
     const cur = getActingProfile();
@@ -187,13 +213,68 @@ export function createCurrentProfileController(deps: {
       stored = [];
     }
     for (const id of kept) wiped.delete(id);
-    const lost = [...new Set([...stored, ...before, ...ended.map((e) => e.profileId)])].filter((id) => !kept.includes(id) && !wiped.has(id));
+    const lost = [...new Set([...stored, ...before, ...closedByDate, ...ended.map((e) => e.profileId)])].filter((id) => !kept.includes(id) && !wiped.has(id));
     for (const id of lost) {
       await wipeProfile(userId, id);
       wiped.add(id);
     }
     if (kept.length > 0) await storage.set(idsKey, JSON.stringify(kept));
     else await storage.remove(idsKey);
+  }
+
+  async function readBirthdays(userId: string): Promise<[string, string][]> {
+    try {
+      const raw = JSON.parse((await storage.get(`${DEPENDENT_BIRTHDAYS_KEY_PREFIX}${userId}`)) ?? '{}') as unknown;
+      if (raw && typeof raw === 'object') return Object.entries(raw).filter((e): e is [string, string] => typeof e[1] === 'string');
+    } catch {
+      // nothing usable stored
+    }
+    return [];
+  }
+
+  async function saveBirthdays(userId: string, profiles: ManagedProfile[]): Promise<void> {
+    const key = `${DEPENDENT_BIRTHDAYS_KEY_PREFIX}${userId}`;
+    const days = profiles.flatMap((p) => (p.dependent ? [[p.profileId, p.dependent.turnsEighteenOn] as const] : []));
+    if (days.length > 0) await storage.set(key, JSON.stringify(Object.fromEntries(days)));
+    else await storage.remove(key);
+  }
+
+  /** R3-06: closes and wipes every dependent whose 18th birthday has come, from what the phone already holds. */
+  async function closeDue(): Promise<void> {
+    const session = auth.getSession();
+    if (!session) return;
+    const mine = epoch;
+    const stored = await readBirthdays(session.userId);
+    if (mine !== epoch) return;
+    const due = new Set(stored.filter(([, day]) => pastBirthday(day)).map(([id]) => id));
+    for (const m of managed) if (pastBirthday(m.dependent?.turnsEighteenOn)) due.add(m.profileId);
+    if (due.size === 0) return;
+    due.forEach((id) => closedByDate.add(id));
+    managed = managed.filter((m) => !due.has(m.profileId));
+    const cur = getActingProfile();
+    if (cur?.kind === 'managed' && due.has(cur.profileId)) {
+      goSelf('turned_18');
+    } else {
+      // The profile open when the app was closed: say why the person is on their own now.
+      const saved = await storage.get(keyFor(session.userId)).catch(() => null);
+      if (mine !== epoch) return;
+      if (saved && due.has(saved)) {
+        notice = { kind: 'turned_18', name: null };
+        await storage.remove(keyFor(session.userId)).catch(() => {});
+      }
+    }
+    publish();
+    for (const id of due) {
+      if (mine !== epoch) return;
+      if (wiped.has(id)) continue;
+      await wipeProfile(session.userId, id);
+      wiped.add(id);
+    }
+  }
+
+  function checkBirthdays(): Promise<void> {
+    closing = closing.then(closeDue).catch(() => {});
+    return closing;
   }
 
   async function refreshManaged(): Promise<void> {
@@ -207,9 +288,15 @@ export function createCurrentProfileController(deps: {
       try {
         const list = await family.listManaged();
         if (mine !== epoch) return;
-        managed = list.profiles;
+        for (const p of list.profiles) {
+          if (pastBirthday(p.dependent?.turnsEighteenOn)) closedByDate.add(p.profileId);
+          else closedByDate.delete(p.profileId);
+        }
+        managed = list.profiles.filter((p) => !closedByDate.has(p.profileId));
         ended = list.endedAtEighteen ?? [];
         familyEnabled = true;
+        await saveBirthdays(session.userId, list.profiles).catch(() => {});
+        if (mine !== epoch) return;
       } catch (e) {
         if (mine !== epoch) return;
         if (e instanceof ApiError && e.statusCode === 404) {
@@ -235,6 +322,8 @@ export function createCurrentProfileController(deps: {
     const cur = getActingProfile();
     if (!cur) return;
     const mine = epoch;
+    await checkBirthdays();
+    if (mine !== epoch) return;
     let saved: string | null = null;
     try {
       saved = await storage.get(keyFor(cur.userId));
@@ -244,17 +333,16 @@ export function createCurrentProfileController(deps: {
     if (!saved || saved === cur.ownProfileId || mine !== epoch) return;
     await refreshManaged();
     if (mine !== epoch) return;
-    const now = getActingProfile();
+    const after = getActingProfile();
     const entry = managed.find((m) => m.profileId === saved);
-    if (now && now.kind === 'self' && familyEnabled && usable(entry)) {
-      setActingProfile(managedOf(now, entry));
+    if (after && after.kind === 'self' && familyEnabled && usable(entry)) {
+      setActingProfile(managedOf(after, entry));
       publish();
       return;
     }
     // The profile open when the app was closed has since turned 18: say why the person is on their own now.
-    const gone = turned18(saved);
-    if (now && now.kind === 'self' && gone) {
-      notice = { kind: 'turned_18', name: gone.name };
+    if (after && after.kind === 'self' && turned18(saved)) {
+      notice = { kind: 'turned_18', name: ended.find((e) => e.profileId === saved)?.name ?? null };
       void storage.remove(keyFor(cur.userId)).catch(() => {});
       publish();
     }
@@ -270,6 +358,7 @@ export function createCurrentProfileController(deps: {
       managed = [];
       ended = [];
       wiped.clear();
+      closedByDate.clear();
       familyEnabled = null;
       notice = null;
       setActingProfile(null);
@@ -281,6 +370,7 @@ export function createCurrentProfileController(deps: {
       managed = [];
       ended = [];
       wiped.clear();
+      closedByDate.clear();
       familyEnabled = null;
       notice = null;
       lastUserId = session.userId;
@@ -308,13 +398,16 @@ export function createCurrentProfileController(deps: {
         if (getActingProfile()?.profileId === profileId) void refreshManaged();
       });
       const off = auth.subscribe(() => syncSession());
+      const offResume = onResume(() => void checkBirthdays());
       syncSession();
       return () => {
         off();
+        offResume();
         setAccessLostHandler(null);
       };
     },
     refreshManaged,
+    checkBirthdays,
     /** Switches to a managed profile. False when it is not open to this person right now. */
     async switchTo(profileId: string): Promise<boolean> {
       const cur = getActingProfile();

@@ -101,7 +101,7 @@ export async function shareInvite(text: string, share: (m: { message: string }) 
 }
 
 /** The one-time handover code: large, readable aloud, with the "will not be shown again" warning. */
-export function HandoverCodeCard({ code, name, claimableAfter, onCopy, testID }: { code: string; name: string; claimableAfter: string | null; onCopy: () => void; testID: string }) {
+export function HandoverCodeCard({ code, name, claimableAfter, secondGuardian, onCopy, testID }: { code: string; name: string; claimableAfter: string | null; /** Only then does the wait's reason name a second guardian. */ secondGuardian?: boolean; onCopy: () => void; testID: string }) {
   const { color: c } = useTheme();
   return (
     <GlassCard testID={testID}>
@@ -122,7 +122,7 @@ export function HandoverCodeCard({ code, name, claimableAfter, onCopy, testID }:
               {t('fam.ho.coolingOff', { name, when: claimableAfter })}
             </Text>
             <Text variant="caption" style={{ color: c.text.secondary }}>
-              {t('fam.ho.coolingWhy', { name })}
+              {secondGuardian ? t('fam.ho.coolingWhy', { name }) : t('fam.ho.coolingPlain')}
             </Text>
           </View>
         ) : (

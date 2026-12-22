@@ -280,11 +280,11 @@ describe('Per-link settings', () => {
 
 describe('Turning 18: the young adult’s side', () => {
   const dob = { year: 2008, month: 12, day: 1 };
-  it('says "You already have an Ayoreni account" as its own screen with OK', async () => {
+  it('says "This account already has health records" as its own screen with OK', async () => {
     const skip = vi.fn();
     await mount(<ClaimStep onClaimed={() => {}} onSkip={skip} prefill={{ dob, code: 'K7M3QX9R' }} />, { claim: new ApiError(409, 'CLAIM_ACCOUNT_EXISTS', 'x') });
     await waitFor(() => id('claim-exists'));
-    expect(allText()).toContain('You already have an Ayoreni account');
+    expect(allText()).toContain('This account already has health records');
     expect(allText()).not.toContain('keep looking after');
     await fireEvent.press(id('claim-exists-ok'));
     expect(skip).toHaveBeenCalled();

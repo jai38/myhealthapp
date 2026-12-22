@@ -139,8 +139,9 @@ export type SigninEvent =
 function afterSignIn(state: SigninState, e: Extract<SigninEvent, { type: 'SIGNED_IN' }>): SigninState {
   const base = { ...state, secondFactorToken: null, isNewUser: e.isNewUser, recoveryCodeUsed: Boolean(e.recoveryCodeUsed), recovered: Boolean(e.recovered), claimNext: null };
   const next: SigninStep = !e.profileComplete ? 'S03' : e.recoveryCodeUsed ? 'A02_SHOW' : 'DONE';
-  // A handover waits for this number: the claim comes first, before the account is filled in (it needs an empty one).
-  if (e.claimAvailable && !e.profileComplete) return { ...base, step: 'CLAIM', claimNext: next };
+  // A handover waits for this number: the claim comes first. It also works for a finished account with no health
+  // records (R3-03); the server refuses one that has them.
+  if (e.claimAvailable) return { ...base, step: 'CLAIM', claimNext: next };
   return { ...base, step: next };
 }
 
@@ -172,7 +173,8 @@ export function signinReducer(state: SigninState, e: SigninEvent): SigninState {
       return state.step === 'CLAIM' ? { ...state, step: 'KEEP', claimNext: null, isNewUser: false } : state;
     case 'KEEP_DONE':
       // Like a new account: the app lock offer, then the recovery code (a handed-over profile has neither yet).
-      return state.step === 'KEEP' ? { ...state, step: 'A01_OFFER', isNewUser: true } : state;
+      // A recovery move's new code is shown once and has not been seen yet: it comes first.
+      return state.step === 'KEEP' ? { ...state, step: state.recovered ? 'A02_SHOW' : 'A01_OFFER', isNewUser: true } : state;
     case 'OPEN_RECOVER':
       return state.step === 'S02' ? { ...state, step: 'RECOVER' } : state;
     case 'SECOND_FACTOR':

@@ -9,6 +9,10 @@ import { AppLockGate } from '../../features/signin/AppLockGate';
 import { createHealthProfileStore } from '../../services/profile/health-profile-service';
 import { PhoneAuthError } from '../../services/auth/phone-auth-client';
 import { Text } from 'react-native';
+import { FamilyApiProvider } from '../../features/family/FamilyApiContext';
+import { createFakeFamilyApi } from '../../services/family/family-fake';
+import { subscribeAccountChanged } from '../../services/auth/account-changes';
+import { t } from '../../design/strings';
 
 const NOW = new Date(2026, 10, 27, 10, 0).getTime();
 const SIGNED_IN = { status: 'SIGNED_IN' as const, isNewUser: true, profileComplete: false, accessToken: 'a', refreshToken: 'r', expiresAt: NOW + 900_000, deviceId: 'd' };
@@ -775,5 +779,40 @@ describe('Release review A02 and A03', () => {
       expect(link.props.accessibilityRole).toBe('link');
       expect(JSON.stringify(link.props.style)).toContain('underline');
     }
+  });
+});
+
+describe('a waiting handover on an account that already finished sign-up (R3-03)', () => {
+  it('shows the claim, saves the claimed session and tells the screens to read the account again', async () => {
+    const { deps, client, auth } = makeDeps({
+      verify: vi.fn(async () => ({ status: 'SIGNED_IN' as const, accessToken: 'a', refreshToken: 'r', expiresAt: NOW + 900_000, deviceId: 'd', isNewUser: false, profileComplete: true, claimAvailable: true })),
+    });
+    const changed = vi.fn();
+    const off = subscribeAccountChanged(changed);
+    const family = createFakeFamilyApi({ claim: 'ok' });
+    await render(
+      <FamilyApiProvider api={family}>
+        <SigninFlow deps={deps} />
+      </FamilyApiProvider>,
+    );
+    await fireEvent.changeText(screen.getByTestId('s01-number'), '+91 98765 43210');
+    await fireEvent.press(screen.getByTestId('s01-terms'));
+    await fireEvent.press(screen.getByTestId('s01-continue'));
+    await screen.findByTestId('s02');
+    await fireEvent.changeText(screen.getByTestId('s02-code'), '123456');
+    await fireEvent.press(screen.getByTestId('s02-verify'));
+    await screen.findByTestId('claim-step');
+    expect(client.verify).toHaveBeenCalled();
+    expect(auth.signInWithPhone).toHaveBeenCalledWith(expect.objectContaining({ onboarding: 'pending' }));
+    expect(changed).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('claim-dob'));
+    await fireEvent.press(screen.getByText(t('s03.dobDone')));
+    await fireEvent.changeText(screen.getByTestId('claim-code'), 'K7M3QX9R');
+    await fireEvent.press(screen.getByTestId('claim-submit'));
+    await screen.findByTestId('keep-step');
+    // The new session carries the claimed profile's id and name.
+    expect(auth.signInWithPhone).toHaveBeenLastCalledWith(expect.objectContaining({ patientProfileId: 'profile-riya-0001', fullName: 'Riya Test' }));
+    expect(changed).toHaveBeenCalledTimes(1);
+    off();
   });
 });

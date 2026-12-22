@@ -87,6 +87,12 @@ export function familyErrorText(e: unknown): string {
       return t('fam.notFound');
     case 'NOT_AVAILABLE_FOR_THIS_ACCOUNT':
       return t('fam.notAvailableAccount');
+    case 'OBJECTION_ALREADY_USED':
+      return t('fam.ho.objectionUsed');
+    case 'OBJECTION_WINDOW_CLOSED':
+      return t('fam.ho.objectionClosed');
+    case 'INVITE_LIMIT_REACHED':
+      return t('fam.ho.inviteLimit');
     default:
       return t('fam.genericError');
   }
@@ -124,6 +130,7 @@ export type ClaimOutcome =
   | { kind: 'expired' }
   | { kind: 'notYet'; availableOn: string | null }
   | { kind: 'exists' }
+  | { kind: 'guardianPhone' }
   | { kind: 'none' }
   | { kind: 'missing' }
   | { kind: 'other' };
@@ -146,6 +153,8 @@ export function claimOutcome(e: unknown): ClaimOutcome {
     }
     case 'CLAIM_ACCOUNT_EXISTS':
       return { kind: 'exists' };
+    case 'CLAIM_NOT_ALLOWED_FROM_THIS_PHONE':
+      return { kind: 'guardianPhone' };
     case 'HANDOVER_CODE_REQUIRED':
       return { kind: 'missing' };
     case 'NOT_FOUND':
@@ -169,6 +178,8 @@ export function claimOutcomeText(o: ClaimOutcome): string {
       return t('fam.claim.cooling', { when: dateWord(o.availableOn) || t('fam.claim.birthday') });
     case 'exists':
       return t('fam.claim.exists');
+    case 'guardianPhone':
+      return t('fam.claim.guardianPhone');
     case 'none':
       return t('fam.claim.none');
     case 'missing':
