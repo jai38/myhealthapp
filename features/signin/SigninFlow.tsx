@@ -139,8 +139,11 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
   const [noWhatsappFor, setNoWhatsappFor] = useState<{ key: string; sms: boolean } | null>(null);
   const [cooldownEndsAt, setCooldownEndsAt] = useState<number | null>(null);
   const [rateLimitText, setRateLimitText] = useState<string | undefined>(undefined);
-  // The last code that went out, so "too soon" can go back to it instead of asking for a wait (T3-15).
-  const lastSent = useRef<{ key: string; action: Extract<SigninEvent, { type: 'CODE_SENT' }> } | null>(null);
+  // The last code that went out and can still be entered. A limit on asking again goes back to it instead of leaving
+  // the person on S01 with a wait (T3-15). Dropped once that code can no longer work.
+  const lastSent = useRef<{ key: string; expiresAtMs: number; action: Extract<SigninEvent, { type: 'CODE_SENT' }> } | null>(null);
+  // One code request at a time: two taps before the button greys out must not ask twice.
+  const requesting = useRef(false);
   // S02
   const [code, setCode] = useState('');
   const [s02, setS02] = useState<S02Status>({ kind: 'idle' });
@@ -185,9 +188,11 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
         if (stopped) return;
         if (typeof smsAvailable === 'boolean') dispatch({ type: 'SMS_AVAILABILITY', value: smsAvailable });
         if (delivery === 'WHATSAPP_UNAVAILABLE' && state.channel === 'WHATSAPP') {
+          lastSent.current = null;
           setS02({ kind: 'noWhatsapp' });
           setNoWhatsappFor({ key, sms: smsAvailable ?? state.smsAvailable });
         } else if (delivery === 'FAILED') {
+          lastSent.current = null;
           setS02((cur) => (cur.kind === 'idle' ? { kind: 'sendFailed' } : cur));
         }
         if (delivery !== 'PENDING' && delivery !== 'SENT') clearInterval(id);
@@ -227,6 +232,8 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
   // ---- S01 ----------------------------------------------------------------------------------
 
   const sendCode = useCallback(async (phone: PhoneNumber, channel: OtpChannel, from: 'S01' | 'S02') => {
+    if (requesting.current) return;
+    requesting.current = true;
     const d = depsRef.current;
     if (from === 'S01') {
       setSendingBy(channel);
@@ -250,7 +257,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
         sentAtMs: d.now(),
         resendAfterSeconds: r.resendAfterSeconds,
       };
-      lastSent.current = { key: `${phone.region}:${phone.national}`, action };
+      lastSent.current = { key: `${phone.region}:${phone.national}`, expiresAtMs: action.sentAtMs + r.expiresInSeconds * 1000, action };
       dispatch(action);
       setS01('idle');
     } catch (e) {
@@ -259,6 +266,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
       const key = `${phone.region}:${phone.national}`;
       if (code === 'WHATSAPP_UNAVAILABLE') {
         // The number has no WhatsApp. SMS is offered only when the server says it is switched on.
+        lastSent.current = null;
         setNoWhatsappFor({ key, sms: err?.details.smsAvailable === true });
         if (from === 'S01') setS01('idle');
         else setS02({ kind: 'noWhatsapp' });
@@ -275,11 +283,14 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
         return;
       }
       if (code === 'RATE_LIMITED') {
-        const tooSoon = err?.details.reason === 'RESEND_TOO_SOON';
+        const reason = err?.details.reason;
+        const tooSoon = reason === 'RESEND_TOO_SOON';
         const last = lastSent.current;
-        if (tooSoon && last?.key === key) {
-          // The code asked for a moment ago is still good: back to it.
+        // A locked number can't verify anything, so there is nothing to go back to.
+        if (reason !== 'NUMBER_LOCKED' && last?.key === key && d.now() < last.expiresAtMs) {
+          // The code asked for earlier is still good: back to it. A longer limit keeps Resend waiting.
           setS02({ kind: 'idle' });
+          setCooldownEndsAt(tooSoon ? null : d.now() + (err?.details.retryAfterSeconds ?? 600) * 1000);
           setNowMs(d.now());
           dispatch(last.action);
           setS01('idle');
@@ -301,6 +312,8 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
                 ? 'noInternet'
                 : 'failed',
       );
+    } finally {
+      requesting.current = false;
     }
   }, []);
 
@@ -371,6 +384,8 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
       setS02({ kind: 'verifying' });
       try {
         const r = await d.client.verify(state.requestId, value, currentDevice(await d.installId()));
+        // The code is used up.
+        lastSent.current = null;
         if (r.status === 'SIGNED_IN') {
           setS02({ kind: 'verified' });
           // "Mobile number verified" for about 0.6 s, then on.
@@ -388,6 +403,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
         const err = e instanceof PhoneAuthError ? e : null;
         // A wrong code stays in the boxes, outlined red, so the person can see which digit to fix (A-S02-01).
         if (err?.code !== 'WRONG_CODE') setCode('');
+        if (err?.code === 'CODE_EXPIRED' || err?.code === 'LOCKED') lastSent.current = null;
         if (err?.code === 'WRONG_CODE') setS02({ kind: 'wrong', attemptsLeft: err.details.attemptsLeft ?? 0 });
         else if (err?.code === 'CODE_EXPIRED') setS02({ kind: 'expired' });
         else if (err?.code === 'LOCKED' && (err.details.retryAfterSeconds ?? 0) > 0) {
