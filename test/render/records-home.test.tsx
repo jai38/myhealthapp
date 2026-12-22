@@ -75,7 +75,7 @@ describe('summary adapter over GET /records/summary', () => {
     expect(s.documents.count).toBe(7);
     expect(s.documents.recent.map((r) => r.id)).toEqual(['r1', 'r2']);
     expect(s.conditions).toEqual({ current: 2, notSure: 1, past: 2, toReview: 2 });
-    expect(Object.keys(s.documents)).toEqual(['count', 'recent']);
+    expect(Object.keys(s.documents)).toEqual(['count', 'unsaved', 'recent']);
   });
 
   it('a summary row is a saved record: its type and status come from the server, and no pages are made up', async () => {
@@ -285,7 +285,7 @@ describe('Records tab', () => {
 
 describe('See All Documents: Documents sorted by Recently added', () => {
   it('one list, newest added first, instead of months', async () => {
-    const api = { listRecords: vi.fn(async () => RECORDS) };
+    const api = { listRecordsPage: vi.fn(async () => ({ records: RECORDS, nextCursor: null })) };
     await render(
       <ThemeProvider scheme="light">
         <DocumentsScreen nav={{ openRecord: vi.fn(), addRecord: vi.fn(), back: vi.fn() }} api={api} initialSort="added" />

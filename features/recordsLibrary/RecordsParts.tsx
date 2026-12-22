@@ -1,13 +1,14 @@
 // Shared parts of the Records library screens (R-DOC-01, R-DOC-02), on the v4 theme.
 import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { GlassCard } from '../../design/components/Glass';
+import { glassFill } from '../../design/components/Glass/GlassCard';
 import { Icon } from '../../design/components/Foundations/Icon';
 import type { IconName } from '../../design/components/Foundations/iconNames';
 import { MedicineIcon } from '../../design/components/Foundations/MedicineIcon';
 import { Text } from '../../design/components/Foundations/Text';
-import { radius, size, space } from '../../design/tokens';
+import { radius, size, space, darkCardHighlight } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { HealthRecord } from '../../services/records/health-records-service';
@@ -149,6 +150,26 @@ export function RowsCard({ children, testID }: { children: React.ReactNode; test
         </View>
       ))}
     </GlassCard>
+  );
+}
+
+/** One row of a RowsCard drawn on its own, for a virtualised list: the card's fill and edges, rounded at its two ends. */
+export function RowSegment({ children, first, last }: { children: React.ReactNode; first: boolean; last: boolean }) {
+  const { name, color: c } = useTheme();
+  const edge = name === 'light' ? c.bg.glassHairline : c.bg.glassEdge;
+  return (
+    <View
+      style={[
+        styles.segment,
+        { backgroundColor: glassFill(Platform.OS, c), borderColor: edge },
+        first && [styles.segmentFirst, name === 'dark' ? { borderTopColor: darkCardHighlight } : null],
+        last && styles.segmentLast,
+        !first && [styles.divided, { borderTopColor: c.bg.divider }],
+        Platform.OS === 'web' ? ({ backdropFilter: 'blur(22px)' } as object) : null,
+      ]}
+    >
+      {children}
+    </View>
   );
 }
 
@@ -296,6 +317,9 @@ export const recordsStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  segment: { borderLeftWidth: StyleSheet.hairlineWidth * 2, borderRightWidth: StyleSheet.hairlineWidth * 2 },
+  segmentFirst: { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
+  segmentLast: { borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card },
   flex: { flex: 1 },
   statusLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, marginTop: space.xxs },
   // Large text: the words wrap inside the chip, so it keeps a soft corner rather than a full pill.

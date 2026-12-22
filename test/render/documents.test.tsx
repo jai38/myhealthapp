@@ -129,13 +129,13 @@ describe('Documents screen over the API', () => {
   });
 
   it('error, then Retry loads the list', async () => {
-    const listRecords = vi.fn().mockRejectedValueOnce(new ApiError(0, 'NETWORK_ERROR', 'down')).mockResolvedValue(RECORDS_UNREAD);
-    const api = { listRecords } as unknown as HealthRecordsApi;
+    const listRecordsPage = vi.fn().mockRejectedValueOnce(new ApiError(0, 'NETWORK_ERROR', 'down')).mockResolvedValue({ records: RECORDS_UNREAD, nextCursor: null });
+    const api = { listRecordsPage } as unknown as HealthRecordsApi;
     await render(online(<DocumentsScreen nav={nav} api={api} store={quietStore()} />));
     expect(await screen.findByTestId('rdoc-failed')).toBeTruthy();
     await fireEvent.press(id('rdoc-retry'));
     expect(await screen.findByTestId('doc-row-rec-new')).toBeTruthy();
-    expect(listRecords).toHaveBeenCalledTimes(2);
+    expect(listRecordsPage).toHaveBeenCalledTimes(2);
   });
 
   it('offline before anything loaded: the offline note, not a spinner', async () => {
@@ -432,5 +432,68 @@ describe('Record detail screen over the API', () => {
     await fireEvent.press(id('rec02-delete'));
     await fireEvent.press(id('rec02-delete-cancel'));
     expect(store.getState().pendingId).toBeNull();
+  });
+});
+
+// T3-25: a long history comes a page at a time into a virtualised list. Synthetic records only.
+describe('Documents paging', () => {
+  const online = (children: React.ReactNode) => (
+    <ConnectivityContext.Provider value={{ status: 'online', refresh: async () => {}, refreshing: false }}>{children}</ConnectivityContext.Provider>
+  );
+  const quietStore = () => new PendingDeleteStore({ deleteRecord: vi.fn(async () => {}) }, 5000);
+  const record = (n: number) => ({ ...RECORDS_UNREAD[0]!, id: `p${n}`, title: `Testrecord ${n}`, titleIsDefault: false, createdAt: `2026-11-${String(30 - n).padStart(2, '0')}T09:00:00Z` });
+  const PAGES: Record<string, { records: ReturnType<typeof record>[]; nextCursor: string | null }> = {
+    first: { records: [record(1), record(2)], nextCursor: 'c2' },
+    c2: { records: [record(2), record(3)], nextCursor: 'c3' },
+    c3: { records: [record(4)], nextCursor: null },
+  };
+  const paged = () => vi.fn(async (opts?: { cursor?: string | null }) => PAGES[opts?.cursor ?? 'first']!);
+  const show = (listRecordsPage: ReturnType<typeof paged>) =>
+    render(online(<DocumentsScreen nav={nav} api={{ listRecordsPage }} store={quietStore()} />));
+  const end = () => fireEvent(id('rdoc-list'), 'endReached');
+
+  it('loads the next page only when the end is reached, without listing a record twice', async () => {
+    const list = paged();
+    await show(list);
+    expect(await screen.findByTestId('doc-row-p1')).toBeTruthy();
+    absent('doc-row-p3');
+    expect(list).toHaveBeenCalledTimes(1);
+    await end();
+    expect(await screen.findByTestId('doc-row-p3')).toBeTruthy();
+    expect(screen.getAllByTestId('doc-row-p2')).toHaveLength(1);
+    await end();
+    expect(await screen.findByTestId('doc-row-p4')).toBeTruthy();
+    await end();
+    expect(list.mock.calls.map((c) => c[0]?.cursor ?? null)).toEqual([null, 'c2', 'c3']);
+  });
+
+  it('search reads every page first, so an old record is found', async () => {
+    const list = paged();
+    await show(list);
+    await screen.findByTestId('doc-row-p1');
+    await fireEvent.press(id('rdoc-search'));
+    await fireEvent.changeText(id('rdoc-search-input-input'), 'Testrecord 4');
+    expect(await screen.findByTestId('doc-row-p4')).toBeTruthy();
+    expect(id('rdoc-search-count')).toHaveTextContent(/1 result/);
+    expect(list).toHaveBeenCalledTimes(3);
+  });
+
+  it('a page that fails never reads as "no match"; Retry finishes the search', async () => {
+    let fail = true;
+    const list = vi.fn(async (opts?: { cursor?: string | null }) => {
+      if (opts?.cursor === 'c2' && fail) throw new ApiError(0, 'NETWORK_ERROR', 'down');
+      return PAGES[opts?.cursor ?? 'first']!;
+    });
+    await show(list);
+    await screen.findByTestId('doc-row-p1');
+    await fireEvent.press(id('rdoc-search'));
+    await fireEvent.changeText(id('rdoc-search-input-input'), 'Testrecord 4');
+    expect(await screen.findByTestId('rdoc-more-failed')).toBeTruthy();
+    absent('rdoc-search-empty');
+    absent('rdoc-search-count');
+    fail = false;
+    await fireEvent.press(id('rdoc-more-retry'));
+    expect(await screen.findByTestId('doc-row-p4')).toBeTruthy();
+    absent('rdoc-more-failed');
   });
 });

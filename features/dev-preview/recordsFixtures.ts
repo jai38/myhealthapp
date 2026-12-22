@@ -84,6 +84,7 @@ export function fixtureHealthRecordsApi(
     createRecord: () => pending(() => DETAIL_IMAGES),
     ...READING_ROUTES_UNUSED,
     listRecords: (o) => pending(() => (down(), (opts.records ?? RECORDS).filter((r) => !o?.pending || (r.saved && r.verificationStatus !== 'verified')))),
+    listRecordsPage: () => pending(() => (down(), { records: opts.records ?? RECORDS, nextCursor: null })),
     getRecordLinks: () => pending(() => opts.links ?? []),
     getRecord: (id) =>
       pending(() => {

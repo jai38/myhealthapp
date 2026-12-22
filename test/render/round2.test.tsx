@@ -10,6 +10,7 @@ import { A02Show } from '../../features/signin/SecurityScreens';
 import { NavRow } from '../../features/profile/ProfileParts';
 import { WeightRow } from '../../features/profile/WeightRow';
 import { CourseRow } from '../../features/medicines/MedicineParts';
+import { documentsSection } from '../../features/records/sections';
 import { createSummaryApi } from '../../services/records/records-summary';
 import { freeDiskBytes } from '../../services/storage/free-space-device';
 
@@ -78,24 +79,17 @@ describe('R2-05: a browser does not say how much space is free', () => {
 });
 
 describe('R2-06: Records home counts what Documents lists', () => {
-  const summary = { data: { documents: { count: 0 }, conditions: { current: 0, notSure: 0, past: 0, toReview: 0 }, recent: [] } };
-  const upload = {
-    id: 'r1', title: 'Health record', titleIsDefault: true, readingStatus: 'not_read', verificationStatus: 'unverified', documentType: null, typeConfirmed: false,
-    saved: false, isRestricted: false, documentDate: null, fileType: 'IMAGES', pageCount: 1,
-    createdAt: '2026-12-22T09:00:00Z', updatedAt: '2026-12-22T09:00:00Z',
-  };
-  it('an upload not saved yet is not "Nothing yet"', async () => {
-    const get = vi.fn(async (path: string) => (path === '/records' ? { data: [upload] } : summary));
+  const reply = (documents: object) => ({ data: { documents, conditions: { current: 0, notSure: 0, past: 0, toReview: 0 }, measurements: { readings: 0, labResults: 0, latest: null }, timeline: { count: 0, latest: null }, recent: [] } });
+  it('takes `unsaved` from the summary and reads nothing else', async () => {
+    const get = vi.fn(async (_path: string) => reply({ count: 0, unsaved: 1 }));
     const s = await createSummaryApi({ get } as never).getSummary();
-    expect(s.documents.count).toBe(1);
-    expect(s.documents.recent.map((r) => r.id)).toEqual(['r1']);
+    expect(s.documents).toMatchObject({ count: 0, unsaved: 1 });
+    expect(get.mock.calls).toEqual([['/records/summary']]);
+    expect(documentsSection.summary(s)).toBe('1 document');
   });
 
-  it('a list that fails to load leaves the summary as it was', async () => {
-    const get = vi.fn(async (path: string) => {
-      if (path === '/records') throw new Error('offline');
-      return summary;
-    });
-    expect((await createSummaryApi({ get } as never).getSummary()).documents.count).toBe(0);
+  it('nothing saved and nothing unsaved is "Nothing yet"', async () => {
+    const s = await createSummaryApi({ get: async () => reply({ count: 0 }) } as never).getSummary();
+    expect(documentsSection.summary(s)).toBe('Nothing yet');
   });
 });

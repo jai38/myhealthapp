@@ -476,6 +476,7 @@ export function fakeReadingApi(scenario: ReadingScenario, opts: FakeOptions = {}
     createRecord: () => later(() => record),
     getRecordLinks: () => later(() => []),
     listRecords: () => later(() => [record]),
+    listRecordsPage: () => later(() => ({ records: [record], nextCursor: null })),
     getRecord: () => later(() => ({ ...record })),
     renameRecord: (_id, title) =>
       later(() => {

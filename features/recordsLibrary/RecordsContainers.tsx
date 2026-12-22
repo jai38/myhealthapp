@@ -11,7 +11,7 @@ import { t } from '../../design/strings';
 import { ApiError } from '../../services/api/client';
 import { unlockWithDevice } from '../../services/security/app-lock';
 import { useConnectivity } from '../../services/network/useConnectivity';
-import { healthRecordsApi, type HealthRecord, type HealthRecordDetail, type HealthRecordsApi } from '../../services/records/health-records-service';
+import { healthRecordsApi, type HealthRecord, type HealthRecordDetail, type HealthRecordPage, type HealthRecordsApi } from '../../services/records/health-records-service';
 import { DocumentsList } from './DocumentsList';
 import { useFinishReminder } from '../notifications/FinishReminder';
 import { KeepRestrictedSheet } from '../reading/ReadingSheets';
@@ -58,6 +58,12 @@ function usePendingDelete(store: PendingDeleteStore) {
   return useSyncExternalStore(store.subscribe, store.getState, store.getState);
 }
 
+/** The next page after the ones held. A record already held (added or moved between reads) is not listed twice. */
+function appendRecords(held: HealthRecord[], page: HealthRecord[]): HealthRecord[] {
+  const seen = new Set(held.map((r) => r.id));
+  return [...held, ...page.filter((r) => !seen.has(r.id))];
+}
+
 // ---- R-DOC-01 ---------------------------------------------------------------------------------
 
 export function DocumentsScreen({
@@ -71,7 +77,7 @@ export function DocumentsScreen({
 }: {
   /** `back` is absent when Documents is the Records landing. */
   nav: Pick<RecordsNav, 'openRecord' | 'addRecord'> & Partial<Pick<RecordsNav, 'openReview' | 'back'>>;
-  api?: Pick<HealthRecordsApi, 'listRecords'>;
+  api?: Pick<HealthRecordsApi, 'listRecordsPage'>;
   store?: PendingDeleteStore;
   /** Pending Verification starts selected when Today's Records to Review opens Documents (S06 v1.1). */
   initialFilter?: DocumentsFilter;
@@ -109,17 +115,65 @@ export function DocumentsScreen({
   }, [resetKey]);
   const seq = useRef(0);
   const pending = usePendingDelete(store);
+  // T3-25: the list comes a page at a time. `cursor` is what is still to fetch; `shownCount` is how far the person has got.
+  const [cursor, setCursorState] = useState<string | null>(null);
+  const cursorRef = useRef<string | null>(null);
+  const shownCount = useRef(0);
+  const loading = useRef(false);
+  const loadingMoreRef = useRef(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreFailed, setMoreFailed] = useState(false);
 
+  const commit = useCallback((list: HealthRecord[], next: string | null) => {
+    shownCount.current = list.length;
+    cursorRef.current = next;
+    setRecords(list);
+    setCursorState(next);
+  }, []);
+
+  // A refresh reads again as many pages as were on screen, so the person's place is still there.
   const load = useCallback(async () => {
     const mine = ++seq.current;
+    loading.current = true;
     setFailed(false);
+    setMoreFailed(false);
     try {
-      const list = await api.listRecords();
-      if (mine === seq.current) setRecords(list);
+      let list: HealthRecord[] = [];
+      let next: string | null = null;
+      do {
+        const page: HealthRecordPage = await api.listRecordsPage({ cursor: next });
+        if (mine !== seq.current) return;
+        list = appendRecords(list, page.records);
+        next = page.nextCursor;
+      } while (next && list.length < shownCount.current);
+      commit(list, next);
     } catch {
       if (mine === seq.current) setFailed(true);
+    } finally {
+      if (mine === seq.current) loading.current = false;
     }
-  }, [api]);
+  }, [api, commit]);
+
+  const held = useRef<HealthRecord[]>([]);
+  held.current = records ?? [];
+  const loadMore = useCallback(async () => {
+    const from = cursorRef.current;
+    if (!from || loading.current || loadingMoreRef.current) return;
+    const mine = seq.current;
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+    setMoreFailed(false);
+    try {
+      const page = await api.listRecordsPage({ cursor: from });
+      // A refresh that started meanwhile replaces the whole list: this page belongs to the old one.
+      if (mine === seq.current) commit(appendRecords(held.current, page.records), page.nextCursor);
+    } catch {
+      if (mine === seq.current) setMoreFailed(true);
+    } finally {
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
+    }
+  }, [api, commit]);
 
   useEffect(() => {
     void load();
@@ -149,6 +203,10 @@ export function DocumentsScreen({
   return (
     <DocumentsList
       records={visible}
+      hasMore={cursor !== null}
+      loadingMore={loadingMore}
+      moreFailed={moreFailed}
+      onLoadMore={() => void loadMore()}
       failed={failed}
       offline={offline}
       deleteFailed={pending.failed}

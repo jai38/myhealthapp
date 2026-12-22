@@ -983,6 +983,8 @@ export const en = {
   'documents.searchNoMatch': 'No documents match “{q}”.',
   'documents.emptyTitle': 'Your documents will appear here',
   'documents.emptyBody': 'Add a prescription, report or any health record. You’ll check what Ayoreni reads before anything is saved as fact.',
+  'documents.loadingMore': 'Loading your other documents…',
+  'documents.moreFailed': 'The rest of your documents didn’t load. Check your connection and try again.',
   'documents.loadFailed': 'Your documents didn’t load. Check your connection and try again.',
   'documents.offlineSaved': 'You’re offline · showing records saved on this phone.',
   'documents.offlineNone': 'You’re offline. Connect to the internet to see your documents.',
