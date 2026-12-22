@@ -123,6 +123,8 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
     const region = split?.region ?? DEFAULT_REGION;
     // Profile not finished: back to S03, then A01 and A02 as for a new account.
     if (s && s.profileComplete === false) return { ...INITIAL_SIGNIN, step: 'S03', phone, region, isNewUser: true };
+    // Closed during the steps after S03 (T3-27): the lock offer and recovery code are still to do.
+    if (s?.onboarding === 'pending') return { ...INITIAL_SIGNIN, step: 'A01_OFFER', phone, region, isNewUser: true };
     return { ...INITIAL_SIGNIN, step: 'DONE', phone, region };
   });
 

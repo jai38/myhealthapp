@@ -232,18 +232,23 @@ export function planSlots(courses: ReadonlyArray<ReminderCourse>, opts: PlanOpti
   const start = Math.ceil(opts.now / MINUTE) * MINUTE + MINUTE; // never the minute we are in
   const eligible = courses.filter(remindsAt);
 
-  // Group by minute over the window and the look-ahead beyond it.
-  const groups = new Map<number, ReminderCourse[]>();
-  for (const c of eligible) {
-    for (const at of courseInstants(c, start, opts.now + LOOKAHEAD_DAYS * DAY)) {
-      if (opts.recorded?.has(`${c.id}|${at}`)) continue;
-      const list = groups.get(at);
-      if (list) {
-        if (!list.includes(c)) list.push(c);
-      } else groups.set(at, [c]);
+  // Group by minute over the window and a day beyond it; the long look-ahead only when that holds no dose left out
+  // (T3-32: with many medicines, expanding 35 days on every top-up is slow).
+  const groupUntil = (until: number) => {
+    const groups = new Map<number, ReminderCourse[]>();
+    for (const c of eligible) {
+      for (const at of courseInstants(c, start, until)) {
+        if (opts.recorded?.has(`${c.id}|${at}`)) continue;
+        const list = groups.get(at);
+        if (list) {
+          if (!list.includes(c)) list.push(c);
+        } else groups.set(at, [c]);
+      }
     }
-  }
-  const times = [...groups.keys()].sort((a, b) => a - b);
+    return { groups, times: [...groups.keys()].sort((a, b) => a - b) };
+  };
+  let { groups, times } = groupUntil(horizon + DAY);
+  if (!times.some((at) => at > horizon) && times.length < max) ({ groups, times } = groupUntil(opts.now + LOOKAHEAD_DAYS * DAY));
 
   const inWindow = times.filter((at) => at <= horizon).slice(0, Math.max(0, max - 1));
   // `times` is sorted and `inWindow` is its prefix, so the first one left out is the next.

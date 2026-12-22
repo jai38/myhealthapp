@@ -408,7 +408,8 @@ export function startReminders(engine = reminderEngine): () => void {
       // refresh the server refused (refresh token expired, this device revoked). Only an explicit sign-out
       // (logout) or the server saying the account is inactive (401 ACCOUNT_INACTIVE, Phase 10 D5/D12)
       // cancels them; the wipe in auth-service.ts follows the same rule.
-      void removePushToken();
+      // Sign-out removes the token itself while it still has a session (T3-30); only a direct switch needs it here.
+      if (switched) void removePushToken();
       void resetShowMedicineNames();
       void resetTodayCardDismissal();
       void engine.cancelAll();

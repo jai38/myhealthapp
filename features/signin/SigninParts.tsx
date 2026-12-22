@@ -12,7 +12,7 @@ import { GlassCircleButton } from '../../design/components/Actions/GlassCircleBu
 import { GradientFill } from '../../design/components/Glass/GradientFill';
 import type { IconName } from '../../design/components/Foundations/iconNames';
 import { Text } from '../../design/components/Foundations/Text';
-import { radius, size, space } from '../../design/tokens';
+import { font, radius, size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import { useKeyboardOpen } from './S01Illustration';
@@ -426,7 +426,7 @@ const styles = StyleSheet.create({
   fieldWrap: { gap: space.xs, alignSelf: 'stretch' },
   fieldRow: { flexDirection: 'row', gap: space.sm, alignSelf: 'stretch' },
   // minWidth 0: on web an input otherwise keeps its default width and runs past the card.
-  field: { flex: 1, minWidth: 0, height: 52, borderRadius: radius.input, borderWidth: 1.5, paddingHorizontal: space.lg, fontSize: 17 },
+  field: { flex: 1, minWidth: 0, height: 52, borderRadius: radius.input, borderWidth: 1.5, paddingHorizontal: space.lg, fontSize: 17, fontFamily: font.regular },
   errorRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   check: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, minHeight: size.touchMin, paddingVertical: space.sm },
   box: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },

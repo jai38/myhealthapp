@@ -158,6 +158,7 @@ export const en = {
   'dose.supplement': 'Supplement',
   // S07 Dose update sheet (04b task 14), copy from the S07 canvas source.
   'today.updateDose': 'Update dose',
+  'doseUpdate.timeAhead': 'That time is later than this phone’s clock. Check the phone’s date and time.',
   'doseUpdate.title': 'Update dose',
   'doseUpdate.save': 'Save',
   'doseUpdate.saving': 'Saving',

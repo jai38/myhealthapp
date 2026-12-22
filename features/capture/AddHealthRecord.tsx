@@ -471,7 +471,7 @@ function Thumb({ page, index, total, onRemove, disabled }: { page: CapturedPage;
         accessibilityLabel={t('srx01.removePage', { page: index + 1 })}
         disabled={disabled}
         onPress={onRemove}
-        hitSlop={10}
+        hitSlop={12}
         style={[styles.remove, { backgroundColor: c.text.primary }]}
       >
         <Icon name="close" size="sm" color={c.bg.surface} />

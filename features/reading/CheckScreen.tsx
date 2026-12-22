@@ -67,7 +67,7 @@ export function CheckScreen(p: CheckScreenProps) {
           // The board has "Original" as a small pill at the top right of the header (R03 check).
           <View style={styles.headRight}>
             {review.restricted ? <Icon name="lock-closed-outline" size="md" color={c.text.secondary} /> : null}
-            <Pressable testID="check-view-original" accessibilityRole="button" accessibilityLabel={t('reading.viewOriginal')} onPress={p.onViewOriginal} style={({ pressed }) => [styles.originalPill, { backgroundColor: c.bg.tintBlue }, pressed && styles.dim]}>
+            <Pressable testID="check-view-original" hitSlop={8} accessibilityRole="button" accessibilityLabel={t('reading.viewOriginal')} onPress={p.onViewOriginal} style={({ pressed }) => [styles.originalPill, { backgroundColor: c.bg.tintBlue }, pressed && styles.dim]}>
               <Icon name="images-outline" size="sm" color={c.text.link} />
               <Text variant="chip" style={{ color: c.text.link }}>
                 {t('reading.original')}

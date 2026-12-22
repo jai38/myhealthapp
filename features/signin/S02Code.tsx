@@ -1,9 +1,10 @@
 // S02 OTP Verification (LOCKED 2026-11-16, WhatsApp update LOCKED 2026-11-21; screens.md).
 // A view: the flow container owns the code, the timer, the status and the API calls.
 // Six boxes are drawn over one hidden input, so a screen reader hears one field.
+import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
 import { maxFontScaleFor } from '../../design/typography';
 import React, { useRef } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { PrimaryButton } from '../../design/components/Glass';
 import { Icon } from '../../design/components/Foundations/Icon';
 import { Text } from '../../design/components/Foundations/Text';
@@ -86,6 +87,9 @@ export function S02Code({
   onContactSupport,
   copy,
 }: S02Props) {
+  // T4-37: side by side, the two pills become ovals with wrapped words at large text or on a narrow phone.
+  const { width } = useWindowDimensions();
+  const stackPills = useFontScale() >= STACK_AT_FONT_SCALE || width <= 360;
   const { color: c } = useTheme();
   const input = useRef<TextInput>(null);
   const sendingNow = status.kind === 'sending';
@@ -232,16 +236,16 @@ export function S02Code({
             <LinkButton testID={copy.belowCodeLink.testID} align="left" label={copy.belowCodeLink.label} onPress={copy.belowCodeLink.onPress} />
           ) : null}
           {canResend && offerSms ? (
-            <View style={styles.pills} testID="s02-choices">
+            <View style={[styles.pills, stackPills && styles.pillsStacked]} testID="s02-choices">
               {channel === 'SMS' ? (
                 <>
-                  <PillButton grow testID="s02-resend-sms" label={t('s02.resendSms')} onPress={() => onResend('SMS')} />
-                  <PillButton grow testID="s02-try-whatsapp" label={t('s02.tryWhatsapp')} onPress={() => onResend('WHATSAPP')} />
+                  <PillButton grow={!stackPills} testID="s02-resend-sms" label={t('s02.resendSms')} onPress={() => onResend('SMS')} />
+                  <PillButton grow={!stackPills} testID="s02-try-whatsapp" label={t('s02.tryWhatsapp')} onPress={() => onResend('WHATSAPP')} />
                 </>
               ) : (
                 <>
-                  <PillButton grow testID="s02-resend-whatsapp" label={t('s02.resendWhatsapp')} onPress={() => onResend('WHATSAPP')} />
-                  <PillButton grow testID="s02-get-sms" label={t('s02.getBySms')} onPress={() => onResend('SMS')} />
+                  <PillButton grow={!stackPills} testID="s02-resend-whatsapp" label={t('s02.resendWhatsapp')} onPress={() => onResend('WHATSAPP')} />
+                  <PillButton grow={!stackPills} testID="s02-get-sms" label={t('s02.getBySms')} onPress={() => onResend('SMS')} />
                 </>
               )}
             </View>
@@ -338,5 +342,6 @@ const styles = StyleSheet.create({
   verified: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
   stack: { gap: space.xs },
   pills: { flexDirection: 'row', gap: space.sm },
+  pillsStacked: { flexDirection: 'column' },
   supportRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs },
 });
