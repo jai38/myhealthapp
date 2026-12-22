@@ -3,6 +3,7 @@
 // Nothing here logs: measurements, allergens and reactions never reach a log (rule 8).
 import { z } from 'zod';
 import { api, ApiError, type ApiClient } from '../api/client';
+import { createResourceStore } from './resource-store';
 import {
   AllergyMatchesSchema,
   AllergyDetailSchema,
@@ -76,30 +77,8 @@ export function createHealthProfileApi(client: ApiClient = api): HealthProfileAp
 
 // ---- A shared copy, so Today's card and the Profile tab show the same details ----------------
 
-type Listener = (profile: HealthProfile | null) => void;
-
 export function createHealthProfileStore(service: HealthProfileApi) {
-  let current: HealthProfile | null = null;
-  const listeners = new Set<Listener>();
-  const emit = () => listeners.forEach((l) => l(current));
-  return {
-    service,
-    get: () => current,
-    set(profile: HealthProfile | null) {
-      current = profile;
-      emit();
-    },
-    async load(): Promise<HealthProfile> {
-      const profile = await service.get();
-      current = profile;
-      emit();
-      return profile;
-    },
-    subscribe(listener: Listener): () => void {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-  };
+  return { service, ...createResourceStore(() => service.get()) };
 }
 
 export type HealthProfileStore = ReturnType<typeof createHealthProfileStore>;

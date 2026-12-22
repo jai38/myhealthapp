@@ -19,6 +19,8 @@ export interface PhoneNumber {
 /** The number and its country, or null. A pasted "+…" number is read as that country's. */
 export function parseMobile(input: string, region: Region): PhoneNumber | null {
   const text = (input ?? '').trim();
+  // India only at launch (T3-10): on India, a pasted foreign number is refused, never read as another country's.
+  if (region === 'IN' && /^(\+|00)/.test(text) && !/^(\+|00)\s*91/.test(text.replace(/[()]/g, ''))) return null;
   const pasted = regionFromInternational(text);
   const target: Region = pasted ?? region;
   if (target === 'IN') {
@@ -45,6 +47,17 @@ export function isValidMobile(input: string, region: Region): boolean {
  */
 export function fieldDigits(input: string, region: Region): { region: Region; digits: string } {
   const text = input ?? '';
+  if (region === 'IN') {
+    // India first (T3-09, T3-10): "+91 0…", "0091 …", "(+91) …" are one number, and nothing switches the country.
+    const clean = normalizeIndianMobile(text);
+    if (clean) return { region, digits: clean };
+    let n = text.replace(/\D/g, '');
+    if (/^\s*\(?\+\s*91/.test(text)) n = n.slice(2);
+    // An 11th digit typed by mistake is ignored, not read as a "91" prefix.
+    else if (n.length >= 12 && n.startsWith('91')) n = n.slice(2);
+    if (n.length > 10 && n.startsWith('0')) n = n.slice(1);
+    return { region, digits: n.slice(0, 10) };
+  }
   const pasted = regionFromInternational(text);
   const target = pasted ?? region;
   let d = text.replace(/\D/g, '');

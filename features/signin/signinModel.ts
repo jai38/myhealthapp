@@ -20,6 +20,8 @@ export const MIN_AGE_YEARS = 18;
  */
 export function normalizeIndianMobile(input: string): string | null {
   let digits = (input ?? '').replace(/[^\d+]/g, '');
+  // "0091 …": the international prefix written as 00.
+  if (digits.startsWith('0091')) digits = `+${digits.slice(2)}`;
   if (digits.startsWith('+91')) digits = digits.slice(3);
   digits = digits.replace(/\+/g, '');
   if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);

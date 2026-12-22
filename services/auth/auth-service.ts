@@ -421,9 +421,14 @@ class AuthService {
     if (this.currentSession?.refreshToken !== started.refreshToken) {
       return this.currentSession ? 'retry' : 'rejected';
     }
-    if (res.status === 400 || res.status === 401 || res.status === 403) {
-      await this.expireSession({ accountInactive: (await responseCode(res)) === ACCOUNT_INACTIVE });
-      return 'rejected';
+    // Only the API refusing the token ends the session and wipes the phone (T3-04): its 401 carries an error code.
+    // A 400 or 403 from a firewall or gateway, or a page that is not the API's, is "unreachable".
+    if (res.status === 401 || res.status === 403) {
+      const code = await responseCode(res);
+      if (code === ACCOUNT_INACTIVE || (res.status === 401 && code)) {
+        await this.expireSession({ accountInactive: code === ACCOUNT_INACTIVE });
+        return 'rejected';
+      }
     }
     if (!res.ok) {
       // A phone below the minimum version, or a server in maintenance, is not a signed-out phone (ED-01 §4):

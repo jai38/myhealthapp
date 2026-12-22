@@ -48,11 +48,12 @@ describe('phone numbers by country', () => {
     expect(parseMobile('7911123456', 'GB')?.national).toBe('7911123456');
     expect(isValidMobile('791112', 'GB')).toBe(false);
     expect(isValidMobile('9876543210', 'GB')).toBe(false);
-    expect(parseMobile('+49 1512 3456789', 'IN')).toMatchObject({ region: 'DE', e164: '+4915123456789' });
+    // India only (T3-10): on India a pasted foreign number is refused, not read as that country's.
+    expect(parseMobile('+49 1512 3456789', 'IN')).toBeNull();
     expect(parseMobile('+1 202 555 0100', 'GB')).toBeNull();
   });
-  it('a pasted +44 switches the field to the UK and drops the code', () => {
-    expect(fieldDigits('+44 7911 123456', 'IN')).toEqual({ region: 'GB', digits: '7911123456' });
+  it('on India a pasted +44 never switches the country (T3-10)', () => {
+    expect(fieldDigits('+44 7911 123456', 'IN').region).toBe('IN');
     expect(fieldDigits('07911123456', 'GB')).toEqual({ region: 'GB', digits: '7911123456' });
     expect(fieldDigits('+91 98765 43210', 'GB')).toEqual({ region: 'IN', digits: '9876543210' });
   });

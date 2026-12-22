@@ -87,7 +87,7 @@ describe('S01', () => {
   it('a number from a country the server does not serve shows a calm note, not "invalid"', async () => {
     const { deps } = makeDeps({ requestCode: vi.fn(async () => { throw new PhoneAuthError('COUNTRY_NOT_SUPPORTED', 422); }) });
     await render(<SigninFlow deps={deps} />);
-    await fireEvent.changeText(screen.getByTestId('s01-number'), '+44 7911 123456');
+    await fireEvent.changeText(screen.getByTestId('s01-number'), '9876543210');
     await fireEvent.press(screen.getByTestId('s01-terms'));
     await fireEvent.press(screen.getByTestId('s01-continue'));
     expect(await screen.findByTestId('s01-country-unsupported')).toBeTruthy();
@@ -124,21 +124,14 @@ describe('S01 v1.2 country picker and Terms', () => {
     expect(screen.queryByText('ALL COUNTRIES')).toBeNull();
   });
 
-  it('a pasted +44 number switches the picker; a bad UK number is only judged on Continue', async () => {
+  it('India only: a pasted +44 number does not switch the country, and is not sent (T3-10)', async () => {
     const { deps, client } = makeDeps();
     await render(<SigninFlow deps={deps} />);
     await s01Fill('+44 7911 123456');
-    expect(screen.getByTestId('s01-country-code')).toHaveTextContent('+44');
-    expect(screen.getByTestId('s01-number').props.value).toBe('7911 123456');
-    await fireEvent.changeText(screen.getByTestId('s01-number'), '791112');
-    expect(screen.queryByTestId('s01-number-error')).toBeNull();
+    expect(screen.getByTestId('s01-country-code')).toHaveTextContent('+91');
     await fireEvent.press(screen.getByTestId('s01-continue'));
-    expect(screen.getByTestId('s01-number-error')).toHaveTextContent('Enter a valid UK mobile number.');
+    expect(screen.getByTestId('s01-number-error')).toHaveTextContent('Enter a valid 10-digit mobile number.');
     expect(client.requestCode).not.toHaveBeenCalled();
-    await fireEvent.changeText(screen.getByTestId('s01-number'), '7911123456');
-    await fireEvent.press(screen.getByTestId('s01-continue'));
-    await waitFor(() => expect(client.requestCode).toHaveBeenCalledWith(expect.objectContaining({ phone: '+447911123456', channel: 'WHATSAPP' })));
-    expect(await screen.findByTestId('s02')).toHaveTextContent(/\+44 ••••• •3456/);
   });
 
   it('India still says 10-digit', async () => {

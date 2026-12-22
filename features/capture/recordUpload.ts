@@ -3,6 +3,7 @@
 // records"). Nothing here logs: no file names, sizes, bytes or ids (rule 8). The phone sends
 // generic file names, never the picked file's own name, and never a patient id.
 import { ApiError } from '../../services/api/client';
+import { currentScopeKey } from '../../services/profile/scope';
 import type { DuplicateOf, HealthRecordDetail, HealthRecordsApi, UploadMimeType } from '../../services/records/health-records-service';
 import type { CapturedPage } from './captureModel';
 
@@ -78,12 +79,18 @@ const REJECTION_CODES = new Set(['TOO_MANY_PAGES', 'MIXED_PAGE_TYPES', 'TOO_MANY
 export async function runRecordUpload(run: RecordUploadRun): Promise<HealthRecordDetail> {
   const { api, deps, pages, confirmed } = run;
   run.onProgress(pages.filter((p) => confirmed.has(p.key)).length, pages.length);
+  // One upload names one profile (T3-03): a switch or a sign-out half way ends the run before the next request.
+  const scope = currentScopeKey();
+  const stopIfDone = () => {
+    if (run.isStopped?.() || currentScopeKey() !== scope) throw new UploadStopped();
+  };
   try {
     for (const [index, page] of pages.entries()) {
       if (confirmed.has(page.key)) continue;
-      if (run.isStopped?.()) throw new UploadStopped();
+      stopIfDone();
       const bytes = await deps.readBytes(page.uri);
       const checksum = await deps.sha256(bytes);
+      stopIfDone();
       const intent = await api.uploadIntent({ filename: genericFileName(page, index), mimeType: page.mimeType, fileSizeBytes: bytes.byteLength });
       try {
         await deps.put(intent.uploadSignedUrl, bytes, page.mimeType, intent.uploadHeaders);
@@ -91,12 +98,13 @@ export async function runRecordUpload(run: RecordUploadRun): Promise<HealthRecor
         if (putError instanceof UploadPutError && putError.status === 412) throw new UploadAlreadyDone();
         throw putError;
       }
+      stopIfDone();
       const { id, duplicateOf } = await api.confirmUpload({ storageKey: intent.storageKey, mimeType: page.mimeType, clientChecksum: checksum });
       confirmed.set(page.key, id);
       if (duplicateOf) run.onDuplicate?.(duplicateOf);
       run.onProgress(confirmed.size, pages.length);
     }
-    if (run.isStopped?.()) throw new UploadStopped();
+    stopIfDone();
     return await api.createRecord(pages.map((p) => confirmed.get(p.key)!));
   } catch (error) {
     if (error instanceof ApiError) {

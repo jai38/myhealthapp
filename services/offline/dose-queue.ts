@@ -72,6 +72,8 @@ interface Meta {
   userId: string;
   chunks: number;
   length: number;
+  /** Which half of the chunk keys holds this copy; absent (an older app) is the first. */
+  gen?: number;
 }
 
 export interface QueueAuth {
@@ -130,6 +132,10 @@ const actingScope = (): QueueScope | null => {
   return a ? { profileId: a.profileId, ownProfileId: a.ownProfileId } : null;
 };
 
+/** Each of the two copies of the queue (T3-06) has half of the chunk keys the wipe clears. */
+const HALF = DOSE_QUEUE_MAX_CHUNKS / 2;
+const baseOf = (meta: { gen?: number }): number => (meta.gen === 1 ? HALF : 0);
+
 export function createDoseQueue(deps: {
   storage: SnapshotStorage;
   auth: QueueAuth;
@@ -180,7 +186,7 @@ export function createDoseQueue(deps: {
     try {
       let json = '';
       for (let i = 0; i < meta.chunks; i += 1) {
-        const part = await storage.get(doseQueueChunkKey(i));
+        const part = await storage.get(doseQueueChunkKey(baseOf(meta) + i));
         if (part === null) return null;
         json += part;
       }
@@ -199,18 +205,27 @@ export function createDoseQueue(deps: {
   };
 
   const writePayload = async (p: Payload): Promise<void> => {
+    const old = await readMeta();
+    const dropOld = async () => {
+      if (!old) return;
+      for (let i = 0; i < old.chunks; i += 1) await storage.remove(doseQueueChunkKey(baseOf(old) + i)).catch(() => {});
+    };
     if (p.items.length === 0 && p.refused.length === 0) {
-      await removeAll();
+      await storage.remove(DOSE_QUEUE_META_KEY).catch(() => {});
+      await dropOld();
       return;
     }
     const json = JSON.stringify(p);
     const parts: string[] = [];
     for (let i = 0; i < json.length; i += chunkSize) parts.push(json.slice(i, i + chunkSize));
-    if (parts.length > DOSE_QUEUE_MAX_CHUNKS) throw new Error('queue-too-large');
-    for (let i = 0; i < parts.length; i += 1) await storage.set(doseQueueChunkKey(i), parts[i] as string);
-    const meta: Meta = { v: VERSION, userId: p.userId, chunks: parts.length, length: json.length };
+    if (parts.length > HALF) throw new Error('queue-too-large');
+    // Written beside the copy the meta record still points to, then swapped in by one write of the meta (T3-06): a kill
+    // at any point leaves a whole copy, the old one or the new one.
+    const gen = old && (old.gen ?? 0) === 0 ? 1 : 0;
+    for (let i = 0; i < parts.length; i += 1) await storage.set(doseQueueChunkKey(gen * HALF + i), parts[i] as string);
+    const meta: Meta = { v: VERSION, userId: p.userId, chunks: parts.length, length: json.length, gen };
     await storage.set(DOSE_QUEUE_META_KEY, JSON.stringify(meta));
-    for (let i = parts.length; i < DOSE_QUEUE_MAX_CHUNKS; i += 1) await storage.remove(doseQueueChunkKey(i));
+    await dropOld();
   };
 
   /** The signed-in person's payload; another person's is deleted at once and never shown. */
@@ -276,6 +291,8 @@ export function createDoseQueue(deps: {
           emit();
           return 'collapsed';
         }
+        // A second Undo of the same entry is the same Undo (T3-07).
+        if (p.items.some((i) => i.kind === 'undo' && i.entryId === input.entryId)) return 'queued';
         p.items.push({
           id: deps.newId(),
           kind: 'undo',

@@ -104,7 +104,9 @@ export class ApiClient {
     const url = `${this.baseUrl}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
 
     // Every request names the profile it is about, including the person's own (api.md, "Acting profile").
-    const target = profileFor(endpoint, this.fixedProfileId);
+    // A caller that names the profile itself (a delete sent after a switch, T3-14) is bound to it like forProfile.
+    const named = (customHeaders as Record<string, string> | undefined)?.[PROFILE_HEADER] ?? this.fixedProfileId;
+    const target = profileFor(endpoint, named);
     const method = (fetchOptions.method ?? 'GET').toUpperCase();
     // View only: nothing is sent for a write, so nothing can be written (the server refuses it as well).
     if (target?.level === 'VIEW' && !viewOnlyMayCall(method, endpoint)) {
@@ -195,6 +197,12 @@ export class ApiClient {
     const echoed = response.headers?.get?.(PROFILE_HEADER);
     if (echoed && sentProfile && echoed.toLowerCase() !== sentProfile.toLowerCase()) {
       throw new ApiError(0, 'PROFILE_MISMATCH', t('api.networkError'));
+    }
+
+    // A read asked about the current person and profile that lands after either changed is never handed on, so no
+    // cache or screen keeps it as the new one's (T3-02).
+    if (method === 'GET' && !named && target && profileFor(endpoint, null)?.id !== target.id) {
+      throw new ApiError(0, 'PROFILE_CHANGED', t('api.networkError'));
     }
 
     successListeners.forEach((l) => {

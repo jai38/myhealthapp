@@ -122,7 +122,7 @@ export function S01MobileNumber({
           keyboardType="phone-pad"
           textContentType="telephoneNumber"
           autoComplete="tel"
-          maxLength={16}
+          maxLength={20}
           editable={!sending}
           error={status === 'invalid' ? invalidText : null}
           leading={<DialCodeChip testID="s01-country" codeTestID="s01-country-code" region={region} />}

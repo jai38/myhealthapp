@@ -96,6 +96,8 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
     mounted.current = true;
     return () => {
       mounted.current = false;
+      // Leaving the screen (back, a profile switch) ends the upload: nothing runs on unseen (T3-03).
+      stopped.current = true;
     };
   }, []);
 

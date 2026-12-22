@@ -29,7 +29,7 @@ import {
 } from '../services/security/local-wipe';
 
 const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body, text: async () => '' }) as unknown as Response;
-const status = (code: number) => ({ ok: false, status: code, json: async () => ({}), text: async () => '' }) as unknown as Response;
+const status = (code: number) => ({ ok: false, status: code, json: async () => ({ error: { code: 'UNAUTHORIZED', message: 'x' } }), text: async () => '', clone() { return this; } }) as unknown as Response;
 
 async function signIn(): Promise<UserSession> {
   global.fetch = vi.fn().mockResolvedValue(
@@ -122,7 +122,7 @@ describe('a refused refresh (AT-ED-04, AT-ED-11)', () => {
   it('keeps the count of unsent dose updates, a number and nothing else', async () => {
     await signIn();
     registerUnsentCounter(async () => 2);
-    global.fetch = vi.fn().mockResolvedValue(status(403));
+    global.fetch = vi.fn().mockResolvedValue(status(401));
     await authService.refreshSession(null);
     expect(authService.getUnsentLost()).toBe(2);
     // A new sign-in starts clean.
