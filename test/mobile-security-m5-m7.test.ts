@@ -37,6 +37,7 @@ describe('M7: the web build never defaults to prod', () => {
     const web = wf.split('deploy-web:')[1].split('build-android-apk-dev:')[0];
     expect(web).toContain('EXPO_PUBLIC_APP_ENV: dev');
     expect(web).not.toMatch(/EXPO_PUBLIC_API_URL: https:\/\/b3tvclkxnc/);
+    expect(web).toContain('*api.ayoreni.com*');
     expect(web).toContain('must not point at the prod API');
   });
 });

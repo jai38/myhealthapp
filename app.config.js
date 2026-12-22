@@ -19,9 +19,15 @@ module.exports = ({ config }) => {
   // read from the environment and never written to the config or the bundle.
   const sentryPlugins = process.env.SENTRY_AUTH_TOKEN ? ['@sentry/react-native/expo'] : [];
 
+  // Release builds made with local Gradle (release-android.yml) take the Play versionCode from
+  // ANDROID_VERSION_CODE. EAS builds use eas.json "appVersionSource": "remote" and ignore it.
+  const versionCode = Number.parseInt(process.env.ANDROID_VERSION_CODE || '', 10);
+  const androidVersion = Number.isInteger(versionCode) && versionCode > 0 ? { versionCode } : {};
+
   return {
     ...config,
     ...identity,
+    android: { ...config.android, ...identity.android, ...androidVersion },
     plugins: [...(config.plugins || []), ...sentryPlugins],
     experiments: {
       ...config.experiments,

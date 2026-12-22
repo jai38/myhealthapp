@@ -16,7 +16,7 @@ import { Platform } from 'react-native';
 export type AppEnv = 'prod' | 'dev' | 'local';
 
 /** Public address, not a secret. */
-export const PROD_API_URL = 'https://b3tvclkxnc.execute-api.ap-south-1.amazonaws.com/api/v1';
+export const PROD_API_URL = 'https://api.ayoreni.com/api/v1';
 export const LOCAL_API_URL = 'http://localhost:4000/api/v1';
 /** Used when dev is chosen but no dev URL was given: requests fail visibly instead of reaching prod. */
 export const DEV_URL_MISSING = 'https://dev-api-url-not-set.invalid/api/v1';

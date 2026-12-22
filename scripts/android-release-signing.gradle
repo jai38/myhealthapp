@@ -1,0 +1,24 @@
+// Gradle init script: signs the release bundle with the upload key. Used only by release-android.yml,
+// with -I. The key comes from environment variables the workflow sets from repository secrets; nothing
+// is written into the project and nothing is printed.
+allprojects {
+  afterEvaluate { p ->
+    if (p.plugins.hasPlugin('com.android.application')) {
+      def ks = System.getenv('ANDROID_KEYSTORE_PATH')
+      if (!ks) throw new GradleException('ANDROID_KEYSTORE_PATH is not set')
+      p.android {
+        signingConfigs {
+          upload {
+            storeFile p.file(ks)
+            storePassword System.getenv('ANDROID_UPLOAD_KEYSTORE_PASSWORD')
+            keyAlias System.getenv('ANDROID_UPLOAD_KEY_ALIAS')
+            keyPassword System.getenv('ANDROID_UPLOAD_KEY_PASSWORD')
+          }
+        }
+        buildTypes {
+          release { signingConfig signingConfigs.upload }
+        }
+      }
+    }
+  }
+}
