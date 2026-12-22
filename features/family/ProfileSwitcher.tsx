@@ -60,7 +60,7 @@ export function ProfileSwitcherView(p: ProfileSwitcherViewProps) {
         <Choice testID="switcher-self" kind="you" name={p.selfName} title={p.selfName ? t('fam.switchYou', { name: p.selfName }) : t('fam.switchYouFallback')} subtitle={t('fam.switchYourProfile')} selected={p.currentProfileId === null} onPress={p.onPickSelf} />
         {rows.map((m) => (
           <Choice
-            key={m.profileId}
+            key={m.grantId ?? m.profileId}
             testID={`switcher-${m.profileId}`}
             kind={isChildProfile(m) ? 'child' : 'adult'}
             name={profileLabel(m)}

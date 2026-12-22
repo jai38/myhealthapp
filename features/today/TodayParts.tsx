@@ -245,7 +245,7 @@ export function TodayQuickActionsV4({
   disabled: boolean;
 }) {
   // 2×2 as the board draws it (Appointment is not built, so its place stays empty). One tile per row at large text.
-  const stacked = useFontScale() > STACK_AT_FONT_SCALE;
+  const stacked = useFontScale() >= STACK_AT_FONT_SCALE;
   const cell = stacked ? styles.tileFull : styles.tileHalf;
   return (
     <View style={styles.group} testID="today-quick-actions">

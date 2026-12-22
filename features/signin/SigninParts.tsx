@@ -1,6 +1,7 @@
 // Shared parts for the Phase 5 sign-in and account-security screens (S01–S03, A01–A04),
 // in the v4 look (designes/claude-design/S01MobileNumber.dc.html and the others). Each reads
 // useTheme(), so the screens draw light or dark.
+import { maxFontScaleFor } from '../../design/typography';
 import React from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import type { KeyboardTypeOptions, TextInputProps } from 'react-native';
@@ -234,6 +235,7 @@ export function Field({ label, labelHint, hideLabel, error, leading, testID, ...
       <View style={styles.fieldRow}>
         {leading}
         <TextInput
+          maxFontSizeMultiplier={maxFontScaleFor('body')}
           testID={testID}
           accessibilityLabel={label}
           placeholderTextColor={c.text.tertiary}

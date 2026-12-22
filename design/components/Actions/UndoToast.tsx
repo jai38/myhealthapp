@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { elevation, font, radius, size, space } from '../../tokens';
 import { useTheme } from '../../theme';
@@ -7,6 +7,8 @@ import { useTabBarClearance } from '../Navigation/TabBarClearance';
 import { maxFontScaleFor, textStyles } from '../../typography';
 import { t } from '../../strings';
 import { UNDO_DURATION_MS, linkRowLayout } from './buttonStyle';
+
+const UNDO_SCREEN_READER_MS = 20_000;
 
 export interface UndoToastProps {
   message: string;
@@ -30,8 +32,22 @@ export function UndoToast({ message, onUndo, onDismiss, visible, testID }: UndoT
 
   useEffect(() => {
     if (!visible) return;
-    const timer = setTimeout(() => dismissRef.current(), UNDO_DURATION_MS);
-    return () => clearTimeout(timer);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let alive = true;
+    const start = (ms: number) => {
+      if (!alive) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => dismissRef.current(), ms);
+    };
+    start(UNDO_DURATION_MS);
+    // T4-22: with a screen reader on, reaching Undo takes longer than a few seconds.
+    void Promise.resolve(AccessibilityInfo?.isScreenReaderEnabled?.())
+      .then((on) => on && start(UNDO_SCREEN_READER_MS))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
   }, [visible]);
 
   if (!visible) return null;

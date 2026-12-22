@@ -265,6 +265,6 @@ const styles = StyleSheet.create({
   verifiedChip: { flexDirection: 'row', alignItems: 'center', gap: 2, borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: 2 },
   form: { gap: space.lg },
   group: { gap: space.sm },
-  dob: { height: 52, borderRadius: radius.input, borderWidth: 1.5, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  dob: { minHeight: 52, paddingVertical: space.xs, borderRadius: radius.input, borderWidth: 1.5, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   wheel: { flexDirection: 'row', justifyContent: 'center', gap: space.sm, paddingVertical: space.md },
 });

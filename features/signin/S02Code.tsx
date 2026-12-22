@@ -1,6 +1,7 @@
 // S02 OTP Verification (LOCKED 2026-11-16, WhatsApp update LOCKED 2026-11-21; screens.md).
 // A view: the flow container owns the code, the timer, the status and the API calls.
 // Six boxes are drawn over one hidden input, so a screen reader hears one field.
+import { maxFontScaleFor } from '../../design/typography';
 import React, { useRef } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { PrimaryButton } from '../../design/components/Glass';
@@ -181,6 +182,7 @@ export function S02Code({
               </View>
             ))}
             <TextInput
+              maxFontSizeMultiplier={maxFontScaleFor('body')}
               ref={input}
               testID="s02-code"
               accessibilityLabel={t('s02.title')}

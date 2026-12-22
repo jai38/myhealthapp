@@ -45,7 +45,7 @@ export function QuickActionTile({ label, icon, tone = 'blue', onPress, disabled 
 }
 
 const styles = StyleSheet.create({
-  press: { flex: 1, minHeight: size.touchMin },
+  press: { flex: 1, minWidth: 0, minHeight: size.touchMin },
   tile: { gap: space.md, minHeight: 96, padding: space.md },
   // Footnote-sized headline: two words on one line in a half-width tile at 360.
   label: { fontFamily: font.semibold },

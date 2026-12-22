@@ -36,6 +36,6 @@ export function GroupHeader({ title, count, icon, testID }: GroupHeaderProps) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, paddingHorizontal: space.xs },
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, paddingHorizontal: space.xs },
   title: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexShrink: 1 },
 });

@@ -1,0 +1,10 @@
+# 360 dp pass on the same sign-in (T4-26): density 480, font 1.0, dark.
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- runFlow:
+    file: tabs.yaml
+    env:
+      P: "e-360-dark-"

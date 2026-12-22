@@ -470,6 +470,7 @@ export const en = {
   'a01.tryAgain': 'Try Again',
   'a02.title': 'Save your recovery code',
   'a02.body': 'Save this code. It’s the only way to recover your account if you lose your phone or number. We’ll show it only once.',
+  'a01.signInAgain': 'Sign in again',
   'a02.setUp': 'Show my recovery code',
   'a02.settingUp': 'Making your code…',
   'a02.setUpFailed': 'Couldn’t make a code just now. Check your connection and try again.',

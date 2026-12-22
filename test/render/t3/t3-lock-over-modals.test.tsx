@@ -29,3 +29,17 @@ describe('T3-17 the lock screen is above modals', () => {
     expect(screen.getByText('Testmed A 500 mg')).toBeTruthy();
   });
 });
+
+describe('T3-19 the phone has no lock of its own any more', () => {
+  it('offers to sign in again', async () => {
+    const { AppLockGate } = await import('../../../features/signin/AppLockGate');
+    await render(
+      <ThemeProvider scheme="light">
+        <AppLockGate initiallyLocked unlock={async () => false} canUnlock={async () => false}>
+          <Text>inside</Text>
+        </AppLockGate>
+      </ThemeProvider>,
+    );
+    expect(await screen.findByTestId('a01-sign-in-again')).toBeTruthy();
+  });
+});

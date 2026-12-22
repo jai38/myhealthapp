@@ -49,7 +49,7 @@ export function WelcomeToday({
 }: WelcomeTodayProps) {
   const { color: c } = useTheme();
   // At large text, one tile per row so each label keeps one line (as on the day view).
-  const stacked = useFontScale() > STACK_AT_FONT_SCALE;
+  const stacked = useFontScale() >= STACK_AT_FONT_SCALE;
   return (
     <View style={styles.page} testID="s05">
       <View style={styles.greeting} testID="s05-greeting">

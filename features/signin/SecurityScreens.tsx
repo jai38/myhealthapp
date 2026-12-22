@@ -1,6 +1,7 @@
 // Phase 5 account security, Flow 3 (LOCKED 2026-11-21; screens.md): A01 app lock, A02 recovery
 // code, A03 new-device check, A04 under 18. Views only: the flow container and the app-lock
 // gate own the state and the calls.
+import { maxFontScaleFor } from '../../design/typography';
 import React from 'react';
 import { Pressable, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { GlassCard, PrimaryButton } from '../../design/components/Glass';
@@ -147,7 +148,10 @@ export function A01Locked({
   methodLabel,
   onUnlock,
   onUsePin,
+  onSignInAgain,
 }: {
+  /** The phone has no lock of its own any more (T3-19): the only way on is to sign in again. */
+  onSignInAgain?: () => void;
   failed: boolean;
   /** "Face ID", "fingerprint", or the generic label when the phone doesn't say. */
   methodLabel?: string;
@@ -163,6 +167,7 @@ export function A01Locked({
           <>
             <PrimaryButton testID="a01-use-pin" label={t('a01.usePin')} onPress={onUsePin} />
             <LinkButton testID="a01-try-again" label={t('a01.tryAgain')} onPress={onUnlock} />
+            {onSignInAgain ? <LinkButton testID="a01-sign-in-again" label={t('a01.signInAgain')} onPress={onSignInAgain} /> : null}
           </>
         ) : (
           <>
@@ -340,6 +345,7 @@ export function A02Enter({
       <View style={styles.group}>
         <FieldLabel label={t('a02.fieldLabel')} />
         <TextInput
+          maxFontSizeMultiplier={maxFontScaleFor('body')}
           testID="a02-input"
           accessibilityLabel={t('a02.fieldLabel')}
           value={value}

@@ -1,4 +1,5 @@
 import React, { useSyncExternalStore } from 'react';
+import { STACK_AT_FONT_SCALE, useFontScale } from '../../useFontScale';
 import { KeyboardAvoider } from './KeyboardAvoider';
 import { LockAware } from './LockAware';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -41,6 +42,8 @@ export function BottomSheet({ visible, onClose, title, children, confirm, dismis
   const acting = useSyncExternalStore(subscribeActingProfile, getActingProfile, getActingProfile);
   const insets = useSafeAreaInsets();
   const viewing = acting?.kind === 'managed';
+  // T4-09: Cancel, title and a long action don't fit on one line at large text.
+  const stackHeader = useFontScale() >= STACK_AT_FONT_SCALE || (confirm?.label.length ?? 0) > 12;
 
   return (
     <Modal
@@ -62,6 +65,7 @@ export function BottomSheet({ visible, onClose, title, children, confirm, dismis
         />
         <View
           accessibilityViewIsModal
+          accessibilityLabel={title}
           testID={testID}
           style={[
             styles.sheet,
@@ -73,17 +77,25 @@ export function BottomSheet({ visible, onClose, title, children, confirm, dismis
             importantForAccessibility="no"
             style={[styles.grabHandle, { backgroundColor: c.bg.divider }]}
           />
+          {confirm && stackHeader ? (
+            <Text variant="title3" align="center" accessibilityRole="header" style={{ color: c.text.primary }} testID={testID && `${testID}-title`}>
+              {title ?? ''}
+            </Text>
+          ) : null}
           {confirm ? (
             <View style={styles.header}>
               <HeaderAction label={t('common.cancel')} onPress={onClose} color={c.text.secondary} testID={testID && `${testID}-cancel`} />
-              <Text
-                variant="title3"
-                align="center"
-                style={[styles.title, { color: c.text.primary }]}
-                testID={testID && `${testID}-title`}
-              >
-                {title ?? ''}
-              </Text>
+              {stackHeader ? null : (
+                <Text
+                  variant="title3"
+                  align="center"
+                  accessibilityRole="header"
+                  style={[styles.title, { color: c.text.primary }]}
+                  testID={testID && `${testID}-title`}
+                >
+                  {title ?? ''}
+                </Text>
+              )}
               <HeaderAction
                 label={confirm.label}
                 onPress={confirm.onPress}

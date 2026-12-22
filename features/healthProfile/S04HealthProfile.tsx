@@ -3,6 +3,7 @@
 //
 // Allergies are stored only. Nothing here colours, ranks or warns about them, Severe included:
 // severity is plain text (06 brief, hard rule 4).
+import { maxFontScaleFor } from '../../design/typography';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { GlassCard, GradientFill, PrimaryButton, RadioOptionRow } from '../../design/components/Glass';
@@ -301,6 +302,7 @@ function MeasureRow<U extends string>({
           ]}
         >
           <TextInput
+            maxFontSizeMultiplier={maxFontScaleFor('body')}
             testID={testID}
             accessibilityLabel={`${label}, ${unitLabel(unit)}`}
             value={text}
@@ -364,6 +366,7 @@ function FeetInches({ testID, text, onText, invalid }: { testID: string; text: s
     <View style={styles.ftRow}>
       <View style={box}>
         <TextInput
+          maxFontSizeMultiplier={maxFontScaleFor('body')}
           testID={`${testID}-ft`}
           accessibilityLabel={t('s04.feetLabel')}
           value={ft}
@@ -385,6 +388,7 @@ function FeetInches({ testID, text, onText, invalid }: { testID: string; text: s
       </View>
       <View style={box}>
         <TextInput
+          maxFontSizeMultiplier={maxFontScaleFor('body')}
           testID={`${testID}-in`}
           accessibilityLabel={t('s04.inchesLabel')}
           value={inch}
@@ -650,6 +654,7 @@ function AllergyForm(props: S04Props) {
       <View style={styles.formGroup}>
         <OptionalLabel label={t('s04.reaction')} />
         <TextInput
+          maxFontSizeMultiplier={maxFontScaleFor('body')}
           testID="s04-reaction"
           accessibilityLabel={t('s04.reaction')}
           value={draft.reaction}
