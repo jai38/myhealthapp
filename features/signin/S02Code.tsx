@@ -140,7 +140,9 @@ export function S02Code({
   );
 
   return (
-    <SigninLayout testID="s02" footer={footer}>
+    // Verify follows the code inside the scroll, never pinned: on Android a pinned footer can stay behind the
+    // number keyboard (device check, 22 Dec 2026), and then the code can't be submitted at all.
+    <SigninLayout testID="s02" footer={footer} inlineFooter>
       <BackBar onBack={onBack} testID="s02-back" />
       <HeroIcon name="phone-portrait-outline" />
       <View style={styles.heading}>

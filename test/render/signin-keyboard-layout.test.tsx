@@ -8,6 +8,7 @@ import { render, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { S01MobileNumber } from '../../features/signin/S01MobileNumber';
 import { S02Code, CODE_BOX_HEIGHT } from '../../features/signin/S02Code';
+import { A02Enter } from '../../features/signin/SecurityScreens';
 
 const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style) as Record<string, unknown>;
 
@@ -31,17 +32,26 @@ describe('S02 code row under the keyboard', () => {
     }
     expect(CODE_BOX_HEIGHT).toBeGreaterThanOrEqual(56);
   });
-  it('puts Verify and Recover in the pinned footer, with no growing spacer around the content', async () => {
+  it('puts Verify and Recover inside the scroll, after the code, so the keyboard can never cover them for good', async () => {
     await renderS02();
     const footer = within(screen.getByTestId('s02-footer'));
     expect(footer.getByTestId('s02-verify')).toBeTruthy();
     expect(footer.getByTestId('s02-recover')).toBeTruthy();
     // The scrolling content grows only as far as its children: no flexGrow / flex 1 filler.
     const scroll = screen.getByTestId('s02-scroll');
+    // Regression (device check 50963028102): pinned below the scroll, Verify sat behind the number keyboard.
+    expect(within(scroll).getByTestId('s02-footer')).toBeTruthy();
     const content = StyleSheet.flatten(scroll.props.contentContainerStyle) as Record<string, unknown>;
     expect(content.flexGrow).toBeUndefined();
     expect(content.flex).toBeUndefined();
     expect(scroll.props.keyboardShouldPersistTaps).toBe('handled');
+  });
+});
+
+describe('A02 enter under the keyboard', () => {
+  it('keeps Continue inside the scroll', async () => {
+    await render(<A02Enter value="" error={null} submitting={false} onChange={vi.fn()} onSubmit={vi.fn()} onNoCode={vi.fn()} onBack={vi.fn()} />);
+    expect(within(screen.getByTestId('a02-enter-scroll')).getByTestId('a02-enter-footer')).toBeTruthy();
   });
 });
 
