@@ -1,0 +1,20 @@
+# Three-button navigation: Schedule a Medicine, step 1. The workflow then checks that Next sits above the bar.
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- tapOn:
+    id: "tab-bar-medicines"
+- tapOn:
+    id: "med-add"
+- tapOn:
+    id: "med-add-schedule"
+- extendedWaitUntil:
+    visible:
+      id: "med-m03-next"
+    timeout: 15000

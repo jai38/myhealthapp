@@ -112,6 +112,7 @@ export function createReminderEngine(overrides: Partial<EngineDeps> = {}) {
   const deps: EngineDeps = { ...defaultDeps, ...overrides };
   let running: Promise<RefreshResult> | null = null;
   let again = false;
+  let setAgain = false;
 
   async function scheduled(): Promise<ScheduledRequest[]> {
     const N = getNotifications();
@@ -212,8 +213,12 @@ export function createReminderEngine(overrides: Partial<EngineDeps> = {}) {
         .map((n) => n.identifier),
     );
     let failed = 0;
+    // After a restart of the app or a visit to "Alarms & reminders", what is already scheduled is set again (same id, so
+    // it replaces itself): an alarm set while exact alarms were not allowed stays inexact otherwise.
+    const resetAll = setAgain;
+    setAgain = false;
     for (const slot of plan.slots) {
-      if (have.has(slot.id)) continue;
+      if (have.has(slot.id) && !resetAll) continue;
       if (!(await schedule(slot))) failed++;
     }
     return { outcome: 'scheduled', scheduled: plan.slots.length - failed };
@@ -246,7 +251,12 @@ export function createReminderEngine(overrides: Partial<EngineDeps> = {}) {
 
   const cancelAll = cancelEverything;
 
-  return { refresh, cancelAll };
+  /** The next top-up sets every reminder again. */
+  function rearm(): void {
+    setAgain = true;
+  }
+
+  return { refresh, cancelAll, rearm };
 }
 
 export const reminderEngine = createReminderEngine();
@@ -387,6 +397,7 @@ export function startReminders(engine = reminderEngine): () => void {
     topUp();
     void registerPushToken();
   });
+  engine.rearm?.();
   void loadShowMedicineNames().then(topUp);
 
   const offChanges = onCoursesChanged(topUp);

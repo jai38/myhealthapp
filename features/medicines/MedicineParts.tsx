@@ -16,6 +16,7 @@ import { t } from '../../design/strings';
 import type { Course } from '../../services/medicines/medicine-types';
 import { useHeaderTopInset } from '../shell/ScreenHeader';
 import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
+import { useBottomInset } from '../../design/useBottomInset';
 
 export const partStyles = StyleSheet.create({
   page: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xxxl, gap: space.lg },
@@ -84,8 +85,9 @@ export function LabelledSteps({ steps, current, testID }: { steps: string[]; cur
 export function PinnedFooter({ children, hint, hintTestID = 'med-footer-hint', back, testID }: { children: React.ReactNode; hint?: string | null; hintTestID?: string; back?: { label: string; onPress: () => void; testID?: string }; testID?: string }) {
   const { color: c } = useTheme();
   const keyboardOpen = useKeyboardOpen();
+  const bottom = useBottomInset(space.md);
   return (
-    <View style={[styles.footer, { borderTopColor: c.bg.divider }]} testID={testID}>
+    <View style={[styles.footer, { borderTopColor: c.bg.divider, paddingBottom: bottom }]} testID={testID ?? 'pinned-footer'}>
       {back ? (
         <Pressable testID={back.testID} accessibilityRole="button" accessibilityLabel={back.label} onPress={back.onPress} hitSlop={8} style={styles.footerBack}>
           <Text variant="bodyStrong" style={{ color: c.text.link }}>
@@ -333,7 +335,7 @@ const styles = StyleSheet.create({
   step: { alignItems: 'center', gap: 2, minWidth: 64 },
   stepDot: { width: 24, height: 24, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
   stepLine: { flex: 1, height: 2, marginTop: 11 },
-  footer: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.lg, gap: space.sm },
+  footer: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.xs, borderTopWidth: StyleSheet.hairlineWidth },
   footerBack: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
   round: { width: size.touchMin, height: size.touchMin, borderRadius: radius.full, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   tag: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.xs, paddingHorizontal: space.sm + space.xxs, paddingVertical: space.xs, borderRadius: radius.full, maxWidth: '100%' },

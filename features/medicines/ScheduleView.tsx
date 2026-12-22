@@ -1,7 +1,7 @@
 // M03 Schedule a Medicine or Supplement: three pages (Medicine, Schedule, Review), the How often and
 // End date sheets, and the discard dialog. A view: the container owns the draft and the save.
 // Nothing is pre-filled that the person did not choose: dose times start empty (B1, D5), the
-// "every few hours" from and to start empty, and the reminders switch starts off and asks for no permission. The reaction
+// "every few hours" from and to start empty. The reminders switch starts on; permission is asked at Confirm. The reaction
 // warning for a recorded reaction is Phase 7; `reactionSlot` is its hook and is empty here.
 import { KeyboardAvoider } from '../../design/components/Containers/KeyboardAvoider';
 import React, { useState } from 'react';
@@ -18,12 +18,12 @@ import { ChipGroup } from '../../design/components/Inputs/ChipGroup';
 import { Checkbox } from '../../design/components/Inputs/Checkbox';
 import { DateField } from '../../design/components/Inputs/DateField';
 import { MultilineField } from '../../design/components/Inputs/MultilineField';
-import { NumberUnitField } from '../../design/components/Inputs/NumberUnitField';
 import { SelectSheet } from '../../design/components/Inputs/SelectSheet';
 import { Switch } from '../../design/components/Inputs/Switch';
 import { TextField } from '../../design/components/Inputs/TextField';
 import { TimeField } from '../../design/components/Inputs/TimeField';
 import { FieldLabel } from '../../design/components/Inputs/FieldBox';
+import { fieldLayout } from '../../design/components/Inputs/inputStyle';
 import type { Time24 } from '../../design/components/Inputs/time';
 import { radius, size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
@@ -39,7 +39,10 @@ import {
   SPECIALS,
   UNITS,
   amountAt,
+  amountNeedsUnit,
   amountOk,
+  unitAfterForm,
+  unitChoicesForForm,
   amountText,
   endIso,
   endValue,
@@ -53,7 +56,6 @@ import {
   timeToHhmm,
   timesValue,
   scheduleTimesOf,
-  unitForForm,
   nextDoses,
   unitLabel,
   withAddedSlot,
@@ -108,6 +110,8 @@ export interface ScheduleViewProps {
   dupGate?: DuplicateGate;
   /** Phase 7 hook: the reaction warning for a recorded reaction. Always null in this phase. */
   reactionSlot?: React.ReactNode;
+  /** The phone has not been asked for notification permission yet: say that Confirm may ask. */
+  askPermissionNote?: boolean;
   /** M03-OD-1 v1.1: the "I’ve checked with my doctor or pharmacist" tick, only for a match that is not a side effect. Null otherwise. */
   reactionTick?: { checked: boolean; onChange: (next: boolean) => void } | null;
   /** D15: the "Updated on another device" banner and its refresh sheet (Edit Schedule only). */
@@ -194,7 +198,7 @@ export function ScheduleView(p: ScheduleViewProps) {
         <LabelledSteps testID="med-m03-steps" steps={stepNames()} current={p.page - 1} />
       </View>
       {/* One scroll view per page (the key): each step opens at its top, not where the last one was left. */}
-      <ScrollView key={p.page} testID="med-m03-scroll" style={partStyles.fill} contentContainerStyle={partStyles.page} keyboardShouldPersistTaps="handled">
+      <ScrollView key={p.page} testID="med-m03-scroll" style={partStyles.fill} contentContainerStyle={[partStyles.page, styles.tight]} keyboardShouldPersistTaps="handled">
         {p.page === 1 ? <Page1 {...p} /> : p.page === 2 ? <Page2 {...p} /> : <Page3 {...p} />}
       </ScrollView>
       {p.page === 1 ? <Page1Footer {...p} /> : p.page === 2 ? <Page2Footer {...p} /> : <Page3Footer {...p} />}
@@ -246,7 +250,7 @@ function Page1(p: ScheduleViewProps) {
       <ChipGroup
         testID="med-kind"
         label={t('med.f.kind')}
-        variant="button"
+        variant="solid"
         options={[
           { value: 'medicine', label: t('med.f.medicine'), icon: (color) => <MedicineIcon form="tablet" size="sm" color={color} /> },
           { value: 'supplement', label: t('med.f.supplement'), icon: (color) => <MedicineIcon form="tablet" supplement size="sm" color={color} /> },
@@ -277,11 +281,11 @@ function Page1(p: ScheduleViewProps) {
             placeholder={t('med.f.formPlaceholder')}
             options={FORMS.map((f) => ({ value: f, label: t(`med.form.${f}` as StringKey) }))}
             value={d.form}
-            onChange={(form) => set({ form: form as FormKey })}
+            onChange={(form) => set({ form: form as FormKey, unit: unitAfterForm(d.unit, d.form, form as FormKey) })}
           />
         </View>
       </View>
-      <AmountField draft={d} onChange={(amount, unit) => set({ amount, unit })} />
+      <AmountField draft={d} form={d.form} onChange={(amount, unit) => set({ amount, unit })} />
     </>
   );
 }
@@ -297,31 +301,57 @@ function Page1Footer(p: ScheduleViewProps) {
 
 export function AmountField({
   draft,
+  form = null,
   onChange,
   required = true,
 }: {
   draft: { amount: string; unit: UnitKey | null };
+  form?: FormKey | null;
   onChange: (amount: string, unit: UnitKey | null) => void;
   required?: boolean;
 }) {
-  const labels = UNITS.map(unitLabel);
+  const { color: c } = useTheme();
+  const [showAll, setShowAll] = useState(false);
+  const choices = unitChoicesForForm(form);
+  // A form with one unit that is already chosen needs no second question: the unit sits in the box, with Change unit.
+  const settled = !showAll && choices.length === 1 && draft.unit === choices[0];
+  const shown = showAll || (draft.unit !== null && !choices.includes(draft.unit)) ? UNITS : choices;
   const typed = draft.amount.trim() !== '';
+  const needsUnit = typed && amountNeedsUnit(draft);
   return (
-    <NumberUnitField
-      testID="med-amount"
-      label={required ? t('med.f.amount') : t('med.f.amountOptional')}
-      value={draft.amount}
-      onChangeText={(text) => onChange(text, draft.unit)}
-      units={labels}
-      unit={draft.unit ? unitLabel(draft.unit) : null}
-      // Tapping the chosen unit again clears it: a unit can also be written in the amount ("1 tablet").
-      onUnitChange={(u) => {
-        const picked = UNITS[labels.indexOf(u)] ?? null;
-        onChange(draft.amount, picked === draft.unit ? null : picked);
-      }}
-      helper={t('med.f.amountHelper')}
-      error={typed && !amountOk(draft) ? t('med.f.amountInvalid') : undefined}
-    />
+    <View testID="med-amount" style={styles.gap2}>
+      <TextField
+        testID="med-amount-field"
+        label={required ? t('med.f.amount') : t('med.f.amountOptional')}
+        value={draft.amount}
+        onChangeText={(text) => onChange(text, draft.unit)}
+        keyboardType="decimal-pad"
+        maxLength={40}
+        helper={needsUnit ? t('med.f.pickUnit') : undefined}
+        error={typed && !needsUnit && !amountOk(draft) ? t('med.f.amountInvalid') : undefined}
+        trailing={
+          settled ? (
+            <Text variant="body" style={{ color: c.text.secondary }} testID="med-amount-suffix">
+              {unitLabel(draft.unit as UnitKey)}
+            </Text>
+          ) : undefined
+        }
+      />
+      {settled ? (
+        <Button testID="med-amount-unit-change" label={t('med.f.changeUnit')} variant="text" onPress={() => setShowAll(true)} />
+      ) : (
+        <ChipGroup
+          testID="med-amount-unit"
+          label={t('input.unit')}
+          columns={3}
+          options={shown.map((u) => ({ value: unitLabel(u), label: unitLabel(u) }))}
+          selected={draft.unit ? [unitLabel(draft.unit)] : []}
+          allowNone
+          onChange={(next) => onChange(draft.amount, UNITS.find((u) => unitLabel(u) === next[0]) ?? null)}
+        />
+      )}
+      {!settled && shown.length < UNITS.length ? <Button testID="med-amount-unit-more" label={t('med.f.changeUnit')} variant="text" onPress={() => setShowAll(true)} /> : null}
+    </View>
   );
 }
 
@@ -430,6 +460,11 @@ function Page2(p: ScheduleViewProps) {
           <Text variant="caption" style={{ color: c.text.secondary }} testID="med-reminders-note">
             {t('med.m03.remindersNote')}
           </Text>
+          {d.remindersOn && p.askPermissionNote ? (
+            <Text variant="caption" style={{ color: c.text.secondary }} testID="med-permission-note">
+              {t('med.m03.permissionNote')}
+            </Text>
+          ) : null}
         </View>
       )}
 
@@ -789,17 +824,18 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   forRow: { minHeight: 48, borderRadius: radius.input, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   pair: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
-  timePick: { minHeight: 48, borderWidth: 1, borderRadius: radius.input, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  timePick: { minHeight: fieldLayout.minHeight, borderWidth: 1, borderRadius: fieldLayout.borderRadius, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   sumHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg },
   sumTile: { width: 40, height: 40, borderRadius: radius.iconChip, alignItems: 'center', justifyContent: 'center' },
   stepper: { paddingHorizontal: space.lg },
   sumNote: { paddingHorizontal: space.lg, paddingBottom: space.md },
   gap2: { gap: space.sm },
+  tight: { gap: space.md, paddingBottom: space.xl },
   footer: { gap: space.sm },
   buttons: { flexDirection: 'row', gap: space.md, alignItems: 'center' },
   timeRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
   removeTime: { width: size.touchMin, height: size.touchMin, alignItems: 'center', justifyContent: 'center' },
-  valueRow: { minHeight: size.touchMin, borderWidth: 1, borderRadius: radius.input, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  valueRow: { minHeight: fieldLayout.minHeight, borderWidth: 1, borderRadius: fieldLayout.borderRadius, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   sumRow: { flexDirection: 'row', gap: space.md, justifyContent: 'space-between', minHeight: 48, alignItems: 'center', paddingHorizontal: space.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(120,130,150,0.18)' },
   sheetBody: { gap: space.md, paddingVertical: space.md },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },

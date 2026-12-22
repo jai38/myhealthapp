@@ -2,6 +2,7 @@
 // only), history chips and the Manage actions. A view: the container owns the data.
 // There is no Taken or Skip here: a dose is recorded only on Today (T3) or by Log a Dose, and only by
 // an explicit tap. Paused, stopped, finished and not-started courses show no dose chips at all (ST-01).
+import { useBottomInset } from '../../design/useBottomInset';
 import { ReminderStateLine } from '../notifications/ReminderStateLine';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
@@ -101,6 +102,7 @@ const BOARD_ACTIONS = new Set<DetailAction>(['editSchedule', 'pause', 'resume', 
 
 export function MedicineDetailView(p: MedicineDetailViewProps) {
   const { color: c } = useTheme();
+  const bottom = useBottomInset(space.xxxl);
   const top = useHeaderTopInset();
   const [everyOpen, setEveryOpen] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(Boolean(p.initialMenu));
@@ -121,7 +123,7 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
           right={ready && menuActions.length > 0 ? <GlassCircleButton testID="med-more" icon="ellipsis-horizontal" accessibilityLabel={t('med.detail.more')} onPress={() => setMenuOpen(true)} /> : undefined}
         />
       </View>
-      <ScrollView contentContainerStyle={partStyles.page}>
+      <ScrollView contentContainerStyle={[partStyles.page, { paddingBottom: bottom }]}>
         {p.load === 'loading' || (p.load === 'ready' && !course) ? (
           <View style={styles.gap} testID="med-detail-loading">
             <Skeleton shape="block" height={96} />

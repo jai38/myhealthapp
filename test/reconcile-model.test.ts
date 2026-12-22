@@ -14,7 +14,7 @@ describe('reconcile model', () => {
   it('a new tracking form starts with empty times: nothing is invented', () => {
     const d = newTrackingDraft(fakeLine({ lineId: 'a' }), '2026-11-06');
     expect(d.times).toEqual([null, null]);
-    expect(d.remindersOn).toBe(false);
+    expect(d.remindersOn).toBe(true);
     expect(trackingMissing(d, '2026-11-06')).not.toBeNull();
   });
 

@@ -61,7 +61,7 @@ export function choiceColors({
 export const choiceLayout = { minHeight: 36, minWidth: 48, hitSlop: 6 } as const;
 
 /** 'soft': the chip's size with the button's chosen look, a blue outline on a blue tint (S07 skip reasons). */
-export type ChipVariant = 'chip' | 'button' | 'soft';
+export type ChipVariant = 'chip' | 'button' | 'soft' | 'solid';
 
 export interface ChipColors extends ChoiceColors {
   borderWidth: number;
@@ -71,7 +71,8 @@ export interface ChipColors extends ChoiceColors {
  * Selectable chips and option buttons as the boards draw them (A-SH-08, A-BC): outlined, never borderless grey.
  * 'chip' (small pills: Food timing, Unit): a grey outline; the chosen one is solid blue with a check.
  * 'button' (48 pt option buttons: Medicine / Supplement): a grey outline; the chosen one has a blue outline and a
- * blue-tint fill with blue text. Selection is also shown by the check or the filled shape, never colour alone.
+ * blue-tint fill with blue text. 'solid' (Medicine / Supplement): button-sized, filled with the primary colour and a
+ * check when chosen, plainly outlined when not. Selection is also shown by the check or the filled shape, never colour alone.
  */
 export function chipColors({
   selected,

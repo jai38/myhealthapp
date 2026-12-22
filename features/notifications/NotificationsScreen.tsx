@@ -41,6 +41,7 @@ export function useNotificationsNav(): NotificationsNav {
   };
 }
 
+import { allowExactAlarms } from './ExactAlarmPrompt';
 const openPhoneSettings = () => void withAyoreniOpenedUi(() => Linking.openSettings()).catch(() => {});
 const platformOf = (): 'ios' | 'android' => (Platform.OS === 'android' ? 'android' : 'ios');
 
@@ -161,6 +162,7 @@ export function ReminderHelpContainer({ nav, api = medicinesApi }: { nav: Notifi
     : [];
   const onAction = (action: HelpAction) => {
     if (action === 'turnOn') void phone.change(true);
+    else if (action === 'alarms') void allowExactAlarms();
     else openPhoneSettings();
   };
   const onTest = async () => {

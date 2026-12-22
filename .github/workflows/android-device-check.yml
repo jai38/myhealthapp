@@ -70,6 +70,17 @@ jobs:
             adb shell settings put system font_scale 1.0
             adb shell cmd uimode night yes
             maestro test --test-output-dir screens e2e/maestro/dark.yaml || (bash e2e/scripts/capture-failure.sh dark; exit 1)
+            # Three-button navigation (the owner's Samsung): pinned buttons must end above the bar.
+            adb shell cmd uimode night no
+            adb shell wm density 420
+            adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton
+            sleep 10
+            maestro test --test-output-dir screens e2e/maestro/navbar-1.yaml || (bash e2e/scripts/capture-failure.sh navbar-1; exit 1)
+            bash e2e/scripts/assert-above-navbar.sh med-m03-next
+            maestro test --test-output-dir screens e2e/maestro/navbar-2.yaml || (bash e2e/scripts/capture-failure.sh navbar-2; exit 1)
+            bash e2e/scripts/assert-above-navbar.sh med-m03-next
+            maestro test --test-output-dir screens e2e/maestro/navbar-3.yaml || (bash e2e/scripts/capture-failure.sh navbar-3; exit 1)
+            bash e2e/scripts/assert-above-navbar.sh med-m03-confirm
       - name: Publish screenshots
         if: always()
         env:

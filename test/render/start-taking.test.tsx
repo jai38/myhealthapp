@@ -59,7 +59,7 @@ describe('POST /courses/:id/start from the service', () => {
     // Strict on the server: no name, kind or patient id can be in the body.
     expect(Object.keys(sent)).toEqual(['schedule']);
     expect((sent.schedule as { times: string[]; remindersOn: boolean }).times).toEqual(['08:30']);
-    expect((sent.schedule as { remindersOn: boolean }).remindersOn).toBe(false);
+    expect((sent.schedule as { remindersOn: boolean }).remindersOn).toBe(true);
   });
 });
 
@@ -103,17 +103,17 @@ describe('Set up tracking, then Start Tracking', () => {
     return { f, n, notices };
   };
 
-  it('opens with empty times and reminders off, and sends nothing until Start Tracking', async () => {
+  it('opens with empty times and reminders on, and sends nothing until Start Tracking', async () => {
     const { f } = await open();
     expect(screen.getByTestId('med-time-0-value')).toHaveTextContent(t('med.m03.pickTime'));
-    expect(screen.getByTestId('med-reminders').props.accessibilityState.checked).toBe(false);
+    expect(screen.getByTestId('med-reminders').props.accessibilityState.checked).toBe(true);
     // No time is filled in: the next step stays off until the person picks one.
     expect(screen.getByTestId('med-m03-missing')).toBeTruthy();
     expect(f.calls.filter((c) => c.method === 'startCourse')).toHaveLength(0);
     expect(f.courses.find((c) => c.id === 'c8')!.status).toBe('INACTIVE');
   });
 
-  it('makes the same course Active with the times picked, reminders off, once, and says so', async () => {
+  it('makes the same course Active with the times picked, reminders on, once, and says so', async () => {
     const { f, n, notices } = await open();
     await pickTime('med-time-0', 8, 30, false);
     await press('med-m03-next');
@@ -128,7 +128,7 @@ describe('Set up tracking, then Start Tracking', () => {
     const made = f.courses.find((c) => c.id === 'c8')!;
     expect(made.status).toBe('ACTIVE');
     expect(made.schedule?.times).toEqual(['08:30']);
-    expect(made.schedule?.remindersOn).toBe(false);
+    expect(made.schedule?.remindersOn).toBe(true);
     expect(f.courses).toHaveLength(8);
     expect(notices.getState()?.message).toBe(t('med.m03.startedTaking', { name: 'Testmed F prescribed' }));
     const sent = f.startBodies[0] as Record<string, unknown>;
@@ -137,7 +137,7 @@ describe('Set up tracking, then Start Tracking', () => {
     expect(f.ifMatches[f.ifMatches.length - 1]).toBe(inactive().updatedAt);
   });
 
-  it('reminders are on only when the person turned them on', async () => {
+  it('the person can turn reminders off before starting', async () => {
     const { f } = await open();
     await pickTime('med-time-0', 9, 0, true);
     await press('med-reminders');
@@ -145,7 +145,7 @@ describe('Set up tracking, then Start Tracking', () => {
     await screen.findByTestId('med-m03-page3');
     await press('med-m03-confirm');
     await waitFor(() => expect(f.calls.filter((c) => c.method === 'startCourse')).toHaveLength(1));
-    expect(f.courses.find((c) => c.id === 'c8')!.schedule?.remindersOn).toBe(true);
+    expect(f.courses.find((c) => c.id === 'c8')!.schedule?.remindersOn).toBe(false);
   });
 
   it('a when-needed medicine is started with no times and never with reminders', async () => {

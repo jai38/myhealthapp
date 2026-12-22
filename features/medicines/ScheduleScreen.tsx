@@ -11,7 +11,7 @@ import { ApiError } from '../../services/api/client';
 import { authService } from '../../services/auth/auth-service';
 import { medicinesApi, type MedicinesApi } from '../../services/medicines/medicines-service';
 import type { Course, CourseTab, ScheduleInput } from '../../services/medicines/medicine-types';
-import { turnOnReminders } from '../../services/reminders';
+import { getReminderStatus, turnOnReminders } from '../../services/reminders';
 import { useConnectivity } from '../../services/network/useConnectivity';
 import { firstName as firstNameOf } from '../healthProfile/healthProfileModel';
 import { healthProfileApi, type HealthProfileApi } from '../../services/profile/health-profile-service';
@@ -126,6 +126,9 @@ export function ScheduleContainer({
       const c = await api.getCourse(courseId, timeZone);
       setBaseName(c.nameAsWritten);
       const fresh = draftFromCourse(c, today);
+      // Starting to take it, or a new course of it: reminders start on, as for any newly scheduled medicine. Editing
+      // the schedule keeps the person's stored choice.
+      if (mode === 'start' || mode === 'new') fresh.remindersOn = true;
       updatedAt.current = c.updatedAt;
       baseDraft.current = JSON.stringify(fresh);
       setDraft(fresh);
@@ -196,6 +199,15 @@ export function ScheduleContainer({
     },
   };
 
+  const [askPermissionNote, setAskPermissionNote] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void getReminderStatus().then((s) => live && setAskPermissionNote(s.permission === 'not_asked'));
+    return () => {
+      live = false;
+    };
+  }, []);
+
   const back = () => {
     if (page === 3) return setPage(2);
     if (page === 2 && mode !== 'edit') return setPage(1);
@@ -210,6 +222,8 @@ export function ScheduleContainer({
     busy.current = true;
     setSaving(true);
     setSaveFailed(null);
+    const adding = mode === 'add' && duplicate.kind === 'match' && dupChoice === 'addTime';
+    const reminds = adding ? mergeInput?.input.remindersOn === true : draft.remindersOn && draft.how !== 'whenNeeded';
     try {
       if (mode === 'add' && duplicate.kind === 'match' && dupChoice === 'addTime') {
         // M03: the new time joins the medicine the person already takes (PUT /courses/:id/schedule); nothing new is made.
@@ -250,6 +264,8 @@ export function ScheduleContainer({
       setSaving(false);
       return;
     }
+    // The permission question comes here, with the first scheduled medicine. A "no" keeps the choice (D5).
+    if (reminds) void turnOnReminders();
     // Stay "saving" after success: the screen is leaving, and a second tap must not send again.
     busy.current = true;
   };
@@ -288,6 +304,7 @@ export function ScheduleContainer({
       saving={saving}
       saveFailed={saveFailed}
       offline={offline}
+      askPermissionNote={askPermissionNote}
       duplicate={duplicate}
       dupGate={dupGate}
       onViewDuplicate={nav.viewCourse}

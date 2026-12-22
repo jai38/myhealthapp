@@ -27,6 +27,7 @@ export interface ReminderHelpViewProps {
 
 const ACTION_LABEL: Record<HelpAction, 'pn.openPhoneSettings' | 'pn.c.turnOn' | 'pn.openPhoneSettings'> = {
   openSettings: 'pn.openPhoneSettings',
+  alarms: 'pn.openPhoneSettings',
   turnOn: 'pn.c.turnOn',
   // Plain text for now (no article route): the guidance line carries the steps, so no button.
   battery: 'pn.openPhoneSettings',

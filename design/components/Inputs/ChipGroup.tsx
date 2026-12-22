@@ -57,7 +57,8 @@ export function ChipGroup({
         {options.map((option) => {
           const isSelected = selected.includes(option.value);
           const c = chipColors({ selected: isSelected, disabled, variant, theme: theme.color });
-          const asButton = variant === 'button';
+          const solid = variant === 'solid';
+          const asButton = variant === 'button' || solid;
           return (
             <Pressable
               key={option.value}
@@ -70,7 +71,8 @@ export function ChipGroup({
               onPress={() => pick(option.value, isSelected)}
               style={[styles.chip, asButton ? styles.button : null, columns ? { flexBasis: `${Math.floor(100 / columns) - 3}%` as `${number}%`, flexGrow: 1, flexShrink: 1, justifyContent: 'center' as const } : null, large ? styles.large : null, { backgroundColor: c.bg, borderColor: c.border, borderWidth: c.borderWidth }]}
             >
-              {option.icon ? option.icon(c.icon) : isSelected && !asButton ? <Icon name={choiceCheckIcon} size="sm" color={c.icon} /> : null}
+              {isSelected && (solid || (!asButton && !option.icon)) ? <Icon name={choiceCheckIcon} size="sm" color={c.icon} testID={testID ? `${testID}-${option.value}-check` : undefined} /> : null}
+              {option.icon ? option.icon(c.icon) : null}
               <Text variant="callout" style={[styles.label, large ? styles.centred : null, { color: c.fg }]}>
                 {option.label}
               </Text>
