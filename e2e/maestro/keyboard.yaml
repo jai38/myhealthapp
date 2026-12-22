@@ -19,41 +19,54 @@ appId: com.ayoreni.app.dev
     visible:
       id: "med-m03-page1"
     timeout: 15000
-- tapOn: "Medicine"
+# The kind chip, by id: the text "Medicine" is also the first step's label.
+- tapOn:
+    id: "med-kind-medicine"
 - scrollUntilVisible:
     element:
-      id: "med-name"
+      id: "med-name-input"
     direction: DOWN
 - tapOn:
-    id: "med-name"
+    id: "med-name-input"
 - inputText: "Testmed K"
 - takeScreenshot: f-kb-01-schedule-name
 - hideKeyboard
 - scrollUntilVisible:
     element:
-      id: "med-amount"
+      id: "med-amount-field-input"
     direction: DOWN
 - tapOn:
-    id: "med-amount"
+    id: "med-amount-field-input"
 - inputText: "1"
 - takeScreenshot: f-kb-02-schedule-amount
 - hideKeyboard
-- tapOn:
-    text: "tablet.*"
-    optional: true
-- tapOn:
-    id: "med-m03-next"
 - scrollUntilVisible:
     element:
-      id: "med-time-0"
+      id: "med-amount-unit-tablet"
     direction: DOWN
+- tapOn:
+    id: "med-amount-unit-tablet"
+- tapOn:
+    id: "med-m03-next"
+- extendedWaitUntil:
+    visible:
+      id: "med-m03-page2"
+    timeout: 15000
+# Step 2 opens at its top, with the first time row on screen (it used to open where step 1 was left).
+- extendedWaitUntil:
+    visible:
+      id: "med-time-0"
+    timeout: 15000
 - tapOn:
     id: "med-time-0"
 - tapOn:
     id: "med-time-0-done"
+- scrollUntilVisible:
+    element:
+      id: "med-time-amount-0-input"
+    direction: DOWN
 - tapOn:
-    id: "med-time-amount-0"
-    optional: true
+    id: "med-time-amount-0-input"
 - takeScreenshot: f-kb-03-time-amount
 - assertVisible:
     id: "med-m03-next"
