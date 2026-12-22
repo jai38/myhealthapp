@@ -1,5 +1,6 @@
 // The sheets of R-DOC-02 (D5): the ⋯ menu (§7), Change Type's confirmation (§5), Share Original and Save to Files
 // confirmations (§7), and Delete with its consequences (§8). Views only.
+import { LockAware } from '../../design/components/Containers/LockAware';
 import React from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -50,6 +51,7 @@ export function DetailMenuSheet(p: DetailMenuProps) {
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={p.visible} transparent animationType="fade" onRequestClose={p.onClose}>
+<LockAware>
       <Pressable accessible={false} importantForAccessibility="no" style={styles.popBackdrop} onPress={p.onClose} testID="rec02-menu-sheet-backdrop" />
       <View
         accessibilityViewIsModal
@@ -63,7 +65,8 @@ export function DetailMenuSheet(p: DetailMenuProps) {
         <MenuRow testID="rec02-rename" icon="create-outline" label={t('record.rename')} onPress={p.onRename} />
         <MenuRow testID="rec02-delete" icon="trash-outline" label={t('rec02.menu.delete')} danger onPress={p.onDelete} />
       </View>
-    </Modal>
+    </LockAware>
+</Modal>
   );
 }
 

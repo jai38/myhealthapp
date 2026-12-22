@@ -2,6 +2,9 @@
 // Phone sessions only. A failed read shows nothing: the person is never blocked by a guess.
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
+import { onConsentRequired } from '../../services/consent/consentSignal';
+import { doseReplayer } from '../../services/offline/dose-replay';
+import { notifyCoursesChanged } from '../../services/reminders/changes';
 import { accountSecurity, type AccountSecurityClient } from '../../services/auth/account-security-client';
 import { authService } from '../../services/auth/auth-service';
 import { isPhoneSignInEnabled } from '../../services/config/phoneSignIn';
@@ -15,6 +18,8 @@ export function ReconsentGate({ client = accountSecurity, onWithdrawn }: {
 }) {
   const [session, setSession] = useState(authService.getSession());
   const [older, setOlder] = useState(false);
+  // T5-02: there is no consent on record (withdrawn, then reactivated): ask again, in words that say so.
+  const [withdrawn, setWithdrawn] = useState(false);
   const [declining, setDeclining] = useState(false);
   const [reading, setReading] = useState(false);
   const [work, setWork] = useState<'idle' | 'working' | 'failed'>('idle');
@@ -24,15 +29,24 @@ export function ReconsentGate({ client = accountSecurity, onWithdrawn }: {
   useEffect(() => {
     if (!phone) {
       setOlder(false);
+      setWithdrawn(false);
       return undefined;
     }
     let alive = true;
     client
       .account()
-      .then((a) => alive && setOlder(isOlderThanCurrent(a.healthDataConsent?.version)))
+      .then((a) => {
+        if (!alive) return;
+        // api.md: the field is left out while the latest answer is a withdrawal.
+        setWithdrawn(a.profileComplete === true && !a.healthDataConsent);
+        setOlder(isOlderThanCurrent(a.healthDataConsent?.version));
+      })
       .catch(() => {});
+    // Any screen's 403 CONSENT_REQUIRED asks too.
+    const off = onConsentRequired(() => alive && setWithdrawn(true));
     return () => {
       alive = false;
+      off();
     };
   }, [phone, client]);
 
@@ -42,7 +56,11 @@ export function ReconsentGate({ client = accountSecurity, onWithdrawn }: {
       .grantHealthDataConsent(HEALTH_DATA_CONSENT_VERSION)
       .then(() => {
         setOlder(false);
+        setWithdrawn(false);
         setWork('idle');
+        // What was refused is asked for again: reminders, and dose updates that waited.
+        notifyCoursesChanged();
+        void doseReplayer.replay().catch(() => undefined);
       })
       .catch(() => setWork('failed'));
   };
@@ -52,6 +70,7 @@ export function ReconsentGate({ client = accountSecurity, onWithdrawn }: {
       .withdrawHealthDataConsent()
       .then(async () => {
         setOlder(false);
+        setWithdrawn(false);
         setDeclining(false);
         setWork('idle');
         await onWithdrawn?.();
@@ -62,7 +81,8 @@ export function ReconsentGate({ client = accountSecurity, onWithdrawn }: {
   return (
     <>
     <ReconsentSheet
-      visible={older && !reading}
+      visible={(older || withdrawn) && !reading}
+      again={withdrawn}
       declining={declining}
       work={work}
       onAgree={agree}

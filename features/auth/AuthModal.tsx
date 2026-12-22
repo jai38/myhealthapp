@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { LockAware } from '../../design/components/Containers/LockAware';
 import {
   Modal,
   View,
@@ -106,6 +107,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   return (
     <>
       <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
+<LockAware>
         <View style={styles.overlay}>
           {/* Scrim: a token-coloured layer behind the sheet. Not pressable, as before. */}
           <View style={[styles.scrim, { backgroundColor: c.text.primary }]} pointerEvents="none" />
@@ -230,7 +232,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </View>
           </KeyboardAvoidingView>
         </View>
-      </Modal>
+      </LockAware>
+</Modal>
 
       <LegalPrivacySheet
         visible={showLegalModal}

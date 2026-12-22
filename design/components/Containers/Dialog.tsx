@@ -1,4 +1,5 @@
 import React from 'react';
+import { LockAware } from './LockAware';
 import { Modal, StyleSheet, View } from 'react-native';
 import { Button } from '../Actions/Button';
 import { Text } from '../Foundations/Text';
@@ -45,6 +46,7 @@ export function Dialog({
       animationType={reduceMotion ? 'none' : 'fade'}
       onRequestClose={onClose}
     >
+<LockAware>
       <View style={styles.root}>
         <View accessible={false} importantForAccessibility="no" style={styles.scrim} />
         <View accessibilityViewIsModal testID={testID} style={styles.card}>
@@ -76,7 +78,8 @@ export function Dialog({
           </View>
         </View>
       </View>
-    </Modal>
+    </LockAware>
+</Modal>
   );
 }
 

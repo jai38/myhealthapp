@@ -7,6 +7,7 @@ import { AppState, StyleSheet, View } from 'react-native';
 import { t } from '../../design/strings';
 import { getLockAfter, isAppLockOn, isAppLockOnFailClosed, isAyoreniOpenedUiActive, shouldLockOnReturn, unlockWithDevice } from '../../services/security/app-lock';
 import type { AppStateName } from '../../services/security/app-lock';
+import { LockCoverContext } from '../../design/components/Containers/LockAware';
 import { A01Locked } from './SecurityScreens';
 
 /** True while app lock is covering the app. Read by anything that must wait for the person to unlock (the Emergency card shortcut). */
@@ -140,6 +141,8 @@ export function AppLockGate({ children, initiallyLocked = false, unlock = unlock
   }, [open]);
   useEffect(() => () => { gateOpen = true; recentUnlockAt = 0; }, []);
 
+  const lockScreen = <A01Locked failed={failed} onUnlock={() => void tryUnlock()} onUsePin={() => void tryUnlock()} />;
+
   return (
     <View style={styles.root}>
       {started && firstUnlockDone ? (
@@ -149,13 +152,15 @@ export function AppLockGate({ children, initiallyLocked = false, unlock = unlock
           importantForAccessibility={locked ? 'no-hide-descendants' : 'auto'}
           testID="app-lock-content"
         >
-          <AppLockStateContext.Provider value={locked}>{children}</AppLockStateContext.Provider>
+          <AppLockStateContext.Provider value={locked}>
+            <LockCoverContext.Provider value={locked ? lockScreen : null}>{children}</LockCoverContext.Provider>
+          </AppLockStateContext.Provider>
         </View>
       ) : null}
       {!started ? <View style={StyleSheet.absoluteFill} testID="app-lock-loading" /> : null}
       {locked ? (
         <View style={StyleSheet.absoluteFill} testID="app-lock-screen">
-          <A01Locked failed={failed} onUnlock={() => void tryUnlock()} onUsePin={() => void tryUnlock()} />
+          {lockScreen}
         </View>
       ) : null}
     </View>

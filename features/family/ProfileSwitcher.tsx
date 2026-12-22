@@ -1,6 +1,7 @@
 // PR-06 "Switch profile" sheet: you (blue), adults you manage (teal), children (amber), the current one ticked, then
 // Your Emergency card and Family & profiles. (Before: yourself plus the profiles you manage, in a sheet.) Opening it reads the managed list again, so
 // a removed or paused profile never shows as open. Choosing one switches the whole app (A1's controller does the work).
+import { LockAware } from '../../design/components/Containers/LockAware';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Modal } from 'react-native';
@@ -177,8 +178,10 @@ export function ProfileSwitcher({ visible, onClose }: { visible: boolean; onClos
         failed={failed ? { name: failed.name, onRetry: () => pick(failed.id) } : null}
       />
       <Modal visible={paused !== null} animationType="fade" onRequestClose={() => setPaused(null)}>
+<LockAware>
         {paused !== null ? <UnavailableView name={paused} onDismiss={() => setPaused(null)} /> : null}
-      </Modal>
+      </LockAware>
+</Modal>
     </>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useSyncExternalStore } from 'react';
+import { LockAware } from './LockAware';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getActingProfile, subscribeActingProfile } from '../../../services/profile/acting-profile';
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -48,6 +49,7 @@ export function BottomSheet({ visible, onClose, title, children, confirm, dismis
       onRequestClose={onClose}
       statusBarTranslucent={viewing}
     >
+<LockAware>
       <View style={styles.root}>
         {viewing ? <View testID="viewing-status-strip" style={{ pointerEvents: 'none', position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: viewingBar.bg, zIndex: 1 }} /> : null}
         <Pressable
@@ -120,7 +122,8 @@ export function BottomSheet({ visible, onClose, title, children, confirm, dismis
           {footer}
         </View>
       </View>
-    </Modal>
+    </LockAware>
+</Modal>
   );
 }
 

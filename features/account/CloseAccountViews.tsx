@@ -1,6 +1,7 @@
 // Close account (PR-01 §5.3, §5.4, Phase 10 T10): the Deactivate confirm, the Delete steps (download offer, preparing,
 // ready, the final date message) and the "Deletion waiting for your file" banner. Views only: the container in
 // CloseAccountFlow.tsx owns the state and the calls. Nothing here shows health data.
+import { LockAware } from '../../design/components/Containers/LockAware';
 import React from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
@@ -48,6 +49,7 @@ function FullScreen({ visible, onBack, icon, tone, title, lead, footer, testID, 
   const { color: c } = useTheme();
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onBack}>
+<LockAware>
       <View style={[styles.fill, { backgroundColor: c.bg.screen }]}>
         <MeshBackground />
         <SigninLayout testID={testID} footer={footer}>
@@ -64,7 +66,8 @@ function FullScreen({ visible, onBack, icon, tone, title, lead, footer, testID, 
           {children}
         </SigninLayout>
       </View>
-    </Modal>
+    </LockAware>
+</Modal>
   );
 }
 

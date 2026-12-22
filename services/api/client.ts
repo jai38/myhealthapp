@@ -1,5 +1,6 @@
 import { z, ZodSchema } from 'zod';
 import { t } from '../../design/strings';
+import { CONSENT_REQUIRED, reportConsentRequired } from '../consent/consentSignal';
 import { appHeaders } from '../app-status/appHeaders';
 import { ACCOUNT_INACTIVE, gateSignalFor, reportGateSignal, responseCode } from '../app-status/gateSignal';
 import {
@@ -181,6 +182,8 @@ export class ApiClient {
       const gate = gateSignalFor(response.status, code, errorPayload?.error?.message);
       if (gate) reportGateSignal(gate);
       // The code only is logged (rule 8). A build that sends the header on every request should never see this.
+      // Only the person's own consent is theirs to give: a refusal about a managed profile is not asked of them.
+      if (response.status === 403 && code === CONSENT_REQUIRED && !target?.managed) reportConsentRequired();
       if (code === PROFILE_REQUIRED) console.warn(`[api] ${PROFILE_REQUIRED}`);
       // 404 while acting for someone else: access may have been removed. The controller checks the list.
       if (response.status === 404 && target?.managed && sentProfile) reportPossibleAccessLoss(sentProfile);
