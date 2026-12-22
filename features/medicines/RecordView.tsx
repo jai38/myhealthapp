@@ -33,7 +33,7 @@ import {
   type SuggestedBy,
 } from './recordModel';
 import { ForLine, TimePickRow } from './ScheduleView';
-import { FORMS, UNITS, amountOk, unitLabel, type FormKey, type UnitKey } from './scheduleModel';
+import { FORMS, UNITS, amountNeedsUnit, amountOk, unitAfterForm, unitLabel, type FormKey, type UnitKey } from './scheduleModel';
 import { FieldError } from '../signin/SigninParts';
 
 export interface RecordViewProps {
@@ -76,7 +76,7 @@ export function RecordView(p: RecordViewProps) {
         <ForLine firstName={p.firstName} />
         <ChipGroup
           testID="rec-kind"
-          variant="button"
+          variant="solid"
           label={t('med.f.kind')}
           options={[
             { value: 'medicine', label: t('med.f.medicine'), icon: (color) => <MedicineIcon form="tablet" size="sm" color={color} /> },
@@ -196,7 +196,7 @@ export function RecordView(p: RecordViewProps) {
           allowNone
           onChange={(next) => set({ unit: (UNITS[labels.indexOf(next[0] ?? '')] as UnitKey | undefined) ?? null })}
         />
-        {amountTyped && !amountOk(d) ? <FieldError message={t('med.f.amountInvalid')} /> : null}
+        {amountTyped && !amountNeedsUnit(d) && !amountOk(d) ? <FieldError message={t('med.f.amountInvalid')} /> : null}
         <TextField testID="rec-taken-for" label={t('med.m04.takenFor')} value={d.takenFor} onChangeText={(takenFor) => set({ takenFor })} placeholder={t('med.m04.takenForHelper')} maxLength={200} />
         {p.reactionOnRecord ? <MultilineField testID="rec-felt" label={t('med.m04.felt')} value={d.felt} onChangeText={(felt) => set({ felt })} maxLength={500} /> : null}
 
@@ -216,7 +216,7 @@ export function RecordView(p: RecordViewProps) {
               placeholder={t('med.f.formPlaceholder')}
               options={FORMS.map((f) => ({ value: f, label: t(`med.form.${f}` as StringKey) }))}
               value={d.form}
-              onChange={(form) => set({ form: form as FormKey })}
+              onChange={(form) => set({ form: form as FormKey, unit: unitAfterForm(d.unit, d.form, form as FormKey) })}
             />
             <TextField testID="rec-route" label={t('med.m04.route')} value={d.route} onChangeText={(route) => set({ route })} maxLength={100} />
             <MultilineField testID="rec-notes" label={t('med.f.notes')} value={d.notes} onChangeText={(notes) => set({ notes })} maxLength={1000} />

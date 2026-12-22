@@ -1,0 +1,13 @@
+# Goes on from navbar-2 to Review. Confirm is not pressed.
+appId: com.ayoreni.app.dev
+---
+- tapOn:
+    id: "med-time-0"
+- tapOn:
+    id: "med-time-0-done"
+- tapOn:
+    id: "med-m03-next"
+- extendedWaitUntil:
+    visible:
+      id: "med-m03-confirm"
+    timeout: 15000

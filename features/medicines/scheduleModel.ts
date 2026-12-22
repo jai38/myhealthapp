@@ -1,7 +1,8 @@
 // M03 Schedule a Medicine or Supplement: the draft, what is missing on each page, and the request
 // body. Pure. Nothing here invents a time (B1, D5): dose times and the from/to of "every few hours"
 // start empty and are sent only when the person picked them. Strength and the amount are kept as
-// written (D6); nothing is converted. The reminders switch is the person's own choice, off unless they turn it on (Phase 7 T1); it sends no notification yet.
+// written (D6); nothing is converted. Reminders start on for a medicine being scheduled (owner, 22 Dec 2026); a record-only entry has no
+// schedule and so never reminds (rule 11).
 import type { PartialDate } from '../../design/components/Inputs/partialDate';
 import type { Time24 } from '../../design/components/Inputs/time';
 import { t, type StringKey } from '../../design/strings';
@@ -31,8 +32,8 @@ export type UnitKey = (typeof UNITS)[number];
 export const SPECIALS = ['crush', 'tongue', 'shake', 'water'] as const;
 export type SpecialKey = (typeof SPECIALS)[number];
 
-/** The unit list entry a form suggests. Only a starting point; the person can change it. */
-const FORM_UNIT: Record<FormKey, UnitKey> = {
+/** The unit a form preselects (owner, 22 Dec 2026). Only a starting point; the person can change it. */
+const FORM_UNIT: Record<FormKey, UnitKey | null> = {
   tablet: 'tablet',
   capsule: 'capsule',
   syrup: 'mL',
@@ -41,11 +42,32 @@ const FORM_UNIT: Record<FormKey, UnitKey> = {
   injection: 'units',
   cream: 'g',
   sachet: 'sachet',
-  powder: 'scoop',
-  other: 'tablet',
+  powder: 'sachet',
+  other: null,
 };
-export function unitForForm(form: FormKey | null): UnitKey {
-  return form ? FORM_UNIT[form] : 'tablet';
+export function unitForForm(form: FormKey | null): UnitKey | null {
+  return form ? FORM_UNIT[form] : null;
+}
+
+/** The units offered first for a form. All of them when the form says nothing. */
+const FORM_CHOICES: Partial<Record<FormKey, UnitKey[]>> = {
+  tablet: ['tablet'],
+  capsule: ['capsule'],
+  syrup: ['mL', 'spoon'],
+  drops: ['drops'],
+  inhaler: ['puffs'],
+  injection: ['units', 'mL'],
+  cream: ['g'],
+  sachet: ['sachet'],
+  powder: ['sachet', 'scoop', 'g'],
+};
+export function unitChoicesForForm(form: FormKey | null): readonly UnitKey[] {
+  return (form ? FORM_CHOICES[form] : undefined) ?? UNITS;
+}
+
+/** The unit after the form changes: the new form's own, unless the person had picked a different one by hand. */
+export function unitAfterForm(unit: UnitKey | null, was: FormKey | null, next: FormKey): UnitKey | null {
+  return unit === null || unit === unitForForm(was) ? unitForForm(next) : unit;
 }
 
 export interface ScheduleDraft {
@@ -54,7 +76,7 @@ export interface ScheduleDraft {
   strength: string;
   form: FormKey | null;
   amount: string;
-  /** Nothing is preselected (rule 13): null until the person picks one, or writes the unit in the amount. */
+  /** Preselected from the form (owner, 22 Dec 2026); null when the form says nothing and none was picked. */
   unit: UnitKey | null;
   how: HowOften;
   weekdays: number[];
@@ -78,7 +100,7 @@ export interface ScheduleDraft {
   durationN: string;
   durationUnit: DurationUnit;
   notes: string;
-  /** The person's reminders switch (`remindersOn` on the schedule). Off by default. */
+  /** The person's reminders switch (`remindersOn` on the schedule). On by default for a scheduled medicine. */
   remindersOn: boolean;
 }
 
@@ -107,7 +129,7 @@ export function emptyDraft(today: string): ScheduleDraft {
     durationN: '',
     durationUnit: 'days',
     notes: '',
-    remindersOn: false,
+    remindersOn: true,
   };
 }
 
@@ -196,28 +218,60 @@ export function hoursToValue(v: Time24): string {
 
 // ---- Amount ----------------------------------------------------------------------------------
 
-/** "1", "½", "1½", "0.5", "1/2", "2.5": what a person writes for an amount. Never converted. */
-export function amountIsValid(raw: string): boolean {
-  const v = raw.trim();
-  if (v.length === 0 || v.length > 12) return false;
-  return /^(\d+([.,]\d+)?|\d*\s?[½¼¾]|\d+\/\d+)$/.test(v);
+/** Where each script's digit 0 sits: Arabic-Indic, Persian, Devanagari, Bengali, Gurmukhi, Gujarati, Oriya, Tamil, Telugu, Kannada, Malayalam, full width. */
+const DIGIT_ZEROS = [0x660, 0x6f0, 0x966, 0x9e6, 0xa66, 0xae6, 0xb66, 0xbe6, 0xc66, 0xce6, 0xd66, 0xff10];
+
+/**
+ * What a phone keyboard can put around or inside a number without the person meaning anything by it: digits of another
+ * script or width, full-width punctuation, invisible marks and odd spaces. The number is the same; nothing is converted.
+ */
+export function normalizeAmount(raw: string): string {
+  return raw
+    .replace(/[\u200B-\u200F\u2060\uFEFF]/g, '')
+    .replace(/[\u00A0\u2000-\u200A\u202F\u3000]/g, ' ')
+    .replace(/\p{Nd}/gu, (d) => {
+      const code = d.codePointAt(0) as number;
+      const zero = DIGIT_ZEROS.find((z) => code >= z && code <= z + 9);
+      return zero === undefined ? d : String(code - zero);
+    })
+    .replace(/[\uFF0E]/g, '.')
+    .replace(/[\uFF0C\u066B]/g, ',')
+    .replace(/[\uFF0F\u2044]/g, '/')
+    .trim();
 }
 
-export function amountText(d: Pick<ScheduleDraft, 'amount' | 'unit'>): string {
-  return d.unit ? `${d.amount.trim()} ${unitLabel(d.unit)}` : d.amount.trim();
+/** "1", "½", "1½", "0.5", ".5", "1,5", "1/2", "1 1/2": what a person writes for an amount. */
+export function amountIsValid(raw: string): boolean {
+  const v = normalizeAmount(raw);
+  if (v.length === 0 || v.length > 12) return false;
+  return /^(\d+([.,]\d*)?|[.,]\d+|\d*\s?[½¼¾⅓⅔]|(\d+\s)?\d+\/\d+)$/.test(v);
 }
 
 /** A number and then words, as a person writes it with the unit inside: "1 tablet", "5 mL", "½ tab". */
-const AMOUNT_WITH_UNIT = /^(\d+([.,]\d+)?|\d*\s?[½¼¾]|\d+\/\d+)\s*\p{L}[\p{L}\s./-]{0,30}$/u;
+const AMOUNT_WITH_UNIT = /^(\d+([.,]\d+)?|\d*\s?[½¼¾⅓⅔]|\d+\/\d+)\s*\p{L}[\p{L}\s./-]{0,30}$/u;
+
+function carriesUnit(v: string): boolean {
+  return v.length <= 40 && AMOUNT_WITH_UNIT.test(v);
+}
+
+export function amountText(d: Pick<ScheduleDraft, 'amount' | 'unit'>): string {
+  const v = normalizeAmount(d.amount);
+  // A unit the person wrote with the number wins over the chip, so it is never written twice.
+  return d.unit && !carriesUnit(v) ? `${v} ${unitLabel(d.unit)}` : v;
+}
 
 /**
- * Whether the amount can be saved. With a unit chosen, the amount is a number. With none chosen, the amount text must
- * carry its own unit ("1 tablet"): a bare "1" is never given a guessed unit (rule 13).
+ * Whether the amount can be saved: a number with a unit chosen, or the amount text carrying its own ("1 tablet").
+ * A bare "1" with no unit anywhere is never given a guessed one (rule 13).
  */
 export function amountOk(d: Pick<ScheduleDraft, 'amount' | 'unit'>): boolean {
-  if (d.unit) return amountIsValid(d.amount);
-  const v = d.amount.trim();
-  return v.length <= 40 && AMOUNT_WITH_UNIT.test(v);
+  const v = normalizeAmount(d.amount);
+  return carriesUnit(v) || (d.unit !== null && amountIsValid(v));
+}
+
+/** A good number that only lacks a unit: the screen asks for the unit, not for another number. */
+export function amountNeedsUnit(d: Pick<ScheduleDraft, 'amount' | 'unit'>): boolean {
+  return d.unit === null && amountIsValid(d.amount);
 }
 
 export function unitLabel(u: UnitKey): string {
@@ -267,6 +321,7 @@ export type MissingKey =
   | 'kind'
   | 'name'
   | 'amount'
+  | 'unit'
   | 'times'
   | 'days'
   | 'hours'
@@ -279,7 +334,7 @@ export type MissingKey =
 export function page1Missing(d: ScheduleDraft, needsAmount = true): MissingKey {
   if (d.kind === null) return 'kind';
   if (d.name.trim() === '') return 'name';
-  if (needsAmount && !amountOk(d)) return 'amount';
+  if (needsAmount && !amountOk(d)) return amountNeedsUnit(d) ? 'unit' : 'amount';
   return null;
 }
 
@@ -318,6 +373,8 @@ export function missingText(key: MissingKey): string | null {
     case 'name':
     case 'amount':
       return t('med.m03.missing.p1');
+    case 'unit':
+      return t('med.m03.missing.unit');
     case 'times':
       return t('med.m03.missing.p2times');
     case 'days':
@@ -468,7 +525,7 @@ export function draftIsDirty(d: ScheduleDraft, today: string): boolean {
     d.specials.length > 0 ||
     d.specialText !== '' ||
     d.notes !== '' ||
-    d.remindersOn ||
+    d.remindersOn !== e.remindersOn ||
     d.how !== e.how ||
     d.endMode !== e.endMode
   );

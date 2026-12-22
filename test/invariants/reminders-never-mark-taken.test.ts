@@ -71,6 +71,8 @@ describe('Invariant: reminder events never mark a dose Taken and call no intake 
     ['the keep-going notification', DEFAULT, { type: 'keep_going', courseIds: [] }],
     ['a payload that is not ours', DEFAULT, { medicationId: 'x' }],
     ['no payload', DEFAULT, null],
+    ['a tap on the test reminder', DEFAULT, { type: 'test_reminder' }],
+    ['a dismiss of the test reminder', DISMISS, { type: 'test_reminder' }],
   ])('%s writes nothing', async (_l, action, data) => {
     const before = snapshot();
     await handleReminderResponse(response(action, data, undefined, `id-${_l}`), () => void opened++);

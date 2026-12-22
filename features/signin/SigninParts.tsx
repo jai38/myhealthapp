@@ -53,7 +53,7 @@ export function SigninLayout({
         ref={scroller as never}
         testID={testID && `${testID}-scroll`}
         style={styles.scroll}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, (!footer || inlineFooter) && !keyboardOpen ? { paddingBottom: space.xl + insets.bottom } : null]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >

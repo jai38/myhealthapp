@@ -71,7 +71,7 @@ export function canHaveReminders(c: { whenNeeded?: boolean; schedule: Pick<Sched
 
 // ---- Screen C -----------------------------------------------------------------------------------------
 
-export type HelpAction = 'openSettings' | 'turnOn' | 'battery';
+export type HelpAction = 'openSettings' | 'turnOn' | 'battery' | 'alarms';
 export interface HelpItem {
   id: 'notifications' | 'alarms' | 'phone' | 'battery' | 'focus';
   kind: 'check' | 'guidance';
@@ -101,9 +101,9 @@ export function helpItems(i: HelpInput): HelpItem[] {
   if (i.platform === 'android') {
     const a = i.status.exactAlarm;
     if (a === 'allowed') items.push({ id: 'alarms', kind: 'check', ok: true, title: t('pn.c.alarmsOk') });
-    else if (a === 'blocked') items.push({ id: 'alarms', kind: 'check', ok: false, title: t('pn.c.alarmsOff'), body: t('pn.c.alarmsOffBody'), action: 'openSettings' });
+    else if (a === 'blocked') items.push({ id: 'alarms', kind: 'check', ok: false, title: t('pn.c.alarmsOff'), body: t('pn.c.alarmsOffBody'), action: 'alarms' });
     // Unknown: say what to check, never claim it is on or off.
-    else items.push({ id: 'alarms', kind: 'guidance', ok: false, title: t('pn.c.alarmsCheck'), body: t('pn.c.alarmsCheckBody'), action: 'openSettings' });
+    else items.push({ id: 'alarms', kind: 'guidance', ok: false, title: t('pn.c.alarmsCheck'), body: t('pn.c.alarmsCheckBody'), action: 'alarms' });
   }
 
   if (i.morePhones) {

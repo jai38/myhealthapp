@@ -45,6 +45,7 @@ import {
   type Choices,
   type ResultView,
 } from './reconcileModel';
+import { turnOnReminders } from '../../services/reminders';
 
 export interface ReconcileNav {
   /** Leave without a result (back from 4A). */
@@ -318,7 +319,9 @@ export default function ReconcileFlow({ recordId, nav, api = reconcileApi, medic
       const line = lineOf(lineId);
       if (!line) return;
       const course = primaryCourse(line) ?? (sameAs[lineId] ? (compared[lineId]?.now ?? null) : null);
-      const draft = choices[lineId]?.draft ?? newTrackingDraft(line, today);
+      // A change to a medicine already on the plan keeps the person's own reminder choice; anything newly tracked starts on.
+      const keep = decision !== 'track' && decision !== 'new_course' && decision !== 'restart' ? course?.schedule?.remindersOn : undefined;
+      const draft = choices[lineId]?.draft ?? { ...newTrackingDraft(line, today), ...(keep === undefined ? {} : { remindersOn: keep }) };
       setSetup({ lineId, decision, draft, courseId: decision === 'track' || decision === 'new_course' ? undefined : course?.courseId, currentUse });
       setScreen('setup');
     },
@@ -485,6 +488,7 @@ export default function ReconcileFlow({ recordId, nav, api = reconcileApi, medic
         // The same request reuses its key; a different request (Retry of fewer lines) gets a new one.
         if (!attempt.current || attempt.current.body !== body) attempt.current = { body, key: newKey() };
         const res: ConfirmResult = await api.confirm(recordId, { idempotencyKey: attempt.current.key, decisions });
+        if (decisions.some((d) => d.schedule?.remindersOn)) void turnOnReminders();
         if (!alive.current) return;
         cache.clear();
         const view = resultView(data, effective, res.results, today);

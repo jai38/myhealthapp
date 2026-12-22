@@ -16,6 +16,7 @@ export {
   claimRemindersOnThisPhone,
 } from './device';
 export { turnOnReminders } from './turnOn';
+export { openExactAlarmSettings, exactAlarmPromptVisible, subscribeExactAlarmPrompt, closeExactAlarmPrompt } from './exactAlarm';
 export { connectReminderServer } from './server';
 export { deliveryProblem, todayCardReason } from './problem';
 export type { ReminderProblem, TodayCardInput, TodayCardReason } from './problem';

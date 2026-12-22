@@ -3,6 +3,7 @@ import { STACK_AT_FONT_SCALE, useFontScale } from '../../useFontScale';
 import { KeyboardAvoider } from './KeyboardAvoider';
 import { LockAware } from './LockAware';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useBottomInset } from '../../useBottomInset';
 import { getActingProfile, subscribeActingProfile } from '../../../services/profile/acting-profile';
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { IconButton } from '../Actions/IconButton';
@@ -41,6 +42,7 @@ export function BottomSheet({ visible, onClose, title, children, confirm, dismis
   // PR-06: a sheet is a separate window, so while you act for someone else its status bar stays violet too.
   const acting = useSyncExternalStore(subscribeActingProfile, getActingProfile, getActingProfile);
   const insets = useSafeAreaInsets();
+  const bottom = useBottomInset(space.xl);
   const viewing = acting?.kind === 'managed';
   // T4-09: Cancel, title and a long action don't fit on one line at large text.
   const stackHeader = useFontScale() >= STACK_AT_FONT_SCALE || (confirm?.label.length ?? 0) > 12;
@@ -69,7 +71,7 @@ export function BottomSheet({ visible, onClose, title, children, confirm, dismis
           testID={testID}
           style={[
             styles.sheet,
-            { maxHeight: height * SHEET_MAX_HEIGHT_RATIO, backgroundColor: c.bg.surface },
+            { maxHeight: height * SHEET_MAX_HEIGHT_RATIO, backgroundColor: c.bg.surface, paddingBottom: bottom },
           ]}
         >
           <View
@@ -192,7 +194,6 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: radius.hero,
     borderTopRightRadius: radius.hero,
     paddingHorizontal: space.lg,
-    paddingBottom: space.xl,
     ...elevation.sheet,
   },
   grabHandle: {

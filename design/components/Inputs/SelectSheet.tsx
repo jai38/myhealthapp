@@ -3,10 +3,11 @@ import { KeyboardAvoider } from '../Containers/KeyboardAvoider';
 import { LockAware } from '../Containers/LockAware';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Icon, Text } from '../Foundations';
-import { elevation, radius, size, space } from '../../tokens';
+import { elevation, radius, space } from '../../tokens';
 import { useLegacyColor } from '../../theme';
 import type { LegacyColor } from '../../tokens';
-import { FieldLabel } from './FieldBox';
+import { FieldBox, FieldLabel } from './FieldBox';
+import { useBottomInset } from '../../useBottomInset';
 import { t } from '../../strings';
 import { choiceCheckIcon, choiceLayout } from './choiceStyle';
 
@@ -35,6 +36,7 @@ export function SelectSheet({
   const color = useLegacyColor();
   const styles = React.useMemo(() => makeStyles(color), [color]);
   const [open, setOpen] = useState(false);
+  const sheetBottom = useBottomInset(space.xl);
   const selectedLabel = options.find((o) => o.value === value)?.label;
 
   const pick = (next: string) => {
@@ -43,7 +45,7 @@ export function SelectSheet({
   };
 
   return (
-    <View>
+    <View style={styles.wrapper}>
       <FieldLabel>{label}</FieldLabel>
       <Pressable
         testID={testID}
@@ -53,8 +55,8 @@ export function SelectSheet({
         accessibilityState={{ disabled, expanded: open }}
         disabled={disabled}
         onPress={() => setOpen(true)}
-        style={[styles.field, { borderColor: color.border.input }]}
       >
+        <FieldBox state={disabled ? 'disabled' : 'default'}>
         <Text
           variant="body"
           tone={selectedLabel ? 'primary' : 'tertiary'}
@@ -64,6 +66,7 @@ export function SelectSheet({
           {selectedLabel ?? placeholder}
         </Text>
         <Icon name="chevron-forward" size="md" tone="secondary" />
+        </FieldBox>
       </Pressable>
 
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
@@ -76,7 +79,7 @@ export function SelectSheet({
             onPress={() => setOpen(false)}
             style={styles.scrim}
           />
-          <View style={styles.sheet} accessibilityViewIsModal>
+          <View style={[styles.sheet, { paddingBottom: sheetBottom }]} accessibilityViewIsModal testID={testID ? `${testID}-sheet` : undefined}>
             <Text variant="title3">{title}</Text>
             <ScrollView style={styles.list}>
               {options.map((option) => {
@@ -130,16 +133,8 @@ export function SelectSheet({
 
 const makeStyles = (color: LegacyColor) =>
   StyleSheet.create({
-  field: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    minHeight: size.inputHeight,
-    paddingHorizontal: space.lg,
-    borderWidth: 1,
-    borderRadius: radius.control,
-    backgroundColor: color.bg.card,
-  },
+  // The same gap under the label as a TextField, so two fields side by side line up.
+  wrapper: { gap: space.xs + space.xxs },
   fieldText: {
     flex: 1,
   },

@@ -17,6 +17,7 @@ import { authGateState, showsSessionEndedNote } from '../features/auth/authGate'
 import { ErrorBoundary } from '../features/system/ErrorBoundary';
 import { ConnectivityBanner } from '../features/system/ConnectivityBanner';
 import { ConnectivityProvider } from '../services/network/useConnectivity';
+import { ExactAlarmPrompt } from '../features/notifications/ExactAlarmPrompt';
 import { PendingDeleteToast } from '../features/recordsLibrary/RecordsContainers';
 import { AppStatusGate } from '../features/app-status/AppStatusGate';
 import { SigninFlow } from '../features/signin/SigninFlow';
@@ -258,6 +259,7 @@ function RootLayoutContent() {
                 </FamilyChrome>
                 {/* "Record deleted · Undo": the 5 seconds before a delete is sent (Phase 4, D3). */}
                 <PendingDeleteToast />
+                <ExactAlarmPrompt />
               </AppLockGate>
             </ErrorBoundary>
           </View>

@@ -1,5 +1,5 @@
-// Phase v2-6 T3 (with Phase 7 T1's `remindersOn`): the M03 reminders switch is off by default, is the
-// person's own choice, is stored on the schedule, and asks for no permission. It sends no reminder yet.
+// The M03 reminders switch: on by default for a newly scheduled medicine (owner, 22 Dec 2026), the person's own
+// choice, stored on the schedule. Editing keeps what was stored; record-only entries never remind (rule 11).
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
@@ -19,10 +19,10 @@ const press = async (id: string) => {
 const nav = () => ({ leave: vi.fn(), openCourse: vi.fn(), viewCourse: vi.fn() });
 
 describe('scheduleInput and remindersOn', () => {
-  it('is off unless the person turned it on, and never on for a when-needed medicine', () => {
+  it('is on for a new scheduled medicine, off when the person turns it off, and never on for a when-needed one', () => {
     const d = emptyDraft('2026-11-06');
-    expect(d.remindersOn).toBe(false);
-    expect(scheduleInput({ ...d, times: [{ hour: 8, minute: 0 }] }, 'Asia/Kolkata').remindersOn).toBe(false);
+    expect(d.remindersOn).toBe(true);
+    expect(scheduleInput({ ...d, remindersOn: false, times: [{ hour: 8, minute: 0 }] }, 'Asia/Kolkata').remindersOn).toBe(false);
     expect(scheduleInput({ ...d, remindersOn: true, times: [{ hour: 8, minute: 0 }] }, 'Asia/Kolkata').remindersOn).toBe(true);
     expect(scheduleInput({ ...d, remindersOn: true, how: 'whenNeeded' }, 'Asia/Kolkata').remindersOn).toBe(false);
   });
