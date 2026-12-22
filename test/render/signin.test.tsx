@@ -2,7 +2,7 @@
 // the new-phone path (A03 → A02 enter) and app lock. Synthetic numbers only.
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { SigninFlow } from '../../features/signin/SigninFlow';
 import type { SigninDeps } from '../../features/signin/SigninFlow';
 import { AppLockGate } from '../../features/signin/AppLockGate';
@@ -93,6 +93,62 @@ describe('S01', () => {
     expect(await screen.findByTestId('s01-country-unsupported')).toBeTruthy();
     expect(screen.getByText('Ayoreni isn’t available for numbers from this country yet.')).toBeTruthy();
     expect(screen.queryByTestId('s01-number-error')).toBeNull();
+  });
+});
+
+describe('S01: one code request per tap, and back to a live code', () => {
+  const limited = (reason: 'RESEND_TOO_SOON' | 'TOO_MANY_CODES' | 'NUMBER_LOCKED', retryAfterSeconds: number) =>
+    new PhoneAuthError('RATE_LIMITED', 429, { reason, retryAfterSeconds });
+  const reply = { requestId: 'req-1', codeLength: 6, expiresInSeconds: 600, resendAfterSeconds: 30, channel: 'WHATSAPP' as const };
+
+  /** A code is sent, the person goes back to S01 and taps Continue again; the server answers `second`. */
+  async function againAfterSending(second: Error, later = 0) {
+    const requestCode = vi.fn().mockResolvedValueOnce(reply).mockRejectedValue(second);
+    const made = makeDeps({ requestCode });
+    let now = NOW;
+    made.deps.now = () => now;
+    await toS02(made.deps);
+    await fireEvent.press(screen.getByTestId('s02-change-number'));
+    now = NOW + later;
+    if (screen.getByTestId('s01-continue').props.accessibilityState?.disabled) await fireEvent.press(screen.getByTestId('s01-terms'));
+    await fireEvent.press(screen.getByTestId('s01-continue'));
+    return made;
+  }
+
+  it('a second tap while the request is on its way asks nothing', async () => {
+    let answer = (_: typeof reply) => {};
+    const { deps, client } = makeDeps({ requestCode: vi.fn(() => new Promise<typeof reply>((res) => (answer = res))) });
+    await render(<SigninFlow deps={deps} />);
+    await s01Fill('9876543210');
+    // Both taps land before the screen redraws, so the greyed-out button can't be what stops the second.
+    const { onPress } = screen.getByTestId('s01-continue').props;
+    await act(async () => {
+      onPress({});
+      onPress({});
+    });
+    await waitFor(() => expect(client.requestCode).toHaveBeenCalled());
+    expect(client.requestCode).toHaveBeenCalledTimes(1);
+    answer(reply);
+    await screen.findByTestId('s02');
+  });
+
+  it('too soon goes back to the code already sent', async () => {
+    await againAfterSending(limited('RESEND_TOO_SOON', 8));
+    expect(await screen.findByTestId('s02')).toBeTruthy();
+    expect(screen.queryByTestId('s01-rate-limited')).toBeNull();
+  });
+
+  it('so does a longer limit while that code can still be entered', async () => {
+    await againAfterSending(limited('TOO_MANY_CODES', 1260), 60_000);
+    expect(await screen.findByTestId('s02')).toBeTruthy();
+  });
+
+  it('an expired code or a locked number stays on S01 with the wait', async () => {
+    await againAfterSending(limited('TOO_MANY_CODES', 1260), 601_000);
+    expect(await screen.findByTestId('s01-rate-limited')).toBeTruthy();
+    await cleanup();
+    await againAfterSending(limited('NUMBER_LOCKED', 3600));
+    expect(await screen.findByTestId('s01-rate-limited')).toBeTruthy();
   });
 });
 

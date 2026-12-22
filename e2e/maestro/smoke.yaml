@@ -1,5 +1,6 @@
 # Android device check (dev app on the dev API, synthetic account Asha Test, +91 99999 00001).
-# Signs in once (each run uses one of the number's codes: dev allows 4 in 10 minutes and 10 a day), then opens every tab and fails if a screen is still loading or shows Retry.
+# Signs in once (one code per run; the later flows reuse the session), then opens every tab and fails if a screen is
+# still loading or shows Retry. Others use this number too: a limit of under a minute is waited out once.
 # Run by .github/workflows/android-device-check.yml; screenshots land in screens/.
 appId: com.ayoreni.app.dev
 env:
@@ -27,6 +28,22 @@ env:
 - takeScreenshot: 02-s01-filled
 - tapOn:
     id: "s01-continue"
+- extendedWaitUntil:
+    visible: "Enter verification code|.*try again in .*|Please wait .* before asking.*"
+    timeout: 30000
+# A short throttle (the 30 s gap between codes for one number, or a limit about to free up): wait, then tap once more.
+# No code went out for the refused tap, so the run still uses one. A wait in minutes or hours fails below.
+- runFlow:
+    when:
+      visible: ".*[0-9]+ seconds?[ .].*"
+    commands:
+      # Maestro has no sleep: an optional wait for something that never appears.
+      - extendedWaitUntil:
+          visible: "wait-out-the-throttle"
+          timeout: 61000
+          optional: true
+      - tapOn:
+          id: "s01-continue"
 - extendedWaitUntil:
     visible: "Enter verification code"
     timeout: 30000
