@@ -6,7 +6,7 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
 }));
 
 import { ApiClient } from '../services/api/client';
-import { retryThrottled } from '../services/api/throttle';
+import { retryThrottled, THROTTLE_DELAYS_MS, THROTTLE_JITTER } from '../services/api/throttle';
 import { authService } from '../services/auth/auth-service';
 import { classify } from '../services/offline/dose-replay';
 import { ApiError } from '../services/api/client';
@@ -29,14 +29,33 @@ describe('gateway throttle', () => {
   it('waits longer each time and sends again', async () => {
     vi.useFakeTimers();
     const send = vi.fn().mockResolvedValueOnce(gateway()).mockResolvedValueOnce(gateway()).mockResolvedValue(reply(200, {}));
-    const done = retryThrottled(send);
-    await vi.advanceTimersByTimeAsync(999);
+    const done = retryThrottled(send, undefined, () => 0);
+    await vi.advanceTimersByTimeAsync(249);
     expect(send).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
     expect(send).toHaveBeenCalledTimes(2);
-    await vi.advanceTimersByTimeAsync(2000);
+    await vi.advanceTimersByTimeAsync(599);
+    expect(send).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1);
     expect((await done).status).toBe(200);
     expect(send).toHaveBeenCalledTimes(3);
+  });
+
+  // Owner's report (22 December 2026): throttled screens stayed empty for 3 to 15 seconds behind 1 + 2 + 4 s waits.
+  it('never keeps a screen waiting more than a few seconds in all, however the waits are stretched', () => {
+    const worst = THROTTLE_DELAYS_MS.reduce((sum, ms) => sum + ms * (1 + THROTTLE_JITTER), 0);
+    expect(worst).toBeLessThanOrEqual(3500);
+    expect(THROTTLE_DELAYS_MS[0]).toBeLessThanOrEqual(300);
+  });
+
+  it('stretches each wait by a random part, so one screen’s requests do not all come back at once', async () => {
+    vi.useFakeTimers();
+    const send = vi.fn().mockResolvedValueOnce(gateway()).mockResolvedValue(reply(200, {}));
+    const done = retryThrottled(send, [1000], () => 1);
+    await vi.advanceTimersByTimeAsync(1499);
+    expect(send).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect((await done).status).toBe(200);
   });
 
   it('leaves the API’s own 429, which has a code, to the caller', async () => {

@@ -1,7 +1,13 @@
 // api.md (#83): the gateway in front of the API may answer 429 `{ "message": "Too Many Requests" }`: no `error`
 // object and no Retry-After. The request never reached the API, so waiting and sending it again is safe, a write
 // included. The API's own 429s carry `error.code` and are handed to the caller unchanged.
-export const THROTTLE_DELAYS_MS = [1000, 2000, 4000];
+//
+// The gateway's limit refills many times a second, so a short wait is enough: 1, 2 and 4 seconds left a screen empty
+// for up to 7 seconds (owner's report, 22 December 2026). Each wait is stretched by a random part (up to half as
+// much again) so the requests of one screen, throttled together, do not all come back in the same instant and get
+// throttled together again.
+export const THROTTLE_DELAYS_MS = [250, 600, 1400];
+export const THROTTLE_JITTER = 0.5;
 
 export const THROTTLED = 'THROTTLED';
 
@@ -16,11 +22,16 @@ async function isGatewayThrottle(res: Response): Promise<boolean> {
 }
 
 /** Sends, and sends again after a growing wait while the gateway throttles. The last answer is returned. */
-export async function retryThrottled(send: () => Promise<Response>, delays: number[] = THROTTLE_DELAYS_MS): Promise<Response> {
+export async function retryThrottled(
+  send: () => Promise<Response>,
+  delays: number[] = THROTTLE_DELAYS_MS,
+  random: () => number = Math.random,
+): Promise<Response> {
   let res = await send();
   for (const ms of delays) {
     if (!(await isGatewayThrottle(res))) break;
-    await new Promise<void>((resolve) => setTimeout(resolve, ms));
+    const wait = Math.round(ms * (1 + THROTTLE_JITTER * random()));
+    await new Promise<void>((resolve) => setTimeout(resolve, wait));
     res = await send();
   }
   return res;

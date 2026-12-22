@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import { resolveApiBaseUrl } from '../config/environment';
 import { retryThrottled } from '../api/throttle';
+import { sharedReads } from '../api/shared-read';
 
 export type PhoneAuthErrorCode =
   | 'INVALID_PHONE'
@@ -263,6 +264,8 @@ export async function call<T>(
   schema: z.ZodType<T>,
   doFetch: Fetch = fetch,
 ): Promise<T> {
+  // A write changes what the next read must show (shared-read.ts).
+  if (init.method !== 'GET') sharedReads.clear();
   let res: Response;
   try {
     res = await retryThrottled(() =>
@@ -295,6 +298,7 @@ export async function call<T>(
       field: json?.error?.fields?.[0]?.path,
     });
   }
+  if (init.method !== 'GET') sharedReads.clear();
   const parsed = schema.safeParse(json?.data);
   if (!parsed.success) throw new PhoneAuthError('SERVER', res.status);
   return parsed.data;

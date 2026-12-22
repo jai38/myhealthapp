@@ -7,6 +7,7 @@
 // patientProfileId is ever sent: identity comes from the token.
 import { z } from 'zod';
 import { authService } from './auth-service';
+import { sharedReads } from '../api/shared-read';
 import { PhoneAuthError, call } from './phone-auth-client';
 import type { Account, AccountClosing, AccountPause, AiReading, ConsentRecord, DataExport, DeviceInfo, ExportEstimate, OtpChannel, ProfilePatch, RecoveryCodeInfo, RequestCodeResult, SavedProfile, SignedIn } from './phone-auth-client';
 import { phoneAuthClient } from './phone-auth-client';
@@ -103,11 +104,17 @@ export function createAccountSecurityClient(deps: SecurityDeps = defaultDeps) {
     }
   }
   const f = deps.fetch;
+  // The account is read by many parts of one screen at once (the recovery reminder, the consent gate, the claim
+  // offer, the profile summary): they share one request. Only the app's own client does, so a test's sends all.
+  function read<T>(name: string, run: (token: string) => Promise<T>): Promise<T> {
+    if (deps !== defaultDeps) return authed(run);
+    return sharedReads.share(`account|${authService.getSession()?.userId ?? ''}|${name}`, () => authed(run));
+  }
 
   return {
     // ---- PR-04: the recovery code and the signed-in phones ---------------------------------
     account(): Promise<Account> {
-      return authed((token) => phoneAuthClient.account(token, f));
+      return read('account', (token) => phoneAuthClient.account(token, f));
     },
     // ---- Phase 10 D7: personal details and consent ------------------------------------------
     /** Personal details. `ifMatch` is the `updatedAt` from the last read (D15). No patientProfileId is ever sent. */
@@ -138,7 +145,7 @@ export function createAccountSecurityClient(deps: SecurityDeps = defaultDeps) {
       return authed((token) => phoneAuthClient.cancelDeletionWaiting(token, f));
     },
     pauses(): Promise<AccountPause[]> {
-      return authed((token) => phoneAuthClient.pauses(token, f));
+      return read('pauses', (token) => phoneAuthClient.pauses(token, f));
     },
     /** "Download your data first?" → Download. Starts a `forDeletion` export; it schedules no deletion. */
     startDeletionExport(): Promise<DataExport> {

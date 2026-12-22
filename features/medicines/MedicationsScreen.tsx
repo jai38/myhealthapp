@@ -10,7 +10,7 @@ import type { Course, CourseList, CourseTab, KindFilter } from '../../services/m
 import { authService } from '../../services/auth/auth-service';
 import { accountSecurity } from '../../services/auth/account-security-client';
 import type { AccountPause } from '../../services/auth/phone-auth-client';
-import { createSessionCache } from '../../services/auth/session-cache';
+import { courseListCache } from '../../services/medicines/course-list-cache';
 import { useConnectivity } from '../../services/network/useConnectivity';
 import { deviceTimeZone } from './medicineFormat';
 import { todayFor } from './medicineModel';
@@ -38,7 +38,7 @@ export function useMedicinesNav(): MedicinesNav {
 
 // What the last successful load showed, per tab and filter: the "saved on this phone" list while
 // offline. Kept in memory for this app run only, and only for the signed-in person (session-cache.ts).
-const lastLists = createSessionCache<CourseList>();
+const lastLists = courseListCache;
 
 export function clearMedicineListCache(): void {
   lastLists.clear();
@@ -68,8 +68,9 @@ export function MedicationsContainer({
   const timeZone = deviceTimeZone();
   const [tab, setTab] = useState<CourseTab>(initialTab);
   const [kind, setKind] = useState<KindFilter>('all');
-  const [list, setList] = useState<CourseList | null>(null);
-  const [counts, setCounts] = useState<CourseList['counts'] | null>(null);
+  // The list last loaded for this tab (by this screen, or by Today) is drawn at once and refreshed behind it.
+  const [list, setList] = useState<CourseList | null>(() => lastLists.get(initialTab, 'all'));
+  const [counts, setCounts] = useState<CourseList['counts'] | null>(() => lastLists.get(initialTab, 'all')?.counts ?? null);
   const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState<string | null>(null);
   const [earlierExpanded, setEarlierExpanded] = useState(false);
@@ -87,14 +88,14 @@ export function MedicationsContainer({
     try {
       const res = await api.listCourses(tab, kind);
       if (mine !== seq.current) return;
-      lastLists.set(`${tab}|${kind}`, res);
+      lastLists.set(tab, kind, res);
       setList(res);
       setCounts(res.counts);
       // The last paused medicine was resumed or stopped while on Paused: back to Scheduled.
       if (tab === 'paused' && res.counts.paused === 0) setTab('scheduled');
     } catch {
       if (mine !== seq.current) return;
-      const saved = lastLists.get(`${tab}|${kind}`);
+      const saved = lastLists.get(tab, kind);
       if (saved) {
         setList(saved);
         setCounts(saved.counts);
@@ -104,8 +105,9 @@ export function MedicationsContainer({
   }, [api, tab, kind, now]);
 
   useEffect(() => {
-    setList(null);
+    setList(lastLists.get(tab, kind));
     void load();
+    // `load` changes with the tab and the kind, which is when this runs.
   }, [load]);
 
   // The spans the account was paused (D5). A failed read shows no line: it never invents one.
@@ -165,7 +167,7 @@ export function MedicationsContainer({
     else nav.record();
   };
 
-  const showing = offline && !list ? lastLists.get(`${tab}|${kind}`) ?? null : list;
+  const showing = offline && !list ? lastLists.get(tab, kind) : list;
 
   return (
     <>

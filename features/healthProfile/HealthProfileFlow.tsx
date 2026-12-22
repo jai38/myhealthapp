@@ -44,7 +44,11 @@ type Load = 'loading' | 'ready' | 'failed';
 
 export function HealthProfileFlow({ mode, onDone, onBack, store = healthProfileStore }: HealthProfileFlowProps) {
   const { color: c } = useTheme();
-  const [load, setLoad] = useState<Load>('loading');
+  // A profile already on the phone (Today and Profile load it) opens the form at once; the fresh copy is fetched
+  // behind it. Only a first open with nothing loaded waits for the server.
+  const [load, setLoad] = useState<Load>(() => (store.get() ? 'ready' : 'loading'));
+  // True once the person changed anything: a late answer then never replaces what they typed.
+  const touched = useRef(false);
   const [saved, setSaved] = useState<HealthProfile | null>(store.get());
   const [form, setForm] = useState<S04Form>(() => formFromProfile(store.get()));
   // The items the S05 card asked for, fixed when the screen opens so they don't vanish as filled.
@@ -61,15 +65,22 @@ export function HealthProfileFlow({ mode, onDone, onBack, store = healthProfileS
   const allergiesChanged = useRef(false);
 
   const fetchProfile = useCallback(async () => {
-    setLoad('loading');
+    const shown = store.get();
+    if (!shown) setLoad('loading');
     try {
       const p = await store.load();
+      // Refreshing behind an open form: the newer copy is used only while nothing was changed on screen. `saved`
+      // stays the copy the form was filled from, so the save sends exactly what the person changed.
+      if (shown && touched.current) return;
       setSaved(p);
       setForm(formFromProfile(p));
-      setMissing(p.completeness.missing);
+      // The fields on screen never change under the person: "missing" is fixed by the first copy shown.
+      if (!shown) setMissing(p.completeness.missing);
       setAllergies(p.allergies);
       setLoad('ready');
     } catch {
+      // The copy on the phone stays open; a save still goes to the server and reports its own failure.
+      if (shown) return;
       // A new account has nothing saved yet: sign-up carries on with an empty form.
       if (mode === 'onboarding') {
         setSaved(null);
@@ -90,6 +101,7 @@ export function HealthProfileFlow({ mode, onDone, onBack, store = healthProfileS
   const suggestions = useMemo(() => (draft.match ? [] : suggestAllergens(draft.typed)), [draft.typed, draft.match]);
 
   const changeDraft = (next: AllergyDraft) => {
+    touched.current = true;
     setDraft(next);
     setUnsavedAllergy(false);
     if (allergySave === 'failed') setAllergySave('idle');
@@ -194,6 +206,7 @@ export function HealthProfileFlow({ mode, onDone, onBack, store = healthProfileS
       mode={mode}
       form={form}
       onChange={(next) => {
+        touched.current = true;
         setForm(next);
         if (status === 'saveFailed') setStatus('idle');
       }}
@@ -206,6 +219,7 @@ export function HealthProfileFlow({ mode, onDone, onBack, store = healthProfileS
       suggestions={suggestions}
       addingAllergy={adding}
       onAddAnother={() => {
+        touched.current = true;
         setDraft(EMPTY_ALLERGY);
         setAdding(true);
       }}
@@ -219,12 +233,14 @@ export function HealthProfileFlow({ mode, onDone, onBack, store = healthProfileS
       allergySave={allergySave}
       unsavedAllergy={unsavedAllergy}
       onEditAllergy={(a) => {
+        touched.current = true;
         setDraft(draftFromAllergy(a));
         setAdding(true);
         setConfirmingRemoveId(null);
       }}
       confirmingRemoveId={confirmingRemoveId}
       onAskRemove={(id) => {
+        touched.current = true;
         setRemoveFailed(false);
         setConfirmingRemoveId(id);
       }}
