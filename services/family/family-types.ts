@@ -161,6 +161,8 @@ export const EndedDependentSchema = z.object({
   phoneMasked: z.string().nullish(),
   inviteExpiresAt: z.string().nullish(),
   sentByYou: z.boolean().nullish(),
+  /** Claim invites still allowed on a contested profile; null (or absent) when no cap applies. */
+  invitesLeft: z.number().int().nullish(),
 });
 export type EndedDependent = z.infer<typeof EndedDependentSchema>;
 

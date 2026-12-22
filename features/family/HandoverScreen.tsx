@@ -19,7 +19,7 @@ import { useFamilyApi, useLoad } from './FamilyApiContext';
 import { FamilyScreen, LoadGate, PersonRow, Section } from './FamilyParts';
 import { HandoverCodeCard, PhoneField } from './FamilyForms';
 import type { FamilyNav } from './familyNav';
-import { dateWord, dayWord, errorCode, errorDetails, familyErrorText, firstName, handoverOpensOn, whenWord } from './familyModel';
+import { dateWord, dayWord, errorCode, errorDetails, familyErrorText, firstName, handoverOpensOn, whenWord, invitesLeftText } from './familyModel';
 import { useCurrentProfile } from './CurrentProfileProvider';
 
 type Pending = Extract<HandoverStatus, { status: 'PENDING' }>;
@@ -79,7 +79,7 @@ export function HandoverScreen({ nav, profileId, copy = (text: string) => Clipbo
     } catch (e) {
       const startsOn = errorCode(e) === 'NOT_YET_18' ? errorDetails(e).startsOn : null;
       setError(errorCode(e) === 'HANDOVER_PENDING' ? t('fam.ho.pending409') : typeof startsOn === 'string' ? t('fam.ho.opensOn', { date: dateWord(startsOn), name }) : familyErrorText(e));
-      if (errorCode(e) === 'HANDOVER_PENDING') reload();
+      if (errorCode(e) === 'HANDOVER_PENDING' || errorCode(e) === 'INVITE_LIMIT_REACHED') reload();
     } finally {
       setBusy(false);
     }
@@ -118,12 +118,18 @@ export function HandoverScreen({ nav, profileId, copy = (text: string) => Clipbo
   const fullName = ready ? (ready.profile?.name ?? ready.ended?.name ?? '') : '';
   const name = ready?.ended ? firstName(fullName) : (fullName.split(' ')[0] ?? fullName);
   const inviteLabel = t(ready?.ended?.claimStatus === 'NOT_CLAIMED' ? 'fam.turned18.send' : 'fam.turned18.resend');
-  const phoneForm = (label: string) => (
+  const left = ready?.ended?.invitesLeft;
+  const leftText = invitesLeftText(left);
+  const phoneForm = (label: string) =>
+    left === 0 ? (
+      <InfoNote body={leftText ?? ''} testID="handover-no-invites" />
+    ) : (
     <>
+      {leftText ? <InfoNote body={leftText} testID="handover-invites-left" /> : null}
       <PhoneField testID="handover-phone" label={t('fam.ho.phone', { name })} hint={t('fam.ho.phoneHint', { name })} value={phone} onChangeText={setPhone} region={region} />
       <PrimaryButton testID="handover-start-button" label={busy ? t('fam.ho.starting') : label} onPress={() => void start()} disabled={!parsed || busy} />
     </>
-  );
+    );
 
   // The code, once. Leaving this screen drops it; the server keeps only a hash.
   if (started) {

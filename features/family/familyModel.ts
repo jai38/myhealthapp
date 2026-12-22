@@ -421,3 +421,10 @@ export function ageYears(dob: string | null | undefined, now: number = Date.now(
   if (n.getMonth() + 1 < m || (n.getMonth() + 1 === m && n.getDate() < d)) age -= 1;
   return age;
 }
+
+/** "You can send N more invites", only when the server gives a number (a contested profile). */
+export function invitesLeftText(n: number | null | undefined): string | null {
+  if (typeof n !== 'number') return null;
+  if (n <= 0) return t('fam.turned18.noInvites');
+  return n === 1 ? t('fam.turned18.invitesLeftOne') : t('fam.turned18.invitesLeft', { n });
+}

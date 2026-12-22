@@ -29,6 +29,7 @@ import '../services/security/default-wipe-steps';
 import { currentProfile } from '../services/profile/current-profile';
 import { CurrentProfileProvider, useCurrentProfile } from '../features/family/CurrentProfileProvider';
 import { FamilyChrome } from '../features/family/ViewingBar';
+import { SignedInClaim } from '../features/family/SignedInClaim';
 import { startDoseReplay } from '../services/offline/dose-replay-driver';
 import { isPhoneSignInEnabled } from '../services/config/phoneSignIn';
 import { loadPreferences } from '../services/settings/preferences';
@@ -261,6 +262,9 @@ function RootLayoutContent() {
                 </FamilyChrome>
                 {/* "Record deleted · Undo": the 5 seconds before a delete is sent (Phase 4, D3). */}
                 <PendingDeleteToast />
+                {/* A handover waiting for this number is offered to someone already signed in. Outside the keyed
+                    tree above, so it stays up while the claim changes the profile. */}
+                <SignedInClaim />
                 <ExactAlarmPrompt />
               </AppLockGate>
             </ErrorBoundary>
