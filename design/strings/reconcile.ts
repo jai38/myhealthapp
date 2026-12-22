@@ -422,6 +422,7 @@ export const reconcileStrings = {
   'rx4.r.code.DATE_IN_PAST': 'The date can’t be in the past',
   'rx4.r.code.DATE_IN_FUTURE': 'The date can’t be in the future',
   'rx4.r.code.NAME_NOT_VERIFIED': 'Check the name first',
+  'rx4.r.code.DATE_TOO_EARLY': 'The stop date is before a dose you recorded as taken',
   'rx4.r.code.default': 'This one didn’t save',
 
   // ---- S-RX-03 buttons (Plan v2 Phase 7 carry-over) ----

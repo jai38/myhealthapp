@@ -395,7 +395,7 @@ describe('new user: S03 → S04 → A01 → A02', () => {
     await fireEvent.press(await screen.findByTestId('s04-skip'));
     await fireEvent.press(await screen.findByTestId('a01-not-now'));
     await screen.findByTestId('a02-show');
-    expect(screen.getByTestId('a02-skip-warning')).toHaveTextContent('If you lose this number, you may lose your account.');
+    expect(screen.getByTestId('a02-skip-warning')).toHaveTextContent('Without a saved code, a code sent to this number is enough to sign in. If you lose the number, you may lose your account.');
     // No code yet: Show my recovery code, or Skip for now.
     expect(screen.getByTestId('a02-set-up')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('a02-skip'));

@@ -42,6 +42,7 @@ import { GetStartedSheet, ProfileCompletionCard, WelcomeToday } from './WelcomeT
 import { useHealthProfile } from '../healthProfile/useHealthProfile';
 import { firstName, profileCard } from '../healthProfile/healthProfileModel';
 import { authService } from '../../services/auth/auth-service';
+import { ApiError } from '../../services/api/client';
 import { DoseUpdateSheet } from './DoseUpdateSheet';
 import { ReviewRow } from './ReviewRow';
 import { useRecordsToReview } from './useRecordsToReview';
@@ -155,8 +156,9 @@ export default function HomeScreen({
       const saved = await markTaken(dose);
       const time = formatTime(new Date((now ?? Date.now)()));
       setUndo({ entryId: saved.entryId, before: saved.before, message: t('today.markedTaken', { name: dose.nameAsWritten, time }) });
-    } catch {
-      Alert.alert(t('status.doseActionFailedTitle'), t('status.doseActionFailedBody'));
+    } catch (e) {
+      const notStarted = e instanceof ApiError && e.code === 'COURSE_NOT_STARTED';
+      Alert.alert(t('status.doseActionFailedTitle'), t(notStarted ? 'med.err.notStarted' : 'status.doseActionFailedBody'));
     }
   };
 
@@ -252,6 +254,7 @@ export default function HomeScreen({
                   id={r.id}
                   name={dose?.nameAsWritten || t('today.unknownMedicine')}
                   time={shown}
+                  notStarted={r.reason === 'notStarted'}
                   onOk={() => void dismissRefused(r.id)}
                 />
               );

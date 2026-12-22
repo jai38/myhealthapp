@@ -495,6 +495,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
     setSavingCode(true);
     setSaveFailed(false);
     try {
+      // The code is treated as saved only once the server has taken the confirmation.
       if (token) await d.client.confirmRecoveryCode?.(token);
       setRecoveryCode(null);
       // After a new-phone sign-in, other signed-in phones may be ones the person no longer has.

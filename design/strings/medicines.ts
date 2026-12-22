@@ -195,6 +195,8 @@ export const medicineStrings = {
   'med.m03.startStale': 'This medicine has changed since you opened it. Showing it again.',
   'med.detail.delete': 'Delete Medicine',
   'med.detail.workFailed': 'That didn’t go through, so nothing changed. Please try again.',
+  'med.err.notStarted': 'You haven’t started taking this medicine. Use Start Taking first.',
+  'med.err.stopDate': 'The stop date can’t be before the medicine started or before a dose you recorded as taken.',
   'med.detail.stateChanged': 'This medicine changed in the meantime. It’s up to date now.',
   'med.detail.paused': '{name} paused',
   'med.detail.resumed': '{name} resumed',

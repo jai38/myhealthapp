@@ -33,6 +33,8 @@ export interface DetailSheetsProps {
   nowMs: number;
   working: boolean;
   failed: boolean;
+  /** Plain words for a refusal the person can act on; else the general line. */
+  failedText?: string | null;
   onClose: () => void;
   onPause: (reason: string) => void;
   onStop: (input: { stoppedOn: string; reason: string }) => void;
@@ -52,11 +54,11 @@ export interface DetailSheetsProps {
 
 const hour12 = (h: number) => `${((h + 11) % 12) + 1} ${h < 12 ? 'AM' : 'PM'}`;
 
-function Failed({ show }: { show: boolean }) {
+function Failed({ show, text }: { show: boolean; text?: string | null }) {
   const { color: c } = useTheme();
   return show ? (
     <Text variant="callout" style={{ color: c.text.error }} testID="med-sheet-failed" accessibilityRole="alert">
-      {t('med.detail.workFailed')}
+      {text ?? t('med.detail.workFailed')}
     </Text>
   ) : null;
 }
@@ -143,7 +145,7 @@ function PauseSheet(p: DetailSheetsProps & { name: string }) {
       <View style={styles.body}>
         <Bullets lines={[t('med.pause.a'), t('med.pause.b'), t('med.pause.c')]} />
         <TextField testID="med-pause-reason" label={t('med.pause.reason')} value={reason} onChangeText={setReason} maxLength={500} />
-        <Failed show={p.failed} />
+        <Failed show={p.failed} text={p.failedText} />
       </View>
     </BottomSheet>
   );
@@ -167,7 +169,7 @@ function StopSheet(p: DetailSheetsProps & { name: string }) {
         <Bullets lines={[t('med.stop.a', { name: p.name }), t('med.stop.b'), t('med.stop.c'), t('med.stop.d')]} />
         <DateField testID="med-stop-date" label={t('med.stop.from')} value={date} onChange={setDate} helper={future ? t('med.stop.dateFuture') : undefined} />
         <TextField testID="med-stop-reason" label={t('med.stop.reason')} value={reason} onChangeText={setReason} maxLength={500} />
-        <Failed show={p.failed} />
+        <Failed show={p.failed} text={p.failedText} />
       </View>
     </BottomSheet>
   );
@@ -188,7 +190,7 @@ function ExtendSheet(p: DetailSheetsProps & { name: string }) {
       <View style={styles.body}>
         <Text variant="body">{t('med.extend.body')}</Text>
         <DateField testID="med-extend-date" label={t('med.extend.endDate')} value={date} onChange={setDate} helper={iso && iso < p.today ? t('med.extend.pastDate') : undefined} />
-        <Failed show={p.failed} />
+        <Failed show={p.failed} text={p.failedText} />
       </View>
     </BottomSheet>
   );
@@ -249,7 +251,7 @@ function EditSheet(p: DetailSheetsProps) {
           onChange={setForm}
         />
         <MultilineField testID="med-edit-notes" label={t('med.f.notes')} value={notes} onChangeText={setNotes} maxLength={1000} helper={t('med.f.notesHelper')} />
-        <Failed show={p.failed} />
+        <Failed show={p.failed} text={p.failedText} />
       </View>
     </BottomSheet>
   );
@@ -292,7 +294,7 @@ function LogSheet(p: DetailSheetsProps & { name: string }) {
             {t('med.logDose.future')}
           </Text>
         ) : null}
-        <Failed show={p.failed} />
+        <Failed show={p.failed} text={p.failedText} />
         <Text variant="caption" tone="tertiary" testID="med-log-footnote">
           {t('med.logDose.footnote')}
         </Text>

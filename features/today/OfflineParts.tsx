@@ -25,16 +25,16 @@ export function UnsentLine({ count }: { count: number }) {
 }
 
 /** "This dose was updated on another phone": the server's entry is shown; the phone's update is dropped, and said so. */
-export function RefusedItem({ id, name, time, onOk }: { id: string; name: string; time: string; onOk: () => void }) {
+export function RefusedItem({ id, name, time, notStarted, onOk }: { id: string; name: string; time: string; notStarted?: boolean; onOk: () => void }) {
   const { color: c } = useTheme();
   return (
     <GlassCard testID={`today-refused-${id}`}>
       <View style={styles.refused}>
         <Text variant="bodyStrong" style={{ color: c.text.primary }}>
-          {t('edge.refusedTitle')}
+          {t(notStarted ? 'edge.notStartedTitle' : 'edge.refusedTitle')}
         </Text>
         <Text variant="callout" style={{ color: c.text.secondary }}>
-          {t('edge.refusedBody', { name, time })}
+          {t(notStarted ? 'edge.notStartedBody' : 'edge.refusedBody', { name, time })}
         </Text>
         <Button label={t('edge.refusedOk')} variant="secondary" onPress={onOk} testID={`today-refused-ok-${id}`} />
       </View>
