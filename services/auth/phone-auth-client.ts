@@ -5,6 +5,7 @@
 // Nothing here logs: numbers, codes, names and recovery codes never reach a log (rule 8).
 import { z } from 'zod';
 import { resolveApiBaseUrl } from '../config/environment';
+import { retryThrottled } from '../api/throttle';
 
 export type PhoneAuthErrorCode =
   | 'INVALID_PHONE'
@@ -262,16 +263,18 @@ export async function call<T>(
 ): Promise<T> {
   let res: Response;
   try {
-    res = await doFetch(`${resolveApiBaseUrl()}${path}`, {
-      method: init.method,
-      headers: {
-        Accept: 'application/json',
-        ...(init.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-        ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}),
-        ...(init.headers ?? {}),
-      },
-      body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
-    });
+    res = await retryThrottled(() =>
+      doFetch(`${resolveApiBaseUrl()}${path}`, {
+        method: init.method,
+        headers: {
+          Accept: 'application/json',
+          ...(init.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+          ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}),
+          ...(init.headers ?? {}),
+        },
+        body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+      }),
+    );
   } catch {
     throw new PhoneAuthError('NETWORK', 0);
   }
@@ -392,15 +395,11 @@ export const phoneAuthClient = {
     return call('/auth/account', { method: 'PUT', body, token }, z.object({ profileComplete: z.boolean() }), doFetch);
   },
   /**
-   * api.md (T4): the person ticked "I've saved my recovery code" and went on. Until the
-   * backend has the route (404), this is a no-op, so sign-in never waits on a missing endpoint.
+   * api.md (T4, #83): the person ticked "I've saved my recovery code" and went on. Only this makes the code count at
+   * a new-phone sign-in, so any failure is thrown: the screen keeps the code and offers to try again.
    */
   async confirmRecoveryCode(token: string, doFetch?: Fetch): Promise<void> {
-    try {
-      await call('/auth/recovery-code/confirm', { method: 'POST', token }, z.object({ confirmed: z.boolean() }), doFetch);
-    } catch (e) {
-      if (!(e instanceof PhoneAuthError && e.status === 404)) throw e;
-    }
+    await call('/auth/recovery-code/confirm', { method: 'POST', token }, z.object({ confirmed: z.boolean() }), doFetch);
   },
   /** A02 "show": the code is shown once. */
   /** H1: replacing a code that exists needs `changeToken` (a code sent to the current number). 403 FRESH_PROOF_REQUIRED without it. */

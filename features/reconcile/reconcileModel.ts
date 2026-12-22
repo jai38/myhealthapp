@@ -720,7 +720,7 @@ export function resultView(data: Reconcile, choices: Choices, results: LineResul
       continue;
     }
     if (r.status === 'rejected' || r.status === 'failed') {
-      out.failed.push({ lineId: r.lineId, name, what: r.message?.trim() ? r.message : codeText(r.code), retryable: r.status === 'failed' });
+      out.failed.push({ lineId: r.lineId, name, what: r.code !== 'DATE_TOO_EARLY' && r.message?.trim() ? r.message : codeText(r.code), retryable: r.status === 'failed' });
       continue;
     }
     // applied or unchanged

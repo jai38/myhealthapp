@@ -45,6 +45,7 @@ export function classify(e: unknown): 'later' | RefusedReason {
   if (s === 426 || (s === 403 && e.code !== 'VIEW_ONLY')) return 'later';
   if (s === 404) return 'gone';
   if (s === 409 && e.code === 'INTAKE_EXISTS') return 'exists';
+  if (s === 409 && e.code === 'COURSE_NOT_STARTED') return 'notStarted';
   return 'rejected';
 }
 

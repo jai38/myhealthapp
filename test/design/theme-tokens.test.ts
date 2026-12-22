@@ -141,6 +141,14 @@ describe("the designer's contrast fix (19 November 2026)", () => {
     expect(contrastRatio('#8A97A8', '#E3EAF2')).toBeLessThan(4.5);
   });
 
+  it.each(['light', 'dark'] as const)('white words on the %s solid fills meet 4.5:1 (T4-10)', (name) => {
+    const a = themes[name].color.action;
+    expect([a.blueFill, a.dangerFill]).toEqual(name === 'light' ? ['#0062DB', '#D0101F'] : ['#2677D3', '#C2525A']);
+    for (const fill of [a.blueFill, a.dangerFill, a.primaryFrom, a.primaryTo]) {
+      expect(contrastRatio('#FFFFFF', fill)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it('leaves dark mode unchanged', () => {
     const d = themes.dark.color;
     expect([d.text.tertiary, d.action.blue, d.text.teal]).toEqual(['#8EA0B5', '#2E90FF', '#20D7C5']);

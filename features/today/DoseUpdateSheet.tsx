@@ -3,6 +3,7 @@
 // skipped (with an optional reason) or missed. Nothing is recorded until Save, and Missed only
 // ever comes from "No, I missed it". It updates the log only, never the schedule or reminders.
 import React, { useEffect, useState } from 'react';
+import { ApiError } from '../../services/api/client';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
 import { ChipGroup } from '../../design/components/Inputs/ChipGroup';
@@ -113,6 +114,7 @@ export function DoseUpdateSheet({
   const [draft, setDraft] = useState<DoseUpdateDraft>(EMPTY_DRAFT);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [notStarted, setNotStarted] = useState(false);
 
   // A new dose starts from an empty answer.
   useEffect(() => {
@@ -157,7 +159,8 @@ export function DoseUpdateSheet({
     setFailed(false);
     try {
       await onSave(dose, request);
-    } catch {
+    } catch (e) {
+      setNotStarted(e instanceof ApiError && e.code === 'COURSE_NOT_STARTED');
       setFailed(true);
     } finally {
       setSaving(false);
@@ -262,7 +265,7 @@ export function DoseUpdateSheet({
 
         {failed ? (
           <Text variant="callout" style={{ color: c.text.error }} testID="dose-update-failed" accessibilityRole="alert">
-            {t('doseUpdate.failed')}
+            {t(notStarted ? 'med.err.notStarted' : 'doseUpdate.failed')}
           </Text>
         ) : null}
         {offline ? (

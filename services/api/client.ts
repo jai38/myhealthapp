@@ -1,5 +1,6 @@
 import { z, ZodSchema } from 'zod';
 import { fetchWithTimeout } from './fetchWithTimeout';
+import { retryThrottled, THROTTLED } from './throttle';
 import { t } from '../../design/strings';
 import { CONSENT_REQUIRED, reportConsentRequired } from '../consent/consentSignal';
 import { appHeaders } from '../app-status/appHeaders';
@@ -136,10 +137,7 @@ export class ApiClient {
 
     let response: Response;
     try {
-      response = await fetchWithTimeout(url, {
-        ...fetchOptions,
-        headers,
-      });
+      response = await retryThrottled(() => fetchWithTimeout(url, { ...fetchOptions, headers }));
     } catch (err) {
       throw new ApiError(0, 'NETWORK_ERROR', t('api.networkError'), err);
     }
@@ -177,8 +175,10 @@ export class ApiClient {
       const errorPayload = json as {
         error?: { code?: string; message?: string; details?: unknown; fields?: { path: string; message?: string }[] };
       };
-      const code = errorPayload?.error?.code || 'UNKNOWN_ERROR';
-      const message = errorPayload?.error?.message || `Request failed with status ${response.status}`;
+      // A 429 still without a code after the retries is the gateway's (see throttle.ts).
+      const code = errorPayload?.error?.code || (response.status === 429 ? THROTTLED : 'UNKNOWN_ERROR');
+      const message =
+        code === THROTTLED ? t('api.throttled') : errorPayload?.error?.message || `Request failed with status ${response.status}`;
       // 426 and 503 MAINTENANCE put the whole app behind its gate screen (D11, ED-01 §2, §3).
       const gate = gateSignalFor(response.status, code, errorPayload?.error?.message);
       if (gate) reportGateSignal(gate);

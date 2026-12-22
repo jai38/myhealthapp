@@ -89,6 +89,7 @@ export function DocumentsList(p: DocumentsListProps) {
             <SearchField
               testID="rdoc-search-input"
               quiet
+              hideClear
               label={t('documents.search')}
               placeholder={recordsSearchText('documents.searchPlaceholder', isManaged ? (current?.name ?? null) : null)}
               value={p.search ?? ''}
@@ -267,7 +268,7 @@ function ActiveChip({ label, onRemove, testID }: { label: string; onRemove: () =
       accessibilityLabel={t('documents.filter.remove', { name: label })}
       onPress={onRemove}
       hitSlop={6}
-      style={[styles.activeChip, { backgroundColor: c.action.blue }]}
+      style={[styles.activeChip, { backgroundColor: c.action.blueFill }]}
     >
       <Text variant="chip" style={{ color: c.text.inverse }}>
         {label}

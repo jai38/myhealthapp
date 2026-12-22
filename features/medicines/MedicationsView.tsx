@@ -177,7 +177,7 @@ export function MedicationsView(p: MedicationsViewProps) {
           accessibilityRole="button"
           accessibilityLabel={t('med.add')}
           onPress={p.onOpenAdd}
-          style={({ pressed }) => [styles.addPill, { bottom: clearance + space.sm, backgroundColor: c.action.blue }, shadow.button ?? null, pressed && styles.dim]}
+          style={({ pressed }) => [styles.addPill, { bottom: clearance + space.sm, backgroundColor: c.action.blueFill }, shadow.button ?? null, pressed && styles.dim]}
         >
           <Icon name="add" size="md" color={c.text.inverse} />
           <Text variant="bodyStrong" style={{ color: c.text.inverse }}>
@@ -219,7 +219,7 @@ function FilterPills({ value, onChange }: { value: KindFilter; onChange: (k: Kin
             accessibilityState={{ checked: on }}
             hitSlop={{ top: 6, bottom: 6 }}
             onPress={() => onChange(o.value)}
-            style={[styles.pill, on ? { backgroundColor: c.action.blue, borderColor: c.action.blue } : { backgroundColor: c.bg.glass, borderColor: c.bg.glassEdge }]}
+            style={[styles.pill, on ? { backgroundColor: c.action.blueFill, borderColor: c.action.blueFill } : { backgroundColor: c.bg.glass, borderColor: c.bg.glassEdge }]}
           >
             <Text variant="callout" style={{ color: on ? c.text.inverse : c.text.primary, fontWeight: '600' }}>
               {o.label}

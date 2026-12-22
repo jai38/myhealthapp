@@ -231,7 +231,7 @@ export function ScheduleContainer({
         notices.set({ message: t('med.m03.scheduleSaved', { name: baseName }) });
         nav.leave();
       } else if (courseId) {
-        const made = await api.newCourse(courseId, createBody(draft, timeZone));
+        const made = await api.newCourse(courseId, withCourseId(createBody(draft, timeZone)));
         notices.set({ message: t('med.m03.courseStarted', { name: made.nameAsWritten }) });
         nav.openCourse(made.id);
       }

@@ -110,7 +110,7 @@ export function NotificationRow({ row, busy = false, onOpen, onMenu, onAction, o
   return (
     <View testID={`nb-row-${row.key}`} style={styles.wrap}>
       {dragging ? (
-        <View style={[styles.backdrop, { backgroundColor: c.text.error }]} pointerEvents="none">
+        <View style={[styles.backdrop, { backgroundColor: c.action.dangerFill }]} pointerEvents="none">
           <Text variant="bodyStrong" style={{ color: c.text.inverse }}>
             {t('nb.menu.dismiss')}
           </Text>

@@ -72,6 +72,7 @@ export function MedicineDetailContainer({
   const [sheet, setSheet] = useState<DetailSheet | null>(initialSheet);
   const [working, setWorking] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [failedText, setFailedText] = useState<string | null>(null);
   const [toast, setToast] = useState<Toasted | null>(null);
   const [nowMs, setNowMs] = useState(now);
   const seq = useRef(0);
@@ -122,6 +123,7 @@ export function MedicineDetailContainer({
     busy.current = true;
     setWorking(true);
     setFailed(false);
+    setFailedText(null);
     try {
       const done = await work();
       setSheet(null);
@@ -132,7 +134,7 @@ export function MedicineDetailContainer({
       } else if (e instanceof ApiError && e.statusCode === 409) {
         setSheet(null);
         await fetchCourse();
-        setToast({ message: t('med.detail.stateChanged') });
+        setToast({ message: t(e.code === 'COURSE_NOT_STARTED' ? 'med.err.notStarted' : 'med.detail.stateChanged') });
       } else {
         setFailed(true);
       }
@@ -147,6 +149,7 @@ export function MedicineDetailContainer({
   const onAction = (action: DetailAction) => {
     if (!course) return;
     setFailed(false);
+    setFailedText(null);
     switch (action) {
       case 'logDose':
         return setSheet('log');
@@ -202,6 +205,7 @@ export function MedicineDetailContainer({
         nowMs,
         working,
         failed,
+        failedText,
         changedElsewhere,
         onEditDirty: setEditDirty,
         onStartYes: () => {
@@ -211,6 +215,7 @@ export function MedicineDetailContainer({
         onClose: () => {
           setSheet(null);
           setFailed(false);
+          setFailedText(null);
           changedElsewhere.reset();
         },
         onPause: (reason: string) =>
@@ -220,7 +225,15 @@ export function MedicineDetailContainer({
           }),
         onStop: (input: { stoppedOn: string; reason: string }) =>
           void run(async () => {
-            setCourse(await api.stop(course.id, { stoppedOn: input.stoppedOn, ...(input.reason ? { reason: input.reason } : {}) }));
+            try {
+              setCourse(await api.stop(course.id, { stoppedOn: input.stoppedOn, ...(input.reason ? { reason: input.reason } : {}) }));
+            } catch (e) {
+              // The only input here the server can refuse is the date: before the start, or before a dose taken.
+              if (e instanceof ApiError && e.statusCode === 400 && (e.code === 'DATE_TOO_EARLY' || e.code === 'VALIDATION_ERROR')) {
+                setFailedText(t('med.err.stopDate'));
+              }
+              throw e;
+            }
             return { message: t('med.detail.stopped', { name }) };
           }),
         onExtend: (endDate: string) =>

@@ -91,7 +91,7 @@ export const contrastPairs: ContrastPair[] = [
     color.action.primaryPressed,
     MIN_TEXT,
   ),
-  pair('text.inverse', color.text.inverse, 'action.danger', color.action.danger, MIN_TEXT),
+  pair('text.inverse', color.text.inverse, 'action.dangerFill', color.action.dangerFill, MIN_TEXT),
   ...tonePairs,
   pair('border.input', color.border.input, 'bg.screen', color.bg.screen, MIN_UI),
   pair('border.focus', color.border.focus, 'bg.screen', color.bg.screen, MIN_UI),

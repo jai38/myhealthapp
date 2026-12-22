@@ -48,7 +48,7 @@ export interface QueuedDose {
   profileId?: string;
 }
 
-export type RefusedReason = 'exists' | 'gone' | 'rejected';
+export type RefusedReason = 'exists' | 'gone' | 'notStarted' | 'rejected';
 
 /** An update the server refused on replay (ED-01 §6). The server's entry wins; the person is told. */
 export interface RefusedDose {

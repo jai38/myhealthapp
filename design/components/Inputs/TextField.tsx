@@ -131,10 +131,12 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    minWidth: 0,
+    alignSelf: 'stretch',
     ...textStyles.body,
     paddingVertical: space.sm,
   },
-  quietBox: { borderRadius: 14, minHeight: 46 },
+  quietBox: { borderRadius: 14, minHeight: 48 },
   errorRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',

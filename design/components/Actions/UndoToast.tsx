@@ -7,6 +7,7 @@ import { useTabBarClearance } from '../Navigation/TabBarClearance';
 import { maxFontScaleFor, textStyles } from '../../typography';
 import { t } from '../../strings';
 import { UNDO_DURATION_MS, linkRowLayout } from './buttonStyle';
+import { useKeyboardHeight } from '../../useKeyboardHeight';
 
 const UNDO_SCREEN_READER_MS = 20_000;
 
@@ -20,6 +21,7 @@ export interface UndoToastProps {
 
 export function UndoToast({ message, onUndo, onDismiss, visible, testID }: UndoToastProps) {
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardHeight();
   const { name, color: c } = useTheme();
   // Above the floating tab bar on a tab; above the home indicator elsewhere.
   const clearance = useTabBarClearance();
@@ -61,7 +63,7 @@ export function UndoToast({ message, onUndo, onDismiss, visible, testID }: UndoT
         styles.toast,
         elevation.raised,
         {
-          bottom: clearance > 0 ? clearance - space.sm : insets.bottom + space.lg,
+          bottom: keyboard > 0 ? keyboard + space.lg : clearance > 0 ? clearance - space.sm : insets.bottom + space.lg,
           backgroundColor: toastBg,
           borderColor: c.bg.glassEdge,
         },

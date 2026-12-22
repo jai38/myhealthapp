@@ -38,7 +38,7 @@ describe('recovery code state', () => {
     expect(seen[0]!.url).toMatch(/\/auth\/recovery-code\/confirm$/);
     expect(seen[0]!.init.method).toBe('POST');
     expect(auth(seen[0]!)).toBe('Bearer tok1');
-    await expect(mk([{ status: 404, body: { error: { code: 'NOT_FOUND' } } }]).confirmRecoveryCode()).resolves.toBeUndefined();
+    await expect(mk([{ status: 404, body: { error: { code: 'NOT_FOUND' } } }]).confirmRecoveryCode()).rejects.toBeInstanceOf(PhoneAuthError);
     await expect(mk([{ status: 500, body: { error: { code: 'X' } } }]).confirmRecoveryCode()).rejects.toBeInstanceOf(PhoneAuthError);
   });
 });

@@ -50,7 +50,7 @@ function AddReadingPill({ onPress }: { onPress: () => void }) {
         accessibilityRole="button"
         accessibilityLabel={t('hm.addReading')}
         onPress={onPress}
-        style={({ pressed }) => [styles.pill, shadow.button ?? null, { backgroundColor: c.action.blue }, pressed && { opacity: 0.85 }]}
+        style={({ pressed }) => [styles.pill, shadow.button ?? null, { backgroundColor: c.action.blueFill }, pressed && { opacity: 0.85 }]}
       >
         <Icon name="add" size="md" color={c.text.inverse} />
         <Text variant="bodyStrong" style={{ color: c.text.inverse }}>

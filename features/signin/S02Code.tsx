@@ -16,6 +16,7 @@ import { maskMobile } from './phoneNumber';
 import type { Region } from './countries';
 import type { OtpChannel } from '../../services/auth/phone-auth-client';
 import { BackBar, ErrorNote, FieldError, HeroIcon, InfoNote, Lead, LinkButton, PillButton, SigninLayout, StepLabel, Title } from './SigninParts';
+import { useKeyboardOpen } from './S01Illustration';
 
 export type S02Status =
   | { kind: 'idle' }
@@ -89,7 +90,10 @@ export function S02Code({
 }: S02Props) {
   // T4-37: side by side, the two pills become ovals with wrapped words at large text or on a narrow phone.
   const { width } = useWindowDimensions();
-  const stackPills = useFontScale() >= STACK_AT_FONT_SCALE || width <= 360;
+  const fontScale = useFontScale();
+  const stackPills = fontScale >= STACK_AT_FONT_SCALE || width <= 360;
+  // T4-19: with large text and the keyboard up, the picture gives its room to the code boxes.
+  const hideHero = useKeyboardOpen() && fontScale >= STACK_AT_FONT_SCALE;
   const { color: c } = useTheme();
   const input = useRef<TextInput>(null);
   const sendingNow = status.kind === 'sending';
@@ -144,7 +148,7 @@ export function S02Code({
     // number keyboard (device check, 22 Dec 2026), and then the code can't be submitted at all.
     <SigninLayout testID="s02" footer={footer} inlineFooter>
       <BackBar onBack={onBack} testID="s02-back" />
-      <HeroIcon name="phone-portrait-outline" />
+      {hideHero ? null : <HeroIcon name="phone-portrait-outline" />}
       <View style={styles.heading}>
         {copy?.stepLabel ? (
           <StepLabel testID="s02-step">{copy.stepLabel}</StepLabel>

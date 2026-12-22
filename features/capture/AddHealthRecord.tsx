@@ -342,7 +342,7 @@ export function AddHealthRecord(p: AddHealthRecordProps) {
           <Text variant="callout" style={{ color: c.text.secondary }}>
             {t('srx01.discardBody')}
           </Text>
-          <Pressable testID="srx01-discard-confirm" accessibilityRole="button" onPress={p.onDiscard} style={({ pressed }) => [styles.danger, { backgroundColor: c.text.error }, pressed && styles.dim]}>
+          <Pressable testID="srx01-discard-confirm" accessibilityRole="button" onPress={p.onDiscard} style={({ pressed }) => [styles.danger, { backgroundColor: c.action.dangerFill }, pressed && styles.dim]}>
             <Text variant="bodyStrong" style={{ color: c.text.inverse }}>
               {t('srx01.discard')}
             </Text>

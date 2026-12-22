@@ -71,7 +71,7 @@ export function DobWheel({
   return (
     <View style={styles.wheel}>
       <WheelColumn items={days} selected={value.day} label={t('s03.day')} render={pad2} onSelect={(day) => set({ ...value, day })} testID="s03-dob-day" />
-      <WheelColumn items={months} selected={value.month} label={t('s03.month')} render={(m: number) => t(`s03.month.${m}` as StringKey)} onSelect={(month) => set({ ...value, month })} testID="s03-dob-month" />
+      <WheelColumn items={months} selected={value.month} label={t('s03.month')} render={(m: number) => t(`s03.month.${m}` as StringKey)} onSelect={(month) => set({ ...value, month })} wide testID="s03-dob-month" />
       <WheelColumn items={years} selected={value.year} label={t('s03.year')} render={String} onSelect={(year) => set({ ...value, year })} testID="s03-dob-year" />
     </View>
   );

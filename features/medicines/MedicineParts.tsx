@@ -60,7 +60,7 @@ export function LabelledSteps({ steps, current, testID }: { steps: string[]; cur
           <React.Fragment key={name}>
             {i > 0 ? <View style={[styles.stepLine, { backgroundColor: c.bg.divider }]} /> : null}
             <View style={styles.step} testID={testID && `${testID}-step-${i}`} accessible accessibilityLabel={`${name}, ${t(done ? 'container.stepDone' : on ? 'container.stepCurrent' : 'container.stepUpcoming')}`}>
-              <View style={[styles.stepDot, { backgroundColor: on ? c.action.blue : c.bg.tintBlue }]}>
+              <View style={[styles.stepDot, { backgroundColor: on ? c.action.blueFill : c.bg.tintBlue }]}>
                 {done ? (
                   <Icon name="checkmark" size="sm" color={c.action.blue} />
                 ) : (

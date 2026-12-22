@@ -12,6 +12,7 @@ import {
   resolveApiBaseUrl,
 } from '../config/environment';
 import { secureStorage } from './secure-storage';
+import { retryThrottled } from '../api/throttle';
 import { appHeaders } from '../app-status/appHeaders';
 import { gateSignalFor, reportGateSignal, ACCOUNT_INACTIVE, responseCode } from '../app-status/gateSignal';
 
@@ -111,6 +112,21 @@ export type { SessionEndReason };
 // rejected: the server refused the refresh and the session has ended as expired.
 // unreachable: the refresh could not be completed (offline, server error); the session is kept.
 export type RefreshOutcome = 'retry' | 'rejected' | 'unreachable';
+
+/** One refresh request and, when it was accepted, its body (null when the body did not arrive whole). */
+async function askRefresh(send: () => Promise<Response>): Promise<{ res: Response; body: any }> {
+  const res = await retryThrottled(send);
+  return { res, body: res.ok ? await res.json().catch(() => null) : null };
+}
+
+/**
+ * The answer to a refresh never arrived whole: a server or gateway failure with no API error code, or a 200 with no
+ * pair in it. A refusal, and the API's own answers (maintenance, update the app), are not lost replies.
+ */
+async function replyLost({ res, body }: { res: Response; body: any }): Promise<boolean> {
+  if (res.status >= 500) return !(await responseCode(res));
+  return res.ok && !(body?.data?.session?.accessToken && body.data.session.refreshToken);
+}
 
 class AuthService {
   private currentSession: UserSession | null = null;
@@ -408,16 +424,22 @@ class AuthService {
       await this.expireSession();
       return 'rejected';
     }
-    let res: Response;
-    try {
-      res = await fetchWithTimeout(`${this.getBaseUrl()}/auth/refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...appHeaders() },
-        body: JSON.stringify({ refreshToken: started.refreshToken }),
-      });
-    } catch {
-      return 'unreachable';
+    const send = () =>
+      askRefresh(() =>
+        fetchWithTimeout(`${this.getBaseUrl()}/auth/refresh`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...appHeaders() },
+          body: JSON.stringify({ refreshToken: started.refreshToken }),
+        }),
+      );
+    // api.md (#83): for 60 s the server answers the old token with the same new pair, so a lost or failed reply is
+    // asked for once more, straight away, with the same token. Never more than once.
+    let reply = await send().catch(() => null);
+    if ((!reply || (await replyLost(reply))) && this.currentSession?.refreshToken === started.refreshToken) {
+      reply = await send().catch(() => reply);
     }
+    if (!reply) return 'unreachable';
+    const { res, body } = reply;
     // The patient signed out, or in as someone else, while this was in flight: drop the result.
     if (this.currentSession?.refreshToken !== started.refreshToken) {
       return this.currentSession ? 'retry' : 'rejected';
@@ -444,8 +466,7 @@ class AuthService {
       if (gate) reportGateSignal(gate);
       return 'unreachable';
     }
-    const body = await res.json().catch(() => null);
-    // Check again: the patient may have signed out while the body was being read.
+    // Check again: the patient may have signed out while the reply was being read.
     if (this.currentSession?.refreshToken !== started.refreshToken) {
       return this.currentSession ? 'retry' : 'rejected';
     }
