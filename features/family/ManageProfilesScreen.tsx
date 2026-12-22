@@ -20,7 +20,7 @@ import { FamilyScreen, LoadGate, PersonRow, Section } from './FamilyParts';
 import { WhoRowView, whoRowSubtitle } from './FamilyRows';
 import { shareInvite } from './FamilyForms';
 import type { FamilyNav } from './familyNav';
-import { dayWord, firstName, isChildProfile, profileLabel, profileSubtitle } from './familyModel';
+import { dayWord, firstName, isChildProfile, profileLabel, profileSubtitle, invitesLeftText } from './familyModel';
 
 export interface ManageViewProps {
   list: ManagedList;
@@ -182,7 +182,11 @@ function ClosedRow({ r, profiles, onSendAgain }: { r: ClosedRequest; profiles: M
 }
 
 function EndedRow({ ended, onResend }: { ended: EndedDependent; onResend: () => void }) {
+  const { color: c } = useTheme();
   const name = firstName(ended.name);
+  const left = invitesLeftText(ended.invitesLeft);
+  // Nothing left to send and nothing waiting: there is no action to offer.
+  const spent = ended.invitesLeft === 0 && ended.claimStatus === 'NOT_CLAIMED';
   return (
     <View style={styles.pending} testID={`ended-${ended.profileId}`}>
       <PersonRow
@@ -191,9 +195,16 @@ function EndedRow({ ended, onResend }: { ended: EndedDependent; onResend: () => 
         name={ended.name ?? name}
         subtitle={t('fam.turned18.row', { name })}
       />
-      <View style={styles.pendingActions}>
-        <PillButton grow label={t(ended.claimStatus === 'NOT_CLAIMED' ? 'fam.turned18.send' : 'fam.turned18.resend')} icon="refresh" onPress={onResend} testID={`ended-resend-${ended.profileId}`} />
-      </View>
+      {left ? (
+        <Text variant="caption" style={{ color: c.text.secondary }} testID={`ended-invites-${ended.profileId}`}>
+          {left}
+        </Text>
+      ) : null}
+      {spent ? null : (
+        <View style={styles.pendingActions}>
+          <PillButton grow label={t(ended.claimStatus === 'NOT_CLAIMED' ? 'fam.turned18.send' : 'fam.turned18.resend')} icon="refresh" onPress={onResend} testID={`ended-resend-${ended.profileId}`} />
+        </View>
+      )}
     </View>
   );
 }

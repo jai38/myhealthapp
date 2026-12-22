@@ -179,6 +179,8 @@ const AccountSchema = z.object({
   healthDataConsent: ConsentRecordSchema.optional(),
   termsConsent: ConsentRecordSchema.optional(),
   deletionWaiting: z.object({ exportId: z.string() }).optional(),
+  /** A turning-18 handover waits for this number. Absent otherwise (and on an older server). */
+  claimAvailable: z.boolean().optional(),
   /** The profile row's last change: sent back as If-Match on the next PATCH /auth/account/profile (D15). */
   updatedAt: z.string().optional(),
   fullName: z.string().optional(),

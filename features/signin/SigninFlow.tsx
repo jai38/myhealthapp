@@ -49,6 +49,7 @@ import { SignOutOthers } from '../security/SignOutOthers';
 import { ClaimStep } from '../family/ClaimStep';
 import { AfterClaimStep } from '../family/AfterClaimStep';
 import { claimedSession } from '../family/claimSession';
+import { dismissClaimOffer } from '../../services/family/claim-offer';
 import { notifyAccountChanged } from '../../services/auth/account-changes';
 import { RecoverFlow } from '../security/RecoverFlow';
 import type { RecoverDeps } from '../security/RecoverFlow';
@@ -885,7 +886,12 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
     case 'CLAIM':
       return (
         <ClaimStep
-          onSkip={() => dispatch({ type: 'CLAIM_SKIPPED' })}
+          onSkip={() => {
+            // "Not now" holds once the app opens too: it is not offered again straight away.
+            const session = depsRef.current.auth.getSession();
+            if (session) dismissClaimOffer(session.userId);
+            dispatch({ type: 'CLAIM_SKIPPED' });
+          }}
           onClaimed={async (r) => {
             // The claim returns a NEW session: this phone now acts as the profile that was handed over. The profile is
             // complete, so sign-in goes straight to "Who keeps access".
