@@ -70,10 +70,12 @@ appId: com.ayoreni.app.dev
 # Back to Today after a minute of use: still loaded (catches reload loops and throttling).
 - tapOn:
     id: "tab-bar-today"
-# Today keeps its scroll position, so the greeting can be off screen: wait for a medicine name instead. At the
-# largest text on a 360 dp phone no dose row fits on screen, only the hero's "Next: Testmed A 500 mg" line.
+# Today keeps its scroll position, so the greeting can be off screen: wait for the hero card, which is drawn only once
+# the day has loaded. No medicine name is certain to be on screen: at the largest text no dose row fits, and the hero's
+# "Next:" line is there only while a dose is still to come (it depends on the time of day).
 - extendedWaitUntil:
-    visible: ".*Testmed.*"
+    visible:
+      id: "today-hero"
     timeout: 30000
 - assertNotVisible: "Retry"
 - takeScreenshot: ${P}13-today-again
