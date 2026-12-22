@@ -20,6 +20,9 @@ import { buildCard, fakeAuth, freshState, memoryStorage } from '../features/dev-
 import { createFakeFamilyApi, FAKE_CHILD, FAKE_MOM } from '../services/family/family-fake';
 import { createFamilyApi } from '../services/family/family-client';
 import { handleReminderResponse, resetHandledResponsesForTesting, loadActiveCourses } from '../services/reminders/engine';
+import { registerProfileWipeStep } from '../services/profile/profile-wipe';
+import { setNotificationsModuleForTesting } from '../services/reminders/native';
+import { cancelProfileNotifications, noteProfileReminder } from '../services/notifications/profile-notifications';
 import { wipeLocalData } from '../services/security/local-wipe';
 import '../services/security/default-wipe-steps';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -206,7 +209,7 @@ describe('turning 18 ends a guardian’s access (22 Dec 2026)', () => {
     await h.controller.refreshManaged();
     expect(getActingProfile()).toMatchObject({ profileId: OWN, kind: 'self' });
     expect(h.controller.consumeNotice()).toEqual({ kind: 'turned_18', name: 'Riya Test' });
-    expect(h.map.size).toBe(0);
+    expect(h.map.has(`${CURRENT_PROFILE_KEY_PREFIX}usr_a1`)).toBe(false);
     expect(await h.controller.switchTo(RIYA.profileId)).toBe(false);
     h.stop();
   });
@@ -231,6 +234,78 @@ describe('turning 18 ends a guardian’s access (22 Dec 2026)', () => {
     expect(getActingProfile()?.profileId).toBe(OWN);
     expect(again.controller.consumeNotice()).toEqual({ kind: 'turned_18', name: 'Riya Test' });
     again.stop();
+  });
+});
+
+describe('access to a managed profile ends: its data leaves the phone', () => {
+  const list = (profiles: (typeof FAKE_MOM)[]) => ({ profiles, sentRequests: [], limits: { maxProfiles: 5, used: profiles.length, canAdd: true } });
+
+  it('wipes only the lost profile, once, after the 404 refresh', async () => {
+    const wiped: string[] = [];
+    const off = registerProfileWipeStep((_u, p) => void wiped.push(p));
+    const h = harness({ profiles: [FAKE_MOM, FAKE_CHILD] });
+    await h.controller.switchTo(MOM);
+    const spy = vi.spyOn(h.family, 'listManaged').mockResolvedValue(list([FAKE_CHILD]));
+    await h.controller.refreshManaged();
+    await h.controller.refreshManaged();
+    expect(wiped).toEqual([MOM]);
+    expect(getActingProfile()?.profileId).toBe(OWN);
+    spy.mockRestore();
+    off();
+    h.stop();
+  });
+
+  it('wipes a profile that was removed while the app was closed, and keeps a paused one', async () => {
+    const wiped: string[] = [];
+    const off = registerProfileWipeStep((_u, p) => void wiped.push(p));
+    const h = harness({ profiles: [FAKE_MOM, FAKE_CHILD] });
+    await h.controller.refreshManaged();
+    h.stop();
+    setActingProfile(null);
+    const again = harness({ storage: h.storage, profiles: [{ ...FAKE_MOM, available: false }] });
+    await again.controller.refreshManaged();
+    expect(wiped).toEqual([FAKE_CHILD.profileId]);
+    off();
+    again.stop();
+  });
+
+  it('drops the lost profile’s queued doses and keeps the rest', async () => {
+    const data = new Map<string, string>();
+    let profileId = MOM;
+    let n = 0;
+    const queue = createDoseQueue({
+      storage: { get: async (k) => data.get(k) ?? null, set: async (k, v) => void data.set(k, v), remove: async (k) => void data.delete(k) },
+      auth: { getSession: () => ({ userId: 'usr_a1' }) },
+      newId: () => `id-${(n += 1)}`,
+      scope: () => ({ profileId, ownProfileId: OWN }),
+    });
+    const dose = { scheduledDate: '2026-12-22', scheduledTime: '08:00', status: 'taken' as const };
+    await queue.enqueueRecord({ ...dose, courseId: 'c-mom' }, new Date());
+    profileId = OWN;
+    await queue.enqueueRecord({ ...dose, courseId: 'c-own' }, new Date());
+    await queue.dropProfile(MOM);
+    expect((await queue.listAll()).map((i) => i.courseId)).toEqual(['c-own']);
+  });
+
+  it('cancels the profile’s record-check reminders and pushes, and no others', async () => {
+    setActingProfile({ userId: 'usr_a1', ownProfileId: OWN, profileId: MOM, kind: 'managed', accessLevel: 'FULL', name: 'Mom Test', grantId: 'g' });
+    const store = new Map<string, string>();
+    vi.mocked(AsyncStorage.getItem).mockImplementation(async (k) => store.get(k) ?? null);
+    vi.mocked(AsyncStorage.setItem).mockImplementation(async (k, v) => void store.set(k, v));
+    await noteProfileReminder('ayo-chk-noted');
+    const named = (identifier: string, patientProfileId?: string) => ({ identifier, content: { data: { ...(patientProfileId ? { patientProfileId } : {}) } } });
+    const cancelled: string[] = [];
+    const dismissed: string[] = [];
+    setNotificationsModuleForTesting({
+      getAllScheduledNotificationsAsync: async () => [named('ayo-chk-mom', MOM), named('ayo-own')],
+      getPresentedNotificationsAsync: async () => [{ request: named('push-mom', MOM) }, { request: named('push-own', OWN) }],
+      cancelScheduledNotificationAsync: async (id: string) => void cancelled.push(id),
+      dismissNotificationAsync: async (id: string) => void dismissed.push(id),
+    });
+    await cancelProfileNotifications(MOM);
+    expect(cancelled).toEqual(['ayo-chk-noted', 'ayo-chk-mom']);
+    expect(dismissed).toEqual(['push-mom']);
+    setNotificationsModuleForTesting(null);
   });
 });
 
@@ -286,7 +361,7 @@ describe('the current profile', () => {
     await h.controller.switchTo(MOM);
     h.signOut();
     expect(getActingProfile()).toBeNull();
-    expect(h.map.size).toBe(0);
+    expect(h.map.has(`${CURRENT_PROFILE_KEY_PREFIX}usr_a1`)).toBe(false);
     h.signIn({ userId: 'usr_a1', patientProfileId: OWN, fullName: 'Asha Test' });
     await flush();
     await flush();
@@ -342,7 +417,7 @@ describe('access removed while acting for someone else', () => {
     expect(getActingProfile()).toMatchObject({ profileId: OWN, kind: 'self' });
     expect(h.controller.getState().notice).toEqual({ kind: 'access_removed', name: 'Mom Test' });
     expect(h.controller.getState().managed).toEqual([]);
-    expect(h.map.size).toBe(0);
+    expect(h.map.has(`${CURRENT_PROFILE_KEY_PREFIX}usr_a1`)).toBe(false);
     expect(h.controller.consumeNotice()).toEqual({ kind: 'access_removed', name: 'Mom Test' });
     expect(h.controller.consumeNotice()).toBeNull();
     h.stop();

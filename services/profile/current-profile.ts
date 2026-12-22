@@ -13,6 +13,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { authService } from '../auth/auth-service';
 import { ApiError } from '../api/client';
 import { anyUnsaved } from './unsaved-changes';
+import { wipeProfileData } from './profile-wipe';
 import { familyApi, type FamilyApi } from '../family/family-client';
 import type { EndedDependent, ManagedProfile } from '../family/family-types';
 import {
@@ -24,6 +25,9 @@ import {
 
 /** Starts with `persisted_` so the sign-out wipe sweeps it with the other per-person caches. */
 export const CURRENT_PROFILE_KEY_PREFIX = '@myhealthapp/persisted_current_profile_';
+
+/** The ids of the profiles this account manages, so one that is gone after a restart is still wiped. Ids only. */
+export const MANAGED_IDS_KEY_PREFIX = '@myhealthapp/persisted_managed_ids_';
 
 export interface KeyValueStore {
   get(key: string): Promise<string | null>;
@@ -88,9 +92,13 @@ export function createCurrentProfileController(deps: {
   auth: AuthLike;
   family: Pick<FamilyApi, 'listManaged'>;
   storage?: KeyValueStore;
+  wipeProfile?: (userId: string, profileId: string) => Promise<void>;
 }) {
   const { auth, family } = deps;
   const storage = deps.storage ?? defaultProfileStorage;
+  const wipeProfile = deps.wipeProfile ?? wipeProfileData;
+  // Profiles already wiped since sign-in, so a turned-18 profile (listed for as long as it is unclaimed) goes once.
+  const wiped = new Set<string>();
   const listeners = new Set<() => void>();
   let managed: ManagedProfile[] = [];
   let ended: EndedDependent[] = [];
@@ -164,12 +172,38 @@ export function createCurrentProfileController(deps: {
     setActingProfile(managedOf(cur, entry));
   };
 
+  /**
+   * Wipes what the phone holds for every profile the person used to manage and no longer can: gone from the list, no
+   * longer ACTIVE, or turned 18. A paused owner's profile is still listed ACTIVE and keeps its data.
+   */
+  async function wipeLost(userId: string, before: string[]): Promise<void> {
+    const idsKey = `${MANAGED_IDS_KEY_PREFIX}${userId}`;
+    const kept = managed.filter((m) => m.status === 'ACTIVE' && !turned18(m.profileId)).map((m) => m.profileId);
+    let stored: string[] = [];
+    try {
+      const raw = JSON.parse((await storage.get(idsKey)) ?? '[]') as unknown;
+      if (Array.isArray(raw)) stored = raw.filter((x): x is string => typeof x === 'string');
+    } catch {
+      stored = [];
+    }
+    for (const id of kept) wiped.delete(id);
+    const lost = [...new Set([...stored, ...before, ...ended.map((e) => e.profileId)])].filter((id) => !kept.includes(id) && !wiped.has(id));
+    for (const id of lost) {
+      await wipeProfile(userId, id);
+      wiped.add(id);
+    }
+    if (kept.length > 0) await storage.set(idsKey, JSON.stringify(kept));
+    else await storage.remove(idsKey);
+  }
+
   async function refreshManaged(): Promise<void> {
     if (refreshing) return refreshing;
     const mine = epoch;
     const session = auth.getSession();
     if (!session) return;
     refreshing = (async () => {
+      const current = getActingProfile();
+      const before = [...managed.map((m) => m.profileId), ...(current?.kind === 'managed' ? [current.profileId] : [])];
       try {
         const list = await family.listManaged();
         if (mine !== epoch) return;
@@ -189,6 +223,8 @@ export function createCurrentProfileController(deps: {
       }
       reconcile();
       publish();
+      // Not when the whole family feature answers 404: that says nothing about any one profile.
+      if (familyEnabled) await wipeLost(session.userId, before).catch(() => {});
     })().finally(() => {
       refreshing = null;
     });
@@ -233,6 +269,7 @@ export function createCurrentProfileController(deps: {
       epoch += 1;
       managed = [];
       ended = [];
+      wiped.clear();
       familyEnabled = null;
       notice = null;
       setActingProfile(null);
@@ -243,6 +280,7 @@ export function createCurrentProfileController(deps: {
       epoch += 1;
       managed = [];
       ended = [];
+      wiped.clear();
       familyEnabled = null;
       notice = null;
       lastUserId = session.userId;

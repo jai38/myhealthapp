@@ -193,8 +193,8 @@ describe('the bell', () => {
 
 describe('turning 18: the former guardian’s bell', () => {
   const ended = { type: 'family_claimed', title: 'server title', detail: 'server detail', opens: 'family_access', params: { outcome: 'ended_at_18', name: 'Riya Test' } };
-  it('says the young adult controls the record and can invite them back, and opens Family & profiles', () => {
-    expect(familyRowText(ended as never)).toEqual({ title: 'Riya Test turned 18, so your access has ended', detail: 'Riya Test now controls their health record and can invite you back.' });
+  it('says the young adult controls the record and how to help again, and opens Family & profiles', () => {
+    expect(familyRowText(ended as never)).toEqual({ title: 'Riya Test turned 18, so your access has ended', detail: 'Riya Test now controls their health record. If they want your help again, send them a request and they can allow it.' });
     expect(familyTarget(ended as never, [])).toEqual({ kind: 'manage' });
   });
 });

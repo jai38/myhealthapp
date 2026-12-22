@@ -116,6 +116,8 @@ export interface DoseQueue {
   /** The head, removed after it was sent or refused. */
   settle(id: string, outcome: 'sent' | { refused: RefusedReason }, at: Date): Promise<void>;
   dismissRefused(id: string): Promise<void>;
+  /** Deletes what is held for one profile (access to it ended), sent or refused. */
+  dropProfile(profileId: string): Promise<void>;
   /** Deletes everything held, for anyone. Never throws. */
   clear(): Promise<void>;
   /** Clears what belongs to another person than the one signed in now. */
@@ -352,6 +354,17 @@ export function createDoseQueue(deps: {
         if (!p) return;
         p.refused = p.refused.filter((r) => r.id !== id);
         await writePayload(p);
+        emit();
+      }),
+
+    dropProfile: (profileId) =>
+      serial(async () => {
+        const p = await mine();
+        if (!p) return;
+        const items = p.items.filter((i) => i.profileId !== profileId);
+        const refused = p.refused.filter((r) => r.profileId !== profileId);
+        if (items.length === p.items.length && refused.length === p.refused.length) return;
+        await writePayload({ ...p, items, refused });
         emit();
       }),
 

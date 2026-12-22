@@ -192,7 +192,7 @@ function EndedRow({ ended, onResend }: { ended: EndedDependent; onResend: () => 
         subtitle={t('fam.turned18.row', { name })}
       />
       <View style={styles.pendingActions}>
-        <PillButton grow label={t('fam.turned18.resend')} icon="refresh" onPress={onResend} testID={`ended-resend-${ended.profileId}`} />
+        <PillButton grow label={t(ended.claimStatus === 'NOT_CLAIMED' ? 'fam.turned18.send' : 'fam.turned18.resend')} icon="refresh" onPress={onResend} testID={`ended-resend-${ended.profileId}`} />
       </View>
     </View>
   );

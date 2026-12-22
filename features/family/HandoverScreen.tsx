@@ -115,6 +115,7 @@ export function HandoverScreen({ nav, profileId, copy = (text: string) => Clipbo
   const ready = state.status === 'ready' ? state.data : null;
   const fullName = ready ? (ready.profile?.name ?? ready.ended?.name ?? '') : '';
   const name = ready?.ended ? firstName(fullName) : (fullName.split(' ')[0] ?? fullName);
+  const inviteLabel = t(ready?.ended?.claimStatus === 'NOT_CLAIMED' ? 'fam.turned18.send' : 'fam.turned18.resend');
   const phoneForm = (label: string) => (
     <>
       <PhoneField testID="handover-phone" label={t('fam.ho.phone', { name })} hint={t('fam.ho.phoneHint', { name })} value={phone} onChangeText={setPhone} region={region} />
@@ -133,7 +134,7 @@ export function HandoverScreen({ nav, profileId, copy = (text: string) => Clipbo
   }
 
   return (
-    <FamilyScreen testID="handover-screen" title={ready?.ended ? t('fam.turned18.resend') : t('fam.ho.title')} lead={ready?.ended ? t('fam.turned18.lead', { name }) : t('fam.ho.sub', { name })} onBack={nav.back}>
+    <FamilyScreen testID="handover-screen" title={ready?.ended ? inviteLabel : t('fam.ho.title')} lead={ready?.ended ? t('fam.turned18.lead', { name }) : t('fam.ho.sub', { name })} onBack={nav.back}>
       {done ? <InfoNote body={done} testID="handover-done" /> : null}
       {error ? <ErrorNote body={error} testID="handover-error" /> : null}
       <LoadGate state={state} onRetry={reload} testID="handover">
@@ -146,11 +147,11 @@ export function HandoverScreen({ nav, profileId, copy = (text: string) => Clipbo
                   <HandoverPendingCard status={status} name={fullName || name} busy={busy} onCancel={() => void cancel()} onObject={() => setObjectOpen(true)} />
                 </Section>
                 {/* After 18, whoever started it can send it again: a new code replaces the old one. */}
-                {ended && status.startedByYou ? phoneForm(t('fam.turned18.resend')) : null}
+                {ended && status.startedByYou ? phoneForm(inviteLabel) : null}
               </>
             );
           }
-          if (ended) return phoneForm(t('fam.turned18.resend'));
+          if (ended) return phoneForm(inviteLabel);
           if (!profile?.dependent?.canHandOver) {
             const opens = handoverOpensOn(profile?.dependent?.turnsEighteenOn);
             return <InfoNote body={opens ? t('fam.ho.opensOn', { date: dateWord(opens), name }) : t('fam.ho.notYet')} testID="handover-not-yet" />;

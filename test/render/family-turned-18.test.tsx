@@ -9,7 +9,9 @@ import type { EndedDependent } from '../../services/family/family-types';
 import { FamilyApiProvider } from '../../features/family/FamilyApiContext';
 import { ManageProfilesScreen } from '../../features/family/ManageProfilesScreen';
 import { HandoverScreen } from '../../features/family/HandoverScreen';
-import { WhoKeepsAccessBody } from '../../features/family/WhoKeepsAccess';
+import { AfterClaimStep } from '../../features/family/AfterClaimStep';
+import { AddAdultScreen } from '../../features/family/AddAdultScreen';
+import { ApiError } from '../../services/api/client';
 import { TurnedEighteenNotice } from '../../features/family/ViewingBar';
 import { noFamilyNav } from '../../features/family/familyNav';
 
@@ -77,9 +79,27 @@ describe('Family & profiles after a dependent turns 18', () => {
     expect(dismiss).toHaveBeenCalled();
   });
 
-  it('after a claim with nobody to decide on, sign-in moves past "Who keeps access"', async () => {
+  it('says "Send invite" when none was sent yet', async () => {
+    await mount(<ManageProfilesScreen nav={noFamilyNav} />, { profiles: [], endedAtEighteen: [{ ...ENDED, claimStatus: 'NOT_CLAIMED' }] });
+    await waitFor(() => id('ended-profile-riya-0001'));
+    expect(screen.getByText('Send invite')).toBeTruthy();
+    expect(screen.queryByText('Resend invite')).toBeNull();
+  });
+
+  it('after a claim, tells the young adult a parent can send a request', async () => {
     const done = vi.fn();
-    await mount(<WhoKeepsAccessBody skipWhenEmpty onDone={done} />, { access: [] });
-    await waitFor(() => expect(done).toHaveBeenCalled());
+    await mount(<AfterClaimStep onDone={done} />);
+    expect(screen.getByText(/they can send you a request/)).toBeTruthy();
+    await fireEvent.press(id('claimed-continue'));
+    expect(done).toHaveBeenCalled();
+  });
+
+  it('the store review account is told family profiles are not available', async () => {
+    await mount(<AddAdultScreen nav={noFamilyNav} />, { failWith: { requestAdult: new ApiError(403, 'NOT_AVAILABLE_FOR_THIS_ACCOUNT', 'x') } });
+    await fireEvent.changeText(id('add-adult-phone'), '9000000310');
+    await fireEvent.changeText(id('add-adult-name'), 'Mom');
+    await fireEvent.press(id('add-adult-level-VIEW'));
+    await fireEvent.press(id('add-adult-send'));
+    await waitFor(() => screen.getByText('Family profiles aren’t available on this account.'));
   });
 });

@@ -10,6 +10,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { cardSnapshot } from '../emergency/card-snapshot';
 import { medicationStore } from '../medications/medication-store';
 import { cancelEverything } from '../reminders/native';
+import { cancelProfileNotifications } from '../notifications/profile-notifications';
+import { doseQueue } from '../offline/dose-queue';
+import { registerProfileWipeStep } from '../profile/profile-wipe';
+import { scopeKeyFor } from '../profile/acting-profile';
 import { secureSnapshotStorage, type SnapshotStorage } from '../emergency/card-snapshot';
 import { destroyCacheKey } from './at-rest';
 import { registerWipeStep } from './local-wipe';
@@ -62,4 +66,15 @@ export function registerDefaultWipeSteps(): void {
   });
 }
 
+/** When access to one managed profile ends. In-memory caches already empty themselves on the switch back. */
+export function registerDefaultProfileWipeSteps(): void {
+  registerProfileWipeStep((_userId, profileId) => cancelProfileNotifications(profileId));
+  registerProfileWipeStep((_userId, profileId) => doseQueue.dropProfile(profileId));
+  registerProfileWipeStep((userId, profileId) => medicationStore.clearScope(scopeKeyFor(userId, profileId)));
+  registerProfileWipeStep(() => cardSnapshot.syncWithSession());
+  // An export file is not marked with whose it is; it can always be downloaded again.
+  registerProfileWipeStep(clearExportCache);
+}
+
 registerDefaultWipeSteps();
+registerDefaultProfileWipeSteps();

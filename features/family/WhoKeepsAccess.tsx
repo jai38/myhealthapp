@@ -1,7 +1,7 @@
 // "Who keeps access" (brief step 8), the young adult's decision once the profile is theirs: for each former guardian,
 // KEEP (with an access level; View only unless chosen) or REMOVE. Until decided they have no access at all. A guardian
 // who already manages the most profiles they can cannot be kept (MANAGED_PROFILE_LIMIT).
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Pressable } from 'react-native';
 import { StyleSheet, View } from 'react-native';
 import { PrimaryButton } from '../../design/components/Glass';
@@ -20,19 +20,13 @@ import { errorCode, familyErrorText } from './familyModel';
 type Choice = FamilyAccessLevel | 'REMOVE';
 
 /** PR-06 "Who keeps access?": each guardian gets Full access, View only or Remove, nothing preselected. Done stays off until every one is chosen. */
-export function WhoKeepsAccessBody({ onDone, skipWhenEmpty = false }: { onDone: () => void; /** Sign-in: with nobody to decide on, move on without showing an empty step. */ skipWhenEmpty?: boolean }) {
+export function WhoKeepsAccessBody({ onDone }: { onDone: () => void }) {
   const { color: c } = useTheme();
   const api = useFamilyApi();
   const { state, reload } = useLoad(async () => (await api.listAccess()).entries.filter((e) => e.needsDecision && e.grantId));
   const [choices, setChoices] = useState<Record<string, Choice>>({});
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  // A guardian's access now ends on the 18th birthday, so after a claim there is usually nobody waiting.
-  const nobody = state.status === 'ready' && state.data.length === 0;
-  useEffect(() => {
-    if (skipWhenEmpty && nobody) onDone();
-    // `onDone` is a new function on every render; only the list decides.
-  }, [skipWhenEmpty, nobody]);
   return (
     <LoadGate state={state} onRetry={reload} testID="keep">
       {(entries) => {

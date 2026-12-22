@@ -524,6 +524,13 @@ class MedicationStore {
   /**
    * Clears the current user's local storage completely.
    */
+  /** Removes the saved copy of one (account, profile): access to that profile ended. */
+  async clearScope(scopeKey: string): Promise<void> {
+    const keys = getStorageKeys(scopeKey);
+    await safeStorage.removeItem(keys.MEDS);
+    await safeStorage.removeItem(keys.DOSES);
+  }
+
   async clearUserStorage(): Promise<void> {
     const keys = getStorageKeys(this.currentUserId);
     await safeStorage.removeItem(keys.MEDS);

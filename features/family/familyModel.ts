@@ -85,6 +85,8 @@ export function familyErrorText(e: unknown): string {
       return t('fam.link.soleGuardian');
     case 'NOT_FOUND':
       return t('fam.notFound');
+    case 'NOT_AVAILABLE_FOR_THIS_ACCOUNT':
+      return t('fam.notAvailableAccount');
     default:
       return t('fam.genericError');
   }
