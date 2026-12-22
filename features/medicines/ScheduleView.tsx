@@ -193,7 +193,8 @@ export function ScheduleView(p: ScheduleViewProps) {
       <View style={styles.stepper}>
         <LabelledSteps testID="med-m03-steps" steps={stepNames()} current={p.page - 1} />
       </View>
-      <ScrollView style={partStyles.fill} contentContainerStyle={partStyles.page} keyboardShouldPersistTaps="handled">
+      {/* One scroll view per page (the key): each step opens at its top, not where the last one was left. */}
+      <ScrollView key={p.page} testID="med-m03-scroll" style={partStyles.fill} contentContainerStyle={partStyles.page} keyboardShouldPersistTaps="handled">
         {p.page === 1 ? <Page1 {...p} /> : p.page === 2 ? <Page2 {...p} /> : <Page3 {...p} />}
       </ScrollView>
       {p.page === 1 ? <Page1Footer {...p} /> : p.page === 2 ? <Page2Footer {...p} /> : <Page3Footer {...p} />}

@@ -52,10 +52,11 @@ appId: com.ayoreni.app.dev
     visible:
       id: "med-m03-page2"
     timeout: 15000
-- scrollUntilVisible:
-    element:
+# Step 2 opens at its top, with the first time row on screen (it used to open where step 1 was left).
+- extendedWaitUntil:
+    visible:
       id: "med-time-0"
-    direction: DOWN
+    timeout: 15000
 - tapOn:
     id: "med-time-0"
 - tapOn:
