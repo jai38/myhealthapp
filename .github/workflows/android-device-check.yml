@@ -37,6 +37,11 @@ jobs:
         run: |
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      # The dev API blinks while it is redeployed: start only when no dev deploy is running.
+      - name: Wait for a running dev deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash e2e/scripts/wait-for-dev-deploy.sh
       - name: Run on emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
