@@ -3,8 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../Foundations/Text';
 import { elevation, radius, space } from '../../tokens';
-import { useLegacyColor } from '../../theme';
-import type { LegacyColor } from '../../tokens';
+import { useTheme } from '../../theme';
 import { TOAST_DURATION_MS } from './feedbackStyle';
 
 export interface ToastProps {
@@ -16,8 +15,9 @@ export interface ToastProps {
 
 // For a toast with an action, use UndoToast instead.
 export function Toast({ message, visible, onHide, testID }: ToastProps) {
-  const color = useLegacyColor();
-  const styles = React.useMemo(() => makeStyles(color), [color]);
+  const { name, color: c } = useTheme();
+  // A dark surface in both themes, as UndoToast: in dark, text.primary is near white and the words are white (T4-03).
+  const toastBg = name === 'light' ? c.text.primary : c.bg.surface;
   const insets = useSafeAreaInsets();
 
   // Keep the latest callback in a ref so a parent re-render does not restart the timer.
@@ -37,7 +37,7 @@ export function Toast({ message, visible, onHide, testID }: ToastProps) {
       testID={testID}
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
-      style={[styles.toast, elevation.raised, { bottom: insets.bottom + space.lg }]}
+      style={[styles.toast, elevation.raised, { bottom: insets.bottom + space.lg, backgroundColor: toastBg, borderColor: c.bg.glassEdge }]}
     >
       <Text variant="body" tone="inverse" testID={testID && `${testID}-message`}>
         {message}
@@ -46,8 +46,7 @@ export function Toast({ message, visible, onHide, testID }: ToastProps) {
   );
 }
 
-const makeStyles = (color: LegacyColor) =>
-  StyleSheet.create({
+const styles = StyleSheet.create({
   toast: {
     position: 'absolute',
     left: space.lg,
@@ -55,6 +54,6 @@ const makeStyles = (color: LegacyColor) =>
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
     borderRadius: radius.md,
-    backgroundColor: color.text.primary,
+    borderWidth: 1,
   },
 });

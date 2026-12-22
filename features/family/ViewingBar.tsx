@@ -35,7 +35,7 @@ export function ViewingBarView({ name, viewOnly, child = false, onSwitchBack, to
       <StatusBar style="light" />
       <Avatar name={who} kind={child ? 'child' : 'adult'} size={28} />
       <View style={styles.words}>
-        <Text variant="bodyStrong" numberOfLines={1} style={{ color: viewingBar.text, fontSize: 15, lineHeight: 20 }} testID="viewing-bar-name">
+        <Text variant="bodyStrong" style={{ color: viewingBar.text, fontSize: 15, lineHeight: 20 }} testID="viewing-bar-name">
           {t('fam.viewing', { name: short })}
         </Text>
       </View>
@@ -126,8 +126,9 @@ export function FamilyChrome({ children }: { children: React.ReactNode }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingBottom: space.xs, minHeight: 48 },
-  words: { flex: 1, minWidth: 0, gap: 2 },
+  bar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingBottom: space.xs, minHeight: 48 },
+  // The name keeps at least this much; the chip and Switch Back move to a second line when they would squeeze it.
+  words: { flexGrow: 1, flexShrink: 1, flexBasis: 120, minWidth: 120, gap: 2 },
   badge: { flexShrink: 0, borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: 2 },
   back: { minHeight: 32, borderRadius: radius.full, paddingHorizontal: space.sm + 2, flexShrink: 0, justifyContent: 'center' },
   full: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg, padding: space.xl },

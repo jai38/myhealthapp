@@ -1,6 +1,7 @@
 // S-RX-01 Add Health Record (LOCKED 2026-11-22, designes/design/specs/S-RX-01-add-health-record.md;
 // canvas R01 in docs/phases/v2-04-screens/). A view: CaptureFlow owns the data. Nothing is read
 // or classified here; Continue uploads the pages and creates the record (Plan v2 Phase 4).
+import { KeyboardAvoider } from '../../design/components/Containers/KeyboardAvoider';
 import React from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
@@ -83,7 +84,7 @@ export function AddHealthRecord(p: AddHealthRecordProps) {
   const canAdd = canAddPhotos(p.selection) && !p.preparing && !busy;
   const showSelected = has || p.preparing;
   return (
-    <View style={styles.fill} testID="srx01">
+    <KeyboardAvoider style={styles.fill} testID="srx01">
       <View style={styles.header}>
         <HeaderIcon testID="srx01-back" icon="chevron-back" label={t('common.back')} onPress={p.onBack} />
         <Text variant="title3" accessibilityRole="header" style={[styles.flex, { color: c.text.primary }]}>
@@ -353,7 +354,7 @@ export function AddHealthRecord(p: AddHealthRecordProps) {
           </Pressable>
         </View>
       </BottomSheet>
-    </View>
+    </KeyboardAvoider>
   );
 }
 

@@ -1,6 +1,7 @@
 // M04 Record a Medicine Taken: one screen. A past dose is recorded as the person says it: exact or
 // approximate, never in the future, never a time they did not give. It makes no schedule and no
 // reminder. `reactionSlot` is the Phase 7 hook for the reaction warning; it is empty here.
+import { KeyboardAvoider } from '../../design/components/Containers/KeyboardAvoider';
 import { MedicineIcon } from '../../design/components/Foundations/MedicineIcon';
 import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -69,7 +70,7 @@ export function RecordView(p: RecordViewProps) {
   const setOnce = (patch: Partial<RecordDraft>) => set({ ...patch, how: d.how ?? 'once' });
   const amountTyped = d.amount.trim() !== '';
   return (
-    <View style={partStyles.fill} testID="med-m04">
+    <KeyboardAvoider style={partStyles.fill} testID="med-m04">
       <PageHeader title={t('med.m04.title')} onBack={p.onBack} leading="close" />
       <ScrollView style={partStyles.fill} contentContainerStyle={partStyles.page} keyboardShouldPersistTaps="handled">
         <ForLine firstName={p.firstName} />
@@ -240,7 +241,7 @@ export function RecordView(p: RecordViewProps) {
         onClose={p.onKeepEditing}
         testID="med-m04-discard"
       />
-    </View>
+    </KeyboardAvoider>
   );
 }
 

@@ -1,4 +1,5 @@
 import React, { useSyncExternalStore } from 'react';
+import { KeyboardAvoider } from './KeyboardAvoider';
 import { LockAware } from './LockAware';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getActingProfile, subscribeActingProfile } from '../../../services/profile/acting-profile';
@@ -50,7 +51,7 @@ export function BottomSheet({ visible, onClose, title, children, confirm, dismis
       statusBarTranslucent={viewing}
     >
 <LockAware>
-      <View style={styles.root}>
+      <KeyboardAvoider style={styles.root}>
         {viewing ? <View testID="viewing-status-strip" style={{ pointerEvents: 'none', position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: viewingBar.bg, zIndex: 1 }} /> : null}
         <Pressable
           accessible={false}
@@ -121,7 +122,7 @@ export function BottomSheet({ visible, onClose, title, children, confirm, dismis
           </ScrollView>
           {footer}
         </View>
-      </View>
+      </KeyboardAvoider>
     </LockAware>
 </Modal>
   );
@@ -175,6 +176,7 @@ const styles = StyleSheet.create({
   },
   sheet: {
     // v4: sheets are solid surfaces with the hero's 28 radius.
+    flexShrink: 1,
     borderTopLeftRadius: radius.hero,
     borderTopRightRadius: radius.hero,
     paddingHorizontal: space.lg,

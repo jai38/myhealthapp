@@ -1,6 +1,7 @@
 // Shared parts for the Profile tab and its detail screens (PR-01 to PR-03). Each reads
 // useTheme(), so every screen draws light or dark. Plain words only: no colour or icon is ever
 // chosen from a health value (D3, rule 13).
+import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { GlassCard } from '../../design/components/Glass';
@@ -121,6 +122,8 @@ export interface NavRowProps {
 }
 
 export function NavRow({ tone = 'blue', title, subtitle, value, valueMissing, icon, onPress, testID, accessibilityLabel, subtitleTone = 'plain', destructive = false, addPill }: NavRowProps) {
+  // At large text a value beside its label leaves the label one letter wide (T4-02): it goes underneath.
+  const stacked = useFontScale() >= STACK_AT_FONT_SCALE;
   const { color: c } = useTheme();
   const spoken = accessibilityLabel ?? [title, subtitle ?? value].filter(Boolean).join(', ');
   return (
@@ -137,6 +140,11 @@ export function NavRow({ tone = 'blue', title, subtitle, value, valueMissing, ic
             {subtitle}
           </Text>
         ) : null}
+        {stacked && value !== undefined && !addPill ? (
+          <Text variant="bodyStrong" tabular style={{ color: valueMissing ? c.text.tertiary : c.text.primary }} testID={`${testID}-value`}>
+            {value}
+          </Text>
+        ) : null}
       </View>
       {value !== undefined && addPill ? (
         <View style={styles.addWrap}>
@@ -149,7 +157,7 @@ export function NavRow({ tone = 'blue', title, subtitle, value, valueMissing, ic
             </Text>
           </View>
         </View>
-      ) : value !== undefined ? (
+      ) : value !== undefined && !stacked ? (
         <Text
           variant="bodyStrong"
           tabular

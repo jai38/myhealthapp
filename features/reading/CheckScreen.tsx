@@ -1,6 +1,7 @@
 // 3C Check what we read: the shell around a type's review (S-RX-03 §6, §10 and v1.1 to v1.8). The
 // header, the type with Change, View Original, the progress line, the type's disclaimer, and the
 // pinned Save Record. The body is the per-type review from the registry (checkViews.tsx).
+import { KeyboardAvoider } from '../../design/components/Containers/KeyboardAvoider';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Button } from '../../design/components/Actions/Button';
@@ -58,7 +59,7 @@ export function CheckScreen(p: CheckScreenProps) {
   const scrollRef = React.useRef<ScrollView>(null);
   const itemsY = React.useRef(0);
   return (
-    <View style={styles.fill} testID="check-screen">
+    <KeyboardAvoider style={styles.fill} testID="check-screen">
       <ScreenHeader
         title={t(titleKey)}
         onBack={p.onBack}
@@ -154,7 +155,7 @@ export function CheckScreen(p: CheckScreenProps) {
           />
         ) : null}
       </Footer>
-    </View>
+    </KeyboardAvoider>
   );
 }
 
