@@ -14,6 +14,18 @@ import { LabSectionView, LabTestView, type LabTestViewProps } from './LabViews';
 const labCache = createSessionCache<LabList>();
 const KEY = 'lab';
 
+/**
+ * Asks for the lab list as the Measurements screen opens. The Lab group is drawn only once the readings list has
+ * arrived, so without this its request started after that one finished: two waits in a row for one screen.
+ * The group's own load then shares this answer (shared-read.ts).
+ */
+export function warmLabList(api: LabApi = labApi, cache: SessionCache<LabList> = labCache): void {
+  void api
+    .list()
+    .then((list) => cache.set(KEY, list))
+    .catch(() => undefined);
+}
+
 export interface LabNav {
   openLabTest: (groupKey: string) => void;
   openRecord: (recordId: string) => void;

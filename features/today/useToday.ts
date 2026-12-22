@@ -9,6 +9,7 @@ import { ApiError } from '../../services/api/client';
 import { authService } from '../../services/auth/auth-service';
 import { createSessionCache } from '../../services/auth/session-cache';
 import { medicinesApi, type MedicinesApi } from '../../services/medicines/medicines-service';
+import { courseListCache } from '../../services/medicines/course-list-cache';
 import type { Dose, IntakeBody, Today } from '../../services/medicines/medicine-types';
 import { useConnectivity } from '../../services/network/useConnectivity';
 import { dateInZone, deviceTimeZone } from '../medicines/medicineFormat';
@@ -111,8 +112,11 @@ export function useToday(
         // An empty day is "nothing due" for someone with medicines, and the first-time Today (S05) for
         // someone with none at all.
         // The counts cover every tab, so one call tells us.
-        const { counts } = await api.listCourses('scheduled', 'all');
+        const list = await api.listCourses('scheduled', 'all');
         if (mine !== seq.current) return;
+        // The Medications tab opens on this same list: it draws from this copy and refreshes behind it.
+        courseListCache.set('scheduled', 'all', list);
+        const { counts } = list;
         setHasCourses(counts.scheduled + counts.paused + counts.history > 0);
       }
     } catch {

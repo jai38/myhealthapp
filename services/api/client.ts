@@ -1,6 +1,7 @@
 import { z, ZodSchema } from 'zod';
 import { fetchWithTimeout } from './fetchWithTimeout';
 import { retryThrottled, THROTTLED } from './throttle';
+import { sharedReads, type SharedReads } from './shared-read';
 import { t } from '../../design/strings';
 import { CONSENT_REQUIRED, reportConsentRequired } from '../consent/consentSignal';
 import { appHeaders } from '../app-status/appHeaders';
@@ -10,6 +11,7 @@ import {
   isOwnerOnlyPath,
   PROFILE_HEADER,
   reportPossibleAccessLoss,
+  subscribeActingProfile,
   viewOnlyMayCall,
   type AccessLevel,
 } from '../profile/acting-profile';
@@ -62,6 +64,12 @@ export interface ApiClientConfig {
   // On a 401, renews the session. 'retry' sends the request once more with the current token;
   // 'rejected' means the session ended; 'unreachable' means it could not be renewed right now.
   refreshSession?: (failedToken: string | null) => Promise<'retry' | 'rejected' | 'unreachable'>;
+  /**
+   * When set, the same GET asked again while it is in flight, or within a moment of its answer, shares that one
+   * answer (shared-read.ts). Any write through this client empties it. Off unless given, so a test's client sends
+   * every request.
+   */
+  sharedReads?: SharedReads;
 }
 
 /**
@@ -70,6 +78,15 @@ export interface ApiClientConfig {
  */
 export function ifMatchHeader(updatedAt: string | null | undefined): { headers?: Record<string, string> } {
   return updatedAt ? { headers: { 'If-Match': `"${updatedAt}"` } } : {};
+}
+
+function checked<T>(json: unknown, schema?: ZodSchema<T>): T {
+  if (!schema) return json as T;
+  const parsed = schema.safeParse(json);
+  if (!parsed.success) {
+    throw new ApiError(422, 'SCHEMA_VALIDATION_ERROR', 'API response did not match expected schema', parsed.error.format());
+  }
+  return parsed.data;
 }
 
 export class ApiClient {
@@ -111,6 +128,8 @@ export class ApiClient {
     const named = (customHeaders as Record<string, string> | undefined)?.[PROFILE_HEADER] ?? this.fixedProfileId;
     const target = profileFor(endpoint, named);
     const method = (fetchOptions.method ?? 'GET').toUpperCase();
+    // A write changes what the next read must show: no earlier answer is handed out after it starts.
+    if (method !== 'GET') this.config.sharedReads?.clear();
     // View only: nothing is sent for a write, so nothing can be written (the server refuses it as well).
     if (target?.level === 'VIEW' && !viewOnlyMayCall(method, endpoint)) {
       throw new ApiError(403, VIEW_ONLY, t('api.viewOnly'));
@@ -209,6 +228,8 @@ export class ApiClient {
       throw new ApiError(0, 'PROFILE_CHANGED', t('api.networkError'));
     }
 
+    if (method !== 'GET') this.config.sharedReads?.clear();
+
     successListeners.forEach((l) => {
       try {
         l();
@@ -217,24 +238,17 @@ export class ApiClient {
       }
     });
 
-    if (schema) {
-      const parsed = schema.safeParse(json);
-      if (!parsed.success) {
-        throw new ApiError(
-          422,
-          'SCHEMA_VALIDATION_ERROR',
-          'API response did not match expected schema',
-          parsed.error.format()
-        );
-      }
-      return parsed.data;
-    }
-
-    return json as T;
+    return checked(json, schema);
   }
 
-  get<T>(endpoint: string, schema?: ZodSchema<T>): Promise<T> {
-    return this.request<T>(endpoint, { method: 'GET', schema });
+  async get<T>(endpoint: string, schema?: ZodSchema<T>): Promise<T> {
+    const shared = this.config.sharedReads;
+    if (!shared) return this.request<T>(endpoint, { method: 'GET', schema });
+    // Keyed by who is asked about, so an answer is only ever shared for the same person and profile. Each caller
+    // checks the answer against its own schema.
+    const target = profileFor(endpoint, this.fixedProfileId);
+    const key = `${this.baseUrl}|${target?.id ?? ''}|${endpoint}`;
+    return checked(await shared.share(key, () => this.request<unknown>(endpoint, { method: 'GET' })), schema);
   }
 
   post<T>(endpoint: string, body?: unknown, schema?: ZodSchema<T>, ifMatch?: string | null): Promise<T> {
@@ -283,5 +297,9 @@ export const api = new ApiClient({
   // A 401 renews the session once and retries; only a server-rejected refresh ends it.
   refreshSession: (failedToken) => authService.refreshSession(failedToken),
   onAccountInactive: () => authService.expireSession({ accountInactive: true }),
+  sharedReads,
 });
+// A sign-out, another person or another profile: nothing answered before is handed to what comes after.
+authService.subscribe(() => sharedReads.clear());
+subscribeActingProfile(() => sharedReads.clear());
 

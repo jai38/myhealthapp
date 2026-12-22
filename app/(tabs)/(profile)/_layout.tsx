@@ -1,5 +1,6 @@
 import React from 'react';
 import { Stack } from 'expo-router';
+import { tabStackLayout } from '../../../features/shell/tabStackLayout';
 import { ProfileHeader } from '../../../features/profile/ProfileHeader';
 
 // The Profile tab's own stack (D6): Health Details, Emergency contact, Privacy & Security, Notifications,
@@ -9,9 +10,12 @@ import { ProfileHeader } from '../../../features/profile/ProfileHeader';
 // forms and flows (Personal details, Change number) stay full screen outside it.
 export const unstable_settings = { initialRouteName: 'profile' };
 
+// A pushed screen is opaque (its own mesh), so the screen under it never shows through the transition.
+const screenLayout = tabStackLayout('profile');
+
 export default function ProfileStack() {
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}>
+    <Stack screenLayout={screenLayout} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}>
       <Stack.Screen name="profile" options={{ headerShown: true, header: () => <ProfileHeader /> }} />
     </Stack>
   );

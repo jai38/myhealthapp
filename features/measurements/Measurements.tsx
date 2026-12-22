@@ -17,7 +17,7 @@ import { DeleteDialog, FixUnitSheet } from './MeasurementsParts';
 import { ReadingToastHost, useReadingEvents } from './ReadingToastHost';
 import { readingEvents, type ReadingEventsStore } from './readingEvents';
 import { checkLines, draftFromReading, isReadingType } from './measurementsModel';
-import { LabSection, useLabNav } from './Lab';
+import { LabSection, useLabNav, warmLabList } from './Lab';
 import { t } from '../../design/strings';
 
 const listCache = createSessionCache<MeasurementsList>();
@@ -310,5 +310,9 @@ export default function MeasurementsRouteScreen({ onBack }: { onBack: () => void
   const labNav = useLabNav();
   const params = useLocalSearchParams<{ type?: string }>();
   const initial = isReadingType(params.type) ? params.type : undefined;
+  // Both lists are asked for together (the Lab group mounts only after the readings arrive).
+  useEffect(() => {
+    if (initial === undefined) warmLabList();
+  }, [initial]);
   return <MeasurementsScreen onBack={onBack} nav={nav} initialType={initial} labSection={<LabSection nav={labNav} />} />;
 }
