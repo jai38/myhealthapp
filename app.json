@@ -17,9 +17,8 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundImage": "./assets/adaptive-icon-background.png",
         "monochromeImage": "./assets/adaptive-icon-monochrome.png",
-        "backgroundColor": "#0A8BE0"
+        "backgroundColor": "#FFFFFF"
       },
       "package": "com.ayoreni.app",
       "permissions": [
@@ -51,15 +50,23 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash.png",
-          "backgroundColor": "#FFFFFF",
-          "resizeMode": "contain"
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#F7FAFC",
+          "dark": {
+            "image": "./assets/splash.png",
+            "backgroundColor": "#07111F"
+          },
+          "android": {
+            "imageWidth": 176
+          }
         }
       ],
       [
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
-          "color": "#0A5CE6"
+          "color": "#0A63E8"
         }
       ],
       [

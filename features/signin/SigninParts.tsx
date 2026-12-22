@@ -5,7 +5,7 @@ import React from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import type { KeyboardTypeOptions, TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LogoMark } from '../../design/assets/LogoMark';
+import { LOGO_ASPECT, LogoMark } from '../../design/assets/LogoMark';
 import { Icon } from '../../design/components/Foundations/Icon';
 import { GlassCircleButton } from '../../design/components/Actions/GlassCircleButton';
 import { GradientFill } from '../../design/components/Glass/GradientFill';
@@ -80,7 +80,10 @@ export function BrandBlock({ tagline, compact = false }: { tagline?: string; com
   const { color: c } = useTheme();
   return (
     <View style={styles.brand} accessible accessibilityRole="header" accessibilityLabel={t('brand.name')}>
-      <LogoMark size={compact ? 40 : 66} />
+      {/* The boards' mark width (92), in a box of the old mark's height so nothing below moves. */}
+      <View style={{ height: compact ? 40 : 66, justifyContent: 'center' }}>
+        <LogoMark size={(compact ? 56 : 92) / LOGO_ASPECT} />
+      </View>
       <Text variant="wordmark" style={{ color: c.text.primary, marginTop: space.xs }}>
         {t('brand.name').toUpperCase()}
       </Text>
@@ -109,7 +112,7 @@ export function BackBar({ onBack, testID, title }: { onBack?: () => void; testID
         </Text>
       ) : (
         <View style={styles.lockup}>
-          <LogoMark size={22} />
+          <LogoMark size={19} />
           <Text variant="wordmark" style={{ color: c.text.primary, fontSize: 13 }}>
             {t('brand.name').toUpperCase()}
           </Text>

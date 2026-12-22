@@ -1,47 +1,37 @@
-import React from 'react';
-import Svg, { Circle, Defs, LinearGradient, Mask, Path, Rect, Stop } from 'react-native-svg';
+import React, { useId } from 'react';
+import Svg, { Defs, Mask, Path, Rect } from 'react-native-svg';
 
-// Ayoreni mark: a continuous infinity ribbon (lifelong care) with a person's head
-// above it. Source of truth: design/assets/logo/ayoreni-mark.svg. Keep both in sync.
-export const LOGO_ASPECT = 120 / 86;
+// Ayoreni mark: the blue "A" crossed by a green heartbeat line that runs into a ring. Source of truth:
+// design/assets/logo/ayoreni-mark.svg (the designer's file). Keep both in sync; never redraw or recolour.
+export const LOGO_ASPECT = 1090 / 670;
 
-const BLUE = '#0A5CE6';
-const MID = '#0AA5F0';
-const TEAL = '#00C9A7';
+const BLUE = '#0A63E8';
+const GREEN = '#14C79A';
 
-const RIBBON =
-  'M60 56C70 44 80 36 92 36C104 36 112 45 112 56C112 67 104 76 92 76C80 76 70 68 60 56C50 44 40 36 28 36C16 36 8 45 8 56C8 67 16 76 28 76C40 76 50 68 60 56Z';
-// The rising strand drawn on top, so the ribbon reads as crossing over itself.
-const OVER = 'M44.75 70.5C50 67 55 62 60 56C65 50 70 45 75.25 41.5';
+const LETTER = 'M102 604 L376 84 L650 604';
+const HEARTBEAT = 'M58 410 L578 410 Q598 410 604 391 L668 162 L746 548 L785.4 373.0 A144 144 0 1 1 813.0 479.7';
 
 export interface LogoMarkProps {
   // Height in points. Width follows the mark's aspect ratio.
   size: number;
-  // Paints the whole mark one color. Omit for the brand gradient.
-  monoColor?: string;
 }
 
-export function LogoMark({ size, monoColor }: LogoMarkProps) {
-  const stroke = monoColor ?? 'url(#ayoreniGrad)';
-  const head = monoColor ?? TEAL;
+export function LogoMark({ size }: LogoMarkProps) {
+  // One id per instance: on web a url(#id) shared with a hidden screen's mark would not resolve.
+  const gap = `ayoreniGap${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
     // No accessibility props here: Logo is the accessible element, and on web
     // react-native-svg would pass `accessible` straight to the DOM.
-    <Svg width={size * LOGO_ASPECT} height={size} viewBox="0 2 120 86">
+    <Svg width={size * LOGO_ASPECT} height={size} viewBox="20 10 1090 670">
       <Defs>
-        <LinearGradient id="ayoreniGrad" gradientUnits="userSpaceOnUse" x1="8" y1="78" x2="112" y2="22">
-          <Stop offset="0" stopColor={BLUE} />
-          <Stop offset="0.5" stopColor={MID} />
-          <Stop offset="1" stopColor={TEAL} />
-        </LinearGradient>
-        <Mask id="ayoreniCross" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="100">
-          <Rect width="120" height="100" fill="#fff" />
-          <Path d={OVER} fill="none" stroke="#000" strokeWidth={21} />
+        {/* Cuts the gap in the A around the heartbeat line. */}
+        <Mask id={gap} maskUnits="userSpaceOnUse" x="-40" y="-40" width="1200" height="780">
+          <Rect x="-40" y="-40" width="1200" height="780" fill="#fff" />
+          <Path d={HEARTBEAT} fill="none" stroke="#000" strokeWidth={102} strokeLinecap="round" strokeLinejoin="round" />
         </Mask>
       </Defs>
-      <Path d={RIBBON} mask="url(#ayoreniCross)" fill="none" stroke={stroke} strokeWidth={13} />
-      <Path d={OVER} fill="none" stroke={stroke} strokeWidth={13} strokeLinecap="round" />
-      <Circle cx={88} cy={15} r={8.5} fill={head} />
+      <Path d={LETTER} mask={`url(#${gap})`} fill="none" stroke={BLUE} strokeWidth={132} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d={HEARTBEAT} fill="none" stroke={GREEN} strokeWidth={58} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }

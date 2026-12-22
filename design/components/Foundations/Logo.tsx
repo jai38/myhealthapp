@@ -35,8 +35,8 @@ export function Logo({ variant = 'full', size = 32, testID }: LogoProps) {
       style={{ flexDirection: 'row', alignItems: 'center' }}
     >
       <LogoMark size={size} />
-      <Text variant="title2" tone="link" style={{ marginLeft: space.sm }}>
-        {BRAND_NAME}
+      <Text variant="wordmark" tone="primary" style={{ marginLeft: space.sm }}>
+        {BRAND_NAME.toUpperCase()}
       </Text>
     </View>
   );
