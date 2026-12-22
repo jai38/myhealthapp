@@ -57,12 +57,15 @@ export const documentsSection: RecordsSection = {
   key: 'documents',
   titleKey: 'documents.title',
   icon: 'document-text-outline',
-  summary: (s) =>
-    s.documents.count === 0
+  // What Documents lists: saved records and uploads not saved yet (R2-06).
+  summary: (s) => {
+    const count = s.documents.count + (s.documents.unsaved ?? 0);
+    return count === 0
       ? t('recordsHome.nothingYet')
-      : s.documents.count === 1
+      : count === 1
         ? t('recordsHome.documentsCountOne')
-        : t('recordsHome.documentsCount', { count: s.documents.count }),
+        : t('recordsHome.documentsCount', { count });
+  },
   // R00 AT-03: Documents opens R-DOC-01 with All selected.
   open: (nav) => nav.openDocuments(),
 };

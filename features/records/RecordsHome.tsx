@@ -48,7 +48,7 @@ export function RecordsHome({ summary, failed, offline, nav, onRetry, sections, 
   }, [scrollToTopKey]);
 
   const loading = !summary && !failed;
-  const firstTime = !!summary && summary.documents.count === 0;
+  const firstTime = !!summary && summary.documents.count === 0 && (summary.documents.unsaved ?? 0) === 0;
 
   return (
     <View style={styles.fill} testID="r00">
@@ -105,7 +105,8 @@ export function RecordsHome({ summary, failed, offline, nav, onRetry, sections, 
           </GlassCard>
         ) : null}
 
-        {summary && !firstTime ? (
+        {/* Recently added holds saved records only: with nothing but unsaved uploads there is nothing to list. */}
+        {summary && !firstTime && summary.documents.recent.length > 0 ? (
           <View style={recordsStyles.section} testID="r00-recent">
             <Text variant="title3" accessibilityRole="header" style={{ color: c.text.primary }}>
               {t('recordsHome.recentTitle')}

@@ -162,7 +162,8 @@ export type ConditionPatch = Partial<Pick<ConditionBody, 'nameAsTyped' | 'matche
 
 /** GET /records/summary (api.md, R-00 D20). */
 export const RecordsSummaryReplySchema = z.object({
-  documents: z.object({ count: z.number().int().nonnegative() }),
+  // `unsaved` (R2-06): uploads not saved yet, which GET /records also lists.
+  documents: z.object({ count: z.number().int().nonnegative(), unsaved: z.number().int().nonnegative().default(0) }),
   conditions: z.object({
     current: z.number().int().nonnegative().default(0),
     notSure: z.number().int().nonnegative().default(0),

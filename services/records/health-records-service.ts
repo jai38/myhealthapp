@@ -169,6 +169,15 @@ async function data<S extends z.ZodTypeAny>(reply: Promise<unknown>, schema: S):
   return parsed.data.data as z.output<S>;
 }
 
+/** One page of GET /records: newest added first. `nextCursor` is null on the last page. */
+export interface HealthRecordPage {
+  records: HealthRecord[];
+  nextCursor: string | null;
+}
+
+/** The most one page may hold (api.md, "GET /records paging"). */
+export const RECORDS_PAGE_SIZE = 100;
+
 export interface HealthRecordsApi {
   /** POST /documents/upload-intent */
   uploadIntent(file: { filename: string; mimeType: UploadMimeType; fileSizeBytes: number }): Promise<UploadIntent>;
@@ -180,6 +189,8 @@ export interface HealthRecordsApi {
   getRecordLinks(id: string): Promise<RecordLink[]>;
   /** GET /records: newest first, without pages. Deleted records are left out. `pending` is Records to Review. */
   listRecords(opts?: { pending?: boolean }): Promise<HealthRecord[]>;
+  /** GET /records?limit=&cursor= (T3-25). A server without paging answers every record and no cursor. */
+  listRecordsPage(opts?: { cursor?: string | null }): Promise<HealthRecordPage>;
   /** GET /records/:id */
   getRecord(id: string): Promise<HealthRecordDetail>;
   /** PATCH /records/:id: the title, trimmed, 1 to 100 characters. */
@@ -247,6 +258,14 @@ export function createHealthRecordsApi(client: ApiClient = api): HealthRecordsAp
       }
     },
     listRecords: (opts) => data(client.get(opts?.pending ? '/records?pending=true' : '/records'), z.array(HealthRecordSchema)),
+    async listRecordsPage(opts) {
+      const cursor = opts?.cursor ? `&cursor=${encodeURIComponent(opts.cursor)}` : '';
+      const reply = z
+        .object({ data: z.array(HealthRecordSchema), nextCursor: z.string().nullish() })
+        .safeParse(await client.get(`/records?limit=${RECORDS_PAGE_SIZE}${cursor}`));
+      if (!reply.success) throw new ApiError(422, 'SCHEMA_VALIDATION_ERROR', 'API response did not match expected schema');
+      return { records: reply.data.data, nextCursor: reply.data.nextCursor ?? null };
+    },
     async getRecord(id) {
       const record = await data(client.get(`/records/${encodeURIComponent(id)}`), HealthRecordDetailSchema);
       // D13: a fully checked record needs no reminder (the server clears its copy by itself).

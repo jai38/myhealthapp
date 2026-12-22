@@ -4,11 +4,10 @@
 //
 // D1: only counts, and the latest entry's type and date, ever reach a summary line. A condition's
 // name is never in it. Nothing here logs a title or a count (rule 8).
-import { z } from 'zod';
 import { api, type ApiClient } from '../api/client';
 import { replyData } from '../profile/resource-store';
 import { RecordsSummaryReplySchema, type RecordsSummaryReply } from '../conditions/conditions-types';
-import { HealthRecordSchema, type HealthRecord } from './health-records-service';
+import type { HealthRecord } from './health-records-service';
 import { isServerDefaultTitle } from '../../features/recordsLibrary/recordsModel';
 import { DocumentTypeSchema } from './reading-types';
 import type { MeasurementsSummary } from '../measurements/measurements-types';
@@ -20,6 +19,8 @@ export interface RecordsSummary {
   documents: {
     /** Every saved record in Documents, restricted ones included and not named (R-00 §7). */
     count: number;
+    /** Uploads not saved yet, which Documents also lists (R2-06). */
+    unsaved?: number;
     /** The newest saved, newest first, at most RECENT_COUNT. */
     recent: HealthRecord[];
   };
@@ -74,7 +75,7 @@ export function recentRecord(r: RecordsSummaryReply['recent'][number]): HealthRe
 
 export function summaryFromReply(reply: RecordsSummaryReply): RecordsSummary {
   return {
-    documents: { count: reply.documents.count, recent: reply.recent.slice(0, RECENT_COUNT).map(recentRecord) },
+    documents: { count: reply.documents.count, unsaved: reply.documents.unsaved, recent: reply.recent.slice(0, RECENT_COUNT).map(recentRecord) },
     conditions: { ...reply.conditions },
     measurements: { ...reply.measurements },
     timeline: { ...reply.timeline },
@@ -85,13 +86,7 @@ export function summaryFromReply(reply: RecordsSummaryReply): RecordsSummary {
 export function createSummaryApi(client: Pick<ApiClient, 'get'> = api): RecordsSummaryApi {
   return {
     async getSummary() {
-      const summary = summaryFromReply(await replyData(client.get('/records/summary'), RecordsSummaryReplySchema));
-      if (summary.documents.count > 0) return summary;
-      // The summary counts saved records only, but Documents also lists an upload not saved yet: without this the
-      // home says "Nothing yet" over it. A failed list read leaves the summary as it was.
-      const listed = await replyData(client.get('/records'), z.array(HealthRecordSchema)).catch(() => []);
-      if (listed.length === 0) return summary;
-      return { ...summary, documents: { count: listed.length, recent: newestAdded(listed) } };
+      return summaryFromReply(await replyData(client.get('/records/summary'), RecordsSummaryReplySchema));
     },
   };
 }

@@ -276,3 +276,13 @@ describe('E02: the Documents view is kept while in Records', () => {
     expect(documentsView.get()).toMatchObject({ filter: 'all', scrollY: 0 });
   });
 });
+
+describe('GET /records paging (T3-25)', () => {
+  it('asks for a page, sends the cursor back as it came, and reads a reply with no cursor as the last page', async () => {
+    const get = vi.fn().mockResolvedValueOnce({ data: [], nextCursor: 'a+b=' }).mockResolvedValueOnce({ data: [] });
+    const paged = createHealthRecordsApi({ get } as never);
+    expect(await paged.listRecordsPage()).toEqual({ records: [], nextCursor: 'a+b=' });
+    expect(await paged.listRecordsPage({ cursor: 'a+b=' })).toEqual({ records: [], nextCursor: null });
+    expect(get.mock.calls).toEqual([['/records?limit=100'], ['/records?limit=100&cursor=a%2Bb%3D']]);
+  });
+});
