@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet } from 'react-native';
-import { Stack, router, usePathname, useGlobalSearchParams } from 'expo-router';
+import { View, StyleSheet, Platform } from 'react-native';
+import { Stack, router, usePathname, useGlobalSearchParams, DarkTheme, DefaultTheme, ThemeProvider as NavigationThemeProvider } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useTheme } from '../design/theme';
@@ -221,6 +221,7 @@ function RootLayoutContent() {
                 {/* The "Viewing: Mom" bar and the removed-access notice sit above every tab and pushed screen. */}
                 <FamilyChrome>
                 <React.Fragment key={profileScope ?? 'none'}>
+                <SeeThroughOnWeb>
                 <Stack
                   screenLayout={meshLayout}
                   screenOptions={{
@@ -255,6 +256,7 @@ function RootLayoutContent() {
                   <Stack.Screen name="family-handover" options={{ headerShown: false }} />
                   <Stack.Screen name="family-keep" options={{ headerShown: false }} />
                 </Stack>
+                </SeeThroughOnWeb>
                 </React.Fragment>
                 </FamilyChrome>
                 {/* "Record deleted · Undo": the 5 seconds before a delete is sent (Phase 4, D3). */}
@@ -267,6 +269,15 @@ function RootLayoutContent() {
       </AppStatusGate>
     </SafeAreaProvider>
   );
+}
+
+// On web the tabs' stacks paint the navigation theme's background (light grey) over the mesh, which made dark
+// theme unreadable on Profile and Records. Phones draw it see-through already.
+function SeeThroughOnWeb({ children }: { children: React.ReactNode }) {
+  const { name } = useTheme();
+  if (Platform.OS !== 'web') return <>{children}</>;
+  const base = name === 'dark' ? DarkTheme : DefaultTheme;
+  return <NavigationThemeProvider value={{ ...base, colors: { ...base.colors, background: 'transparent' } }}>{children}</NavigationThemeProvider>;
 }
 
 const styles = StyleSheet.create({

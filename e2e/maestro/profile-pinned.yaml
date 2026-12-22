@@ -1,0 +1,25 @@
+# A Profile-tab screen with a pinned button (R2-01): Emergency contact's Save must end above the floating tab bar.
+# The workflow checks the two positions after this flow. Saves nothing.
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- tapOn:
+    id: "tab-bar-profile"
+- extendedWaitUntil:
+    visible: "Health Details"
+    timeout: 30000
+- tapOn:
+    id: "profile-row-contact"
+- extendedWaitUntil:
+    visible:
+      id: "em-save"
+    timeout: 30000
+- assertVisible:
+    id: "tab-bar"
+- takeScreenshot: g-profile-pinned-button

@@ -4,10 +4,11 @@
 //
 // D1: only counts, and the latest entry's type and date, ever reach a summary line. A condition's
 // name is never in it. Nothing here logs a title or a count (rule 8).
+import { z } from 'zod';
 import { api, type ApiClient } from '../api/client';
 import { replyData } from '../profile/resource-store';
 import { RecordsSummaryReplySchema, type RecordsSummaryReply } from '../conditions/conditions-types';
-import type { HealthRecord } from './health-records-service';
+import { HealthRecordSchema, type HealthRecord } from './health-records-service';
 import { isServerDefaultTitle } from '../../features/recordsLibrary/recordsModel';
 import { DocumentTypeSchema } from './reading-types';
 import type { MeasurementsSummary } from '../measurements/measurements-types';
@@ -84,7 +85,13 @@ export function summaryFromReply(reply: RecordsSummaryReply): RecordsSummary {
 export function createSummaryApi(client: Pick<ApiClient, 'get'> = api): RecordsSummaryApi {
   return {
     async getSummary() {
-      return summaryFromReply(await replyData(client.get('/records/summary'), RecordsSummaryReplySchema));
+      const summary = summaryFromReply(await replyData(client.get('/records/summary'), RecordsSummaryReplySchema));
+      if (summary.documents.count > 0) return summary;
+      // The summary counts saved records only, but Documents also lists an upload not saved yet: without this the
+      // home says "Nothing yet" over it. A failed list read leaves the summary as it was.
+      const listed = await replyData(client.get('/records'), z.array(HealthRecordSchema)).catch(() => []);
+      if (listed.length === 0) return summary;
+      return { ...summary, documents: { count: listed.length, recent: newestAdded(listed) } };
     },
   };
 }
