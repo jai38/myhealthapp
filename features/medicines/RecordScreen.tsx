@@ -16,6 +16,7 @@ import { ReactionNotice, useAllergyMatches } from './reactionNotice';
 import { healthProfileApi, type HealthProfileApi } from '../../services/profile/health-profile-service';
 import { authService } from '../../services/auth/auth-service';
 import { systemNow } from '../../services/time/system-now';
+import { useClientCourseId } from './useClientCourseId';
 
 export interface RecordNav {
   leave: () => void;
@@ -62,6 +63,7 @@ export function RecordContainer({
   const [saveFailed, setSaveFailed] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const busy = useRef(false);
+  const withCourseId = useClientCourseId();
 
   // I Took This / Record Another Dose: name, strength, form and amount from the earlier entry. Dates stay empty.
   useEffect(() => {
@@ -102,7 +104,7 @@ export function RecordContainer({
     setSaving(true);
     setSaveFailed(false);
     try {
-      const made = await api.recordMedicine(recordBody(reactionOnRecord ? draft : { ...draft, felt: '' }, tz));
+      const made = await api.recordMedicine(withCourseId(recordBody(reactionOnRecord ? draft : { ...draft, felt: '' }, tz)));
       notices.set({
         message: t('med.m04.saved', { name: made.nameAsWritten, when: savedWhen(draft, todayFor(now(), tz)) }),
         undoCourseId: made.id,

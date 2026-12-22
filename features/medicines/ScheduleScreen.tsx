@@ -25,6 +25,7 @@ import { Skeleton } from '../../design/components/Feedback/Skeleton';
 import { View } from 'react-native';
 import { ChangedElsewhereBanner, RefreshLoseSheet, isChangedElsewhere, useChangedElsewhere } from '../system/ChangedElsewhere';
 import { systemNow } from '../../services/time/system-now';
+import { useClientCourseId } from './useClientCourseId';
 
 export type ScheduleMode = 'add' | 'edit' | 'new' | 'start';
 
@@ -106,6 +107,7 @@ export function ScheduleContainer({
   const [saveFailed, setSaveFailed] = useState<string | null>(null);
   const [duplicate, setDuplicate] = useState<DuplicateCheck>({ kind: 'checking' });
   const busy = useRef(false);
+  const withCourseId = useClientCourseId();
   const [baseName, setBaseName] = useState('');
   // D15: the updatedAt of the last read of the course, sent as If-Match with Edit Schedule.
   const updatedAt = useRef<string | null>(null);
@@ -214,7 +216,7 @@ export function ScheduleContainer({
         notices.set({ message: t('med.m03.dup.timeAdded', { name: mergeInput.name }) });
         nav.openCourse(mergeInput.courseId);
       } else if (mode === 'add') {
-        const made = await api.createCourse(createBody(draft, timeZone));
+        const made = await api.createCourse(withCourseId(createBody(draft, timeZone)));
         notices.set({ message: t('med.m03.added', { name: made.nameAsWritten }) });
         nav.leave();
       } else if (mode === 'start' && courseId) {

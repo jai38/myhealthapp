@@ -11,6 +11,7 @@
 //
 // Collapsing on the phone: Taken then Undo while offline sends nothing, and a change to a dose that is still
 // queued rewrites that entry (it keeps its place in tap order).
+import { markDoseRecorded, unmarkDoseRecorded } from '../reminders/recorded';
 import { authService } from '../auth/auth-service';
 import {
   DOSE_QUEUE_MAX_CHUNKS,
@@ -276,6 +277,7 @@ export function createDoseQueue(deps: {
         else p.items.push(entry);
         await writePayload(p);
         emit();
+        void markDoseRecorded({ courseId: input.courseId, date: input.scheduledDate, time: input.scheduledTime });
         return entry;
       }),
 
@@ -283,6 +285,7 @@ export function createDoseQueue(deps: {
       serial(async () => {
         const session = auth.getSession();
         if (!session) return 'none';
+        void unmarkDoseRecorded({ courseId: input.courseId, date: input.scheduledDate, time: input.scheduledTime });
         const p = (await mine()) ?? empty(session.userId);
         const at = p.items.findIndex((i) => i.kind === 'record' && sameDose(i, input) && inScope(i));
         if (at >= 0) {
@@ -316,6 +319,7 @@ export function createDoseQueue(deps: {
         if (at < 0) return false;
         p.items.splice(at, 1);
         await writePayload(p);
+        void unmarkDoseRecorded({ courseId: dose.courseId, date: dose.scheduledDate, time: dose.scheduledTime });
         emit();
         return true;
       }),

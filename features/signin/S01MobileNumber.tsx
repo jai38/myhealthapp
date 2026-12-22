@@ -16,11 +16,14 @@ import { formatNational } from './phoneNumber';
 import { BrandBlock, CheckRow, ErrorNote, Field, InfoNote, InlineLink, Lead, LinkButton, SigninLayout } from './SigninParts';
 import { S01Illustration, useKeyboardOpen } from './S01Illustration';
 import { LegalPrivacySheet } from '../legal/LegalPrivacyView';
+import { waitWords } from './signinModel';
 import type { LegalDocumentId } from '../legal/LegalPrivacyView';
 
 export type S01Status = 'idle' | 'sending' | 'invalid' | 'noInternet' | 'rateLimited' | 'unavailable' | 'countryUnsupported' | 'noWhatsapp' | 'failed';
 
 export interface S01Props {
+  /** What the server said about a rate limit, with its real wait (T3-15). */
+  rateLimitText?: string;
   /** The country of the number (+91 India; a pasted foreign number is told it is not available yet). */
   region: Region;
   /** Digits only. */
@@ -45,6 +48,7 @@ export interface S01Props {
 }
 
 export function S01MobileNumber({
+  rateLimitText,
   region,
   phone,
   onPhoneChange,
@@ -139,7 +143,7 @@ export function S01MobileNumber({
         ) : null}
         {status === 'rateLimited' ? (
           <View style={styles.note}>
-            <ErrorNote testID="s01-rate-limited" body={t('s01.rateLimited')} />
+            <ErrorNote testID="s01-rate-limited" body={rateLimitText ?? t('s01.rateLimited', { wait: waitWords(undefined) })} />
           </View>
         ) : null}
         {status === 'failed' ? (

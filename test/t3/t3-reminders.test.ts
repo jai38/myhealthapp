@@ -84,16 +84,30 @@ describe('T3-12 a snoozed reminder after the dose was recorded', () => {
     vi.spyOn(authService, 'isAuthenticated').mockReturnValue(true);
     // The person snoozes the 08:00 reminder...
     await handleReminderResponse(
-      { actionIdentifier: ACTION_SNOOZE, notification: { date: 1, request: { identifier: 'ayo-rem-dose-1', content: { title: 'Time for Testmed A', data: { type: TYPE_DOSE, courseIds: ['c1'] } } } } },
+      { actionIdentifier: ACTION_SNOOZE, notification: { date: 1, request: { identifier: `ayo-rem-dose-${Date.parse('2026-12-22T02:30:00Z') / 60000}-x`, content: { title: 'Time for Testmed A', data: { type: TYPE_DOSE, courseIds: ['c1'] } } } } },
       () => undefined,
     );
     expect([...n.store.keys()].some((k) => k.startsWith(SNOOZE_PREFIX))).toBe(true);
-    // ...then opens the app and marks the dose Taken. A top-up runs (as it does on foreground and after writes).
-    const engine = createReminderEngine({ loadCourses: async () => [course('c1')] as never, now: () => Date.parse('2026-12-22T02:35:00Z'), displayZone: () => 'Asia/Kolkata' });
-    await engine.refresh();
-    // Nothing in the engine knows the dose is recorded, so the snooze still rings 15 minutes later.
-    const api = engine as unknown as Record<string, unknown>;
-    expect(typeof api.cancelSnoozesFor === 'function' || ![...n.store.keys()].some((k) => k.startsWith(SNOOZE_PREFIX))).toBe(true);
+    // ...then opens the app and marks the dose Taken. A top-up runs.
+    const at = Date.parse('2026-12-22T02:30:00Z');
+    const snooze = [...n.store.values()].find((r) => r.identifier.startsWith(SNOOZE_PREFIX))!;
+    expect(snooze.content.data).toMatchObject({ doseAt: at });
+    const deps = { loadCourses: async () => [course('c1')] as never, now: () => Date.parse('2026-12-22T02:35:00Z'), displayZone: () => 'Asia/Kolkata' };
+    // Not recorded yet: the snooze stays (a prompt is never dropped on a guess).
+    await createReminderEngine({ ...deps, loadRecorded: async () => [] }).refresh();
+    expect(n.store.has(snooze.identifier)).toBe(true);
+    await createReminderEngine({ ...deps, loadRecorded: async () => [{ courseId: 'c1', at }] }).refresh();
+    expect(n.store.has(snooze.identifier)).toBe(false);
+  });
+});
+
+describe('T5-12 a dose recorded early is not reminded', () => {
+  it('the 08:00 dose recorded at 07:40 makes no 08:00 slot, and the next day still does', () => {
+    const now = Date.parse('2026-12-22T02:10:00Z');
+    const at = Date.parse('2026-12-22T02:30:00Z');
+    const opts = { now, showNames: false, displayZone: 'Asia/Kolkata' };
+    expect(planSlots([course('c1')], opts).slots[0]!.at).toBe(at);
+    expect(planSlots([course('c1')], { ...opts, recorded: new Set([`c1|${at}`]) }).slots[0]!.at).toBe(at + 86_400_000);
   });
 });
 
@@ -103,7 +117,7 @@ describe('T3-13 another person signs in after the last session expired', () => {
     setNotificationsModuleForTesting(n.mod);
     vi.spyOn(authService, 'isAuthenticated').mockReturnValue(true);
     // Person A's reminders (named) are on the phone; A's session then expired, which keeps them (P8 D8).
-    const a = createReminderEngine({ loadCourses: async () => [course('a1')] as never, now: () => Date.parse('2026-12-22T00:00:00Z'), displayZone: () => 'Asia/Kolkata', showNames: () => true });
+    const a = createReminderEngine({ loadCourses: async () => [course('a1')] as never, now: () => Date.parse('2026-12-22T00:00:00Z'), displayZone: () => 'Asia/Kolkata', showNames: () => true, userId: () => 'usr_t3_a' });
     await a.refresh();
     const before = n.store.size;
     expect(before).toBeGreaterThan(0);
@@ -114,9 +128,11 @@ describe('T3-13 another person signs in after the last session expired', () => {
       },
       now: () => Date.parse('2026-12-22T00:05:00Z'),
       displayZone: () => 'Asia/Kolkata',
+      userId: () => 'usr_t3_b',
     });
     const r = await b.refresh();
     // startReminders() does not cancel either: its "switched" test needs the old user id, which the expiry already cleared.
-    expect(r.outcome === 'cancelled' || n.store.size === 0).toBe(true);
+    expect(r.outcome).toBe('skipped');
+    expect(n.store.size).toBe(0);
   });
 });

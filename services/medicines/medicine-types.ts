@@ -250,7 +250,7 @@ export interface CourseDetails {
   notes?: string | null;
 }
 
-export type CreateCourseBody = CourseDetails & { schedule: ScheduleInput };
+export type CreateCourseBody = CourseDetails & { schedule: ScheduleInput; clientCourseId?: string };
 export type EditDetailsBody = Partial<CourseDetails>;
 export type NewCourseBody = Partial<CourseDetails> & { schedule: ScheduleInput };
 /**
@@ -275,6 +275,8 @@ export type RecordWhen =
   | { type: 'period'; fromMonth: string; toMonth: string; approximate?: boolean };
 
 export interface RecordMedicineBody {
+  /** A uuid for this create (T5-18): the same id again returns the course already made. */
+  clientCourseId?: string;
   kind: Kind;
   nameAsWritten: string;
   strength?: string | null;

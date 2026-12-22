@@ -359,6 +359,23 @@ export function applyQueued(today: Today, items: readonly QueuedDose[], nowMs: n
   return out;
 }
 
+/**
+ * While the server can't be asked (T3-16), the phone moves an unrecorded dose on from Upcoming to Due now to Not
+ * confirmed by its own clock, from the reply's `dueFrom`/`dueUntil`. Only forward, and never to Taken or Missed
+ * (rules 14, 15). A dose with an entry is left as it is.
+ */
+export function advanceStatuses(today: Today, nowMs: number): Today {
+  let out = today;
+  for (const dose of allDoses(today)) {
+    if (dose.entry || (dose.status !== 'UPCOMING' && dose.status !== 'DUE_NOW')) continue;
+    const from = Date.parse(dose.dueFrom ?? dose.scheduledAt);
+    const until = dose.dueUntil ? Date.parse(dose.dueUntil) : NaN;
+    const status: Dose['status'] = !Number.isNaN(until) && nowMs > until ? 'NOT_CONFIRMED' : nowMs >= from ? 'DUE_NOW' : dose.status;
+    if (status !== dose.status) out = withDose(out, { ...dose, status });
+  }
+  return out;
+}
+
 /** The doses (by doseKey) that have an update waiting to send. */
 export function unsentDoseKeys(items: readonly QueuedDose[]): Set<string> {
   return new Set(items.map((i) => doseKey(i)));

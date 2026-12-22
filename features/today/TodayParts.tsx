@@ -48,14 +48,14 @@ export function TodayGreetingV4({ text }: { text: string }) {
   );
 }
 
-export function TodayHero({ model }: { model: HeroModel }) {
+export function TodayHero({ model, label }: { model: HeroModel; label?: string }) {
   // "1 needs confirming" is the hero's pill (S06); the next dose stays a line.
   const isNeeds = (l: HeroModel['lines'][number]) => l.key === 'today.heroNeedsConfirming' || l.key === 'today.heroNeedConfirming';
   const needs = model.lines.find(isNeeds);
   return (
     <HeroCard
       testID="today-hero"
-      label={t('today.heroLabel')}
+      label={label ?? t('today.heroLabel')}
       headline={t(model.headlineKey, model.headlineParams)}
       lines={model.lines.filter((l) => !isNeeds(l)).map((l) => t(l.key, l.params))}
       pill={needs ? t(needs.key, needs.params) : undefined}

@@ -207,8 +207,16 @@ export function A02Show({
   onToggleSaved,
   onContinue,
   onSkip,
+  onSetUp,
+  settingUp = false,
 }: {
   code: string | null;
+  /**
+   * Sign-up and a used-up code (T3-34): no code exists until the person asks for one, so a skip leaves the account
+   * with none. When given and there is no code yet, the screen offers to make one.
+   */
+  onSetUp?: () => void;
+  settingUp?: boolean;
   saved: boolean;
   copied: boolean;
   /** The old code was used to sign in, so this one replaces it. */
@@ -225,16 +233,24 @@ export function A02Show({
   const { color: c } = useTheme();
   // The code is never screenshot, whatever Allow screenshots says (PR-04 AT-PR4-16): Copy Code is the way to save it.
   useBlockRecoveryCodeCapture();
+  const offer = !code && onSetUp !== undefined;
   return (
     <SigninLayout
       testID="a02-show"
-      footer={<PrimaryButton testID="a02-continue" label={t('a02.continue')} onPress={onContinue} disabled={!saved || !code || submitting} />}
+      footer={
+        offer ? (
+          <PrimaryButton testID="a02-set-up" label={settingUp ? t('a02.settingUp') : t('a02.setUp')} onPress={onSetUp} disabled={settingUp} />
+        ) : (
+          <PrimaryButton testID="a02-continue" label={t('a02.continue')} onPress={onContinue} disabled={!saved || !code || submitting} />
+        )
+      }
     >
       <HeroIcon name="key-outline" />
       <View style={styles.heading}>
         <Title>{usedUp ? t('a02.makeNewTitle') : t('a02.title')}</Title>
         <Lead>{usedUp ? t('a02.makeNewBody') : t('a02.body')}</Lead>
       </View>
+      {offer ? null : (
       <GlassCard style={styles.codeCard}>
         {/* Selectable, so it can be copied by hand too. Never logged or sent anywhere. No line limit: at large
             text the code wraps at its dashes instead of being cut off, since people write it down. */}
@@ -254,8 +270,9 @@ export function A02Show({
           </View>
         ) : null}
       </GlassCard>
+      )}
       <CautionNote testID="a02-note" body={t('a02.note')} />
-      <CheckRow testID="a02-saved" checked={saved} onToggle={onToggleSaved} label={t('a02.saved')} large />
+      {offer ? null : <CheckRow testID="a02-saved" checked={saved} onToggle={onToggleSaved} label={t('a02.saved')} large />}
       {error ? <ErrorNote testID="a02-error" body={error} /> : null}
       {onSkip ? (
         <View style={styles.skip}>

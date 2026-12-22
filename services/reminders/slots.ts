@@ -55,6 +55,8 @@ export interface PlanOptions {
   displayZone: string;
   maxScheduled?: number;
   horizonDays?: number;
+  /** `${courseId}|${instant}` of doses already recorded: they are not reminded (T5-12). */
+  recorded?: ReadonlySet<string>;
 }
 
 // ---- Wall clock to instant -----------------------------------------------------------------------
@@ -234,6 +236,7 @@ export function planSlots(courses: ReadonlyArray<ReminderCourse>, opts: PlanOpti
   const groups = new Map<number, ReminderCourse[]>();
   for (const c of eligible) {
     for (const at of courseInstants(c, start, opts.now + LOOKAHEAD_DAYS * DAY)) {
+      if (opts.recorded?.has(`${c.id}|${at}`)) continue;
       const list = groups.get(at);
       if (list) {
         if (!list.includes(c)) list.push(c);

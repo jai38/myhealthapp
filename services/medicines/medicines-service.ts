@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import { api, ApiError, type ApiClient } from '../api/client';
 import { notifyCoursesChanged } from '../reminders/changes';
+import { markDoseRecorded, unmarkDoseRecorded } from '../reminders/recorded';
 import {
   CourseDetailSchema,
   CourseListSchema,
@@ -107,7 +108,7 @@ export function createMedicinesApi(client: ApiClient = api): MedicinesApi {
     recordMedicine: (body) => data(client.post('/medicine-records', body), CourseDetailSchema),
   };
   // Phase 8 T2 (D1): after a course or schedule write succeeds, the reminder engine tops up. Intake writes
-  // do not: a dose being recorded changes no reminder.
+  // are handled below.
   const changing = ['createCourse', 'editDetails', 'editSchedule', 'setReminders', 'pause', 'resume', 'stop', 'complete', 'extend', 'newCourse', 'startCourse', 'deleteCourse', 'recordMedicine'] as const;
   const wrapped: MedicinesApi = { ...raw };
   for (const name of changing) {
@@ -118,6 +119,18 @@ export function createMedicinesApi(client: ApiClient = api): MedicinesApi {
       return out;
     };
   }
+  // T3-12: a recorded dose drops its reminder and snooze; an Undo brings the reminder back.
+  wrapped.recordIntake = async (id, body) => {
+    const out = await raw.recordIntake(id, body);
+    if (body.scheduledDate && body.scheduledTime) {
+      void markDoseRecorded({ courseId: id, date: body.scheduledDate, time: body.scheduledTime, entryId: out.entry.id });
+    }
+    return out;
+  };
+  wrapped.deleteIntake = async (entryId) => {
+    await raw.deleteIntake(entryId);
+    void unmarkDoseRecorded({ entryId });
+  };
   return wrapped;
 }
 

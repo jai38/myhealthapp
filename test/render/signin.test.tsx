@@ -396,10 +396,12 @@ describe('new user: S03 → S04 → A01 → A02', () => {
     await fireEvent.press(await screen.findByTestId('a01-not-now'));
     await screen.findByTestId('a02-show');
     expect(screen.getByTestId('a02-skip-warning')).toHaveTextContent('If you lose this number, you may lose your account.');
-    // Continue still needs the tick; Skip for now does not.
-    expect(screen.getByTestId('a02-continue').props.accessibilityState?.disabled).toBe(true);
+    // No code yet: Show my recovery code, or Skip for now.
+    expect(screen.getByTestId('a02-set-up')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('a02-skip'));
     await waitFor(() => expect(auth.finishOnboarding).toHaveBeenCalled());
+    // T3-34: skipping leaves the account with no recovery code at all.
+    expect(deps.client?.createRecoveryCode).not.toHaveBeenCalled();
     expect(screen.queryByTestId('a02-show')).toBeNull();
   });
 
@@ -429,7 +431,13 @@ describe('new user: S03 → S04 → A01 → A02', () => {
 
     await fireEvent.press(screen.getByTestId('a01-turn-on'));
     expect(deps.setAppLock).toHaveBeenCalledWith(true);
+    // T3-34: no code is made until the person asks for one.
+    await screen.findByTestId('a02-show');
+    expect(client.createRecoveryCode).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('a02-set-up'));
     expect(await screen.findByTestId('a02-code')).toHaveTextContent('K7QF-29XD-M4PN-8RWC');
+    // With a code on the account, it cannot be skipped.
+    expect(screen.queryByTestId('a02-skip')).toBeNull();
     // Large text: the code wraps instead of being cut off (accessibility pass, Phase 11 T3).
     expect(screen.getByTestId('a02-code').props.numberOfLines).toBeUndefined();
     expect(screen.getByTestId('a02-continue').props.accessibilityState?.disabled).toBe(true);

@@ -71,7 +71,7 @@ export class PendingDeleteStore {
     this.sending.add(current.id);
     this.publish();
     this.api
-      .deleteRecord(...(current.profileId ? ([current.id, current.profileId] as const) : ([current.id] as const)))
+      .deleteRecord(current.id, ...(current.profileId ? [current.profileId] : []))
       // Already gone (404) is the result that was wanted.
       .catch((e: unknown) => {
         if (!(e instanceof ApiError && e.statusCode === 404)) this.failed = true;

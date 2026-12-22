@@ -54,7 +54,7 @@ import {
   TodayQuickActionsV4,
   TodaySkeleton,
 } from './TodayParts';
-import { anyZoneDiffers, clock, hhmmInZone, shownDoseTime } from '../medicines/medicineFormat';
+import { anyZoneDiffers, clock, dateInZone, shortDate, hhmmInZone, shownDoseTime } from '../medicines/medicineFormat';
 import { TodayReminderCardView, useTodayReminderCard } from '../notifications/TodayReminderCard';
 import { refreshBell } from '../notificationCentre/useBell';
 import { ScheduleBackCardView, useScheduleBack } from './ScheduleBackCard';
@@ -98,7 +98,7 @@ export default function HomeScreen({
     }, [notifications, reloadScheduleBack]),
   );
 
-  const { screenState, today, failed, isOffline, lastUpdatedAt, nowMs, retry, markTaken, undoTaken, saveUpdate, unsentKeys, unsentCount, refused, dismissRefused } =
+  const { screenState, today, staleDay, failed, isOffline, lastUpdatedAt, nowMs, retry, markTaken, undoTaken, saveUpdate, unsentKeys, unsentCount, refused, dismissRefused } =
     useToday(api, now, offlineQueue);
   const uploading = initialProcessingStatus();
   const isProcessing = uploading !== null;
@@ -235,7 +235,12 @@ export default function HomeScreen({
 
         {showDay && today ? (
           <>
-            <TodayHero model={hero} />
+            {staleDay ? (
+              <Text variant="bodyStrong" testID="today-stale-day" accessibilityLiveRegion="polite">
+                {t('today.staleDay', { date: shortDate(staleDay, dateInZone(nowMs, zone)) })}
+              </Text>
+            ) : null}
+            <TodayHero model={hero} label={staleDay ? t('today.staleHeroLabel', { date: shortDate(staleDay, dateInZone(nowMs, zone)) }) : undefined} />
             <UnsentLine count={unsentCount} />
             {refused.map((r) => {
               const doses = allDoses(today);
