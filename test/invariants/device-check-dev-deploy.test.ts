@@ -43,3 +43,11 @@ describe.skipIf(process.platform !== 'linux')('device check waits for a dev depl
     expect(yml.indexOf(script)).toBeLessThan(yml.indexOf('android-emulator-runner'));
   });
 });
+
+describe('the return to Today in tabs.yaml', () => {
+  it('does not depend on the time of day', () => {
+    const last = readFileSync('e2e/maestro/tabs.yaml', 'utf8').split('id: "tab-bar-today"')[1];
+    expect(last).toContain('id: "today-hero"');
+    expect(last).not.toMatch(/visible:\s*"[^"]*Testmed/);
+  });
+});
