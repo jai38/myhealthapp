@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon, Text } from '../Foundations';
 import { radius, space } from '../../tokens';
 import { useTheme } from '../../theme';
+import { STACK_AT_FONT_SCALE, useFontScale } from '../../useFontScale';
 import { buttonChipMinHeight, chipColors, choiceCheckIcon, choiceLayout } from './choiceStyle';
 import type { ChipVariant } from './choiceStyle';
 
@@ -35,6 +36,8 @@ export function ChipGroup({
   testID,
 }: ChipGroupProps) {
   const theme = useTheme();
+  // T4-19: a label that wraps spills out of a fully round chip, so large text gets squarer corners.
+  const large = useFontScale() >= STACK_AT_FONT_SCALE;
   const pick = (value: string, isSelected: boolean) => {
     if (multi) {
       onChange(isSelected ? selected.filter((v) => v !== value) : [...selected, value]);
@@ -65,10 +68,10 @@ export function ChipGroup({
               disabled={disabled}
               hitSlop={choiceLayout.hitSlop}
               onPress={() => pick(option.value, isSelected)}
-              style={[styles.chip, asButton ? styles.button : null, columns ? { flexBasis: `${Math.floor(100 / columns) - 3}%` as `${number}%`, flexGrow: 1, flexShrink: 1, justifyContent: 'center' as const } : null, { backgroundColor: c.bg, borderColor: c.border, borderWidth: c.borderWidth }]}
+              style={[styles.chip, asButton ? styles.button : null, columns ? { flexBasis: `${Math.floor(100 / columns) - 3}%` as `${number}%`, flexGrow: 1, flexShrink: 1, justifyContent: 'center' as const } : null, large ? styles.large : null, { backgroundColor: c.bg, borderColor: c.border, borderWidth: c.borderWidth }]}
             >
               {option.icon ? option.icon(c.icon) : isSelected && !asButton ? <Icon name={choiceCheckIcon} size="sm" color={c.icon} /> : null}
-              <Text variant="callout" style={[styles.label, { color: c.fg }]}>
+              <Text variant="callout" style={[styles.label, large ? styles.centred : null, { color: c.fg }]}>
                 {option.label}
               </Text>
             </Pressable>
@@ -95,6 +98,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     maxWidth: '100%',
   },
+  large: { borderRadius: radius.input, paddingHorizontal: space.sm, paddingVertical: space.sm },
+  centred: { textAlign: 'center' },
   button: { flexGrow: 1, flexBasis: 0, justifyContent: 'center', minHeight: buttonChipMinHeight },
   // A long label wraps inside its chip instead of running past the screen edge.
   label: { flexShrink: 1 },

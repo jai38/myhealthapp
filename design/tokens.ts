@@ -82,6 +82,10 @@ export interface ThemeColors {
   action: {
     /** Fills, icons and the focus ring. Not for text: use text.link. */
     blue: string;
+    /** A solid blue fill under white words (4.5:1). `blue` is for icons, outlines and dots. */
+    blueFill: string;
+    /** A solid red fill under white words (4.5:1). `text.error` is for red words and outlines. */
+    dangerFill: string;
     /** Primary gradient, top to bottom: buttons and the Due now chip. */
     primaryFrom: string;
     primaryTo: string;
@@ -152,6 +156,8 @@ const lightColors: ThemeColors = {
   },
   action: {
     blue: fixedLight.actionBlue,
+    blueFill: fixedLight.actionBlue,
+    dangerFill: '#D0101F',
     primaryFrom: fixedLight.primaryFrom,
     primaryTo: fixedLight.primaryTo,
     disabledBg: fixedLight.disabledBg,
@@ -197,6 +203,9 @@ const darkColors: ThemeColors = {
   },
   action: {
     blue: '#2E90FF',
+    // White on #2E90FF is 3.2:1 and on #FF6B76 2.8:1 (T4-10): the fills are those colours, darkened just past 4.5.
+    blueFill: '#2677D3',
+    dangerFill: '#C2525A',
     // The spec gives one gradient for both themes.
     primaryFrom: fixedLight.primaryFrom,
     primaryTo: fixedLight.primaryTo,
@@ -292,6 +301,8 @@ function legacyColorFor(L: ThemeColors, dark: boolean) {
     primaryPressed: legacy.primaryPressed,
     secondary: L.text.teal,
     danger: L.text.error,
+    // The fill of a destructive button, under white words.
+    dangerFill: L.action.dangerFill,
   },
   border: {
     subtle: L.bg.divider,

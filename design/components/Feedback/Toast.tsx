@@ -5,6 +5,7 @@ import { Text } from '../Foundations/Text';
 import { elevation, radius, space } from '../../tokens';
 import { useTheme } from '../../theme';
 import { TOAST_DURATION_MS } from './feedbackStyle';
+import { useKeyboardHeight } from '../../useKeyboardHeight';
 
 export interface ToastProps {
   message: string;
@@ -19,6 +20,7 @@ export function Toast({ message, visible, onHide, testID }: ToastProps) {
   // A dark surface in both themes, as UndoToast: in dark, text.primary is near white and the words are white (T4-03).
   const toastBg = name === 'light' ? c.text.primary : c.bg.surface;
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardHeight();
 
   // Keep the latest callback in a ref so a parent re-render does not restart the timer.
   const hideRef = useRef(onHide);
@@ -37,7 +39,7 @@ export function Toast({ message, visible, onHide, testID }: ToastProps) {
       testID={testID}
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
-      style={[styles.toast, elevation.raised, { bottom: insets.bottom + space.lg, backgroundColor: toastBg, borderColor: c.bg.glassEdge }]}
+      style={[styles.toast, elevation.raised, { bottom: (keyboard > 0 ? keyboard : insets.bottom) + space.lg, backgroundColor: toastBg, borderColor: c.bg.glassEdge }]}
     >
       <Text variant="body" tone="inverse" testID={testID && `${testID}-message`}>
         {message}

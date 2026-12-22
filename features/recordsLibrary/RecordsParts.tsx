@@ -1,4 +1,5 @@
 // Shared parts of the Records library screens (R-DOC-01, R-DOC-02), on the v4 theme.
+import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { GlassCard } from '../../design/components/Glass';
@@ -26,10 +27,10 @@ const STATUS_ICON: Record<RecordStatusView['kind'], IconName> = {
  * A document's status (ST-01 §3): an icon and the words, never colour alone. Verified is green,
  * Partially Verified amber, everything else grey-blue. The server's status is shown as it is.
  */
-export function RecordStatusChip({ view, testID, suffix }: { view: RecordStatusView; testID?: string; /** "Not checked yet", after an Unverified word (R-DOC-01 §4). */ suffix?: string }) {
+export function RecordStatusChip({ view, testID, suffix, words: shown }: { view: RecordStatusView; testID?: string; /** Said instead of the status word. */ words?: string; /** "Not checked yet", after an Unverified word (R-DOC-01 §4). */ suffix?: string }) {
   const { color: c } = useTheme();
   const tone = view.kind === 'verified' ? c.dose.taken : view.kind === 'partial' ? c.dose.notConfirmed : c.dose.upcoming;
-  const words = recordStatusWords(view);
+  const words = shown ?? recordStatusWords(view);
   const label = suffix ? `${words} · ${suffix}` : words;
   return (
     <View style={[styles.chip, { backgroundColor: tone.bg }]} testID={testID} accessible accessibilityLabel={label}>
@@ -73,8 +74,11 @@ export function RecordRow({
   record,
   onOpen,
   onContinue,
+  shortStatus = false,
   testID,
 }: {
+  /** Records home (T4-28): an unverified record says only "Not checked yet", so the chip stays on one line. */
+  shortStatus?: boolean;
   record: HealthRecord;
   onOpen: (record: HealthRecord) => void;
   /** Continue Verification / Verify Record: opens the reading flow on this record. */
@@ -87,14 +91,17 @@ export function RecordRow({
   // A restricted row has date and status word only (R-DOC-01 §5): no action on it.
   const action = record.isRestricted ? null : rowAction(record);
   const chipView = status;
+  const unchecked = status.kind === 'unverified' && record.saved;
+  // T4-23: at large text the action goes under the words instead of squeezing them.
+  const stacked = useFontScale() >= STACK_AT_FONT_SCALE;
   return (
-    <View style={styles.rowWrap}>
+    <View style={[styles.rowWrap, stacked && styles.rowWrapStacked]}>
       <Pressable
         testID={id}
         accessibilityRole="button"
         accessibilityLabel={rowA11y(record)}
         onPress={() => onOpen(record)}
-        style={({ pressed }) => [styles.row, pressed && styles.dim]}
+        style={({ pressed }) => [styles.row, stacked && styles.rowStacked, pressed && styles.dim]}
       >
         <TypeTile icon={recordTypeIcon(record)} />
         <View style={styles.words}>
@@ -106,7 +113,7 @@ export function RecordRow({
             {record.checkedBy && !record.checkedBy.isYou ? ` · ${t('fam.checkedBy', { name: record.checkedBy.name })}` : record.addedBy && !record.addedBy.isYou ? ` · ${t('fam.addedBy', { name: record.addedBy.name })}` : ''}
           </Text>
           <View style={styles.statusLine}>
-            <RecordStatusChip view={chipView} testID={`${id}-status`} suffix={status.kind === 'unverified' && record.saved ? t('rstatus.unverifiedNote') : undefined} />
+            <RecordStatusChip view={chipView} testID={`${id}-status`} suffix={unchecked && !shortStatus ? t('rstatus.unverifiedNote') : undefined} words={unchecked && shortStatus ? t('rstatus.unverifiedNote') : undefined} />
             {showsReadingMarker(record) ? <MarkerChip testID={`${id}-reading`} icon="time-outline" label={t('rstatus.reading')} /> : null}
             {!record.saved && record.typeConfirmed ? <MarkerChip testID={`${id}-unsaved`} icon="document-attach-outline" label={t('rstatus.notSaved')} /> : null}
           </View>
@@ -119,7 +126,7 @@ export function RecordRow({
           accessibilityLabel={action === 'continue' ? t('rstatus.continue') : t('rstatus.verify')}
           onPress={() => onContinue(record)}
           hitSlop={8}
-          style={({ pressed }) => [styles.pill, { backgroundColor: c.bg.tintBlue }, pressed && styles.dim]}
+          style={({ pressed }) => [styles.pill, stacked && styles.pillStacked, { backgroundColor: c.bg.tintBlue }, pressed && styles.dim]}
         >
           <Text variant="chip" align="center" style={{ color: c.text.link }}>
             {action === 'continue' ? t('rstatus.continue') : t('rstatus.verify')}
@@ -186,7 +193,7 @@ export function HeaderIcon({ icon, label, onPress, testID, badge, onViewer = fal
     return (
       <GlassCircleButton testID={testID} icon={icon} accessibilityLabel={label} onPress={onPress}>
         {badge ? (
-          <View style={[styles.badge, { backgroundColor: c.action.blue }]}>
+          <View style={[styles.badge, { backgroundColor: c.action.blueFill }]}>
             <Text variant="chip" tabular style={{ color: c.text.inverse }}>
               {badge}
             </Text>
@@ -218,7 +225,7 @@ export function AddRecordPill({ onPress }: { onPress: () => void }) {
       accessibilityRole="button"
       accessibilityLabel={t('records.addRecord')}
       onPress={onPress}
-      style={({ pressed }) => [styles.addPill, shadow.button ?? null, { backgroundColor: c.action.blue }, pressed && styles.dim]}
+      style={({ pressed }) => [styles.addPill, shadow.button ?? null, { backgroundColor: c.action.blueFill }, pressed && styles.dim]}
     >
       <Icon name="add" size="md" color={c.text.inverse} />
       <Text variant="bodyStrong" style={{ color: c.text.inverse }}>
@@ -298,6 +305,9 @@ const styles = StyleSheet.create({
   rowWrap: { flexDirection: 'row', alignItems: 'center', paddingRight: space.md },
   row: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 68, paddingLeft: space.md, paddingRight: space.sm, paddingVertical: space.md },
   pill: { maxWidth: 112, minHeight: 32, justifyContent: 'center', paddingHorizontal: space.md, paddingVertical: space.xs, borderRadius: radius.full },
+  rowWrapStacked: { flexDirection: 'column', alignItems: 'stretch' },
+  rowStacked: { flex: 0 },
+  pillStacked: { alignSelf: 'flex-start', marginLeft: space.md, marginBottom: space.md, maxWidth: '100%' },
   titleWrap: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   titleCenter: { justifyContent: 'center' },
   titleIcon: { width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },

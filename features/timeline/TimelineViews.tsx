@@ -3,6 +3,7 @@
 // fields (D1): a record not checked yet is marked ("○ Not checked yet", a dashed outline, a lighter icon), and
 // unchecked read text appears only in the preview, under its banner, with a "Not checked" tag on each field.
 // There are no dose rows and no bills: the server leaves them out, and nothing here adds any (rules 14, 15).
+import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
 import React, { useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
@@ -59,7 +60,10 @@ export function dateColWidth(fontScale: number): number {
 
 export function EntryRow({ entry, showDate = true, query = '', onOpen, onOpenDay }: { entry: Entry; showDate?: boolean; query?: string; onOpen: () => void; onOpenDay?: (day: string) => void }) {
   const { color: c } = useTheme();
-  const dateWidth = { width: dateColWidth(useWindowDimensions().fontScale) };
+  // T4-23: at large text the date goes above the words, which then get the whole card.
+  const stacked = useFontScale() >= STACK_AT_FONT_SCALE;
+  const { fontScale } = useWindowDimensions();
+  const dateWidth = stacked ? styles.dateAbove : { width: dateColWidth(fontScale) };
   const mark = markOf(entry);
   const dim = mark.kind === 'notChecked';
   const day = dayOf(entry.date);
@@ -87,6 +91,7 @@ export function EntryRow({ entry, showDate = true, query = '', onOpen, onOpenDay
         testID={`tl-entry-${entry.id}-card`}
         style={[
           styles.card,
+          stacked && styles.cardStacked,
           { backgroundColor: c.bg.glass, borderColor: dim ? c.text.secondary : c.bg.divider, borderStyle: dim ? 'dashed' : 'solid', borderWidth: dim ? 1.5 : StyleSheet.hairlineWidth },
         ]}
       >
@@ -112,7 +117,7 @@ export function EntryRow({ entry, showDate = true, query = '', onOpen, onOpenDay
           accessibilityRole="button"
           accessibilityLabel={entryLabel(entry)}
           onPress={onOpen}
-          style={({ pressed }) => [styles.cardMain, pressed && styles.dim]}
+          style={({ pressed }) => [styles.cardMain, stacked && styles.cardMainStacked, pressed && styles.dim]}
         >
           <View style={[styles.iconTile, { backgroundColor: c.bg.tintBlue, opacity: dim ? 0.6 : 1 }]} testID={`tl-entry-${entry.id}-icon`}>
             <Icon name={typeIcon(entry.type)} size="md" color={c.text.link} />
@@ -676,6 +681,9 @@ const styles = StyleSheet.create({
   cardMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md },
   iconTile: { width: 40, height: 40, borderRadius: radius.iconChip, alignItems: 'center', justifyContent: 'center' },
   cardText: { flex: 1, minWidth: 0, gap: 2 },
+  cardStacked: { flexDirection: 'column', alignItems: 'stretch' },
+  cardMainStacked: { flex: 0 },
+  dateAbove: { flexDirection: 'row', alignSelf: 'flex-start', justifyContent: 'flex-start', gap: space.sm, paddingTop: space.md, minHeight: size.touchMin },
   more: { alignItems: 'center', paddingVertical: space.lg },
   topWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   topButton: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: size.touchMin, paddingHorizontal: space.lg, borderRadius: radius.full, borderWidth: 1 },

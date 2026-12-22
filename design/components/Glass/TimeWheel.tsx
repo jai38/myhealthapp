@@ -30,8 +30,11 @@ export function WheelColumn({
   label,
   render,
   onSelect,
+  wide = false,
   testID,
 }: {
+  /** A column of long words (month names): wider, and shrunk to fit rather than cut (T4-36). */
+  wide?: boolean;
   items: number[];
   selected: number;
   label: string;
@@ -54,7 +57,7 @@ export function WheelColumn({
   };
 
   return (
-    <View style={styles.column} accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ text: render(selected) }}>
+    <View style={[styles.column, wide && styles.wide]} accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ text: render(selected) }}>
       <View pointerEvents="none" style={[styles.band, { backgroundColor: c.bg.tintBlue }]} />
       <ScrollView
         ref={ref}
@@ -78,6 +81,8 @@ export function WheelColumn({
             >
               <Text
                 variant={isSelected ? 'title3' : 'body'}
+                numberOfLines={wide ? 1 : undefined}
+                adjustsFontSizeToFit={wide}
                 tabular
                 style={{ color: isSelected ? c.text.primary : c.text.tertiary }}
               >
@@ -171,6 +176,7 @@ export function TimeWheel({ value, onChange, max, formatHour = pad2, twelveHour 
 const styles = StyleSheet.create({
   wheel: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.md },
   column: { width: 80, height: ROW * VISIBLE, overflow: 'hidden' },
+  wide: { width: 128, flexShrink: 1 },
   band: {
     position: 'absolute',
     left: 0,

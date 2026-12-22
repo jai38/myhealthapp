@@ -80,8 +80,8 @@ export function MedicalIdView(p: MedicalIdViewProps) {
               <Text variant="overline" style={{ color: c.text.secondary }}>
                 {f.label}
               </Text>
-              {/* Two lines, then "…more": the full text is what Copy writes. */}
-              <Text variant="body" numberOfLines={2} style={{ color: f.text ? c.text.primary : c.text.secondary }} testID={`medid-text-${f.key}`}>
+              {/* In full (T4-39): the person sees exactly what Copy writes. */}
+              <Text variant="body" style={{ color: f.text ? c.text.primary : c.text.secondary }} testID={`medid-text-${f.key}`}>
                 {f.text ?? t('ecard.medId.nothing')}
               </Text>
             </View>

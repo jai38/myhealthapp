@@ -115,6 +115,7 @@ export function RecordsHome({ summary, failed, offline, nav, onRetry, sections, 
                 <RecordRow
                   key={record.id}
                   record={neutral(record)}
+                  shortStatus
                   testID={`r00-recent-${record.id}`}
                   onOpen={() => nav.openRecord(record.id)}
                   onContinue={nav.openReview ? () => nav.openReview?.(record.id) : undefined}

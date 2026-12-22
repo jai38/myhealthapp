@@ -12,7 +12,7 @@ import type { DoseDisplayState } from '../../design/status';
 import { t } from '../../design/strings';
 import type { StringKey } from '../../design/strings';
 import type { Dose, IntakeBody, SkipReason, Today, TodayCompact } from '../../services/medicines/medicine-types';
-import { clock, hhmmInZone } from '../medicines/medicineFormat';
+import { clock, hhmmInZone, shownDoseTime } from '../medicines/medicineFormat';
 import type { QueuedDose } from '../../services/offline/dose-queue';
 
 export type DayPart = 'morning' | 'afternoon' | 'evening';
@@ -182,11 +182,25 @@ export function heroModel(state: TodayScreenState, today: Today | null): HeroMod
   };
 }
 
-/** Morning, Afternoon and Evening as the server grouped them. Empty groups are left out. */
+const partOf = (hour: number): DayPart => (hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening');
+
+/**
+ * Morning, Afternoon and Evening as the server grouped them. Empty groups are left out. When a dose's zone differs from
+ * the phone's, the server's groups would not match the times on the rows (T4-27), so the doses are grouped by the time
+ * the row shows, with the same boundaries (api.md: before 12:00, 12:00-16:59, from 17:00). Display only.
+ */
 export function dayGroups(today: Today): { part: DayPart; doses: Dose[]; taken: number }[] {
-  return today.groups
+  return groupsAsShown(today)
     .filter((g) => g.doses.length > 0)
     .map((g) => ({ part: g.group, doses: g.doses, taken: g.doses.filter((d) => d.status === 'TAKEN').length }));
+}
+
+function groupsAsShown(today: Today): Today['groups'] {
+  const doses = today.groups.flatMap((g) => g.doses);
+  if (!doses.some((d) => shownDoseTime(d, today.timeZone).differs)) return today.groups;
+  const due = [...doses].sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
+  const partFor = (d: Dose) => partOf(Number(hhmmInZone(Date.parse(d.scheduledAt), today.timeZone).slice(0, 2)));
+  return (['morning', 'afternoon', 'evening'] as DayPart[]).map((group) => ({ group, doses: due.filter((d) => partFor(d) === group) }));
 }
 
 /**

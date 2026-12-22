@@ -7,9 +7,11 @@ import { t } from '../../strings';
 export interface SearchFieldProps
   extends Omit<TextFieldProps, 'label' | 'leadingIcon' | 'trailing' | 'returnKeyType'> {
   label?: string;
+  /** No ✕ inside the field: the screen already shows Cancel beside it (T4-17). */
+  hideClear?: boolean;
 }
 
-export function SearchField({ label, placeholder, value, onChangeText, ...rest }: SearchFieldProps) {
+export function SearchField({ label, placeholder, value, onChangeText, hideClear = false, ...rest }: SearchFieldProps) {
   return (
     <TextField
       {...rest}
@@ -20,7 +22,7 @@ export function SearchField({ label, placeholder, value, onChangeText, ...rest }
       leadingIcon="search"
       returnKeyType="search"
       trailing={
-        value.length > 0 ? (
+        value.length > 0 && !hideClear ? (
           <IconButton
             icon="close"
             accessibilityLabel={t('input.clearSearch')}

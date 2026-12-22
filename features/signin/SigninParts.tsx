@@ -159,7 +159,7 @@ export function HeroIcon({ name, tone = 'blue' }: { name: IconName; tone?: 'blue
     tone === 'teal'
       ? [{ offset: 0, color: c.brand.teal }, { offset: 1, color: c.action.primaryTo }]
       : tone === 'error'
-        ? [{ offset: 0, color: c.text.error }, { offset: 1, color: c.text.error }]
+        ? [{ offset: 0, color: c.action.dangerFill }, { offset: 1, color: c.action.dangerFill }]
         : [{ offset: 0, color: c.action.primaryFrom }, { offset: 1, color: c.action.primaryTo }];
   return (
     <View style={styles.heroIcon} testID="hero-icon" accessible={false} importantForAccessibility="no-hide-descendants">

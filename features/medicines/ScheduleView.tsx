@@ -786,7 +786,7 @@ function EndSheet(p: ScheduleViewProps) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  forRow: { minHeight: 40, borderRadius: radius.input, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  forRow: { minHeight: 48, borderRadius: radius.input, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   pair: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
   timePick: { minHeight: 48, borderWidth: 1, borderRadius: radius.input, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   sumHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg },
@@ -799,7 +799,7 @@ const styles = StyleSheet.create({
   timeRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
   removeTime: { width: size.touchMin, height: size.touchMin, alignItems: 'center', justifyContent: 'center' },
   valueRow: { minHeight: size.touchMin, borderWidth: 1, borderRadius: radius.input, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  sumRow: { flexDirection: 'row', gap: space.md, justifyContent: 'space-between', minHeight: 40, alignItems: 'center', paddingHorizontal: space.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(120,130,150,0.18)' },
+  sumRow: { flexDirection: 'row', gap: space.md, justifyContent: 'space-between', minHeight: 48, alignItems: 'center', paddingHorizontal: space.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(120,130,150,0.18)' },
   sheetBody: { gap: space.md, paddingVertical: space.md },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   stepBtn: { width: size.touchMin, height: size.touchMin, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },

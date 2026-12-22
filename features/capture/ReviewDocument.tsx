@@ -134,7 +134,7 @@ export function ReviewDocument(p: ReviewDocumentProps) {
         ) : null}
 
         <GlassCard padding={space.sm} testID="srx02-preview">
-          {page ? <PagePreview page={page} pdf={pdf} pages={total} /> : null}
+          {page ? <PagePreview page={page} pdf={pdf} pages={total} number={p.index + 1} /> : null}
           {flagged ? (
             <View style={[styles.flag, { backgroundColor: c.dose.notConfirmed.bg }]} testID="srx02-flag" accessibilityRole="alert">
               <View style={styles.flex}>
@@ -192,7 +192,7 @@ export function ReviewDocument(p: ReviewDocumentProps) {
                   style={[styles.thumb, { backgroundColor: c.bg.surface, borderColor: selected ? c.action.blue : c.bg.divider, borderWidth: selected ? 2 : 1 }]}
                 >
                   <Thumb page={pg} />
-                  <View style={[styles.thumbNumber, { backgroundColor: c.action.blue }]}>
+                  <View style={[styles.thumbNumber, { backgroundColor: c.action.blueFill }]}>
                     <Text variant="chip" tabular style={{ color: c.text.inverse }}>
                       {i + 1}
                     </Text>
@@ -282,7 +282,7 @@ export function ReviewDocument(p: ReviewDocumentProps) {
             </Text>
             <View style={[styles.dupCard, { backgroundColor: c.bg.tintBlue }]} testID="srx02-dup-card">
               <View style={[styles.dupThumb, { backgroundColor: c.bg.surface }]}>
-                {p.duplicate.thumbUri ? <Image source={{ uri: p.duplicate.thumbUri }} style={styles.dupThumb} resizeMode="cover" /> : <Icon name="document-text-outline" size="md" color={c.text.tertiary} />}
+                {p.duplicate.thumbUri ? <Image source={{ uri: p.duplicate.thumbUri }} style={styles.dupThumb} resizeMode="cover" accessibilityLabel={t('reading.thumbA11y')} /> : <Icon name="document-text-outline" size="md" color={c.text.tertiary} />}
               </View>
               <View style={styles.flex}>
                 <Text variant="bodyStrong" style={{ color: c.text.primary }}>
@@ -339,7 +339,7 @@ function Sheet({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function PagePreview({ page, pdf, pages }: { page: CapturedPage; pdf: boolean; pages: number }) {
+function PagePreview({ page, pdf, pages, number }: { page: CapturedPage; pdf: boolean; pages: number; number: number }) {
   const { color: c } = useTheme();
   if (pdf || !page.uri) {
     return (
@@ -355,14 +355,15 @@ function PagePreview({ page, pdf, pages }: { page: CapturedPage; pdf: boolean; p
   }
   return (
     <View style={styles.previewBox} testID="srx02-page">
-      <Image source={{ uri: page.uri }} resizeMode="contain" style={styles.previewImage} testID="srx02-page-image" accessibilityIgnoresInvertColors />
+      <Image source={{ uri: page.uri }} resizeMode="contain" style={styles.previewImage} testID="srx02-page-image" accessible accessibilityLabel={t('srx02.pageA11y', { n: number, total: pages })} accessibilityIgnoresInvertColors />
     </View>
   );
 }
 
 function Thumb({ page }: { page: CapturedPage }) {
   if (!page.uri) return <Sheet compact />;
-  return <Image source={{ uri: page.uri }} resizeMode="cover" style={styles.thumbImage} accessibilityIgnoresInvertColors />;
+  // The button around it names the page.
+  return <Image source={{ uri: page.uri }} resizeMode="cover" style={styles.thumbImage} accessibilityIgnoresInvertColors accessible={false} alt="" />;
 }
 
 // ---- Crop: four corner handles over the page (S-RX-02 §4) ---------------------------------------------------
@@ -432,7 +433,7 @@ function CropView({ page, canReset, onDone, onReset, onCancel }: { page: Capture
       <View style={styles.cropArea} onLayout={(e) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
         {fit && current ? (
           <View style={{ width: fit.w, height: fit.h }}>
-            {page.uri ? <Image source={{ uri: page.uri }} resizeMode="contain" style={{ width: fit.w, height: fit.h }} accessibilityIgnoresInvertColors /> : <View style={{ width: fit.w, height: fit.h, backgroundColor: c.bg.surface }} />}
+            {page.uri ? <Image source={{ uri: page.uri }} resizeMode="contain" style={{ width: fit.w, height: fit.h }} accessible accessibilityLabel={t('reading.thumbA11y')} accessibilityIgnoresInvertColors /> : <View style={{ width: fit.w, height: fit.h, backgroundColor: c.bg.surface }} />}
             <View pointerEvents="none" style={[styles.cropBox, { left: current.x0, top: current.y0, width: current.x1 - current.x0, height: current.y1 - current.y0, borderColor: c.action.blue }]} />
             {(['tl', 'tr', 'bl', 'br'] as const).map((corner) => (
               <View

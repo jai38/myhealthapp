@@ -28,7 +28,7 @@ export function buttonColors(
     case 'text':
       return { bg: 'transparent', fg: color.text.link, border: 'transparent' };
     case 'danger':
-      return { bg: color.action.danger, fg: color.text.inverse, border: color.action.danger };
+      return { bg: color.action.dangerFill, fg: color.text.inverse, border: color.action.dangerFill };
   }
 }
 
