@@ -8,7 +8,7 @@ import type { Course } from '../../services/medicines/medicine-types';
 import { getReminderStatus, phonesSignedIn, remindersOnThisPhone, ringingPhoneName, turnOnReminders } from '../../services/reminders';
 import type { ReminderStatus } from '../../services/reminders';
 import { reminderEngine } from '../../services/reminders/engine';
-import { canSetRemindersOnThisPhone, setRemindersOnThisPhone } from '../../services/reminders/device';
+import { canSetRemindersOnThisPhone, setPhoneOffByChoice, setRemindersOnThisPhone } from '../../services/reminders/device';
 import { listedCourses, remindersBody, type ListedCourse } from './notificationsModel';
 
 /** Notification permission now. Re-read when the app comes back to the front (the person may have changed it in Settings). */
@@ -79,6 +79,7 @@ export function useThisPhoneReminders(): {
       setFailed(false);
       try {
         await setRemindersOnThisPhone(next);
+        await setPhoneOffByChoice(!next);
         if (next) void turnOnReminders();
         if (alive.current) setOn(next);
         void reminderEngine.refresh();

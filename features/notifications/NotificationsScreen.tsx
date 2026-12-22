@@ -1,13 +1,14 @@
 // PR-05 containers (Phase 8 T3): Screen A Notifications, Screen B Medicine reminders, Screen C Reminders not
 // arriving?. They own the reads and writes; the views are stateless. Nothing here marks a dose or writes an
 // intake (rules 14 and 15), and no medicine name is logged.
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Linking, Platform } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { t } from '../../design/strings';
 import { medicinesApi, type MedicinesApi } from '../../services/medicines/medicines-service';
 import { useConnectivity } from '../../services/network/useConnectivity';
 import { sendTestReminder, setShowMedicineNames, useShowMedicineNames } from '../../services/reminders';
+import { allowStepRevision, openAllowStep, subscribeAllowStep } from '../../services/reminders/allowStep';
 import { MedicineRemindersView } from './MedicineRemindersView';
 import { NotificationsView } from './NotificationsView';
 import { ReminderHelpView } from './ReminderHelpView';
@@ -72,6 +73,9 @@ export function NotificationsContainer({ nav, api = medicinesApi }: { nav: Notif
     void reload();
     void refresh();
   });
+  // Read the permission again when the "Allow reminders" step closes.
+  const allowRevision = useSyncExternalStore(subscribeAllowStep, allowStepRevision, allowStepRevision);
+  useEffect(() => void refresh(), [allowRevision, refresh]);
 
   const preview = previewCourse(courses);
   const onTest = async () => {
@@ -96,6 +100,7 @@ export function NotificationsContainer({ nav, api = medicinesApi }: { nav: Notif
       onBack={nav.back}
       onOpenPhoneSettings={openPhoneSettings}
       onPhoneToggle={(on) => void phone.change(on)}
+      onAllow={openAllowStep}
       onMedicines={nav.openMedicines}
       onTest={() => void onTest()}
       onHelp={nav.openHelp}

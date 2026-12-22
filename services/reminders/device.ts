@@ -8,6 +8,7 @@
 // 2. The Expo push token. Registered per device, for account alerts only. No-op until a sink is set.
 //    TODO(lead, after T1): call setPushTokenSink({ register, remove }) with the token endpoints.
 // Neither sends a patient id or any health text. The token is never logged.
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { getNotifications } from './native';
 
@@ -45,9 +46,22 @@ export async function setRemindersOnThisPhone(on: boolean): Promise<void> {
   await set.call(remindersSource, on);
 }
 
+/** Set when the person turned "Reminders on this phone" off: saving a medicine must not turn it back on. */
+export const PHONE_OFF_KEY = '@ayoreni/reminders/phone_off_by_choice';
+
+export async function setPhoneOffByChoice(off: boolean): Promise<void> {
+  try {
+    if (off) await AsyncStorage.setItem(PHONE_OFF_KEY, '1');
+    else await AsyncStorage.removeItem(PHONE_OFF_KEY);
+  } catch {
+    // The server still holds the switch.
+  }
+}
+
 /** D7: asked when a reminder is first turned on (M03, M02, Screen B). Best effort and never throws. */
 export async function claimRemindersOnThisPhone(): Promise<void> {
   try {
+    if ((await AsyncStorage.getItem(PHONE_OFF_KEY)) === '1') return;
     await remindersSource.claim?.();
   } catch {
     // The person can still turn it on in Notifications.

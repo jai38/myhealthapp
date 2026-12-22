@@ -83,7 +83,8 @@ describe('Screen A states', () => {
     expect(screen.getByTestId('pn-medicines-subtitle')).toHaveTextContent('On for 3 of 5 medicines');
     expect(screen.getByTestId('pn-test')).toBeTruthy();
     expect(screen.getByTestId('pn-help')).toBeTruthy();
-    expect(screen.queryByTestId('pn-phone-switch')).toBeNull(); // one phone: the phone just rings
+    // One phone too: this switch is where the person turns reminders off.
+    expect(screen.getByTestId('pn-phone-switch').props.value).toBe(true);
     expect(screen.getByTestId('pn-account-always')).toHaveTextContent('Always on');
     expect(screen.queryByTestId('pn-account-switch')).toBeNull();
     expect(screen.getByText(en['pn.foot.sound'])).toBeTruthy();

@@ -18,6 +18,7 @@ import { ErrorBoundary } from '../features/system/ErrorBoundary';
 import { ConnectivityBanner } from '../features/system/ConnectivityBanner';
 import { ConnectivityProvider } from '../services/network/useConnectivity';
 import { ExactAlarmPrompt } from '../features/notifications/ExactAlarmPrompt';
+import { AllowRemindersGate } from '../features/notifications/AllowReminders';
 import { PendingDeleteToast } from '../features/recordsLibrary/RecordsContainers';
 import { AppStatusGate } from '../features/app-status/AppStatusGate';
 import { SigninFlow } from '../features/signin/SigninFlow';
@@ -111,7 +112,7 @@ function RootLayoutContent() {
     });
 
     // Phase 8 T2: reminders are scheduled on the phone from the person's courses. Notification permission is
-    // never asked here: only when the person first turns a reminder on (D5).
+    // not asked here: the "Allow reminders" step asks after sign-in (AllowRemindersGate).
     connectReminderServer();
     const stopReminders = startReminders();
     // A tap on a reminder opens Today (D3). Nothing is recorded by it.
@@ -197,6 +198,8 @@ function RootLayoutContent() {
                   <AuthScreen sessionEnded={showsSessionEndedNote(gate)} unsentLost={unsentLost} remindersKept={remindersKept} />
                 )}
               </ErrorBoundary>
+              {/* The number is verified and the profile not made yet: reminders are asked for here, over the flow. */}
+              {gate === 'onboarding' ? <AllowRemindersGate userId={session?.userId ?? null} /> : null}
             </View>
           </ConnectivityProvider>
         </AppStatusGate>
@@ -266,6 +269,8 @@ function RootLayoutContent() {
                     tree above, so it stays up while the claim changes the profile. */}
                 <SignedInClaim />
                 <ExactAlarmPrompt />
+                {/* Shown once to someone already signed in whose phone has not allowed reminders. */}
+                <AllowRemindersGate userId={session?.userId ?? null} />
               </AppLockGate>
             </ErrorBoundary>
           </View>

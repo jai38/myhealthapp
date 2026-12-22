@@ -36,6 +36,8 @@ export interface NotificationsViewProps {
   onBack: () => void;
   onOpenPhoneSettings: () => void;
   onPhoneToggle: (on: boolean) => void;
+  /** Opens the "Allow reminders" step, while this phone has not been asked. */
+  onAllow?: () => void;
   onMedicines: () => void;
   onTest: () => void;
   onHelp: () => void;
@@ -90,6 +92,9 @@ export function NotificationsView(p: NotificationsViewProps) {
       {a.problem === 'notifications_off' ? (
         <AmberCard testID="pn-problem" title={t('pn.problem.offTitle')} body={t('pn.problem.offBody')} actionLabel={t('pn.openPhoneSettings')} onAction={p.onOpenPhoneSettings} />
       ) : null}
+      {p.status?.permission === 'not_asked' && p.onAllow ? (
+        <AmberCard testID="pn-allow" title={t('pn.card.titleAllow')} body={t('pn.card.bodyAllow')} actionLabel={t('pn.card.turnOn')} onAction={p.onAllow} />
+      ) : null}
       {a.problem === 'alarms_off' ? (
         <AmberCard testID="pn-problem" title={t('pn.problem.lateTitle')} body={t('pn.problem.lateBody')} actionLabel={t('pn.openPhoneSettings')} onAction={p.onOpenPhoneSettings} />
       ) : null}
@@ -97,7 +102,8 @@ export function NotificationsView(p: NotificationsViewProps) {
       <View style={styles.group}>
         <SectionLabel>{t('pn.group.reminders')}</SectionLabel>
         <RowGroup testID="pn-reminders">
-          {p.morePhones ? (
+          {/* Always shown: this is where the person turns reminders off. */}
+          {p.morePhones || p.canChangePhone ? (
             <SwitchRow
               testID="pn-phone-switch"
               icon="phone-portrait-outline"

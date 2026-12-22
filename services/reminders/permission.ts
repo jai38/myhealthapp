@@ -1,6 +1,6 @@
 // Phase 8 T2 (D4, D5): notification permission and the status Screen A and C read.
-// The system prompt is shown only when the person first turns a reminder on (M03, M02, Screen B), never at
-// sign-up and never by a top-up. A decline changes nothing the person chose: `remindersOn` stays as it was.
+// The system prompt is shown by the "Allow reminders" step after sign-in (allowStep.ts), or when the person first
+// turns a reminder on, never by a top-up. A decline changes nothing the person chose: `remindersOn` stays as it was.
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ensureSetup, getNotifications } from './native';
@@ -69,6 +69,29 @@ let afterGrant: AfterGrant | null = null;
 /** The engine registers here so a granted permission starts scheduling at once. */
 export function onPermissionGranted(fn: AfterGrant | null): void {
   afterGrant = fn;
+}
+
+/**
+ * The "Allow reminders" step: asks whenever the system will still show the prompt, also after an earlier ask (the
+ * person tapped the button). Never throws.
+ */
+export async function promptForNotifications(): Promise<PermissionResult> {
+  const N = getNotifications();
+  if (!N || typeof N.getPermissionsAsync !== 'function') return 'denied';
+  try {
+    await ensureSetup();
+    const current = await N.getPermissionsAsync();
+    if (current.status !== 'granted') {
+      if (current.canAskAgain === false) return 'denied';
+      await markAsked();
+      const next = await N.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } });
+      if (next.status !== 'granted') return 'denied';
+    }
+    afterGrant?.();
+    return 'granted';
+  } catch {
+    return 'denied';
+  }
 }
 
 /**
