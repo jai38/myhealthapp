@@ -14,35 +14,29 @@ const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
 
 describe('device check: sign-in', () => {
   const smoke = read('e2e/maestro/smoke.yaml');
+  const prompts = read('e2e/maestro/onboarding-prompts.yaml');
 
-  it('answers the consent sheet before it waits for the tab bar', () => {
-    const either = smoke.indexOf('id: "tab-bar|reconsent-agree"');
-    const agree = smoke.indexOf('- tapOn:\n          id: "reconsent-agree"');
-    const tabBar = smoke.lastIndexOf('id: "tab-bar"\n');
+  it('answers whichever prompt is showing, in a loop, before it waits for the tab bar', () => {
+    const either = smoke.indexOf('id: "tab-bar|reconsent-agree|allow-reminders-allow|a01-not-now"');
+    const loop = smoke.indexOf('- runFlow: onboarding-prompts.yaml');
     expect(either).toBeGreaterThan(smoke.indexOf('id: "s02-verify"'));
-    expect(agree).toBeGreaterThan(either);
-    expect(tabBar).toBeGreaterThan(agree);
+    expect(loop).toBeGreaterThan(either);
+    expect(smoke.lastIndexOf('id: "tab-bar"\n')).toBeGreaterThan(loop);
+    expect(prompts).toContain('- tapOn:\n          id: "reconsent-agree"');
+    expect(prompts).toContain('- runFlow: allow-reminders.yaml');
   });
 
   it('uses the ids the consent sheet has', () => {
     const sheet = read('features/consent/ReconsentSheet.tsx');
     for (const id of ['reconsent-agree', 'reconsent-body']) {
-      expect(smoke).toContain(`id: "${id}"`);
+      expect(prompts).toContain(`id: "${id}"`);
       expect(sheet).toContain(`testID="${id}"`);
     }
   });
 });
 
 describe('device check: "Allow reminders"', () => {
-  const smoke = read('e2e/maestro/smoke.yaml');
   const step = read('e2e/maestro/allow-reminders.yaml');
-
-  it('answers the step after the code and again before the tab bar', () => {
-    const first = smoke.indexOf('- runFlow: allow-reminders.yaml');
-    expect(first).toBeGreaterThan(smoke.indexOf('id: "s02-verify"'));
-    expect(smoke.lastIndexOf('- runFlow: allow-reminders.yaml')).toBeGreaterThan(first);
-    expect(smoke.lastIndexOf('- runFlow: allow-reminders.yaml')).toBeLessThan(smoke.lastIndexOf('id: "tab-bar"\n'));
-  });
 
   it('uses the ids the screen has', () => {
     expect(step).toContain('id: "allow-reminders-allow"');
