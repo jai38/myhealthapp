@@ -309,7 +309,7 @@ function settings(preferences: Preferences, extra: { phone?: boolean; initialSec
 }
 
 // Synthetic consent records (Asha Test). The version and date are what the "server" says.
-const CONSENT_NOW = { version: '2026-11-health-data-v1', recordedAt: '2026-12-05T08:30:00.000Z' };
+const CONSENT_NOW = { version: '2026-12-health-data-v2', recordedAt: '2026-12-05T08:30:00.000Z' };
 const CONSENT_OLD = { version: '2026-06-health-data-v1', recordedAt: '2026-06-02T08:30:00.000Z' };
 const TERMS = { version: '2026-11-terms-privacy-v1', recordedAt: '2026-12-05T08:30:00.000Z' };
 const PERMS_OK = { camera: 'granted', notifications: 'granted' } as const;
@@ -320,7 +320,7 @@ function consent(extra: Partial<React.ComponentProps<typeof ConsentView>> = {}) 
       load="ready"
       account={{ healthDataConsent: CONSENT_NOW, termsConsent: TERMS, aiReading: { enabled: true } }}
       permissions={PERMS_OK}
-      currentVersion="2026-11-health-data-v1"
+      currentVersion="2026-12-health-data-v2"
       aiWork="idle"
       withdrawOpen={false}
       withdrawWork="idle"

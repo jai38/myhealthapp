@@ -376,7 +376,7 @@ describe('S03 → S04 → A01', () => {
   });
 });
 
-describe('S03 AI reading switch (EG-01)', () => {
+describe('S03 one consent, AI reading included', () => {
   async function fill(deps: Partial<SigninDeps>) {
     await toS02(deps);
     await fireEvent.press(screen.getByTestId('s02-paste'));
@@ -389,23 +389,25 @@ describe('S03 AI reading switch (EG-01)', () => {
   }
   const sentBody = (client: unknown) => ((client as { saveAccount: { mock: { calls: [string, Record<string, unknown>][] } } }).saveAccount.mock.calls[0]!)[1];
 
-  it('is off by default, explained in one line, and sends aiReading false', async () => {
+  it('has one box that names the AI reading, and sends v2 with no separate AI answer', async () => {
     const { deps, client } = makeDeps();
     await fill(deps);
-    expect(screen.getByTestId('s03-ai').props.accessibilityState?.checked).toBeFalsy();
-    expect(screen.getByTestId('s03-ai-hint')).toHaveTextContent(/read by Google’s AI outside India/);
+    expect(screen.queryByTestId('s03-ai')).toBeNull();
+    expect(screen.getByText(/including reading the documents I add with Google’s AI outside India/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('s03-continue'));
     await waitFor(() => expect(client.saveAccount).toHaveBeenCalled());
-    expect(sentBody(client).aiReading).toBe(false);
+    expect(sentBody(client).healthDataConsentVersion).toBe('2026-12-health-data-v2');
+    expect(sentBody(client)).not.toHaveProperty('aiReading');
   });
 
-  it('turned on, it sends aiReading true', async () => {
-    const { deps, client } = makeDeps();
+  it('the learn-more page says what is read, by whom, where, and that it is a draft', async () => {
+    const { deps } = makeDeps();
     await fill(deps);
-    await fireEvent.press(screen.getByTestId('s03-ai'));
-    await fireEvent.press(screen.getByTestId('s03-continue'));
-    await waitFor(() => expect(client.saveAccount).toHaveBeenCalled());
-    expect(sentBody(client).aiReading).toBe(true);
+    await fireEvent.press(screen.getByTestId('s03-learn-more'));
+    expect(screen.getByText(/What is read: the pages of the documents you add/)).toBeTruthy();
+    expect(screen.getByText(/Google’s Gemini AI service, today outside India/)).toBeTruthy();
+    expect(screen.getByText(/What you get: a draft/)).toBeTruthy();
+    expect(screen.queryByText(/train/i)).toBeNull();
   });
 
   it('400 UNKNOWN_NOTICE_VERSION says to update the app', async () => {

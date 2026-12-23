@@ -16,6 +16,7 @@ export interface LegalDocument {
   blocks: readonly LegalBlock[];
 }
 
+// TO CONFIRM: the AI provider's current terms on retention and model training. No claim about either until then.
 export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
   {
     id: "privacy-policy",
@@ -29,10 +30,10 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
       { kind: 'list', items: ["Your account: your phone number (used to sign in, never shown to others), your name, date of birth, gender if you give it, and an email address if you add one.", "Your health information: the details you add or confirm, such as height, weight, blood group, allergies, medicines and doses, reminders, implants, conditions, emergency contact and the emergency card.", "Your documents: the photos and files of prescriptions, reports and other records you upload.", "Your phone: the app version, phone model, and the settings you choose in the app, such as units and appearance."] },
       { kind: "paragraph", text: "We do not collect your phone’s contacts. If you choose an emergency contact, you pick it with your phone’s own contact picker." },
       { kind: "heading", text: "Why we use it" },
-      { kind: 'list', items: ["To keep your records and show them to you.", "To send medicine reminders that you set up.", "To read your documents with AI, when you allow it, so that you can check the details.", "To send you a sign-in code and to keep your account secure.", "To give you a copy of your data when you ask for it."] },
+      { kind: 'list', items: ["To keep your records and show them to you.", "To send medicine reminders that you set up.", "To read the documents you add with AI, so that you can check the details.", "To send you a sign-in code and to keep your account secure.", "To give you a copy of your data when you ask for it."] },
       { kind: "paragraph", text: "We do not sell your data. We do not use your health records for advertising." },
       { kind: "heading", text: "AI reading" },
-      { kind: "paragraph", text: "When you upload a document, an AI service reads it to suggest details. Each suggestion is a draft. Nothing becomes part of your record until you confirm it. Our AI provider is not allowed to use your records to train its models. See the separate page \"How AI reading works\"." },
+      { kind: "paragraph", text: "When you upload a document, an AI service reads it to suggest details. Each suggestion is a draft. Nothing becomes part of your record until you confirm it. Reading with AI is part of your health data consent. It is done today by Google’s Gemini, outside India. See the separate page \"How AI reading works\"." },
       { kind: "heading", text: "How long we keep it" },
       { kind: 'list', items: ["While your account is active, we keep your records so you can use them.", "When you deactivate your account, we keep your data and stop reminders. You can come back at any time.", "When you delete your account, it is deactivated for 30 days. You can restore it in that time. After 30 days, we permanently delete your records and files. Backup copies expire on their own schedule. [Backup expiry period: to be confirmed by legal.]"] },
       { kind: "heading", text: "Where it is kept and who sees it" },
@@ -97,15 +98,17 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
   {
     id: "health-data-consent",
     title: "Health data consent",
-    version: "2026-11-health-data-v1",
-    updated: "12 December 2026",
+    version: "2026-12-health-data-v2",
+    updated: "23 December 2026",
     blocks: [
       { kind: "paragraph", text: "This page shows the consent you gave when you set up your account. You can see it here and change it in Settings, under Your data, then Consent and permissions." },
       { kind: "paragraph", text: "[Consent text: to be copied word for word from the signed-up consent text (S03) by the lead session. The app shows the version and date from the server and never guesses them.]" },
       { kind: "heading", text: "What withdrawing does" },
       { kind: "paragraph", text: "If you withdraw this consent, Ayoreni can’t keep your health records. Your account is deactivated. You can then delete it, or give consent again to continue. Nothing is deleted when you withdraw." },
       { kind: "heading", text: "AI reading" },
-      { kind: "paragraph", text: "You can turn AI reading off. Then documents are saved without AI reading, and you type the details yourself. [Whether AI reading needs its own consent: to be decided by legal (O2).]" },
+      { kind: "paragraph", text: "Your consent includes reading the documents you add with AI. This is how Ayoreni scans a prescription or report." },
+      { kind: "list", items: ["What is read: the pages of the documents you add for reading. Genetic reports are never sent. Anything printed on a page is read with it.", "Who reads it and where: Google’s Gemini AI service, today outside India. We plan to move this to Google’s Vertex AI in Mumbai and will update this page when we do.", "What you get: a draft. Nothing is added to your record until you check and confirm it."] },
+      { kind: "paragraph", text: "You can turn AI reading off on its own, in Settings, under Consent and permissions. Scanning then stops working: documents are saved without AI reading, and you type the details yourself. [Whether AI reading needs its own consent: to be decided by legal (O2).]" },
   ],
   },
   {
@@ -116,15 +119,17 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
     blocks: [
       { kind: "paragraph", text: "When you upload a prescription, report or other document, Ayoreni can use an AI service to read it and suggest details, such as a medicine name, dose or date." },
       { kind: "heading", text: "What the AI reads" },
-      { kind: "paragraph", text: "Only the document you upload. The AI service receives the file for that one request. [Retention by the AI provider for each request: to be confirmed by legal.]" },
+      { kind: "paragraph", text: "Only the document you upload. The AI service receives the file for that one request. Genetic reports are never sent. Anything printed on a page is read with it. [Retention by the AI provider for each request: to be confirmed by legal.]" },
+      { kind: "heading", text: "Who reads it, and where" },
+      { kind: "paragraph", text: "Google’s Gemini AI service reads it, today outside India. We plan to move this to Google’s Vertex AI in Mumbai and will update this page when we do. Reading with AI is part of your health data consent." },
       { kind: "heading", text: "What you see" },
       { kind: "paragraph", text: "The suggestions appear as drafts. Each one is marked as not yet checked. Nothing is added to your record until you confirm it. You can edit or remove any detail." },
       { kind: "heading", text: "What it doesn’t do" },
-      { kind: 'list', items: ["It doesn’t decide anything for you.", "It doesn’t give medical advice.", "It is not used to train AI models on your records."] },
+      { kind: 'list', items: ["It doesn’t decide anything for you.", "It doesn’t give medical advice."] },
       { kind: "heading", text: "When it can be wrong" },
       { kind: "paragraph", text: "AI can misread handwriting, blurred photos and unusual layouts. If a value is missing or unclear, Ayoreni leaves it blank or marks it. Check every detail against the original document." },
       { kind: "heading", text: "Turning it off" },
-      { kind: "paragraph", text: "You can turn AI reading off in Settings, under Consent and permissions. Your documents are then saved without AI reading, and you type the details yourself." },
+      { kind: "paragraph", text: "You can turn AI reading off in Settings, under Consent and permissions. Scanning then stops working: your documents are saved without AI reading, and you type the details yourself." },
   ],
   },
   {
@@ -135,7 +140,7 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
     blocks: [
       { kind: "paragraph", text: "We use these service providers to run Ayoreni. They process your data only to provide the service to you." },
       { kind: "paragraph", text: "Amazon Web Services — Cloud hosting, storage, database and backups — Your account, health records and files, stored encrypted" },
-      { kind: "paragraph", text: "Google (AI service) — Reads documents you upload, when you allow AI reading — The document for that request only" },
+      { kind: "paragraph", text: "Google (AI service) — Reads documents you upload, while AI reading is on (today outside India) — The document for that request only" },
       { kind: "paragraph", text: "WhatsApp (Meta) — Delivers your sign-in code — Your phone number and the code" },
       { kind: "paragraph", text: "Email provider [to be confirmed] — Sends receipts and updates, if you give an email address — Your email address and the message" },
       { kind: "paragraph", text: "[Full list of providers, their locations and contract terms: to be confirmed by legal.]" },
