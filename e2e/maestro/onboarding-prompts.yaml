@@ -1,0 +1,30 @@
+# One round of the prompts after sign-in: answers whichever is showing, then gives the next one a moment to open.
+appId: com.ayoreni.app.dev
+---
+- runFlow:
+    when:
+      visible:
+        id: "reconsent-agree"
+    commands:
+      - assertVisible:
+          id: "reconsent-body"
+      - tapOn:
+          id: "reconsent-agree"
+      - extendedWaitUntil:
+          notVisible:
+            id: "reconsent-agree"
+          timeout: 30000
+- runFlow: allow-reminders.yaml
+- runFlow:
+    when:
+      visible:
+        id: "a01-not-now"
+    commands:
+      - takeScreenshot: 04-a01-app-lock
+      - tapOn:
+          id: "a01-not-now"
+- extendedWaitUntil:
+    visible:
+      id: "reconsent-agree|allow-reminders-allow|a01-not-now"
+    timeout: 8000
+    optional: true

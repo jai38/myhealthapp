@@ -269,8 +269,8 @@ function RootLayoutContent() {
                     tree above, so it stays up while the claim changes the profile. */}
                 <SignedInClaim />
                 <ExactAlarmPrompt />
-                {/* Shown once to someone already signed in whose phone has not allowed reminders. */}
-                <AllowRemindersGate userId={session?.userId ?? null} />
+                {/* Shown once to someone already signed in whose phone has not allowed reminders, after any consent sheet. */}
+                <AllowRemindersGate userId={session?.userId ?? null} afterConsent />
               </AppLockGate>
             </ErrorBoundary>
           </View>

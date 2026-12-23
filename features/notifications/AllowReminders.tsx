@@ -13,6 +13,7 @@ import { allowStepRequests, needsAlarmPage, needsAllowStep, phoneOs, runAllowSte
 import { openExactAlarmSettings } from '../../services/reminders/exactAlarm';
 import { reminderEngine } from '../../services/reminders/engine';
 import { withAyoreniOpenedUi } from '../../services/security/app-lock';
+import { consentGateState, subscribeConsentGate } from '../consent/consentGateState';
 import { HeroIcon, Lead, SigninLayout, Title } from '../signin/SigninParts';
 
 const appSettings = () => withAyoreniOpenedUi(() => Linking.openSettings()).then(() => undefined);
@@ -72,7 +73,7 @@ export function AllowRemindersView({ android, alarmStep, busy, onAllow, onNotNow
   );
 }
 
-export function AllowRemindersGate({ userId, phone, deps = defaultDeps }: { userId: string | null; phone?: PhoneOs; deps?: AllowDeps }) {
+export function AllowRemindersGate({ userId, phone, deps = defaultDeps, afterConsent = false }: { userId: string | null; phone?: PhoneOs; deps?: AllowDeps; afterConsent?: boolean }) {
   const on = phone ?? phoneOs();
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -80,6 +81,8 @@ export function AllowRemindersGate({ userId, phone, deps = defaultDeps }: { user
   const requests = useSyncExternalStore(subscribeAllowStep, allowStepRequests, allowStepRequests);
   // Only a tap made while this is mounted opens it again.
   const seen = useRef(requests);
+  // Signed in, the consent sheet goes first (ReconsentGate).
+  const consent = useSyncExternalStore(subscribeConsentGate, consentGateState, consentGateState);
 
   useEffect(() => {
     if (!userId) return undefined;
@@ -104,7 +107,7 @@ export function AllowRemindersGate({ userId, phone, deps = defaultDeps }: { user
     }
   }, [requests]);
 
-  if (!visible || !userId) return null;
+  if (!visible || !userId || (afterConsent && consent !== 'clear')) return null;
 
   const allow = async () => {
     if (running.current) return;

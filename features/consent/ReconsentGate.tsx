@@ -8,6 +8,7 @@ import { notifyCoursesChanged } from '../../services/reminders/changes';
 import { accountSecurity, type AccountSecurityClient } from '../../services/auth/account-security-client';
 import { authService } from '../../services/auth/auth-service';
 import { isPhoneSignInEnabled } from '../../services/config/phoneSignIn';
+import { setConsentGateState } from './consentGateState';
 import { HEALTH_DATA_CONSENT_VERSION, isOlderThanCurrent } from './consentModel';
 import { LegalPrivacySheet } from '../legal/LegalPrivacyView';
 import { ReconsentSheet } from './ReconsentSheet';
@@ -20,6 +21,8 @@ export function ReconsentGate({ client = accountSecurity, onWithdrawn }: {
   const [older, setOlder] = useState(false);
   // T5-02: there is no consent on record (withdrawn, then reactivated): ask again, in words that say so.
   const [withdrawn, setWithdrawn] = useState(false);
+  // The account has been read (or the read failed), so the sheet is known to be due or not.
+  const [read, setRead] = useState(false);
   const [declining, setDeclining] = useState(false);
   const [reading, setReading] = useState(false);
   const [work, setWork] = useState<'idle' | 'working' | 'failed'>('idle');
@@ -27,6 +30,7 @@ export function ReconsentGate({ client = accountSecurity, onWithdrawn }: {
 
   useEffect(() => authService.subscribe(setSession), []);
   useEffect(() => {
+    setRead(false);
     if (!phone) {
       setOlder(false);
       setWithdrawn(false);
@@ -40,8 +44,9 @@ export function ReconsentGate({ client = accountSecurity, onWithdrawn }: {
         // api.md: the field is left out while the latest answer is a withdrawal.
         setWithdrawn(a.profileComplete === true && !a.healthDataConsent);
         setOlder(isOlderThanCurrent(a.healthDataConsent?.version));
+        setRead(true);
       })
-      .catch(() => {});
+      .catch(() => alive && setRead(true));
     // Any screen's 403 CONSENT_REQUIRED asks too.
     const off = onConsentRequired(() => alive && setWithdrawn(true));
     return () => {
@@ -49,6 +54,11 @@ export function ReconsentGate({ client = accountSecurity, onWithdrawn }: {
       off();
     };
   }, [phone, client]);
+
+  // Tells "Allow reminders" when it may show. A sheet that is due counts while its text is being read too.
+  const gateState = !phone ? 'clear' : older || withdrawn ? 'asking' : read ? 'clear' : 'unknown';
+  useEffect(() => setConsentGateState(gateState), [gateState]);
+  useEffect(() => () => setConsentGateState('unknown'), []);
 
   const agree = () => {
     setWork('working');

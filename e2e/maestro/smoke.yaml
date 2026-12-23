@@ -62,55 +62,31 @@ env:
     commands:
       - tapOn:
           id: "s02-verify"
-# "Allow reminders" comes first, straight after the code, when it is needed.
+# After the code, in whatever order they come: the health-data consent sheet (an account with no consent on record, or
+# an older one, is asked again; it is a Modal, so the tab bar under it is not visible to the check, and health screens
+# block screenshots), "Allow reminders", the app lock offer and a permission prompt. Each is answered until none is left.
 - extendedWaitUntil:
     visible:
-      id: "allow-reminders-allow"
+      id: "tab-bar|reconsent-agree|allow-reminders-allow|a01-not-now"
+    timeout: 45000
+# The sheet opens once the account has been read; give it a moment before deciding nothing is coming.
+- extendedWaitUntil:
+    visible:
+      id: "reconsent-agree|allow-reminders-allow|a01-not-now"
     timeout: 8000
     optional: true
-- runFlow: allow-reminders.yaml
-# Optional prompts after sign-in: app lock offer, notification permission.
-- runFlow:
-    when:
+- repeat:
+    times: 6
+    while:
       visible:
-        id: "a01-not-now"
+        id: "reconsent-agree|allow-reminders-allow|a01-not-now"
     commands:
-      - takeScreenshot: 04-a01-app-lock
-      - tapOn:
-          id: "a01-not-now"
+      - runFlow: onboarding-prompts.yaml
 - runFlow:
     when:
       visible: "Allow"
     commands:
       - tapOn: "Allow"
-# Signed in: either the tabs, or the health-data consent sheet over them. An account with no consent on record is
-# asked again (T5-02); the sheet is a Modal, its own window, so the tab bar under it is not visible to the check,
-# and health screens block screenshots, so a screenshot of it is black until Allow screenshots is on.
-- extendedWaitUntil:
-    visible:
-      id: "tab-bar|reconsent-agree"
-    timeout: 45000
-# The sheet opens once the account has been read; give it a moment before deciding it is not coming.
-- extendedWaitUntil:
-    visible:
-      id: "reconsent-agree"
-    timeout: 8000
-    optional: true
-- runFlow:
-    when:
-      visible:
-        id: "reconsent-agree"
-    commands:
-      - assertVisible:
-          id: "reconsent-body"
-      - tapOn:
-          id: "reconsent-agree"
-      - extendedWaitUntil:
-          notVisible:
-            id: "reconsent-agree"
-          timeout: 30000
-# It may sit under the consent sheet, so it is checked once more.
-- runFlow: allow-reminders.yaml
 - extendedWaitUntil:
     visible:
       id: "tab-bar"
