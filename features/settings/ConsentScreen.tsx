@@ -92,6 +92,11 @@ export function ConsentScreen({ onBack, onWithdrawn, client = accountSecurity, r
         if (!alive.current) return;
         setAccount((a) => (a ? { ...a, healthDataConsent } : a));
         setAgreeWork('idle');
+        // The new consent switches AI reading on at the server: read the switch again.
+        void client
+          .account()
+          .then((fresh) => alive.current && setAccount((a) => (a ? { ...a, aiReading: fresh.aiReading } : a)))
+          .catch(() => {});
       })
       .catch((e) => alive.current && setAgreeWork(isOutdated(e) ? 'outdated' : 'failed'));
   };

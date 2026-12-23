@@ -221,20 +221,6 @@ export function S03CreateAccount({ region = 'IN', phone, form, onChange, showErr
         ) : null}
       </View>
 
-      <View>
-        <CheckRow
-          testID="s03-ai"
-          checked={form.aiReading}
-          onToggle={() => onChange({ ...form, aiReading: !form.aiReading })}
-          label={t('s03.aiReading')}
-        >
-          {t('s03.aiReading')}
-        </CheckRow>
-        <Text variant="caption" style={{ color: c.text.secondary }} testID="s03-ai-hint">
-          {t('s03.aiReadingHint')}
-        </Text>
-      </View>
-
       {status === 'saveFailed' ? <ErrorNote testID="s03-save-failed" body={t('s03.saveFailed')} /> : null}
       {status === 'updateApp' ? <ErrorNote testID="s03-update-app" body={t('notice.updateApp')} /> : null}
 

@@ -166,7 +166,7 @@ describe('Consent & permissions', () => {
     await render(wrap('light', <ConsentScreen onBack={noop} client={consentClient({ ...ACCOUNT, aiReading: undefined }) as never} readPermissions={perms} />));
     await screen.findByTestId('consent-ai-switch');
     expect(id('consent-ai-switch').props.value).toBe(false);
-    expect(id('consent-ai-detail')).toHaveTextContent(/Switch it on to have them read\./);
+    expect(id('consent-ai-detail')).toHaveTextContent(/Scanning won’t work.*Switch it on to scan again\./);
   });
 
   it('400 UNKNOWN_NOTICE_VERSION on Agree Again says to update the app', async () => {
@@ -191,6 +191,17 @@ describe('Consent & permissions', () => {
     await press('consent-agree-again');
     expect(client.grantHealthDataConsent).toHaveBeenCalledWith(HEALTH_DATA_CONSENT_VERSION);
     await waitFor(() => expect(screen.queryByTestId('consent-agree-again')).toBeNull());
+  });
+
+  it('after Agree Again the AI switch is read again: the new consent turns it on', async () => {
+    const old = { ...ASK, healthDataConsent: { version: '2026-11-health-data-v1', recordedAt: '2026-11-02T08:30:00.000Z' }, aiReading: { enabled: false } };
+    const client = consentClient(old);
+    await render(wrap('light', <ConsentScreen onBack={noop} client={client as never} readPermissions={perms} />));
+    await screen.findByTestId('consent-agree-again');
+    expect(id('consent-ai-switch').props.value).toBe(false);
+    client.account.mockResolvedValue({ ...old, aiReading: { enabled: true } });
+    await press('consent-agree-again');
+    await waitFor(() => expect(id('consent-ai-switch').props.value).toBe(true));
   });
 
   it('AT-PR1-10, 12: Withdraw explains first; Withdraw and Deactivate calls the server once and signs out; nothing is deleted', async () => {
@@ -243,7 +254,7 @@ describe('Consent & permissions', () => {
     await press('consent-ai-sheet-risk');
     await waitFor(() => expect(client.setAiReading).toHaveBeenCalledWith(false));
     await waitFor(() => expect(id('consent-ai-switch').props.value).toBe(false));
-    expect(id('consent-ai-detail')).toHaveTextContent('Off since 14 Dec 2026. Documents are saved without reading. One already being read will finish.');
+    expect(id('consent-ai-detail')).toHaveTextContent('Off since 14 Dec 2026. Scanning won’t work: documents are saved without reading. One already being read will finish.');
     client.setAiReading.mockResolvedValueOnce({ enabled: true, changedAt: '2026-12-14T11:00:00.000Z' });
     await act(async () => fireEvent(id('consent-ai-switch'), 'valueChange', true));
     await waitFor(() => expect(client.setAiReading).toHaveBeenLastCalledWith(true));

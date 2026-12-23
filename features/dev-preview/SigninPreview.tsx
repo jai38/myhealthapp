@@ -26,7 +26,7 @@ const FILLED: S03Form = {
   gender: 'FEMALE',
   genderSelfDescription: '',
   email: 'asha.test@seed.ayoreni.test',
-  healthDataConsent: true, aiReading: false,
+  healthDataConsent: true,
 };
 const noop = () => {};
 

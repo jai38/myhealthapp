@@ -42,8 +42,8 @@ export const personalConsentStrings = {
   'consentPrefs.aiReading': 'AI reading of documents',
   'consentPrefs.aiOn': 'On. Ayoreni reads your documents and you check what it found.',
   'consentPrefs.aiOnSince': 'On since {date}. Ayoreni reads your documents and you check what it found.',
-  'consentPrefs.aiOff': 'Off. Documents are saved without reading. Switch it on to have them read.',
-  'consentPrefs.aiOffSince': 'Off since {date}. Documents are saved without reading. One already being read will finish.',
+  'consentPrefs.aiOff': 'Off. Scanning won’t work: documents are saved without reading, and you type the details yourself. Switch it on to scan again.',
+  'consentPrefs.aiOffSince': 'Off since {date}. Scanning won’t work: documents are saved without reading. One already being read will finish.',
   'consentPrefs.aiFailed': 'Couldn’t change this. Check your connection and try again.',
   'consentPrefs.groupPhone': 'THIS PHONE',
   'consentPrefs.camera': 'Camera',
@@ -59,9 +59,9 @@ export const personalConsentStrings = {
 
   // ---- The re-consent sheet (D7) ----
   'reconsent.againTitle': 'Agree to health data consent',
-  'reconsent.againBody': 'Ayoreni has no health data consent from you at the moment. Read it and agree to keep using your health records.',
+  'reconsent.againBody': 'Ayoreni has no health data consent from you at the moment. It includes reading the documents you add with Google’s AI outside India. Read it and agree to keep using your health records.',
   'reconsent.title': 'We’ve updated our health data consent',
-  'reconsent.body': 'Please read it and agree again to keep your health records in Ayoreni.',
+  'reconsent.body': 'It now includes reading the documents you add with Google’s AI outside India. Please read it and agree again to keep your health records in Ayoreni.',
   'reconsent.read': 'Read the consent',
   'reconsent.agree': 'I Agree',
   'reconsent.decline': 'I Don’t Agree',
