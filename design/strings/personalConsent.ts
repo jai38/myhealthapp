@@ -2,6 +2,8 @@
 // re-consent sheet (D7), Settings (§5), Help (§6) and Privacy & Security's data link. The wording
 // that PR-01 fixes lives in en.ts (added by T8); this file holds the labels around it. Merged into the
 // catalog in en.ts. No designer notes here: only words the person reads.
+import { SHOW_AI_READING_SWITCH } from '../../services/config/features';
+
 export const personalConsentStrings = {
   // ---- Personal details ----
   'personal.loadFailed': 'Couldn’t load your details. Check your connection and try again.',
@@ -73,7 +75,9 @@ export const personalConsentStrings = {
 
   // ---- Reading with AI reading off (D7): the existing Save Without Reading path ----
   'reading.offTitle': 'AI reading is off',
-  'reading.offBody': 'Your document will be saved without AI reading. You’ll type the details yourself. You can turn AI reading on in Settings, under Consent & permissions.',
+  'reading.offBody': SHOW_AI_READING_SWITCH
+    ? 'Your document will be saved without AI reading. You’ll type the details yourself. You can turn AI reading on in Settings, under Consent & permissions.'
+    : 'Your document will be saved without AI reading. You’ll type the details yourself.',
 
   // ---- Help (PR-01 §6) ----
   'help.contactSupportBody': 'Write to us and we will help you by email. The email carries only your reference, no health data.',

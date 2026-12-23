@@ -1,6 +1,8 @@
 // GENERATED from docs/phases/v2-10-specs/help-faq.md (Phase 10 T8). Do not edit by hand.
 import type { HelpArticle } from './helpArticles';
 
+import { SHOW_AI_READING_SWITCH } from '../../services/config/features';
+
 export const FAQ_ARTICLES: readonly HelpArticle[] = [
   {
     id: "faq-how-do-i-sign-in",
@@ -33,7 +35,7 @@ export const FAQ_ARTICLES: readonly HelpArticle[] = [
     title: "How do I read a document?",
     blocks: [
       { kind: "paragraph", text: "When you upload a document, Ayoreni can read it with AI and suggest details. The suggestions are drafts. Open the document, check each detail against the original, and confirm the ones that are right. Nothing is added to your record until you confirm it." },
-      { kind: "paragraph", text: "You can also type the details yourself. You can turn AI reading off in Settings, under Consent and permissions." },
+      { kind: "paragraph", text: SHOW_AI_READING_SWITCH ? "You can also type the details yourself. You can turn AI reading off in Settings, under Consent and permissions." : "You can also type the details yourself, or choose Save without AI when you add a document." },
   ],
   },
   {

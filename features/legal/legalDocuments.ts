@@ -1,5 +1,8 @@
 // GENERATED from docs/legal/*.md in ayoreni-docs (Phase 10 T8). Do not edit by hand.
+// Hand edit: the SHOW_AI_READING_SWITCH wording (also needed in the source .md before regenerating).
 // Bundled in the app until the lawyer’s review (D18). Every document is a draft (O2).
+
+import { SHOW_AI_READING_SWITCH } from '../../services/config/features';
 
 export type LegalBlock =
   | { kind: 'heading'; text: string }
@@ -108,7 +111,7 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
       { kind: "heading", text: "AI reading" },
       { kind: "paragraph", text: "Your consent includes reading the documents you add with AI. This is how Ayoreni scans a prescription or report." },
       { kind: "list", items: ["What is read: the pages of the documents you add for reading. Genetic reports are never sent. Anything printed on a page is read with it.", "Who reads it and where: Google’s Gemini AI service, today outside India. We plan to move this to Google’s Vertex AI in Mumbai and will update this page when we do.", "What you get: a draft. Nothing is added to your record until you check and confirm it."] },
-      { kind: "paragraph", text: "You can turn AI reading off on its own, in Settings, under Consent and permissions. Scanning then stops working: documents are saved without AI reading, and you type the details yourself. [Whether AI reading needs its own consent: to be decided by legal (O2).]" },
+      { kind: "paragraph", text: SHOW_AI_READING_SWITCH ? "You can turn AI reading off on its own, in Settings, under Consent and permissions. Scanning then stops working: documents are saved without AI reading, and you type the details yourself. [Whether AI reading needs its own consent: to be decided by legal (O2).]" : "If you don’t want a document read, choose Save without AI when you add it. To stop AI reading altogether, withdraw this consent, as described above. [Whether AI reading needs its own consent: to be decided by legal (O2).]" },
   ],
   },
   {
@@ -129,7 +132,7 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
       { kind: "heading", text: "When it can be wrong" },
       { kind: "paragraph", text: "AI can misread handwriting, blurred photos and unusual layouts. If a value is missing or unclear, Ayoreni leaves it blank or marks it. Check every detail against the original document." },
       { kind: "heading", text: "Turning it off" },
-      { kind: "paragraph", text: "You can turn AI reading off in Settings, under Consent and permissions. Scanning then stops working: your documents are saved without AI reading, and you type the details yourself." },
+      { kind: "paragraph", text: SHOW_AI_READING_SWITCH ? "You can turn AI reading off in Settings, under Consent and permissions. Scanning then stops working: your documents are saved without AI reading, and you type the details yourself." : "If you don’t want a document read, choose Save without AI when you add it. To stop AI reading altogether, withdraw your health data consent in Settings, under Consent and permissions. Your account is then deactivated." },
   ],
   },
   {
