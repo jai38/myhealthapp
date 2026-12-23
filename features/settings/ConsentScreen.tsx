@@ -1,4 +1,4 @@
-// Container for Consent & permissions (PR-01 §5.2, D7): reads GET /auth/account, turns AI reading on or off,
+// Container for Consent & permissions (PR-01 §5.2, D7): reads GET /auth/account, turns AI reading on or off (hidden: SHOW_AI_READING_SWITCH),
 // asks again for a newer consent text, and withdraws health data consent (which deactivates the account).
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { accountSecurity, type AccountSecurityClient } from '../../services/auth/account-security-client';
@@ -19,9 +19,10 @@ export interface ConsentScreenProps {
   client?: Pick<AccountSecurityClient, 'account' | 'setAiReading' | 'grantHealthDataConsent' | 'withdrawHealthDataConsent'>;
   readPermissions?: () => Promise<PhonePermissions>;
   openSettings?: () => void | Promise<void>;
+  showAiSwitch?: boolean;
 }
 
-export function ConsentScreen({ onBack, onWithdrawn, client = accountSecurity, readPermissions = readPhonePermissions, openSettings = openPhoneSettingsScreen }: ConsentScreenProps) {
+export function ConsentScreen({ onBack, onWithdrawn, client = accountSecurity, readPermissions = readPhonePermissions, openSettings = openPhoneSettingsScreen, showAiSwitch }: ConsentScreenProps) {
   const [load, setLoad] = useState<ConsentLoad>('loading');
   const [account, setAccount] = useState<Account | null>(null);
   const [permissions, setPermissions] = useState<PhonePermissions | null>(null);
@@ -108,6 +109,7 @@ export function ConsentScreen({ onBack, onWithdrawn, client = accountSecurity, r
       permissions={permissions}
       currentVersion={HEALTH_DATA_CONSENT_VERSION}
       aiWork={aiWork}
+      showAiSwitch={showAiSwitch}
       withdrawnOn={withdrawnOn}
       onWithdrawnOk={() => void onWithdrawn?.()}
       withdrawOpen={withdrawOpen}

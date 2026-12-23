@@ -3,6 +3,7 @@
 // Keys are typed through `StringKey` (see ./index.ts), so a missing key fails typecheck.
 // Placeholders use {name} and are filled by `t()`.
 
+import { SHOW_AI_READING_SWITCH } from '../../services/config/features';
 import { medicineStrings } from './medicines';
 import { reconcileStrings } from './reconcile';
 import { allergyStrings } from './allergies';
@@ -1066,8 +1067,12 @@ export const en = {
   'srx01.tipsBody': 'Lay the page flat in good light, with the whole page in the frame. Keep one document per record.',
   'srx01.continue': 'Continue',
   'srx01.aiOnLine': 'Read with AI: the pages are sent to Google Gemini to read them. You check what it found.',
-  'srx01.aiOffLine': 'AI reading is off, so the pages are not sent to Google. To have them read, switch it on in Settings, under Consent & permissions.',
-  'srx01.noAiLine': 'Save without AI: kept in your account only. You can turn AI reading on or off in Settings, under Consent & permissions.',
+  'srx01.aiOffLine': SHOW_AI_READING_SWITCH
+    ? 'AI reading is off, so the pages are not sent to Google. To have them read, switch it on in Settings, under Consent & permissions.'
+    : 'AI reading is off for your account, so the pages are not sent to Google.',
+  'srx01.noAiLine': SHOW_AI_READING_SWITCH
+    ? 'Save without AI: kept in your account only. You can turn AI reading on or off in Settings, under Consent & permissions.'
+    : 'Save without AI: kept in your account only.',
   'srx01.preparing': 'Preparing pages…',
   'srx01.cameraOff': 'Camera access is off. Turn it on in Settings, or choose a photo or file instead.',
   'srx01.photosOff': 'Photo access is off. Turn it on in Settings, or take a photo or choose a file instead.',

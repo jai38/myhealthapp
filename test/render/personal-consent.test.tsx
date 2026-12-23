@@ -153,7 +153,7 @@ describe('Consent & permissions', () => {
 
   for (const theme of THEMES) {
     it(`shows the version and date from the server, AI reading and the phone permissions in ${theme}`, async () => {
-      await render(wrap(theme, <ConsentScreen onBack={noop} client={consentClient() as never} readPermissions={perms} />));
+      await render(wrap(theme, <ConsentScreen showAiSwitch onBack={noop} client={consentClient() as never} readPermissions={perms} />));
       expect(await screen.findByTestId('consent-health-detail')).toHaveTextContent(`Version ${HEALTH_DATA_CONSENT_VERSION} · agreed on 5 Dec 2026`);
       expect(id('consent-terms-detail')).toHaveTextContent('Version 2026-11-terms-privacy-v1 · agreed on 5 Dec 2026');
       expect(id('consent-ai-switch').props.value).toBe(true);
@@ -163,10 +163,21 @@ describe('Consent & permissions', () => {
   }
 
   it('EG-01: no AI reading record means off: the switch reads off, and the line says how to turn it on', async () => {
-    await render(wrap('light', <ConsentScreen onBack={noop} client={consentClient({ ...ACCOUNT, aiReading: undefined }) as never} readPermissions={perms} />));
+    await render(wrap('light', <ConsentScreen showAiSwitch onBack={noop} client={consentClient({ ...ACCOUNT, aiReading: undefined }) as never} readPermissions={perms} />));
     await screen.findByTestId('consent-ai-switch');
     expect(id('consent-ai-switch').props.value).toBe(false);
     expect(id('consent-ai-detail')).toHaveTextContent(/Scanning won’t work.*Switch it on to scan again\./);
+  });
+
+  it('has no separate AI reading switch for an adult: one consent covers it, and Withdraw is still there', async () => {
+    const client = consentClient();
+    await render(wrap('light', <ConsentScreen onBack={noop} client={client as never} readPermissions={perms} />));
+    expect(await screen.findByTestId('consent-withdraw')).toBeTruthy();
+    expect(screen.queryByTestId('consent-ai-group')).toBeNull();
+    expect(screen.queryByTestId('consent-ai-switch')).toBeNull();
+    expect(screen.queryByText(en['consentPrefs.aiReading'])).toBeNull();
+    expect(client.setAiReading).not.toHaveBeenCalled();
+    for (const key of ['srx01.aiOffLine', 'srx01.noAiLine', 'reading.offBody'] as const) expect(en[key]).not.toMatch(/Settings|turn AI reading|switch it/i);
   });
 
   it('400 UNKNOWN_NOTICE_VERSION on Agree Again says to update the app', async () => {
@@ -196,7 +207,7 @@ describe('Consent & permissions', () => {
   it('after Agree Again the AI switch is read again: the new consent turns it on', async () => {
     const old = { ...ASK, healthDataConsent: { version: '2026-11-health-data-v1', recordedAt: '2026-11-02T08:30:00.000Z' }, aiReading: { enabled: false } };
     const client = consentClient(old);
-    await render(wrap('light', <ConsentScreen onBack={noop} client={client as never} readPermissions={perms} />));
+    await render(wrap('light', <ConsentScreen showAiSwitch onBack={noop} client={client as never} readPermissions={perms} />));
     await screen.findByTestId('consent-agree-again');
     expect(id('consent-ai-switch').props.value).toBe(false);
     client.account.mockResolvedValue({ ...old, aiReading: { enabled: true } });
@@ -246,7 +257,7 @@ describe('Consent & permissions', () => {
 
   it('turning AI reading off explains first, then saves it; turning it on is one tap', async () => {
     const client = consentClient();
-    await render(wrap('light', <ConsentScreen onBack={noop} client={client as never} readPermissions={perms} />));
+    await render(wrap('light', <ConsentScreen showAiSwitch onBack={noop} client={client as never} readPermissions={perms} />));
     await screen.findByTestId('consent-ai-switch');
     await act(async () => fireEvent(id('consent-ai-switch'), 'valueChange', false));
     expect(screen.getByText(en['consentPrefs.aiWithdrawBody'])).toBeTruthy();

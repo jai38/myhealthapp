@@ -1,5 +1,5 @@
 // Consent & permissions (PR-01 §5.2, Phase 10 T9): what the person agreed to and when (version and date exactly as
-// the server gives them, never guessed), Withdraw, the AI reading switch and the phone's permissions with Open
+// the server gives them, never guessed), Withdraw, the AI reading switch (only when SHOW_AI_READING_SWITCH) and the phone's permissions with Open
 // Settings. Views only: the container owns the calls.
 import React from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
@@ -9,6 +9,7 @@ import { PrimaryButton } from '../../design/components/Glass';
 import { space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
+import { SHOW_AI_READING_SWITCH } from '../../services/config/features';
 import type { Account } from '../../services/auth/phone-auth-client';
 import type { PhonePermission, PhonePermissions } from '../../services/security/phone-permissions';
 import { ErrorNote, InfoNote, LinkButton } from '../signin/SigninParts';
@@ -26,6 +27,8 @@ export interface ConsentViewProps {
   /** The consent text version this app holds. */
   currentVersion: string;
   aiWork: ConsentWork;
+  /** The separate AI reading switch: SHOW_AI_READING_SWITCH unless a test says otherwise. */
+  showAiSwitch?: boolean;
   /** After a withdrawal: the date the data is deleted ("5 Jan 2027"), shown before this phone signs out. */
   withdrawnOn?: string | null;
   onWithdrawnOk?: () => void;
@@ -127,31 +130,33 @@ export function ConsentView(p: ConsentViewProps) {
             </RowGroup>
           </View>
 
-          <View style={styles.stack}>
-            <SectionLabel>{t('consentPrefs.groupAi')}</SectionLabel>
-            <RowGroup testID="consent-ai-group">
-              <View style={styles.switchRow}>
-                <View style={styles.words}>
-                  <Text variant="bodyStrong" style={{ color: c.text.primary }}>
-                    {t('consentPrefs.aiReading')}
-                  </Text>
-                  <Text variant="caption" style={{ color: c.text.secondary }} testID="consent-ai-detail">
-                    {aiText}
-                  </Text>
+          {p.showAiSwitch ?? SHOW_AI_READING_SWITCH ? (
+            <View style={styles.stack}>
+              <SectionLabel>{t('consentPrefs.groupAi')}</SectionLabel>
+              <RowGroup testID="consent-ai-group">
+                <View style={styles.switchRow}>
+                  <View style={styles.words}>
+                    <Text variant="bodyStrong" style={{ color: c.text.primary }}>
+                      {t('consentPrefs.aiReading')}
+                    </Text>
+                    <Text variant="caption" style={{ color: c.text.secondary }} testID="consent-ai-detail">
+                      {aiText}
+                    </Text>
+                  </View>
+                  <Switch
+                    testID="consent-ai-switch"
+                    accessibilityLabel={t('consentPrefs.aiReading')}
+                    value={aiOn}
+                    disabled={p.aiWork === 'working'}
+                    onValueChange={p.onToggleAi}
+                    trackColor={{ true: c.action.blue, false: c.bg.divider }}
+                  />
                 </View>
-                <Switch
-                  testID="consent-ai-switch"
-                  accessibilityLabel={t('consentPrefs.aiReading')}
-                  value={aiOn}
-                  disabled={p.aiWork === 'working'}
-                  onValueChange={p.onToggleAi}
-                  trackColor={{ true: c.action.blue, false: c.bg.divider }}
-                />
-              </View>
-            </RowGroup>
-            {p.aiWork === 'failed' ? <ErrorNote testID="consent-ai-failed" body={t('consentPrefs.aiFailed')} /> : null}
-            {p.aiWork === 'outdated' ? <ErrorNote testID="consent-ai-outdated" body={t('notice.updateApp')} /> : null}
-          </View>
+              </RowGroup>
+              {p.aiWork === 'failed' ? <ErrorNote testID="consent-ai-failed" body={t('consentPrefs.aiFailed')} /> : null}
+              {p.aiWork === 'outdated' ? <ErrorNote testID="consent-ai-outdated" body={t('notice.updateApp')} /> : null}
+            </View>
+          ) : null}
 
           {p.permissions ? (
             <View style={styles.stack}>
