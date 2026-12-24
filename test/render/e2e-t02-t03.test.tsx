@@ -17,7 +17,7 @@ import { SigninFlow, type SigninDeps } from '../../features/signin/SigninFlow';
 import { MedicineRow } from '../../design/components/Glass/MedicineRow';
 import { EMPTY_S03 } from '../../features/signin/signinModel';
 import { EMPTY_S04, totalInchesText, validateS04 } from '../../features/healthProfile/healthProfileModel';
-import { amountIsValid, page2Missing, EMPTY_SCHEDULE_DRAFT } from '../../features/medicines/scheduleModel';
+import { amountIsValid, page2Missing, emptyDraft } from '../../features/medicines/scheduleModel';
 import { EMPTY_DRAFT, buildDoseUpdate, dayGroups, draftForDose, notDueYet } from '../../features/today/todayModel';
 import { authGateState } from '../../features/auth/authGate';
 import { ApiClient, ApiError } from '../../services/api/client';
@@ -177,7 +177,7 @@ describe('T03-05: an amount of zero is refused', () => {
 
 describe('T03-03: a medicine already being taken can start in the past', () => {
   it('is accepted for a new medicine', () => {
-    const draft = { ...EMPTY_SCHEDULE_DRAFT, how: 'whenNeeded' as const, start: { year: 2026, month: 11, day: 1 } };
+    const draft = { ...emptyDraft('2026-11-06'), how: 'whenNeeded' as const, start: { year: 2026, month: 11, day: 1 } };
     expect(page2Missing(draft, '2026-11-06', { pastStartAllowed: true })).toBeNull();
   });
 });
