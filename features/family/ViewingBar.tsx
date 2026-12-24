@@ -47,7 +47,7 @@ export function ViewingBarView({ name, viewOnly, child = false, onSwitchBack, to
           {viewOnly ? t('fam.access.VIEW') : t('fam.access.FULL')}
         </Text>
       </View>
-      <Pressable testID="viewing-bar-back" accessibilityRole="button" accessibilityLabel={t('fam.switchBackLabel')} onPress={onSwitchBack} style={[styles.back, { backgroundColor: viewingBar.pillBg }]}>
+      <Pressable testID="viewing-bar-back" accessibilityRole="button" accessibilityLabel={t('fam.switchBackLabel')} onPress={onSwitchBack} hitSlop={{ top: 8, bottom: 8 }} style={[styles.back, { backgroundColor: viewingBar.pillBg }]}>
         <Text variant="chip" numberOfLines={1} style={{ color: viewingBar.pillText, fontSize: 13, lineHeight: 18 }}>
           {t('fam.switchBack')}
         </Text>

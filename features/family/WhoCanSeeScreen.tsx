@@ -263,6 +263,6 @@ function ChangeSheet({ entry, installId, onClose, onSaved }: { entry: AccessEntr
 const styles = StyleSheet.create({
   empty: { gap: space.sm, paddingVertical: space.xl },
   stack: { gap: space.sm },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md },
   sheet: { gap: space.md, paddingBottom: space.md },
 });

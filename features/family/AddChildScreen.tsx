@@ -22,6 +22,8 @@ import { CHILD_RELATIONS, CallThemFields, DobPicker, todayParts } from './Family
 import type { FamilyNav } from './familyNav';
 import { FAMILY_NOTICE_VERSION, errorCode, familyErrorText, isChildDob, isoDate, type DateParts } from './familyModel';
 import { useCurrentProfile } from './CurrentProfileProvider';
+import { useDiscardGuard } from '../shell/useDiscardGuard';
+import { useHardwareBack } from '../shell/useHardwareBack';
 
 type Gender = 'MALE' | 'FEMALE' | 'OTHER' | 'SELF_DESCRIBE' | 'PREFER_NOT_TO_SAY';
 
@@ -70,6 +72,11 @@ export function AddChildScreen({ nav, now = Date.now, installId = getInstallId, 
   const [fatal, setFatal] = useState<string | null>(null);
   const errors = childDetailErrors(form, today);
   const detailsOk = Object.keys(errors).length === 0 && form.declared;
+  // Typed and not yet created: leaving from the questions asks first (T11-21). From the code step, Back is one step.
+  const dirty = !created && JSON.stringify(form) !== JSON.stringify(EMPTY_CHILD);
+  const guard = useDiscardGuard(dirty, nav.back);
+  const onBack = created ? nav.toManage : step === 2 ? () => setStep(1) : guard.back;
+  useHardwareBack(onBack);
   const err = (f: ChildField) => (shown ? (errors[f] ?? null) : null);
 
   if (created) {
@@ -119,7 +126,7 @@ export function AddChildScreen({ nav, now = Date.now, installId = getInstallId, 
     <FamilyScreen
       testID="add-child"
       title={step === 1 ? t('fam.child.title') : t('fam.child.stepCode')}
-      onBack={step === 1 ? nav.back : () => setStep(1)}
+      onBack={onBack}
       footer={
         step === 1 ? (
           <PrimaryButton
@@ -191,6 +198,7 @@ export function AddChildScreen({ nav, now = Date.now, installId = getInstallId, 
           onConfirm={submit}
         />
       ) : null}
+      {guard.sheet}
     </FamilyScreen>
   );
 }

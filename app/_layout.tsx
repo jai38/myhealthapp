@@ -252,6 +252,8 @@ function RootLayoutContent() {
                   <Stack.Screen name="notification-centre" options={{ headerShown: false }} />
                   <Stack.Screen name="medicine-reminders" options={{ headerShown: false }} />
                   <Stack.Screen name="reminders-help" options={{ headerShown: false }} />
+                  <Stack.Screen name="personal-details" options={{ headerShown: false }} />
+                  <Stack.Screen name="reconcile/[id]" options={{ headerShown: false }} />
                   <Stack.Screen name="change-number" options={{ headerShown: false }} />
                   <Stack.Screen name="manage-profiles" options={{ headerShown: false }} />
                   <Stack.Screen name="family-add-adult" options={{ headerShown: false }} />

@@ -1,6 +1,7 @@
 // PR-02 Screen C (add or edit an entry) and the one-reaction form (Plan v2 Phase 7 T3). Views only:
 // the container in Allergies.tsx owns the data and the saves. Nothing is preselected: the person
 // chooses what kind and how sure (rule 13), and a reaction's date stays empty unless they give it.
+import { useHardwareBack } from '../shell/useHardwareBack';
 import { saveErrorText } from '../../services/api/save-error';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -153,6 +154,7 @@ export interface AllergyFormViewProps {
 }
 
 export function AllergyFormView(p: AllergyFormViewProps) {
+  useHardwareBack(p.onBack);
   const { color: c } = useTheme();
   const { draft } = p;
   const editing = draft.editingId !== null;
@@ -359,6 +361,7 @@ export interface ReactionFormViewProps {
 }
 
 export function ReactionFormView(p: ReactionFormViewProps) {
+  useHardwareBack(p.onBack);
   const { color: c } = useTheme();
   const editing = p.draft.id !== null;
   const saving = p.work === 'saving';

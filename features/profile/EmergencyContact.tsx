@@ -29,6 +29,7 @@ import { ErrorNote, Field, FieldLabel, InfoNote, LinkButton } from '../signin/Si
 import { DetailLayout, LoadFailed, LoadingBlock, StaleNote } from './ProfileParts';
 import { EMPTY_CONTACT, canSaveContact, contactBody, contactDraftFrom, type ContactDraft } from './profileModel';
 import { useResource } from './useResource';
+import { useDiscardGuard } from '../shell/useDiscardGuard';
 
 type Work = 'idle' | 'saving' | 'failed';
 export type PickResult = 'none' | 'filled' | 'noNumber' | 'failed';
@@ -251,6 +252,10 @@ export function EmergencyContactScreen({ onBack, store = emergencyContactStore, 
     }
   };
 
+  // Typed or picked, and not what is saved: Back asks first (T11-21).
+  const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(resource.data ? contactDraftFrom(resource.data.contact) : EMPTY_CONTACT);
+  const guard = useDiscardGuard(dirty, onBack);
+
   const save = async () => {
     setWork('saving');
     setPhoneInvalid(false);
@@ -289,11 +294,12 @@ export function EmergencyContactScreen({ onBack, store = emergencyContactStore, 
   };
 
   return (
+    <>
     <EmergencyContactView
       state={resource.data}
       failed={resource.failed}
       onRetry={resource.reload}
-      onBack={onBack}
+      onBack={guard.back}
       draft={shown}
       onDraftChange={(next) => {
         setWork('idle');
@@ -320,6 +326,8 @@ export function EmergencyContactScreen({ onBack, store = emergencyContactStore, 
         </>
       }
     />
+    {guard.sheet}
+    </>
   );
 }
 

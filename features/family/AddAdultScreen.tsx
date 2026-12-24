@@ -21,6 +21,7 @@ import { ADULT_RELATIONS, CallThemFields, PhoneField, shareInvite } from './Fami
 import type { FamilyNav } from './familyNav';
 import { familyErrorText } from './familyModel';
 import { useCurrentProfile } from './CurrentProfileProvider';
+import { useDiscardGuard } from '../shell/useDiscardGuard';
 
 export function AddAdultScreen({ nav, share = shareInvite }: { nav: FamilyNav; share?: (text: string) => Promise<boolean> }) {
   const { color: c } = useTheme();
@@ -39,6 +40,10 @@ export function AddAdultScreen({ nav, share = shareInvite }: { nav: FamilyNav; s
   const own = authService.getSession()?.phone;
   const isOwnNumber = parsed !== null && !!own && own.replace(/\D/g, '').endsWith(parsed.e164.replace(/\D/g, '').slice(-10));
   const ready = parsed !== null && callName.trim() !== '' && level !== null && !isOwnNumber;
+
+  // Typed and not yet sent: Back asks first (T11-21).
+  const dirty = !reply && (phone.trim() !== '' || callName.trim() !== '' || relation !== null || level !== null);
+  const guard = useDiscardGuard(dirty, nav.back);
 
   const send = async () => {
     if (!parsed || !level || busy || !ready) return;
@@ -87,7 +92,7 @@ export function AddAdultScreen({ nav, share = shareInvite }: { nav: FamilyNav; s
     <FamilyScreen
       testID="add-adult"
       title={t('fam.adult.title')}
-      onBack={nav.back}
+      onBack={guard.back}
       footer={<PrimaryButton testID="add-adult-send" label={busy ? t('fam.adult.sending') : t('fam.adult.send')} onPress={() => void send()} disabled={!ready || busy} />}
     >
       <CallThemFields testID="add-adult" name={callName} onName={setCallName} relation={relation} onRelation={setRelation} options={ADULT_RELATIONS} />
@@ -97,6 +102,7 @@ export function AddAdultScreen({ nav, share = shareInvite }: { nav: FamilyNav; s
         <AccessPicker testID="add-adult-level" value={level} onChange={setLevel} />
       </View>
       {error ? <ErrorNote body={error} testID="add-adult-error" /> : null}
+      {guard.sheet}
     </FamilyScreen>
   );
 }

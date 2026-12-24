@@ -1,7 +1,7 @@
 // Shared parts for the Profile tab and its detail screens (PR-01 to PR-03). Each reads
 // useTheme(), so every screen draws light or dark. Plain words only: no colour or icon is ever
 // chosen from a health value (D3, rule 13).
-import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
+import { STACK_AT_FONT_SCALE, useCrampedRow, useFontScale } from '../../design/useFontScale';
 import React from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GlassCard } from '../../design/components/Glass';
@@ -129,7 +129,7 @@ export interface NavRowProps {
 export function NavRow({ tone = 'blue', title, subtitle, value, valueMissing, icon, onPress, testID, accessibilityLabel, subtitleTone = 'plain', destructive = false, addPill }: NavRowProps) {
   // At large text a value beside its label leaves the label one letter wide (T4-02): it goes underneath.
   const { width } = useWindowDimensions();
-  const stacked = useFontScale() >= STACK_AT_FONT_SCALE;
+  const stacked = useCrampedRow();
   // A value beside an "Add" pill leaves the label too little on a phone: the value goes under it.
   const valueBelow = stacked || (addPill !== undefined && width < NARROW_ROW_WIDTH);
   const { color: c } = useTheme();

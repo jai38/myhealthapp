@@ -127,7 +127,7 @@ function Block({ block, index }: { block: HelpBlock; index: number }) {
 
 const styles = StyleSheet.create({
   stack: { gap: space.xs },
-  reference: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  reference: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   list: { gap: space.xs },
   item: { flexDirection: 'row', gap: space.sm },
   itemText: { flex: 1 },

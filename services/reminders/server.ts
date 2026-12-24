@@ -2,6 +2,7 @@
 // (api.md, "This phone: /auth/devices/current/*" and "check-reminder"). Called once from the root layout.
 // Phone-session-only routes answer 404 for any other token: that means "not available", never an error state.
 // No medicine name, no patient id and no token value is logged or sent beyond what each route takes.
+import { Platform } from 'react-native';
 import { z } from 'zod';
 import { ApiError, api as defaultApi, type ApiClient } from '../api/client';
 import { setCheckReminderSink } from './checkReminder';
@@ -17,7 +18,7 @@ const wrap = <S extends z.ZodTypeAny>(schema: S) => z.object({ data: schema });
 
 const isNotAvailable = (e: unknown): boolean => e instanceof ApiError && e.statusCode === 404;
 
-export function createDeviceRemindersSource(client: Pick<ApiClient, 'get' | 'put'> = defaultApi): DeviceRemindersSource {
+export function createDeviceRemindersSource(client: Pick<ApiClient, 'get' | 'put'> = defaultApi, os?: string): DeviceRemindersSource {
   /** null when the route is not available for this session (404). Other failures throw, and the caller decides. */
   async function read(): Promise<DeviceReminders | null> {
     try {
@@ -35,7 +36,7 @@ export function createDeviceRemindersSource(client: Pick<ApiClient, 'get' | 'put
       throw e;
     }
   }
-  return {
+  const source: DeviceRemindersSource = {
     // Not available means no per-phone setting exists: this phone rings.
     isOn: async () => (await read())?.remindersEnabled ?? true,
     setOn: (on) => write({ enabled: on }),
@@ -47,10 +48,16 @@ export function createDeviceRemindersSource(client: Pick<ApiClient, 'get' | 'put
       return (r.ringsOn.model && r.ringsOn.model.trim()) || r.ringsOn.name;
     },
   };
+  // A browser cannot ring: it never writes the setting, so signing in on the web leaves the phone's reminders alone.
+  if (os === 'web') {
+    delete source.setOn;
+    delete source.claim;
+  }
+  return source;
 }
 
-export function connectReminderServer(client: ApiClient = defaultApi): void {
-  setDeviceRemindersSource(createDeviceRemindersSource(client));
+export function connectReminderServer(client: ApiClient = defaultApi, os: string = Platform.OS): void {
+  setDeviceRemindersSource(createDeviceRemindersSource(client, os));
   // D9: the Expo push token, for account alerts only. A 404 (not a phone session) is not an error.
   setPushTokenSink({
     register: async ({ token, platform }) => {

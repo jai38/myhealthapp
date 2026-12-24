@@ -7,17 +7,19 @@ import { RouterTabBar } from '../../features/shell/RouterTabBar';
 import type { RouterTabBarProps } from '../../features/shell/RouterTabBar';
 import { ScreenHeader } from '../../features/shell/ScreenHeader';
 import { shellTabs } from '../../features/shell/tabs';
+import { sceneStyleFor } from '../../features/shell/sceneStyle';
+import { Platform } from 'react-native';
 
 export default function TabLayout() {
   return (
     <TabBarClearanceProvider>
     <Tabs
       tabBar={(props) => <RouterTabBar {...(props as unknown as RouterTabBarProps)} />}
-      screenOptions={{
+      screenOptions={({ navigation }) => ({
         // The mesh is drawn behind the whole tab stack screen; the scene and header leave it showing.
-        sceneStyle: { backgroundColor: 'transparent' },
+        sceneStyle: sceneStyleFor(Platform.OS, navigation.isFocused()),
         header: ({ options }) => <ScreenHeader title={String(options.title ?? '')} />,
-      }}
+      })}
     >
       {shellTabs.map((tab) => (
         <Tabs.Screen
