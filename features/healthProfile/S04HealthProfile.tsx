@@ -3,6 +3,7 @@
 //
 // Allergies are stored only. Nothing here colours, ranks or warns about them, Severe included:
 // severity is plain text (06 brief, hard rule 4).
+import { saveErrorText } from '../../services/api/save-error';
 import { maxFontScaleFor } from '../../design/typography';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
@@ -106,7 +107,7 @@ export function S04HealthProfile(props: S04Props) {
       testID="s04"
       footer={
         <View style={styles.footer}>
-          {status === 'saveFailed' ? <ErrorNote testID="s04-save-failed" body={t('s04.saveFailed')} /> : null}
+          {status === 'saveFailed' ? <ErrorNote testID="s04-save-failed" body={saveErrorText('s04.saveFailed')} /> : null}
           <PrimaryButton
             testID="s04-continue"
             label={saving ? t('s04.saving') : onboarding ? t('s04.continue') : t('s04.save')}
@@ -568,7 +569,7 @@ function SavedAllergy({ allergy, ...props }: S04Props & { allergy: Allergy }) {
           <Text variant="caption" style={{ color: c.text.secondary }}>
             {t('s04.removeBody')}
           </Text>
-          {props.removeFailed ? <ErrorNote testID="s04-remove-failed" body={t('s04.allergyRemoveFailed')} /> : null}
+          {props.removeFailed ? <ErrorNote testID="s04-remove-failed" body={saveErrorText('s04.allergyRemoveFailed')} /> : null}
           <View style={styles.confirmButtons}>
             <View style={styles.flex}>
               <Button label={t('common.cancel')} variant="secondary" onPress={props.onCancelRemove} fullWidth testID={`s04-remove-cancel-${allergy.id}`} />
@@ -679,7 +680,7 @@ function AllergyForm(props: S04Props) {
         />
       </View>
 
-      {allergySave === 'failed' ? <ErrorNote testID="s04-allergy-failed" body={t('s04.allergySaveFailed')} /> : null}
+      {allergySave === 'failed' ? <ErrorNote testID="s04-allergy-failed" body={saveErrorText('s04.allergySaveFailed')} /> : null}
 
       <Pressable
         testID="s04-save-allergy"

@@ -2,6 +2,9 @@
 // data. "Check what your doctors wrote" is a card with a count and Review, shown only when something
 // waits; it opens Screen C. Current rows sort by name, Not sure rows sit with Current, Past collapses
 // over 3, Removed is collapsed at the bottom with Restore. Nothing here diagnoses, explains or ranks.
+import { saveErrorText } from '../../services/api/save-error';
+import { useCanWrite } from '../family/CurrentProfileProvider';
+import { ViewOnlyNote } from '../family/ViewOnlyGate';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '../../design/components/Actions/Button';
@@ -41,6 +44,7 @@ export interface ConditionsListViewProps {
 export function ConditionsListView(p: ConditionsListViewProps) {
   const { color: c } = useTheme();
   const list = p.list;
+  const canWrite = useCanWrite();
   const stale = p.failed && list !== null;
   const empty = list !== null && list.current.length === 0 && list.past.length === 0;
   const pastCollapsed = list !== null && list.past.length > PAST_COLLAPSE_AFTER;
@@ -51,7 +55,7 @@ export function ConditionsListView(p: ConditionsListViewProps) {
       lead={t('con.subtitle')}
       onBack={p.onBack}
       action={
-        <Pressable testID="con-add" accessibilityRole="button" accessibilityLabel={t('con.form.addTitle')} onPress={p.onAdd} style={styles.addTop} hitSlop={8}>
+        !canWrite ? undefined : <Pressable testID="con-add" accessibilityRole="button" accessibilityLabel={t('con.form.addTitle')} onPress={p.onAdd} style={styles.addTop} hitSlop={8}>
           <Text variant="bodyStrong" style={{ color: c.text.link }}>
             {t('con.add')}
           </Text>
@@ -60,6 +64,7 @@ export function ConditionsListView(p: ConditionsListViewProps) {
     >
       {p.offline && list ? <InfoNote testID="con-offline" body={t('con.offline')} /> : null}
       {stale && !p.offline ? <StaleNote onRetry={p.onRetry} /> : null}
+      {!canWrite ? <ViewOnlyNote /> : null}
 
       {list === null ? (
         p.failed ? (
@@ -69,7 +74,7 @@ export function ConditionsListView(p: ConditionsListViewProps) {
         )
       ) : (
         <>
-          {list.toReview > 0 ? <FoundCard count={list.toReview} onReview={p.onReview} /> : null}
+          {canWrite && list.toReview > 0 ? <FoundCard count={list.toReview} onReview={p.onReview} /> : null}
 
           {empty ? (
             <GlassCard testID="con-empty" style={styles.stack}>
@@ -79,8 +84,8 @@ export function ConditionsListView(p: ConditionsListViewProps) {
               <Text variant="body" style={{ color: c.text.secondary }}>
                 {t('con.empty.body')}
               </Text>
-              <Button testID="con-empty-add" label={t('con.empty.addCondition')} variant="primary" fullWidth onPress={p.onAdd} />
-              <Button testID="con-empty-add-record" label={t('con.empty.addRecord')} variant="secondary" fullWidth onPress={p.onAddRecord} />
+              {canWrite ? <Button testID="con-empty-add" label={t('con.empty.addCondition')} variant="primary" fullWidth onPress={p.onAdd} /> : null}
+              {canWrite ? <Button testID="con-empty-add-record" label={t('con.empty.addRecord')} variant="secondary" fullWidth onPress={p.onAddRecord} /> : null}
             </GlassCard>
           ) : null}
 
@@ -118,7 +123,7 @@ export function ConditionsListView(p: ConditionsListViewProps) {
             </View>
           ) : null}
 
-          {!empty ? <AddBar testID="con-add-bar" label={t('con.form.addTitle')} onPress={p.onAdd} /> : null}
+          {canWrite && !empty ? <AddBar testID="con-add-bar" label={t('con.form.addTitle')} onPress={p.onAdd} /> : null}
 
           {list.removed.length > 0 ? (
             <View style={styles.stack} testID="con-removed">
@@ -210,6 +215,7 @@ export function ConditionRowView({ row, onPress }: { row: ConditionRow; onPress:
 
 function RemovedRowView({ row, onRestore, busy, disabled, failed }: { row: RemovedRow; onRestore: () => void; busy: boolean; disabled: boolean; failed: boolean }) {
   const { color: c } = useTheme();
+  const canWrite = useCanWrite();
   return (
     <View style={styles.removedRow} testID={`con-removed-${row.id}`}>
       <View style={styles.rowText}>
@@ -221,11 +227,11 @@ function RemovedRowView({ row, onRestore, busy, disabled, failed }: { row: Remov
         </Text>
         {failed ? (
           <Text variant="caption" accessibilityRole="alert" style={{ color: c.text.error }} testID={`con-restore-failed-${row.id}`}>
-            {t('con.restoreFailed')}
+            {saveErrorText('con.restoreFailed')}
           </Text>
         ) : null}
       </View>
-      <Button testID={`con-restore-${row.id}`} label={busy ? t('con.restoring') : t('con.restore')} variant="secondary" onPress={onRestore} disabled={disabled} />
+      {canWrite ? <Button testID={`con-restore-${row.id}`} label={busy ? t('con.restoring') : t('con.restore')} variant="secondary" onPress={onRestore} disabled={disabled} /> : null}
     </View>
   );
 }

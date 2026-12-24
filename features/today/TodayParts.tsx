@@ -129,6 +129,7 @@ export function DoseRow({
       detail={doseDetail({ strength: dose.strength, amount: doseAmount(dose), time: zone ? shownDoseTime(dose, zone).time : clock(dose.displayTime) })}
       form={medicineFormFor(dose.form)}
       supplement={dose.kind === 'supplement'}
+      reaction={dose.reactionOnRecord ? t('med.flag.reaction') : undefined}
       state={doseState(dose)}
       formatTime={formatTime}
       hint={dose.status === 'NOT_CONFIRMED' && canOpenDoseUpdate(dose) ? t('today.tapToUpdate') : undefined}
@@ -212,7 +213,7 @@ export function CompactRow({ row, onOpen }: { row: TodayCompact; onOpen: (row: T
     <Pressable
       testID={`today-compact-${row.courseId}`}
       accessibilityRole="button"
-      accessibilityLabel={`${row.nameAsWritten}. ${t('today.compactOpen')}`}
+      accessibilityLabel={`${row.nameAsWritten}. ${row.reactionOnRecord ? `${t('med.flag.reaction')}. ` : ''}${t('today.compactOpen')}`}
       onPress={() => onOpen(row)}
       style={({ pressed }) => [styles.compact, pressed && { opacity: 0.7 }]}
     >
@@ -226,6 +227,11 @@ export function CompactRow({ row, onOpen }: { row: TodayCompact; onOpen: (row: T
         <Text variant="callout" tabular style={{ color: c.text.secondary }} testID={`today-compact-${row.courseId}-line`}>
           {[t(line.key, line.params), next, needs].filter((x): x is string => x !== null).join(' · ')}
         </Text>
+        {row.reactionOnRecord ? (
+          <Text variant="chip" style={{ color: c.dose.notConfirmed.fg }} testID={`today-compact-${row.courseId}-reaction`}>
+            {t('med.flag.reaction')}
+          </Text>
+        ) : null}
       </View>
       <Icon name="chevron-forward" size="md" color={c.text.secondary} />
     </Pressable>

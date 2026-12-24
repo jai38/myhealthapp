@@ -3,6 +3,7 @@
 // tools (Rotate, Crop, Retake, Remove), the numbered page strip with Add Page, and Continue pinned at the bottom,
 // which shows the upload's progress with Stop under it. A view: CaptureFlow owns the pages and the upload.
 // Nothing is classified or read here (S-RX-02 §3 "Not on this screen"). No page, name or size is logged (rule 8).
+import { useCurrentProfile } from '../family/CurrentProfileProvider';
 import React, { useRef, useState } from 'react';
 import { Image, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
@@ -80,6 +81,7 @@ export interface ReviewDocumentProps {
 }
 
 export function ReviewDocument(p: ReviewDocumentProps) {
+  const { isManaged } = useCurrentProfile();
   const { color: c } = useTheme();
   const pdf = isPdf(p.selection);
   const pages = p.selection.pages;
@@ -109,7 +111,7 @@ export function ReviewDocument(p: ReviewDocumentProps) {
             <Icon name="person-outline" size="sm" color={c.action.blue} />
           </View>
           <Text variant="callout" style={{ color: c.text.primary }}>
-            {p.name ? t('srx01.for', { name: p.name }) : t('srx01.forNoName')}
+            {isManaged && p.name ? t('fam.forName', { name: p.name }) : p.name ? t('srx01.for', { name: p.name }) : t('srx01.forNoName')}
           </Text>
         </View>
 

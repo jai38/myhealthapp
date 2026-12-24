@@ -4,6 +4,7 @@
 // Photos taken here stay inside the app: the picker's camera hands back a file in the app's own
 // cache and writes nothing to the gallery or photo library (Phase 4 D4). Those cache copies are
 // deleted when the person discards or the record is made (`removeLocalCopies`).
+import { fetchWithTimeout } from '../../services/api/fetchWithTimeout';
 import * as Crypto from 'expo-crypto';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
@@ -25,6 +26,8 @@ export type PickOutcome =
   | { kind: 'cancelled' }
   | { kind: 'denied' }
   | { kind: 'problem'; problem: FileProblem; pages?: number };
+
+const UPLOAD_TIMEOUT_MS = 180_000;
 
 export async function readBytes(uri: string): Promise<Uint8Array> {
   const response = await fetch(uri);
@@ -181,7 +184,8 @@ export const deviceUploadDeps: UploadDeps = {
   readBytes,
   sha256: async (bytes) => toHex(await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, bytes as Uint8Array<ArrayBuffer>)),
   async put(url, bytes, mimeType, headers) {
-    const response = await fetch(url, { method: 'PUT', headers: putHeaders(mimeType, headers), body: bytes as unknown as BodyInit });
+    // A longer limit than a normal call: a large page on a slow line (T08-05).
+    const response = await fetchWithTimeout(url, { method: 'PUT', headers: putHeaders(mimeType, headers), body: bytes as unknown as BodyInit }, UPLOAD_TIMEOUT_MS);
     if (!response.ok) throw new UploadPutError(response.status);
   },
 };

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Stack } from 'expo-router';
-import { tabStackLayout } from '../../../features/shell/tabStackLayout';
+import { rootScreenOptions, tabStackLayout, tabStackScreenOptions } from '../../../features/shell/tabStackLayout';
+import { useTheme } from '../../../design/theme';
 import { ProfileHeader } from '../../../features/profile/ProfileHeader';
 
 // The Profile tab's own stack (D6): Health Details, Emergency contact, Privacy & Security, Notifications,
@@ -14,9 +15,10 @@ export const unstable_settings = { initialRouteName: 'profile' };
 const screenLayout = tabStackLayout('profile');
 
 export default function ProfileStack() {
+  const { color } = useTheme();
   return (
-    <Stack screenLayout={screenLayout} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}>
-      <Stack.Screen name="profile" options={{ headerShown: true, header: () => <ProfileHeader /> }} />
+    <Stack screenLayout={screenLayout} screenOptions={tabStackScreenOptions(color.bg.screen)}>
+      <Stack.Screen name="profile" options={{ ...rootScreenOptions, headerShown: true, header: () => <ProfileHeader /> }} />
     </Stack>
   );
 }

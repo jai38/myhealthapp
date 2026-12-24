@@ -39,6 +39,7 @@ export function TypedCheck(p: CheckViewProps) {
   const sectionItems = (s: ReviewSection) => all.filter((i) => i.group === s.group.group && s.group.kinds.some((x) => x.kind === i.kind));
   const outstanding =
     (details ? isUnresolved(details.state) : false) ||
+    review.sections.some((s) => !!s.emptyKey && impressionOpen(p, s, sectionItems(s))) ||
     review.sections.some((s) => blocking(s) && (sectionItems(s).some((i) => isUnresolved(i.state)) || (s.group.required && ['unreadable', 'unable', 'removedAll', 'empty', 'none'].includes(sectionView(p.reading, s.group.group).kind))));
 
   return (
@@ -87,6 +88,40 @@ function RestrictedNotice() {
   );
 }
 
+/** A required kind that is not on the record and that the person has not answered "none" for (imaging Impression). */
+function impressionOpen(p: CheckViewProps, s: ReviewSection, items: ReadingItem[]): boolean {
+  const kind = s.group.kinds[0]!.kind;
+  return items.length === 0 && p.reading.sections[s.group.group]?.kindDecisions?.[kind] !== 'none';
+}
+
+/** "No impression on this report": That's right, There is one, or Unable to Verify. */
+function EmptyKind({ s, p }: { s: ReviewSection; p: CheckViewProps }) {
+  const { color: c } = useTheme();
+  const kind = s.group.kinds[0]!.kind;
+  const section = p.reading.sections[s.group.group];
+  const decision = section?.kindDecisions?.[kind] ?? null;
+  const unreadable = section?.found === 'unreadable';
+  return (
+    <GlassCard testID={`group-${s.id}-empty`} style={styles.card}>
+      <Text variant="bodyStrong" style={{ color: c.text.primary }}>
+        {t(decision === 'none' ? 'reading.imaging.noneConfirmed' : decision === 'unable' ? 'reading.imaging.unableMarked' : unreadable ? 'reading.section.unreadable' : s.emptyKey!)}
+      </Text>
+      {decision !== 'none' ? (
+        <Text variant="caption" style={{ color: c.text.secondary }} testID={`group-${s.id}-to-check`}>
+          {t('reading.imaging.toCheck')}
+        </Text>
+      ) : null}
+      {decision !== 'none' && !unreadable ? (
+        <Button testID={`group-${s.id}-none-right`} label={t('reading.imaging.thatsRight')} loading={p.busy} fullWidth onPress={() => p.onDecide(s.group.group, 'none', kind)} />
+      ) : null}
+      <Button testID={`group-${s.id}-there-is`} label={t('reading.imaging.thereIsOne')} variant="secondary" fullWidth onPress={() => p.onAdd(s.group)} />
+      {decision === null ? (
+        <Button testID={`group-${s.id}-unable-btn`} label={t('reading.meds.unableBtn')} variant="secondary" loading={p.busy} fullWidth onPress={() => p.onDecide(s.group.group, 'unable', kind)} />
+      ) : null}
+    </GlassCard>
+  );
+}
+
 // ---- One section ----------------------------------------------------------------------------------------------
 
 function SectionView({ s, p, items, everything, details }: { s: ReviewSection; p: CheckViewProps; items: ReadingItem[]; everything: boolean; details: ReadingItem | undefined }) {
@@ -97,27 +132,27 @@ function SectionView({ s, p, items, everything, details }: { s: ReviewSection; p
   const sectionOpen = required && view.kind !== 'items' && view.kind !== 'noneConfirmed';
   const shownItems = everything ? items : items.filter((i) => isUnresolved(i.state));
   // Continue Verification shows only what is outstanding; optional text never keeps a record pending.
-  if (!everything && (optional || (shownItems.length === 0 && !sectionOpen))) return null;
   const noImpression = !!s.emptyKey && items.length === 0;
+  const kindOpen = noImpression && impressionOpen(p, s, items);
+  if (!everything && !kindOpen && (optional || (shownItems.length === 0 && !sectionOpen))) return null;
+  // Several sections can show one group (imaging content, hospital notes): its "couldn't read" card is drawn once, and
+  // not at all beside the Impression card that already says it.
+  const siblings = TYPE_REVIEWS[p.type].sections.filter((x) => x.group.group === s.group.group);
+  const ownsNote = siblings[0]!.id === s.id && !noImpression;
+  // The optional card offers Add itself, so the Add row is not repeated under it.
+  const couldNotRead = !required && (view.kind === 'unreadable' || view.kind === 'unable');
   const caption = s.writtenBy ? writtenByLine(s.writtenBy, details, formatDocumentDate) : null;
 
   const body = (
     <View style={styles.group} testID={`group-${s.id}`}>
       {!s.collapsed ? <SectionHead s={s} count={items.length} /> : null}
       {s.noteKey && items.length > 0 ? <InlineNote testID={`group-${s.id}-note`} text={t(s.noteKey)} /> : null}
-      {noImpression ? (
-        <GlassCard testID={`group-${s.id}-empty`} style={styles.card}>
-          <Text variant="bodyStrong" style={{ color: c.text.primary }}>
-            {t(s.emptyKey!)}
-          </Text>
-          <Button testID={`group-${s.id}-there-is`} label={t('reading.imaging.thereIsOne')} variant="secondary" fullWidth onPress={() => p.onAdd(s.group)} />
-        </GlassCard>
-      ) : null}
+      {noImpression ? <EmptyKind s={s} p={p} /> : null}
       <Items s={s} p={p} items={shownItems} caption={caption} />
-      {everything || sectionOpen ? (
-        <SectionNote group={s.group} required={required} view={view} copy={COPY[s.group.group] ?? 'meds'} busy={p.busy} onDecide={p.onDecide} onAdd={() => p.onAdd(s.group)} />
+      {(everything || sectionOpen) && ownsNote ? (
+        <SectionNote canAdd={!s.noAdd} group={s.group} required={required} view={view} copy={COPY[s.group.group] ?? 'meds'} busy={p.busy} onDecide={p.onDecide} onAdd={() => p.onAdd(s.group)} />
       ) : null}
-      {everything && !s.noAdd && s.display !== 'results' && !noImpression && !(required && view.kind !== 'items' && view.kind !== 'noneConfirmed') ? <AddRow testID={`group-${s.id}-add`} onPress={() => p.onAdd(s.group)} /> : null}
+      {everything && !s.noAdd && s.display !== 'results' && !noImpression && !couldNotRead && !(required && view.kind !== 'items' && view.kind !== 'noneConfirmed') ? <AddRow testID={`group-${s.id}-add`} onPress={() => p.onAdd(s.group)} /> : null}
     </View>
   );
   if (s.collapsed) {

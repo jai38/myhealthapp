@@ -3,6 +3,7 @@
 // Nothing is pre-filled that the person did not choose: dose times start empty (B1, D5), the
 // "every few hours" from and to start empty. The reminders switch starts on; permission is asked at Confirm. The reaction
 // warning for a recorded reaction is Phase 7; `reactionSlot` is its hook and is empty here.
+import { useCurrentProfile } from '../family/CurrentProfileProvider';
 import { KeyboardAvoider } from '../../design/components/Containers/KeyboardAvoider';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -222,6 +223,7 @@ export function ScheduleView(p: ScheduleViewProps) {
 
 export function ForLine({ firstName }: { firstName: string }) {
   const { color: c } = useTheme();
+  const { isManaged } = useCurrentProfile();
   return (
     <View style={styles.gap2}>
       <View style={[styles.forRow, { backgroundColor: c.dose.upcoming.bg }]}>
@@ -229,7 +231,7 @@ export function ForLine({ firstName }: { firstName: string }) {
           {t('med.f.for')}
         </Text>
         <Text variant="bodyStrong" style={{ color: c.text.primary }} testID="med-for">
-          {t('med.f.forYou', { name: firstName })}
+          {isManaged ? firstName : t('med.f.forYou', { name: firstName })}
         </Text>
       </View>
       <Text variant="caption" style={{ color: c.text.secondary }}>

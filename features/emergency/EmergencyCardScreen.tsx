@@ -19,7 +19,7 @@ import type { ChecklistKey } from '../../services/emergency/emergency-card-types
 import { medicinesApi } from '../../services/medicines/medicines-service';
 import type { Course } from '../../services/medicines/medicine-types';
 import { useConnectivity } from '../../services/network/useConnectivity';
-import { getActingProfile, subscribeActingProfile } from '../../services/profile/acting-profile';
+import { canWriteActing, getActingProfile, subscribeActingProfile } from '../../services/profile/acting-profile';
 import { implantStore, type Implant } from '../../services/profile/implant-service';
 import { LinkButton } from '../signin/SigninParts';
 import { CHECKLIST_ROUTE, hiddenPatch, telUrl } from './cardModel';
@@ -125,6 +125,7 @@ export function EmergencyCardScreen({ store = emergencyCardStore, nav, onClose, 
         forName={acting?.kind === 'managed' ? acting.name : null}
         card={state.card}
         fromPhone={state.fromPhone}
+        viewOnly={!canWriteActing(acting)}
         receivedAt={state.receivedAt}
         onClose={onClose}
         onCall={onCall}

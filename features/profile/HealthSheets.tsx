@@ -6,6 +6,7 @@
 //
 // A value is checked against its limits before it is sent. Out of range is refused, never
 // rounded or guessed (rule 13). A failed save keeps what was typed (PR-03 §5).
+import { saveErrorText } from '../../services/api/save-error';
 import { maxFontScaleFor } from '../../design/typography';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
@@ -43,7 +44,7 @@ interface SheetProps {
 function SaveFailed({ onRetry, testID }: { onRetry: () => void; testID: string }) {
   return (
     <View style={styles.stack}>
-      <ErrorNote testID={testID} body={t('pr3.saveFailed')} />
+      <ErrorNote testID={testID} body={saveErrorText('pr3.saveFailed')} />
       <LinkButton testID={`${testID}-retry`} label={t('pr3.tryAgain')} onPress={onRetry} />
     </View>
   );

@@ -1,5 +1,6 @@
 // Plan v2 Phase 5 T2: the reading flow, every state in light and dark, then the flows over the
 // stateful fake of the server. Synthetic data only ("Asha Test", "Testmed A 500 mg").
+import { clearUndo, pendingUndo } from '../../features/recordsLibrary/openSavedUndo';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
@@ -415,6 +416,9 @@ describe('Save (D1, D6, D8, D10)', () => {
     await press('check-save');
     await press('pending-save-later');
     await waitFor(() => expect(n.openRecord).toHaveBeenCalledWith('rec-old'));
+    // T05-13: the new upload can be brought back from the record that was opened.
+    expect(pendingUndo()).toMatchObject({ hiddenId: 'rec-new', openedId: 'rec-old' });
+    clearUndo();
   });
 
   it('the name check comes before the look-alike check', async () => {

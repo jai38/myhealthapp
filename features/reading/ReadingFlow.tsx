@@ -9,6 +9,7 @@
 //   - Identity comes from the token: no call sends a patient id. Nothing here logs health data.
 //   - Saving starts no medicine, schedule, reminder, task or dose (D6). A retried save is the same
 //     save: the server answers with the same record (AT-03-17).
+import { saveErrorText } from '../../services/api/save-error';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as RN from 'react-native';
 import { StyleSheet, View } from 'react-native';
@@ -44,6 +45,7 @@ import {
   saveSummary,
   type Drafts,
 } from './readingModel';
+import { offerUndo } from '../recordsLibrary/openSavedUndo';
 import { readHint } from './typedModel';
 import { summaryModel, type SummaryModel } from './summaryModel';
 import { groupsFor, type GroupDef } from './typeRegistry';
@@ -80,7 +82,7 @@ function thisDocumentDate(reading: Reading | null): string | null {
   return details?.fields.find((f) => f.value && /date$/i.test(f.key))?.value ?? null;
 }
 
-export function errorText(error: unknown, fallback = t('reading.error')): string {
+export function errorText(error: unknown, fallback = saveErrorText('reading.error')): string {
   if (error instanceof ApiError) {
     if (error.code === 'READING_IN_PROGRESS') return t('reading.inProgress');
     if (error.code === 'AI_READING_OFF') return t('reading.offBody');
@@ -352,8 +354,8 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
       if (refused(e)) closeSheet();
       else if (e instanceof ApiError && e.code === 'UNRESOLVED_FIELDS' && sheetItem && type) {
         const first = (e.details as { fields?: string[] } | undefined)?.fields?.[0];
-        setSheetError(first ? t('reading.sheet.resolveFirst', { field: fieldLabel(type, sheetItem, first).toLowerCase() }) : t('reading.sheet.failed'));
-      } else setSheetError(errorText(e, t('reading.sheet.failed')));
+        setSheetError(first ? t('reading.sheet.resolveFirst', { field: fieldLabel(type, sheetItem, first).toLowerCase() }) : saveErrorText('reading.sheet.failed'));
+      } else setSheetError(errorText(e, saveErrorText('reading.sheet.failed')));
     } finally {
       setSheetBusy(false);
     }
@@ -383,7 +385,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
     try {
       applyChange(await api.restoreItem(id, gone, stamp.current));
     } catch (e) {
-      if (!refused(e)) setNotice(t('reading.sheet.failed'));
+      if (!refused(e)) setNotice(saveErrorText('reading.sheet.failed'));
     }
   };
 
@@ -396,21 +398,21 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
       if (done.recordUpdatedAt) stamp.current = done.recordUpdatedAt;
       await refreshReading();
     } catch (e) {
-      if (!refused(e)) setNotice(errorText(e, t('reading.sheet.failed')));
+      if (!refused(e)) setNotice(errorText(e, saveErrorText('reading.sheet.failed')));
     } finally {
       setGroupBusy(false);
     }
   };
-  const decide = async (group: string, decision: 'none' | 'unable') => {
+  const decide = async (group: string, decision: 'none' | 'unable', kind?: string) => {
     if (!canWrite) return setNotice(t('family.viewOnly'));
     setGroupBusy(true);
     setNotice(null);
     try {
-      const done = await api.decideSection(id, group, decision, stamp.current);
+      const done = await api.decideSection(id, group, decision, stamp.current, kind);
       if (done.recordUpdatedAt) stamp.current = done.recordUpdatedAt;
       await refreshReading();
     } catch (e) {
-      if (!refused(e)) setNotice(errorText(e, t('reading.sheet.failed')));
+      if (!refused(e)) setNotice(errorText(e, saveErrorText('reading.sheet.failed')));
     } finally {
       setGroupBusy(false);
     }
@@ -432,7 +434,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
     } catch (e) {
       // The sheet stays open with what was typed; the banner behind it offers Refresh.
       if (refused(e)) setAddError(`${t('edge.changedElsewhere')}. ${t('edge.changedBody')}`);
-      else setAddError(errorText(e, t('reading.sheet.failed')));
+      else setAddError(errorText(e, saveErrorText('reading.sheet.failed')));
     } finally {
       setSheetBusy(false);
     }
@@ -450,7 +452,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
       if (e instanceof ApiError && e.code === 'UNRESOLVED_FIELDS') {
         setSheetError(null);
         setItemId(iid);
-      } else if (!refused(e)) setNotice(errorText(e, t('reading.sheet.failed')));
+      } else if (!refused(e)) setNotice(errorText(e, saveErrorText('reading.sheet.failed')));
     } finally {
       setItemBusy(null);
     }
@@ -519,6 +521,8 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
       setLeaveSheet(false);
       if (result.reason === 'opened_saved') {
         setDup(null);
+        // The server hid this new upload: the saved record offers Undo for 10 minutes (T05-13).
+        offerUndo({ hiddenId: id, openedId: result.openRecordId });
         nav.openRecord(result.openRecordId);
         return;
       }
@@ -535,7 +539,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
       setSave('failed');
     } catch {
       setSave('failed');
-      if (mismatch || dup) setDecisionError(t('reading.save.failed'));
+      if (mismatch || dup) setDecisionError(saveErrorText('reading.save.failed'));
     }
   }
 
@@ -607,7 +611,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
       await api.notMine(id);
       nav.goHome();
     } catch {
-      setDecisionError(t('reading.error'));
+      setDecisionError(saveErrorText('reading.error'));
     } finally {
       setDecisionBusy(false);
     }
@@ -714,7 +718,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
           isPdf={isPdf}
           saved={saved}
           busy={busy || save === 'saving'}
-          error={error ?? (save === 'failed' ? t('reading.save.failed') : null)}
+          error={error ?? (save === 'failed' ? saveErrorText('reading.save.failed') : null)}
           onBack={onBack}
           onSaveLater={saveLater}
           onTryAgain={() => void tryAgain()}
@@ -769,7 +773,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
           }}
           onConfirmGroup={(g) => void confirmGroup(g)}
           onAdd={(g, opts) => openAdd(g, opts)}
-          onDecide={(g, d) => void decide(g, d)}
+          onDecide={(g, d, kind) => void decide(g, d, kind)}
           onQuickConfirm={(iid) => void quick(iid, () => api.confirmItem(id, iid, undefined, stamp.current))}
           onQuickUnable={(iid) => void quick(iid, () => api.unableItem(id, iid, undefined, stamp.current))}
           itemBusy={itemBusy}

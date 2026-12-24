@@ -175,6 +175,11 @@ export function itemSubtitle(item: ReadingItem): string {
       return join([formatDocumentDate(valueOf(item, 'date')) ?? valueOf(item, 'date'), valueOf(item, 'surgeon')]);
     case 'vital':
       return join([valueOf(item, 'value'), valueOf(item, 'unit')], ' ');
+    case 'dose': {
+      // T07-11: the date as written; a partial date stays partial.
+      const date = valueOf(item, 'dateGiven');
+      return date ? formatDocumentDate(date) ?? date : '';
+    }
     case 'extra': {
       const v = valueOf(item, 'value');
       return v ? `“${v}”` : '';

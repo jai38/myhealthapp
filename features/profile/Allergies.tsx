@@ -2,6 +2,9 @@
 // the Removed section, one entry's page, add and edit, one reaction, Remove with a reason, and Restore.
 // Allergies are the person's own record. Every warning built on them is information only (D8): this
 // screen never says a medicine is safe, and nothing here is added without the person's own action.
+import { saveErrorText } from '../../services/api/save-error';
+import { useCanWrite } from '../family/CurrentProfileProvider';
+import { ViewOnlyNote } from '../family/ViewOnlyGate';
 import React, { useEffect, useRef, useState } from 'react';
 import { ChangedElsewhereBanner, RefreshLoseSheet, isChangedElsewhere, useChangedElsewhere } from '../system/ChangedElsewhere';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -81,6 +84,7 @@ export function AllergiesView(p: AllergiesViewProps) {
   const card = p.profile ? allergyCard(p.profile) : null;
   const busy = p.statusWork === 'saving';
   const removed = p.removed ?? [];
+  const canWrite = useCanWrite();
   return (
     <DetailLayout
       testID="allergies"
@@ -89,7 +93,7 @@ export function AllergiesView(p: AllergiesViewProps) {
       onBack={p.onBack}
       // PR-02: "+ Add" at the top right of the header. With no entries yet, the status card has its own buttons.
       action={
-        p.profile && p.profile.allergies.length > 0 ? (
+        canWrite && p.profile && p.profile.allergies.length > 0 ? (
           <Pressable testID="allergies-add" accessibilityRole="button" accessibilityLabel={t('pr2.add')} onPress={p.onAdd} hitSlop={8} style={styles.addTop}>
             <Text variant="bodyStrong" style={{ color: c.text.link }}>
               {t('pr2.addShort')}
@@ -99,6 +103,7 @@ export function AllergiesView(p: AllergiesViewProps) {
       }
     >
       {stale ? <StaleNote onRetry={p.onRetry} /> : null}
+      {!canWrite ? <ViewOnlyNote /> : null}
       {p.profile === null ? (
         p.failed ? (
           <LoadFailed onRetry={p.onRetry} />
@@ -115,8 +120,8 @@ export function AllergiesView(p: AllergiesViewProps) {
               <Text variant="body" style={{ color: c.text.secondary }}>
                 {t(card === 'noneKnown' ? 'pr2.noneBody' : card === 'notSure' ? 'pr2.notSureBody' : 'pr2.unansweredBody')}
               </Text>
-              {p.statusWork === 'failed' ? <ErrorNote testID="allergies-status-failed" body={t('pr2.statusFailed')} /> : null}
-              <View style={styles.buttons}>
+              {p.statusWork === 'failed' ? <ErrorNote testID="allergies-status-failed" body={saveErrorText('pr2.statusFailed')} /> : null}
+              {canWrite ? <View style={styles.buttons}>
                 <Button testID="allergies-add-one" label={t(card === 'unanswered' ? 'pr2.yesHave' : 'pr2.addOne')} variant="secondary" fullWidth onPress={p.onAdd} disabled={busy} />
                 {card !== 'noneKnown' ? (
                   <Button testID="allergies-choose-none" label={t('pr2.noKnown')} variant="secondary" fullWidth onPress={() => p.onChooseStatus('NONE_KNOWN')} disabled={busy} />
@@ -124,7 +129,7 @@ export function AllergiesView(p: AllergiesViewProps) {
                 {card === 'unanswered' ? (
                   <Button testID="allergies-choose-notsure" label={t('pr2.notSure')} variant="secondary" fullWidth onPress={() => p.onChooseStatus('NOT_SURE')} disabled={busy} />
                 ) : null}
-              </View>
+              </View> : null}
             </GlassCard>
           ) : null}
           {groupAllergies(p.profile.allergies).map((group) => (
@@ -168,17 +173,17 @@ export function AllergiesView(p: AllergiesViewProps) {
                         </Text>
                         {p.restoreProblem?.id === r.id ? (
                           <Text variant="caption" accessibilityRole="alert" style={{ color: c.text.error }} testID={`allergy-restore-problem-${r.id}`}>
-                            {p.restoreProblem.kind === 'listed' ? t('pr2.restoreListed', { name: entryName(r) }) : t('pr2.restoreFailed')}
+                            {p.restoreProblem.kind === 'listed' ? t('pr2.restoreListed', { name: entryName(r) }) : saveErrorText('pr2.restoreFailed')}
                           </Text>
                         ) : null}
                       </View>
-                      <Button
+                      {canWrite ? <Button
                         testID={`allergy-restore-${r.id}`}
                         label={p.restoringId === r.id ? t('pr2.restoring') : t('pr2.restore')}
                         variant="secondary"
                         onPress={() => p.onRestore?.(r.id)}
                         disabled={p.restoringId !== null && p.restoringId !== undefined}
-                      />
+                      /> : null}
                     </View>
                   ))}
                 </RowGroup>

@@ -1,7 +1,8 @@
 import React from 'react';
 import { Stack } from 'expo-router';
-import { tabStackLayout } from '../../../features/shell/tabStackLayout';
+import { rootScreenOptions, tabStackLayout, tabStackScreenOptions } from '../../../features/shell/tabStackLayout';
 import { t } from '../../../design/strings';
+import { useTheme } from '../../../design/theme';
 import { ScreenHeader } from '../../../features/shell/ScreenHeader';
 
 // The Records tab's own stack (D5): Documents, Record detail, Medical Conditions, Medical Timeline and Health
@@ -14,10 +15,11 @@ export const unstable_settings = { initialRouteName: 'records' };
 const screenLayout = tabStackLayout('records');
 
 export default function RecordsStack() {
+  const { color } = useTheme();
   return (
-    <Stack screenLayout={screenLayout} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}>
+    <Stack screenLayout={screenLayout} screenOptions={tabStackScreenOptions(color.bg.screen)}>
       {/* R-00: the tab root keeps the tab's Large Title; the pushed screens draw their own headers. */}
-      <Stack.Screen name="records" options={{ headerShown: true, header: () => <ScreenHeader title={t('nav.records')} /> }} />
+      <Stack.Screen name="records" options={{ ...rootScreenOptions, headerShown: true, header: () => <ScreenHeader title={t('nav.records')} /> }} />
     </Stack>
   );
 }

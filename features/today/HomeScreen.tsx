@@ -208,7 +208,7 @@ export default function HomeScreen({
       onTurnOnAll={() => void scheduleBack.turnOnAll()}
     />
   ) : noticeKind === 'recovery' ? (
-    <RecoveryReminderCard onSetUp={() => router.push('/privacy-security?screen=recovery')} onNotNow={recoveryReminder.dismiss} />
+    <RecoveryReminderCard onSetUp={() => router.push('/privacy-security?view=recovery')} onNotNow={recoveryReminder.dismiss} />
   ) : null;
 
   return (
@@ -234,7 +234,7 @@ export default function HomeScreen({
         {welcome ? null : <TodayGreetingV4 text={t(greeting.key, greeting.params)} />}
         {/* DA-09: on a day with doses, the one notice card sits under the doses (below). */}
         {showDay && today ? null : recoveryReminder.show ? (
-          <RecoveryReminderCard onSetUp={() => router.push('/privacy-security?screen=recovery')} onNotNow={recoveryReminder.dismiss} />
+          <RecoveryReminderCard onSetUp={() => router.push('/privacy-security?view=recovery')} onNotNow={recoveryReminder.dismiss} />
         ) : null}
 
 

@@ -75,6 +75,8 @@ export const DoseSchema = z.object({
   displayTime: z.string(),
   group: z.enum(['morning', 'afternoon', 'evening']),
   status: DoseStatusSchema,
+  /** Backend #98: the same matcher as GET /courses. Information only. */
+  reactionOnRecord: z.boolean().optional(),
   dueFrom: z.string().optional(),
   dueUntil: z.string().optional(),
   entry: z
@@ -190,6 +192,7 @@ export const TodayCompactSchema = z.object({
   kind: KindSchema,
   strength: z.string().nullable().default(null),
   intervalHours: z.number(),
+  reactionOnRecord: z.boolean().optional(),
   taken: z.number().int(),
   total: z.number().int(),
   dueNow: z.number().int().default(0),

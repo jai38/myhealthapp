@@ -20,7 +20,7 @@ import { FamilyScreen, LoadGate, PersonRow, Section } from './FamilyParts';
 import { WhoRowView, whoRowSubtitle } from './FamilyRows';
 import { shareInvite } from './FamilyForms';
 import type { FamilyNav } from './familyNav';
-import { dayWord, firstName, isChildProfile, profileLabel, profileSubtitle, invitesLeftText } from './familyModel';
+import { dayWord, firstName, isChildProfile, profileLabel, profileSubtitle, invitesLeftText, accessWord } from './familyModel';
 
 export interface ManageViewProps {
   list: ManagedList;
@@ -134,13 +134,15 @@ function PendingRow({ r, profiles, onShare, onWithdraw, onResend, onSendAgain }:
     : r.sentAt
       ? t('fam.manage.sentSub', { sent: dayWord(r.sentAt), date: dayWord(r.expiresAt) })
       : t('fam.manage.pendingExpires', { date: dayWord(r.expiresAt) });
+  // T07-06: who it went to and what was asked, also when the row is named by the person's own label.
+  const detail = guardian ? sub : [r.phoneMasked, accessWord(r.accessLevel), sub].join(' · ');
   return (
     <View style={styles.pending} testID={`pending-${r.requestId}`}>
       <PersonRow
         testID={`pending-row-${r.requestId}`}
         avatar={<Avatar name="+" kind="pending" />}
         name={name}
-        subtitle={sub}
+        subtitle={detail}
         trailing={
           <Text variant="caption" style={{ color: c.dose.notConfirmed.fg }} testID={`pending-status-${r.requestId}`}>
             {t('fam.status.PENDING')}

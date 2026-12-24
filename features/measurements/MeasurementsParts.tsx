@@ -1,6 +1,7 @@
 // Shared parts for the HM-01 screens: a reading row, the type icon, the reading's details sheet, the
 // delete confirm and the Fix a wrong unit sheet. Plain words only: no colour, icon or wording is ever
 // chosen from a value (D3, AT-HM-08).
+import { saveErrorText } from '../../services/api/save-error';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
@@ -212,7 +213,7 @@ export function FixUnitSheet({ reading: r, isFirstOfType, work, onSave, onClose,
                 <LinkButton testID="hm-fix-unit-save-anyway" label={t('hm.check.saveAnyway')} onPress={() => onSaveAnyway?.()} />
               </View>
             ) : null}
-            {work === 'failed' ? <ErrorNote testID="hm-fix-unit-failed" body={t('hm.unitFix.failed')} /> : null}
+            {work === 'failed' ? <ErrorNote testID="hm-fix-unit-failed" body={saveErrorText('hm.unitFix.failed')} /> : null}
           </View>
         ) : null}
       </BottomSheet>

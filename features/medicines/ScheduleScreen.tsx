@@ -14,6 +14,7 @@ import type { Course, CourseTab, ScheduleInput } from '../../services/medicines/
 import { getReminderStatus, turnOnReminders } from '../../services/reminders';
 import { useConnectivity } from '../../services/network/useConnectivity';
 import { firstName as firstNameOf } from '../healthProfile/healthProfileModel';
+import { useCurrentProfile } from '../family/CurrentProfileProvider';
 import { healthProfileApi, type HealthProfileApi } from '../../services/profile/health-profile-service';
 import { NoteCard, partStyles } from './MedicineParts';
 import { ReactionNotice, noticeTone, useAllergyMatches } from './reactionNotice';
@@ -92,7 +93,9 @@ export function ScheduleContainer({
   const offline = useConnectivity().status === 'offline';
   const timeZone = deviceTimeZone();
   const today = todayFor(now(), timeZone);
-  const name = firstName ?? firstNameOf(authService.getSession()?.fullName) ?? '';
+  // A managed profile is named (T07-03): the entry goes to them, not to the person signed in.
+  const { isManaged, current } = useCurrentProfile();
+  const name = firstName ?? firstNameOf(isManaged ? current?.name : authService.getSession()?.fullName) ?? '';
   const [draft, setDraft] = useState<ScheduleDraft | null>(initialDraft ?? (mode === 'add' ? emptyDraft(today) : null));
   const [loadFailed, setLoadFailed] = useState(false);
   const [page, setPage] = useState<SchedulePage>(initialPage ?? (mode === 'add' ? 1 : 2));

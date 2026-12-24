@@ -41,6 +41,8 @@ export interface DownloadDataViewProps {
   busy: 'requesting' | 'saving' | null;
   onRequest: () => void;
   onSave: () => void;
+  /** A ready file may be out of date: back to the form (the server allows a few a day). */
+  onAskNew?: () => void;
   onRetryLoad: () => void;
   onBack: () => void;
 }
@@ -156,6 +158,7 @@ export function DownloadDataView(p: DownloadDataViewProps) {
               onPress={p.onSave}
               disabled={busy}
             />
+            {p.onAskNew ? <LinkButton testID="download-ask-new" label={t('download.askNew')} onPress={() => (busy ? undefined : p.onAskNew?.())} /> : null}
           </>
         ) : null}
       </View>

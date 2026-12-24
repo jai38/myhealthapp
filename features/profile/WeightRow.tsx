@@ -19,15 +19,17 @@ export interface WeightRowProps {
   sourceLine: string | null;
   onOpen: () => void;
   onUpdate: () => void;
+  /** False on a profile open with View only: nothing to add or update. */
+  canUpdate?: boolean;
 }
 
-export function WeightRow({ value, sourceLine, onOpen, onUpdate }: WeightRowProps) {
+export function WeightRow({ value, sourceLine, onOpen, onUpdate, canUpdate = true }: WeightRowProps) {
   const { color: c } = useTheme();
   const { width } = useWindowDimensions();
   // On a narrow phone or at Large text the value goes under the label, so neither breaks letter by letter (T4-02).
   const valueBelow = useFontScale() >= STACK_AT_FONT_SCALE || width < NARROW_ROW_WIDTH;
   const label = t('s04.weight');
-  if (value === null) {
+  if (value === null && canUpdate) {
     // Not added · Add: the whole row opens Add Reading for weight.
     return (
       <Pressable testID="health-weight" accessibilityRole="button" accessibilityLabel={t('pr3.rowNotAdded', { label })} onPress={onUpdate} style={styles.row}>
@@ -63,7 +65,7 @@ export function WeightRow({ value, sourceLine, onOpen, onUpdate }: WeightRowProp
       <Pressable
         testID="health-weight"
         accessibilityRole="button"
-        accessibilityLabel={t('hm.profile.weightSpoken', { value, source: sourceLine ?? '' })}
+        accessibilityLabel={value === null ? t('pr3.rowNotAdded', { label }) : t('hm.profile.weightSpoken', { value, source: sourceLine ?? '' })}
         onPress={onOpen}
         style={styles.main}
       >
@@ -76,7 +78,7 @@ export function WeightRow({ value, sourceLine, onOpen, onUpdate }: WeightRowProp
           </Text>
           {valueBelow ? (
             <Text variant="bodyStrong" tabular style={{ color: c.text.primary }} testID="health-weight-value">
-              {value}
+              {value ?? t('pr3.notAdded')}
             </Text>
           ) : null}
           {sourceLine ? (
@@ -87,11 +89,11 @@ export function WeightRow({ value, sourceLine, onOpen, onUpdate }: WeightRowProp
         </View>
         {valueBelow ? null : (
           <Text variant="bodyStrong" tabular style={{ color: c.text.primary, flexShrink: 1, textAlign: 'right' }} testID="health-weight-value">
-            {value}
+            {value ?? t('pr3.notAdded')}
           </Text>
         )}
       </Pressable>
-      <Pressable
+      {canUpdate ? <Pressable
         testID="health-weight-update"
         accessibilityRole="button"
         accessibilityLabel={t('hm.profile.updateA11y')}
@@ -101,7 +103,7 @@ export function WeightRow({ value, sourceLine, onOpen, onUpdate }: WeightRowProp
         <Text variant="bodyStrong" style={{ color: c.text.link }}>
           {t('hm.profile.update')}
         </Text>
-      </Pressable>
+      </Pressable> : null}
     </View>
   );
 }

@@ -14,7 +14,7 @@ import { t } from '../../design/strings';
 import type { StringKey } from '../../design/strings';
 import type { ReadingItem } from '../../services/records/reading-types';
 import { Chip, InlineNote, ItemChip, QuietConfirm } from './ReadingParts';
-import { fieldFlags, fieldOf, formatDocumentDate, hasUnclear, isChecked, isUnresolved, itemChip, itemSubtitle, itemTitle, valueOf } from './readingModel';
+import { fieldFlags, fieldOf, formatDocumentDate, hasUnclear, isChecked, isUnresolved, itemChip, itemSubtitle, itemTitle, unresolvedFields, valueOf } from './readingModel';
 import { doseFlags, hasCriticalNote, maskedValue, printedFlag, safePaymentMode } from './typedModel';
 import type { FieldDef, GroupDef } from './typeRegistry';
 import type { SectionView } from './readingModel';
@@ -80,6 +80,9 @@ export function DetailsCard({
     const f = fieldOf(item, key);
     return valueOf(item, key) === null && f?.source !== 'not_on_document';
   });
+  // An unclear detail is skipped by the group confirm, so the button is off and the card says why (T05-11).
+  const unclearOpen = unresolvedFields(item, {}).length > 0;
+  const blocked = missing.length > 0 || unclearOpen;
   // The essentials always show; the rest only when the document gave something or it was unclear.
   const rows = defs.filter((d) => d.essential || valueOf(item, d.key) !== null || fieldOf(item, d.key)?.unclear);
   return (
@@ -89,7 +92,7 @@ export function DetailsCard({
           {t(titleKey)}
         </Text>
         {open && confirmInHeader ? (
-          <QuietConfirm testID={`${testID}-confirm`} label={t('reading.confirmDetails')} loading={busy} disabled={missing.length > 0} onPress={onConfirm} />
+          <QuietConfirm testID={`${testID}-confirm`} label={t('reading.confirmDetails')} loading={busy} disabled={blocked} onPress={onConfirm} />
         ) : (
           <ItemChip kind={chip} testID={`${testID}-chip`} />
         )}
@@ -139,7 +142,12 @@ export function DetailsCard({
           {t('reading.details.typeThem')}
         </Text>
       ) : null}
-      {open && !confirmInHeader ? <QuietConfirm testID={`${testID}-confirm`} label={t('reading.confirmDetails')} loading={busy} disabled={missing.length > 0} onPress={onConfirm} /> : null}
+      {open && unclearOpen ? (
+        <Text variant="caption" style={{ color: c.text.secondary }} testID={`${testID}-settle`}>
+          {t('reading.details.settleUnclear')}
+        </Text>
+      ) : null}
+      {open && !confirmInHeader ? <QuietConfirm testID={`${testID}-confirm`} label={t('reading.confirmDetails')} loading={busy} disabled={blocked} onPress={onConfirm} /> : null}
     </GlassCard>
   );
 }
@@ -535,8 +543,11 @@ export function SectionNote({
   busy,
   onDecide,
   onAdd,
+  canAdd = true,
 }: {
   group: GroupDef;
+  /** False for a part nothing can be typed into (bill amounts, payment). */
+  canAdd?: boolean;
   required: boolean;
   view: SectionView;
   copy?: RequiredCopy;
@@ -551,8 +562,20 @@ export function SectionNote({
 
   if (!required) {
     if (view.kind === 'none') return <InlineNote testID={`group-${group.group}-none`} text={t('reading.section.none')} />;
-    if (view.kind === 'unreadable') return <InlineNote testID={`group-${group.group}-unreadable`} text={t('reading.section.unreadable')} />;
-    return null;
+    if (view.kind !== 'unreadable' && view.kind !== 'unable') return null;
+    // An optional part that could not be read can be marked Unable to Verify or typed in (T05-01); never "none".
+    return (
+      <GlassCard testID={`group-${group.group}-${view.kind}`} style={styles.card}>
+        <View style={styles.cardHead}>
+          <Icon name="alert-circle-outline" size="md" color={c.dose.notConfirmed.fg} />
+          <Text variant="bodyStrong" style={[styles.flex, { color: c.text.primary }]}>
+            {t(view.kind === 'unable' ? 'reading.section.unable' : 'reading.section.unreadable')}
+          </Text>
+        </View>
+        {view.kind === 'unreadable' ? <Button testID={`group-${group.group}-unable-btn`} label={t('reading.meds.unableBtn')} variant="secondary" loading={busy} fullWidth onPress={() => onDecide(group.group, 'unable')} /> : null}
+        {canAdd ? <Button testID={`group-${group.group}-add-it`} label={addLabel} variant="text" disabled={busy} fullWidth onPress={onAdd} /> : null}
+      </GlassCard>
+    );
   }
 
   // "None" only when the document clearly has none (RX-MAT-17); a section that could not be read never says it.
