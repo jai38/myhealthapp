@@ -24,7 +24,7 @@ concurrency:
 jobs:
   device:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - name: Enable KVM
@@ -54,7 +54,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
-            bash e2e/scripts/t10-run.sh big
+            bash e2e/scripts/t10-run.sh
       - name: Keep screenshots
         if: always()
         uses: actions/upload-artifact@v4
