@@ -1,0 +1,62 @@
+# T08 PERF-001..030: opens one screen three times from its parent and logs each wait (tap to the screen's id on screen).
+# env: NAME, TAB (tab id to start on), PRE1, PRE2 (ids to tap on the way to the parent, "-" for none),
+#      TAP (id that opens the screen), WAIT (id of the opened screen), AWAY (id to tap to leave, "-" = Android back).
+# The logged time includes Maestro's own look at the screen, so it is an upper bound.
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 60000
+- tapOn:
+    id: ${TAB}
+- runFlow:
+    when:
+      true: ${PRE1 != '-'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: ${PRE1}
+          timeout: 20000
+      - tapOn:
+          id: ${PRE1}
+- runFlow:
+    when:
+      true: ${PRE2 != '-'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: ${PRE2}
+          timeout: 20000
+      - tapOn:
+          id: ${PRE2}
+- repeat:
+    times: 3
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: ${TAP}
+          timeout: 20000
+      - evalScript: ${output.t0 = Date.now()}
+      - tapOn:
+          id: ${TAP}
+      - extendedWaitUntil:
+          visible:
+            id: ${WAIT}
+          timeout: 30000
+      - evalScript: ${console.log('T08TIME ' + NAME + ' ' + (Date.now() - output.t0))}
+      - takeScreenshot: ${NAME}
+      - runFlow:
+          when:
+            true: ${AWAY == '-'}
+          commands:
+            - back
+      - runFlow:
+          when:
+            true: ${AWAY != '-'}
+          commands:
+            - tapOn:
+                id: ${AWAY}

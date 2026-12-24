@@ -1,0 +1,34 @@
+# T08 PERF-034: the four tabs, ten rounds. Logs the whole time and each round.
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 60000
+- evalScript: ${output.all = Date.now()}
+- repeat:
+    times: 10
+    commands:
+      - evalScript: ${output.t0 = Date.now()}
+      - tapOn:
+          id: "tab-bar-records"
+      - assertVisible:
+          id: "r00"
+      - tapOn:
+          id: "tab-bar-medicines"
+      - assertVisible:
+          id: "med-list"
+      - tapOn:
+          id: "tab-bar-profile"
+      - assertVisible:
+          id: "profile-tab"
+      - tapOn:
+          id: "tab-bar-today"
+      - assertVisible:
+          id: "today-screen"
+      - evalScript: ${console.log('T08TIME tabs-round-of-4 ' + (Date.now() - output.t0))}
+- evalScript: ${console.log('T08TIME tabs-40-switches ' + (Date.now() - output.all))}
+- takeScreenshot: tabs-end

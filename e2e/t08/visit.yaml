@@ -1,0 +1,161 @@
+# T08 SYNC-001..027 (odd ids): opens the fourteen screens one after another and takes a picture of each.
+# env P: picture prefix ("online" primes the caches; "offline" is the same walk in airplane mode after a restart).
+# Every wait is optional: the pictures are the evidence, and one missing screen must not stop the walk.
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar|app-lock-content|today-screen"
+    timeout: 60000
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "today-screen"
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${P}-01-today
+- tapOn:
+    id: "today-bell"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "nb-screen"
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${P}-12-notification-centre
+- back
+- tapOn:
+    id: "tab-bar-medicines"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "med-rows-scheduled"
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${P}-02-medications
+- tapOn:
+    id: "med-row-03e05100-af77-4ecb-b710-c819ac089d28"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "med-detail-name"
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${P}-03-medicine-detail
+- back
+- tapOn:
+    id: "tab-bar-records"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "r00-row-timeline"
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${P}-04-records-home
+- tapOn:
+    id: "r00-row-documents"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "doc-row-cd367b90-98f5-4603-9538-44c9b7c2efb3"
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${P}-05-documents
+- scrollUntilVisible:
+    element:
+      id: "doc-row-cd367b90-98f5-4603-9538-44c9b7c2efb3"
+    timeout: 10000
+    optional: true
+- tapOn:
+    id: "doc-row-cd367b90-98f5-4603-9538-44c9b7c2efb3"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "rec02-status"
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${P}-06-record-detail
+- back
+- runFlow:
+    when:
+      visible:
+        id: "rdoc"
+    commands:
+      - back
+- tapOn:
+    id: "r00-row-measurements"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "hm-types"
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${P}-07-measurements
+- back
+- tapOn:
+    id: "r00-row-conditions"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "con-current"
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${P}-08-conditions
+- back
+- tapOn:
+    id: "r00-row-timeline"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "tl-chips"
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${P}-09-timeline
+- back
+- tapOn:
+    id: "tab-bar-profile"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "profile-name"
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${P}-11-profile
+- tapOn:
+    id: "profile-emergency"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "ecard-scroll"
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${P}-10-emergency-card
+- back
+- scrollUntilVisible:
+    element:
+      id: "profile-row-settings"
+    timeout: 10000
+    optional: true
+- tapOn:
+    id: "profile-row-settings"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "settings-row-units"
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${P}-14-settings
+- back
+- scrollUntilVisible:
+    element:
+      id: "profile-header"
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    id: "profile-header"
+    optional: true
+- takeScreenshot: ${P}-13-family-profiles-entry

@@ -1,0 +1,45 @@
+# T08 PERF-035 (and the owner's "two screens overlapping" note): opens each Records row with animations on while the
+# screen is recorded by run.sh. No waits on ids between tap and picture, so the recording shows the push itself.
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 60000
+- tapOn:
+    id: "tab-bar-records"
+- extendedWaitUntil:
+    visible:
+      id: "r00-row-timeline"
+    timeout: 20000
+- tapOn:
+    id: "r00-row-timeline"
+- extendedWaitUntil:
+    visible:
+      id: "tl-chips"
+    timeout: 20000
+- back
+- tapOn:
+    id: "r00-row-documents"
+- extendedWaitUntil:
+    visible:
+      id: "rdoc-list"
+    timeout: 20000
+- back
+- tapOn:
+    id: "r00-row-conditions"
+- extendedWaitUntil:
+    visible:
+      id: "con-current"
+    timeout: 20000
+- back
+- tapOn:
+    id: "r00-row-measurements"
+- extendedWaitUntil:
+    visible:
+      id: "hm-types"
+    timeout: 20000
+- back

@@ -1,0 +1,65 @@
+# T08: signs in a lane number (env N, ten digits) on a clean install and answers the prompts. One code.
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - tapOn: "Wait"
+- extendedWaitUntil:
+    visible:
+      id: "s01-number"
+    timeout: 60000
+- tapOn:
+    id: "s01-number"
+- inputText: ${N}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "s01-terms"
+- tapOn:
+    id: "s01-terms"
+- tapOn:
+    id: "s01-continue"
+- extendedWaitUntil:
+    visible: "Enter verification code"
+    timeout: 30000
+- inputText: ${OTP}
+- runFlow:
+    when:
+      visible:
+        id: "s02-verify"
+    commands:
+      - tapOn:
+          id: "s02-verify"
+# PERF-033: no black screen after sign-in. The picture is taken once the code screen has gone (it never shows the code).
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar|reconsent-agree|allow-reminders-allow|a01-not-now"
+    timeout: 45000
+- takeScreenshot: ${N}-after-code-2
+- extendedWaitUntil:
+    visible:
+      id: "reconsent-agree|allow-reminders-allow|a01-not-now"
+    timeout: 8000
+    optional: true
+- repeat:
+    times: 6
+    while:
+      visible:
+        id: "reconsent-agree|allow-reminders-allow|a01-not-now"
+    commands:
+      - runFlow: ../maestro/onboarding-prompts.yaml
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- takeScreenshot: ${N}-signed-in
+- runFlow: ../maestro/allow-screenshots.yaml

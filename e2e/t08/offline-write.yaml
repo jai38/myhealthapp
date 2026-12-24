@@ -1,0 +1,49 @@
+# T08 SYNC-034: in airplane mode, try to save a weight reading. Pictures before and after Save; what was typed must stay.
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: false
+- tapOn:
+    id: "tab-bar-records"
+    optional: true
+- tapOn:
+    id: "r00-row-measurements"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "hm-add"
+    timeout: 10000
+    optional: true
+- tapOn:
+    id: "hm-add"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "hm-add-type-WEIGHT"
+    timeout: 10000
+    optional: true
+- takeScreenshot: offline-write-01-add-reading
+- tapOn:
+    id: "hm-add-type-WEIGHT"
+    optional: true
+- tapOn:
+    id: "hm-add-value"
+    optional: true
+- inputText: "152"
+- hideKeyboard
+- takeScreenshot: offline-write-02-typed
+- tapOn:
+    id: "hm-add-save"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "hm-add-failed"
+    timeout: 20000
+    optional: true
+- takeScreenshot: offline-write-03-after-save
+- extendedWaitUntil:
+    visible: "no-such-thing-wait"
+    timeout: 8000
+    optional: true
+- takeScreenshot: offline-write-04-later
