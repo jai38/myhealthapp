@@ -1,20 +1,20 @@
-# T08 SYNC-001..027 (odd ids): opens the fourteen screens one after another and takes a picture of each.
-# env P: picture prefix ("online" primes the caches; "offline" is the same walk in airplane mode after a restart).
-# Every wait is optional: the pictures are the evidence, and one missing screen must not stop the walk.
+# T08 SYNC-001..027 (odd ids): the fourteen screens, one picture each. env P = picture prefix.
+# No Android back: every step starts from a tab (tapping the tab again returns to its first screen), so a screen that
+# does not open cannot throw the walk off. Every step is optional: the pictures are the evidence.
 appId: com.ayoreni.app.dev
 ---
-- launchApp:
-    clearState: false
-    stopApp: true
 - extendedWaitUntil:
     visible:
-      id: "tab-bar|app-lock-content|today-screen"
+      id: "tab-bar"
     timeout: 60000
+    optional: true
+- tapOn:
+    id: "tab-bar-today"
     optional: true
 - extendedWaitUntil:
     visible:
-      id: "today-screen"
-    timeout: 15000
+      id: "today-hero"
+    timeout: 12000
     optional: true
 - takeScreenshot: ${P}-01-today
 - tapOn:
@@ -22,11 +22,13 @@ appId: com.ayoreni.app.dev
     optional: true
 - extendedWaitUntil:
     visible:
-      id: "nb-screen"
+      id: "nb-scroll"
     timeout: 10000
     optional: true
 - takeScreenshot: ${P}-12-notification-centre
-- back
+- tapOn:
+    id: "nb-back"
+    optional: true
 - tapOn:
     id: "tab-bar-medicines"
     optional: true
@@ -45,7 +47,12 @@ appId: com.ayoreni.app.dev
     timeout: 10000
     optional: true
 - takeScreenshot: ${P}-03-medicine-detail
-- back
+- tapOn:
+    id: "med-topbar-back"
+    optional: true
+- tapOn:
+    id: "tab-bar-records"
+    optional: true
 - tapOn:
     id: "tab-bar-records"
     optional: true
@@ -56,21 +63,7 @@ appId: com.ayoreni.app.dev
     optional: true
 - takeScreenshot: ${P}-04-records-home
 - tapOn:
-    id: "r00-row-documents"
-    optional: true
-- extendedWaitUntil:
-    visible:
-      id: "doc-row-cd367b90-98f5-4603-9538-44c9b7c2efb3"
-    timeout: 10000
-    optional: true
-- takeScreenshot: ${P}-05-documents
-- scrollUntilVisible:
-    element:
-      id: "doc-row-cd367b90-98f5-4603-9538-44c9b7c2efb3"
-    timeout: 10000
-    optional: true
-- tapOn:
-    id: "doc-row-cd367b90-98f5-4603-9538-44c9b7c2efb3"
+    id: "r00-recent-d2b4a2ed-6d03-4d44-a25b-20c80df747cb-title"
     optional: true
 - extendedWaitUntil:
     visible:
@@ -78,13 +71,21 @@ appId: com.ayoreni.app.dev
     timeout: 10000
     optional: true
 - takeScreenshot: ${P}-06-record-detail
-- back
-- runFlow:
-    when:
-      visible:
-        id: "rdoc"
-    commands:
-      - back
+- tapOn:
+    id: "tab-bar-records"
+    optional: true
+- tapOn:
+    id: "r00-row-documents"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "rdoc-list"
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${P}-05-documents
+- tapOn:
+    id: "tab-bar-records"
+    optional: true
 - tapOn:
     id: "r00-row-measurements"
     optional: true
@@ -94,7 +95,9 @@ appId: com.ayoreni.app.dev
     timeout: 10000
     optional: true
 - takeScreenshot: ${P}-07-measurements
-- back
+- tapOn:
+    id: "tab-bar-records"
+    optional: true
 - tapOn:
     id: "r00-row-conditions"
     optional: true
@@ -104,7 +107,9 @@ appId: com.ayoreni.app.dev
     timeout: 10000
     optional: true
 - takeScreenshot: ${P}-08-conditions
-- back
+- tapOn:
+    id: "tab-bar-records"
+    optional: true
 - tapOn:
     id: "r00-row-timeline"
     optional: true
@@ -114,7 +119,12 @@ appId: com.ayoreni.app.dev
     timeout: 10000
     optional: true
 - takeScreenshot: ${P}-09-timeline
-- back
+- tapOn:
+    id: "tab-bar-records"
+    optional: true
+- tapOn:
+    id: "tab-bar-profile"
+    optional: true
 - tapOn:
     id: "tab-bar-profile"
     optional: true
@@ -133,7 +143,30 @@ appId: com.ayoreni.app.dev
     timeout: 10000
     optional: true
 - takeScreenshot: ${P}-10-emergency-card
-- back
+- tapOn:
+    id: "ecard-close"
+    optional: true
+- tapOn:
+    id: "profile-switch"
+    optional: true
+- tapOn:
+    id: "switcher-family"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "manage-you"
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${P}-13-family-profiles
+- tapOn:
+    id: "manage-screen-back"
+    optional: true
+- tapOn:
+    id: "profile-sheet-close"
+    optional: true
+- tapOn:
+    id: "tab-bar-profile"
+    optional: true
 - scrollUntilVisible:
     element:
       id: "profile-row-settings"
@@ -148,14 +181,9 @@ appId: com.ayoreni.app.dev
     timeout: 10000
     optional: true
 - takeScreenshot: ${P}-14-settings
-- back
-- scrollUntilVisible:
-    element:
-      id: "profile-header"
-    direction: UP
-    timeout: 8000
+- tapOn:
+    id: "tab-bar-profile"
     optional: true
 - tapOn:
-    id: "profile-header"
+    id: "tab-bar-today"
     optional: true
-- takeScreenshot: ${P}-13-family-profiles-entry

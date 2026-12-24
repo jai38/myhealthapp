@@ -67,7 +67,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          name="android-check-T08.zip"
+          name="android-check-T08-run2.zip"
           [ -d screens ] || exit 0
           # Keep folders: both passes write files with the same names.
           # Maestro's own copies of the device log are left out: only the scrubbed capture is published.

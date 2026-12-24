@@ -1,0 +1,17 @@
+# T08: waits for id A (optional) and taps it, then a picture. env NAME, A.
+appId: com.ayoreni.app.dev
+---
+- extendedWaitUntil:
+    visible:
+      id: ${A}
+    timeout: 20000
+    optional: true
+- takeScreenshot: ${NAME}-before
+- tapOn:
+    id: ${A}
+    optional: true
+- extendedWaitUntil:
+    visible: "no-such-thing-wait"
+    timeout: 3000
+    optional: true
+- takeScreenshot: ${NAME}-after

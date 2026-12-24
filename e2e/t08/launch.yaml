@@ -1,0 +1,11 @@
+# T08: starts (or restarts) the app. env STOP = true to stop it first.
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: ${STOP}
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar|s01-number|today-screen"
+    timeout: 60000
+    optional: true

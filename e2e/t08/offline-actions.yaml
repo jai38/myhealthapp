@@ -1,0 +1,96 @@
+# T08 SYNC-034 (and the dose queue): offline, record a dose on Today, then try to save a reading and an allergy.
+appId: com.ayoreni.app.dev
+---
+- tapOn:
+    id: "tab-bar-today"
+    optional: true
+- takeScreenshot: act-01-today-before
+- tapOn:
+    id: "today-mark-taken"
+    optional: true
+- extendedWaitUntil:
+    visible: "no-such-thing-wait"
+    timeout: 4000
+    optional: true
+- takeScreenshot: act-02-today-after-mark-taken
+- tapOn:
+    id: "tab-bar-records"
+    optional: true
+- tapOn:
+    id: "tab-bar-records"
+    optional: true
+- tapOn:
+    id: "r00-row-measurements"
+    optional: true
+- tapOn:
+    id: "hm-add"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "hm-add-type-WEIGHT"
+    timeout: 10000
+    optional: true
+- tapOn:
+    id: "hm-add-type-WEIGHT"
+    optional: true
+- tapOn:
+    id: "hm-add-value"
+    optional: true
+- inputText: "152"
+- hideKeyboard
+- takeScreenshot: act-03-reading-typed
+- tapOn:
+    id: "hm-add-save"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "hm-add-failed"
+    timeout: 35000
+    optional: true
+- takeScreenshot: act-04-reading-after-save
+- tapOn:
+    id: "hm-add-back"
+    optional: true
+- takeScreenshot: act-05-after-back
+- tapOn:
+    text: "Discard|Leave|Discard Changes"
+    optional: true
+- tapOn:
+    id: "tab-bar-profile"
+    optional: true
+- tapOn:
+    id: "tab-bar-profile"
+    optional: true
+- tapOn:
+    id: "profile-row-allergies"
+    optional: true
+- tapOn:
+    id: "allergies-add"
+    optional: true
+- tapOn:
+    id: "allergy-allergen"
+    optional: true
+- inputText: "Testallergen Offline"
+- hideKeyboard
+- tapOn:
+    id: "allergy-add-as-typed"
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: "allergy-sure-SUSPECTED"
+    timeout: 8000
+    optional: true
+- tapOn:
+    id: "allergy-kind-NOT_SURE"
+    optional: true
+- tapOn:
+    id: "allergy-sure-SUSPECTED"
+    optional: true
+- tapOn:
+    id: "allergy-save"
+    optional: true
+- extendedWaitUntil:
+    visible: "no-such-thing-wait"
+    timeout: 8000
+    optional: true
+- takeScreenshot: act-06-allergy-after-save

@@ -1,0 +1,36 @@
+# T08: goes to Profile > Settings, taps the ids A then B (B optional: "-" for none) and takes a picture. env NAME, A, B.
+appId: com.ayoreni.app.dev
+---
+- tapOn:
+    id: "tab-bar-profile"
+- tapOn:
+    id: "tab-bar-profile"
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: "profile-row-settings"
+    timeout: 15000
+- tapOn:
+    id: "profile-row-settings"
+- scrollUntilVisible:
+    element:
+      id: ${A}
+    timeout: 15000
+- tapOn:
+    id: ${A}
+- takeScreenshot: ${NAME}-1
+- runFlow:
+    when:
+      true: ${B != '-'}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: ${B}
+          timeout: 15000
+      - tapOn:
+          id: ${B}
+- extendedWaitUntil:
+    visible: "no-such-thing-wait"
+    timeout: 3000
+    optional: true
+- takeScreenshot: ${NAME}-2
