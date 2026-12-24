@@ -1,0 +1,97 @@
+# Lane T07 (e2e, 24 Dec 2026): signs in once on the dev app as the lane account +91 99999 03600 (synthetic).
+appId: com.ayoreni.app.dev
+env:
+  OTP: ${OTP}
+---
+- launchApp:
+    clearState: true
+# The emulator's own launcher sometimes shows "isn't responding" while it settles.
+- runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - tapOn: "Wait"
+- extendedWaitUntil:
+    visible:
+      id: "s01-number"
+    timeout: 60000
+- takeScreenshot: 01-s01-sign-in
+- tapOn:
+    id: "s01-number"
+- inputText: "9999903600"
+- hideKeyboard
+- tapOn:
+    id: "s01-terms"
+- takeScreenshot: 02-s01-filled
+- tapOn:
+    id: "s01-continue"
+- extendedWaitUntil:
+    visible: "Enter verification code|.*try again in .*|Please wait .* before asking.*"
+    timeout: 30000
+# A short throttle (the 30 s gap between codes for one number, or a limit about to free up): wait, then tap once more.
+# No code went out for the refused tap, so the run still uses one. A wait in minutes or hours fails below.
+- runFlow:
+    when:
+      visible: ".*[0-9]+ seconds?[ .].*"
+    commands:
+      # Maestro has no sleep: an optional wait for something that never appears.
+      - extendedWaitUntil:
+          visible: "wait-out-the-throttle"
+          timeout: 61000
+          optional: true
+      - tapOn:
+          id: "s01-continue"
+- extendedWaitUntil:
+    visible: "Enter verification code"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - tapOn: "Wait"
+- takeScreenshot: 03-s02-code
+# The code field is a hidden input that focuses itself; type straight into it.
+- inputText: ${OTP}
+- runFlow:
+    when:
+      visible:
+        id: "s02-verify"
+    commands:
+      - tapOn:
+          id: "s02-verify"
+# After the code, in whatever order they come: the health-data consent sheet (an account with no consent on record, or
+# an older one, is asked again; it is a Modal, so the tab bar under it is not visible to the check, and health screens
+# block screenshots), "Allow reminders", the app lock offer and a permission prompt. Each is answered until none is left.
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar|reconsent-agree|allow-reminders-allow|a01-not-now"
+    timeout: 45000
+# The sheet opens once the account has been read; give it a moment before deciding nothing is coming.
+- extendedWaitUntil:
+    visible:
+      id: "reconsent-agree|allow-reminders-allow|a01-not-now"
+    timeout: 8000
+    optional: true
+- repeat:
+    times: 6
+    while:
+      visible:
+        id: "reconsent-agree|allow-reminders-allow|a01-not-now"
+    commands:
+      - runFlow: ../maestro/onboarding-prompts.yaml
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- runFlow: ../maestro/allow-screenshots.yaml
+- tapOn:
+    id: "tab-bar-records"
+- extendedWaitUntil:
+    visible: "Medical Timeline"
+    timeout: 30000
+- takeScreenshot: 10-records-home
