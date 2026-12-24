@@ -2,11 +2,12 @@
 // outcomes, the Sign Out sheet's "Deactivate instead", the Today card and the "Account paused" line. Synthetic data
 // only. Every new screen state draws in light and dark.
 import React from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { ThemeProvider } from '../../design/theme';
 import type { ThemeName } from '../../design/tokens';
 import { en, t } from '../../design/strings';
+import { familyApi } from '../../services/family/family-client';
 import { CloseAccountFlow, type CloseAccountDeps, type CloseRequest } from '../../features/account/CloseAccountFlow';
 import { SignOutSection } from '../../features/account/AccountSignOutSection';
 import { SettingsScreen } from '../../features/settings/SettingsScreen';
@@ -16,6 +17,11 @@ import { SigninFlow } from '../../features/signin/SigninFlow';
 import type { SigninDeps } from '../../features/signin/SigninFlow';
 import { PhoneAuthError } from '../../services/auth/phone-auth-client';
 import { renderPreview } from './support/renderPreview';
+
+// The deletion warning is asked for while the family list is not loaded (T07-01): these accounts have no child.
+beforeEach(() => {
+  vi.spyOn(familyApi, 'deletionWarning').mockResolvedValue({ deletesChildProfiles: false } as Awaited<ReturnType<typeof familyApi.deletionWarning>>);
+});
 
 const THEMES: ThemeName[] = ['light', 'dark'];
 const noop = () => {};

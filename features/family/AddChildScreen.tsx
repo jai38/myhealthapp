@@ -170,7 +170,7 @@ export function AddChildScreen({ nav, now = Date.now, installId = getInstallId, 
             <FieldLabel label={t('fam.child.consentTitle')} />
             <GlassCard testID="child-consent-box">
               <Text variant="body" style={{ color: c.text.secondary }}>
-                {t('fam.child.consentPlaceholder')}
+                {t('fam.child.consentBody')}
               </Text>
             </GlassCard>
             <CheckRow testID="child-declaration" large checked={form.declared} onToggle={() => setForm({ ...form, declared: !form.declared })} label={t('fam.child.declaration', { name: first })} />

@@ -268,6 +268,17 @@ describe.each(THEMES)('Imaging report (%s)', (theme) => {
     await waitFor(() => expect(called(api, 'addItem:content:impression')).toBe(true));
   });
 
+  it('no impression: "That’s right" sends the decision for the impression kind and closes the check (T05-03)', async () => {
+    const { api } = await mount('imagingNoImpression', {}, theme);
+    expect(await find('group-impression-empty')).toBeTruthy();
+    expect(text('group-impression-to-check')).toBe('Impression still to check');
+    await press('group-impression-none-right');
+    await waitFor(() => expect(called(api, 'decideSection:content:none:impression')).toBe(true));
+    await waitFor(() => expect(screen.getByText('You confirmed there is no impression')).toBeTruthy());
+    absent('group-impression-none-right');
+    absent('group-impression-to-check');
+  });
+
   it('the review offers nothing after saving that this phase cannot do: no plan, link or condition step', async () => {
     const { api } = await mount('imaging', {}, theme);
     await press('check-save');

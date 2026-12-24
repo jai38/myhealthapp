@@ -30,3 +30,8 @@ export function gated<P extends object>(Screen: React.ComponentType<P>): React.C
   }
   return Gated;
 }
+
+/** The "View only" line a screen shows in place of its actions (T07-02). */
+export function ViewOnlyNote() {
+  return <InfoNote body={t('family.viewOnly')} testID="view-only-note" />;
+}

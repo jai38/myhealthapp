@@ -18,7 +18,7 @@ import { ConsentCodeStep } from './ConsentCodeStep';
 import { useFamilyApi, useLoad } from './FamilyApiContext';
 import { AccessPicker, FamilyScreen, LoadGate, PersonRow, Section } from './FamilyParts';
 import type { FamilyNav } from './familyNav';
-import { accessWord, activityWord, dateWord, dayWord, familyErrorText } from './familyModel';
+import { accessWord, activityWhen, activityWord, dateWord, dayWord, familyErrorText } from './familyModel';
 import { Avatar } from './Avatar';
 import { SwitchRow } from '../notifications/NotificationsParts';
 import type { BlockedNumber, IncomingRequest } from '../../services/family/family-types';
@@ -134,7 +134,7 @@ export function WhoCanSeeView({ access, activity, requests = [], blocked, onUnbl
           </Text>
         ) : (
           activity.map((a, i) => (
-            <PersonRow key={`${a.at}-${i}`} testID={`activity-${i}`} icon="time-outline" tone="teal" name={`${a.isYou ? t('fam.who.you') : a.actorName} ${activityWord(a.action)}`} subtitle={dateWord(a.at)} />
+            <PersonRow key={`${a.at}-${i}`} testID={`activity-${i}`} icon="time-outline" tone="teal" name={`${a.isYou ? t('fam.who.you') : a.actorName} ${a.label ?? activityWord(a.action)}`} subtitle={activityWhen(a.at)} />
           ))
         )}
       </Section>

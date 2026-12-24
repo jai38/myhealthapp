@@ -203,7 +203,7 @@ function overlineColor(type: Entry['type'], c: TlColors): string {
 
 // ---- The preview card --------------------------------------------------------------------------------------
 
-const DATE_KEYS = new Set(['visitDate', 'admissionDate', 'dischargeDate', 'collectedDate', 'reportedDate', 'studyDate', 'reportDate', 'documentDate', 'date', 'dateTo', 'newEndDate', 'since', 'until', 'when']);
+const DATE_KEYS = new Set(['visitDate', 'admissionDate', 'dischargeDate', 'collectedDate', 'reportedDate', 'studyDate', 'reportDate', 'documentDate', 'date', 'dateGiven', 'dateTo', 'newEndDate', 'since', 'until', 'when']);
 const VALUE_WORDS: Record<string, 'tl.value.current' | 'tl.value.past' | 'tl.value.notSure' | 'tl.value.confirmed' | 'tl.value.suspected'> = {
   CURRENT: 'tl.value.current',
   PAST: 'tl.value.past',

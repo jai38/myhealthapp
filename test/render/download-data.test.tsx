@@ -2,12 +2,13 @@
 // prompt comes before Request and before Save; a cancelled prompt sends nothing; the genetic switch starts off and is
 // sent as the server expects; every Save asks for a fresh link; the bell item is generic. Synthetic data only.
 import React from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { ThemeProvider } from '../../design/theme';
 import type { ThemeName } from '../../design/tokens';
 import { en, t } from '../../design/strings';
 import { DownloadDataScreen, type DownloadDataDeps } from '../../features/account/DownloadDataScreen';
+import { familyApi } from '../../services/family/family-client';
 import { CloseAccountFlow, type CloseAccountDeps } from '../../features/account/CloseAccountFlow';
 import { SettingsScreen } from '../../features/settings/SettingsScreen';
 import { CentreContainer, type CentreNav } from '../../features/notificationCentre/CentreScreen';
@@ -20,6 +21,11 @@ import { PROFILE_SCREEN_STATES, ProfileScreensPreview } from '../../features/dev
 import { PhoneAuthError } from '../../services/auth/phone-auth-client';
 import type { DataExport } from '../../services/auth/phone-auth-client';
 import { saveExport, type SaveDeps, type SaveResult } from '../../services/account/export-save';
+
+// The deletion warning is asked for while the family list is not loaded (T07-01): these accounts have no child.
+beforeEach(() => {
+  vi.spyOn(familyApi, 'deletionWarning').mockResolvedValue({ deletesChildProfiles: false } as Awaited<ReturnType<typeof familyApi.deletionWarning>>);
+});
 
 const THEMES: ThemeName[] = ['light', 'dark'];
 const MB = 1024 * 1024;

@@ -1,6 +1,9 @@
 // HM-01 H4 · Units (Profile → Settings → Units): weight kg or lb, blood sugar mg/dL or mmol/L, temperature
 // °C or °F. The only place a unit changes. It applies to new readings only; past readings stay as the
 // person entered them and are never converted (§12.1, D21). A unit is saved the moment it is picked.
+import { saveErrorText } from '../../services/api/save-error';
+import { useCanWrite } from '../family/CurrentProfileProvider';
+import { ViewOnlyNote } from '../family/ViewOnlyGate';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -41,6 +44,35 @@ export interface UnitsViewProps {
 
 export function UnitsView(p: UnitsViewProps) {
   const { color: c } = useTheme();
+  const canWrite = useCanWrite();
+  if (!canWrite) {
+    // The units belong to the profile being viewed: shown, never offered for change. Height stays on this phone.
+    return (
+      <DetailLayout testID="hm-units" title={t('hm.units.title')} onBack={p.onBack}>
+        <ViewOnlyNote />
+        {p.units === null ? (
+          p.failed ? (
+            <LoadFailed onRetry={p.onRetry} testID="hm-units-failed" />
+          ) : (
+            <LoadingBlock testID="hm-units-loading" />
+          )
+        ) : (
+          <RowGroup testID="hm-units-readonly">
+            {(['weight', 'bloodSugar', 'temperature'] as const).map((key) => (
+              <View key={key} style={styles.row} testID={`hm-units-${key}`}>
+                <Text variant="bodyStrong" style={{ color: c.text.primary }}>
+                  {t(key === 'weight' ? 'hm.units.weight' : key === 'bloodSugar' ? 'hm.units.bloodSugar' : 'hm.units.temperature')}
+                </Text>
+                <Text variant="body" style={{ color: c.text.secondary }}>
+                  {p.units![key] ? unitLabel(p.units![key]!) : t('hm.units.notSet')}
+                </Text>
+              </View>
+            ))}
+          </RowGroup>
+        )}
+      </DetailLayout>
+    );
+  }
   return (
     <DetailLayout testID="hm-units" title={t('hm.units.title')} lead={t('hm.units.subtitle')} onBack={p.onBack}>
       {p.preferences && p.onPreference ? (
@@ -97,7 +129,7 @@ export function UnitsView(p: UnitsViewProps) {
               </View>
             ))}
           </RowGroup>
-          {p.saveFailed ? <ErrorNote testID="hm-units-save-failed" body={t('hm.units.saveFailed')} /> : null}
+          {p.saveFailed ? <ErrorNote testID="hm-units-save-failed" body={saveErrorText('hm.units.saveFailed')} /> : null}
           <Text variant="caption" style={{ color: c.text.secondary }}>
             {t('hm.units.bpFixed')}
           </Text>

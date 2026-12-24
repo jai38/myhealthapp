@@ -1,5 +1,6 @@
 import React from 'react';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { OpenSavedUndoBanner } from '../../../../features/recordsLibrary/OpenSavedUndoBanner';
 import { useRecordsNav } from '../../../../features/recordsLibrary/useRecordsNav';
 import { RecordDetailScreen, RecordsFrame } from '../../../../features/recordsLibrary/RecordsContainers';
 
@@ -12,6 +13,7 @@ export default function RecordRoute() {
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/documents'));
   return (
     <RecordsFrame>
+      <OpenSavedUndoBanner recordId={id} onRestored={recordsNav.openReview} />
       <RecordDetailScreen id={id} nav={{ back: leave, openReview: recordsNav.openReview, openReconcile: recordsNav.openReconcile, openRecord: recordsNav.openRecord }} onDeleted={leave} />
     </RecordsFrame>
   );

@@ -68,6 +68,8 @@ export type ReadingProgress = z.infer<typeof ProgressSchema>;
 export const SectionSchema = z.object({
   found: z.enum(['found', 'none', 'unreadable']),
   decision: z.enum(['none', 'unable']).nullable().default(null),
+  /** A required kind that is not on the record (imaging Impression): what the person said about it. */
+  kindDecisions: z.record(z.enum(['none', 'unable'])).optional(),
 });
 export type ReadingSection = z.infer<typeof SectionSchema>;
 

@@ -1,6 +1,16 @@
 import React from 'react';
 import { MeshSurface } from '../../design/components/Foundations/MeshBackground';
 
+/**
+ * How a tab's own stack draws and moves (T07-25). Android's default transition fades the new screen in over the old
+ * one, so both were readable at once for a moment: it slides in opaque instead. Only the root stays see-through
+ * (give it `rootScreenOptions`).
+ */
+export function tabStackScreenOptions(background: string) {
+  return { headerShown: false, contentStyle: { backgroundColor: background }, animation: 'slide_from_right' as const };
+}
+export const rootScreenOptions = { contentStyle: { backgroundColor: 'transparent' } };
+
 /** True for a screen pushed inside a tab's own stack: every route but the stack's root. */
 export function isPushedScreen(routeName: string, rootName: string): boolean {
   return routeName !== rootName;

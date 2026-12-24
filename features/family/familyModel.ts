@@ -1,6 +1,7 @@
 // Phase 12 A2: the pure rules behind the family screens. No React, no network, no clock reads (`nowMs` is a
 // parameter). Names and numbers are people's details: nothing here logs them (rule 8). Wording follows rule 15:
 // a dose nobody confirmed is "not confirmed yet", never "missed".
+import { clock, deviceTimeZone, hhmmInZone } from '../medicines/medicineFormat';
 import { ApiError } from '../../services/api/client';
 import { t, type StringKey } from '../../design/strings';
 import type { AlertLevel, FamilyAccessLevel, ManagedProfile } from '../../services/family/family-types';
@@ -44,6 +45,12 @@ export function activityWord(action: string): string {
   const key = `fam.activity.${action}` as StringKey;
   const text = t(key);
   return text === key ? t('fam.activity.other') : text;
+}
+
+/** "19 Dec 2026, 3:00 PM": when something was done, in the phone's zone. */
+export function activityWhen(iso: string): string {
+  const at = Date.parse(iso);
+  return Number.isFinite(at) ? `${dateWord(iso)}, ${clock(hhmmInZone(at, deviceTimeZone()))}` : '';
 }
 
 // ---- Errors ---------------------------------------------------------------------------------------------
@@ -355,7 +362,12 @@ export type FamilyTarget =
   | { kind: 'handover'; profileId: string | null }
   | { kind: 'today'; switchTo: string | null };
 
-export function familyTarget(item: Pick<NotificationItem, 'type' | 'opens' | 'params'>, managedIds: readonly string[]): FamilyTarget | null {
+export function familyTarget(
+  item: Pick<NotificationItem, 'type' | 'opens' | 'params'>,
+  managedIds: readonly string[],
+  /** The server sends no profile id with "turns 18" (only the name and date): who is open, and each child's date. */
+  hint: { current?: string | null; birthdays?: readonly { profileId: string; on: string }[] } = {},
+): FamilyTarget | null {
   const profileId = param(item, 'profileId');
   const known = profileId && managedIds.includes(profileId) ? profileId : null;
   // A former guardian's news about a dependent who turned 18 opens Family & profiles (where Resend invite is), not
@@ -367,8 +379,13 @@ export function familyTarget(item: Pick<NotificationItem, 'type' | 'opens' | 'pa
       return { kind: 'request' };
     case 'family_access':
       return item.type === 'family_access_removed' ? { kind: 'manage' } : { kind: 'who' };
-    case 'family_handover':
-      return { kind: 'handover', profileId: known };
+    case 'family_handover': {
+      if (profileId) return { kind: 'handover', profileId: known };
+      const on = param(item, 'on');
+      const sameDay = (hint.birthdays ?? []).filter((b) => b.on === on);
+      const open = hint.current && managedIds.includes(hint.current) ? hint.current : null;
+      return { kind: 'handover', profileId: open ?? (sameDay.length === 1 ? sameDay[0]!.profileId : null) };
+    }
     case 'today':
       return { kind: 'today', switchTo: known };
     default:

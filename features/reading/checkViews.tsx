@@ -28,7 +28,7 @@ export interface CheckViewProps {
   onConfirmGroup: (group: string) => void;
   /** Add an item we missed. A lab result is added under its own heading (`section`). */
   onAdd: (group: GroupDef, opts?: { section?: string }) => void;
-  onDecide: (group: string, decision: 'none' | 'unable') => void;
+  onDecide: (group: string, decision: 'none' | 'unable', kind?: string) => void;
   /** Confirm Text, Confirm Total: one clear item without opening its sheet. */
   onQuickConfirm: (id: string) => void;
   onQuickUnable: (id: string) => void;
@@ -91,7 +91,7 @@ export function PrescriptionCheck(p: CheckViewProps) {
               <ItemCard key={i.id} item={i} onOpen={() => p.onOpenItem(i.id)} />
             ))}
             {everything || sectionOpen ? <SectionNote group={g} required={!!g.required} view={view} busy={p.busy} onDecide={p.onDecide} onAdd={() => p.onAdd(g)} /> : null}
-            {everything && !(g.required && view.kind !== 'items' && view.kind !== 'noneConfirmed') ? <AddRow testID={`group-${g.group}-add`} onPress={() => p.onAdd(g)} /> : null}
+            {everything && view.kind !== 'unreadable' && view.kind !== 'unable' && !(g.required && view.kind !== 'items' && view.kind !== 'noneConfirmed') ? <AddRow testID={`group-${g.group}-add`} onPress={() => p.onAdd(g)} /> : null}
           </View>
         );
       })}

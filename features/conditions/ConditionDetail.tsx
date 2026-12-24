@@ -3,6 +3,9 @@
 // Nothing here diagnoses, explains, grades or advises. Wordings are shown exactly as written.
 // T8 adds Link a Record, Link a Medicine, Merge with Undo, and the See on Timeline button (shown only once
 // the timeline screen exists).
+import { saveErrorText } from '../../services/api/save-error';
+import { useCanWrite } from '../family/CurrentProfileProvider';
+import { ViewOnlyNote } from '../family/ViewOnlyGate';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '../../design/components/Actions/Button';
@@ -139,7 +142,7 @@ export function ConditionDetailView(p: ConditionDetailViewProps) {
             monthError={p.overErrors.untilMonth}
             extraError={p.overErrors.untilOrder}
           />
-          {p.overWork === 'failed' ? <ErrorNote testID="con-over-failed" body={t('con.actionFailed')} /> : null}
+          {p.overWork === 'failed' ? <ErrorNote testID="con-over-failed" body={saveErrorText('con.actionFailed')} /> : null}
           <Button testID="con-over-save" label={t('con.form.save')} variant="primary" fullWidth onPress={p.onOverSave} disabled={!p.overCanSave || p.overWork === 'working'} />
           <Button testID="con-over-cancel" label={t('common.cancel')} variant="secondary" fullWidth onPress={p.onOverCancel} />
         </View>
@@ -162,7 +165,7 @@ export function ConditionDetailView(p: ConditionDetailViewProps) {
             selected={p.removeReason ? [p.removeReason] : []}
             onChange={(next) => p.onReasonChange((next[0] as ConditionRemovalReason | undefined) ?? null)}
           />
-          {p.removeFailed ? <ErrorNote testID="con-remove-failed" body={t('con.remove.failed')} /> : null}
+          {p.removeFailed ? <ErrorNote testID="con-remove-failed" body={saveErrorText('con.remove.failed')} /> : null}
           <Button testID="con-remove-confirm" label={p.removing ? t('con.remove.removing') : t('con.remove.confirm')} variant="danger" fullWidth onPress={p.onConfirmRemove} disabled={p.removing} />
           <Button testID="con-remove-cancel" label={t('common.cancel')} variant="secondary" fullWidth onPress={p.onCancelRemove} />
         </View>
@@ -180,6 +183,7 @@ function Body(p: ConditionDetailViewProps & { detail: Condition }) {
   const different = d.differentRecords.length > 0;
   const source = d.source === 'DOCUMENT' ? t('con.detail.sourceDocument') : t('con.detail.sourceYou');
   const l = p.linking;
+  const canWrite = useCanWrite();
   return (
     <>
       {l.notice ? <InfoNote testID="con-detail-notice" body={l.notice} /> : null}
@@ -188,14 +192,15 @@ function Body(p: ConditionDetailViewProps & { detail: Condition }) {
         <Pill testID="con-detail-certainty" label={certaintyWord(d.certainty)} amber={d.certainty === 'SUSPECTED'} />
         {d.isPrivate ? <PrivateMark testID="con-detail-private" /> : null}
       </View>
+      {!canWrite ? <ViewOnlyNote /> : null}
 
       {d.removed ? (
         <GlassCard testID="con-detail-removed" style={styles.stack}>
           <Text variant="body" style={{ color: c.text.primary }}>
             {t('con.detail.removedNote')}
           </Text>
-          {p.actionFailed ? <ErrorNote testID="con-detail-action-failed" body={t('con.restoreFailed')} /> : null}
-          <Button testID="con-detail-restore" label={p.restoring ? t('con.restoring') : t('con.restore')} variant="primary" fullWidth onPress={p.onRestore} disabled={p.restoring} />
+          {p.actionFailed ? <ErrorNote testID="con-detail-action-failed" body={saveErrorText('con.restoreFailed')} /> : null}
+          {canWrite ? <Button testID="con-detail-restore" label={p.restoring ? t('con.restoring') : t('con.restore')} variant="primary" fullWidth onPress={p.onRestore} disabled={p.restoring} /> : null}
         </GlassCard>
       ) : null}
 
@@ -213,7 +218,7 @@ function Body(p: ConditionDetailViewProps & { detail: Condition }) {
             value={d.editedFromDocument ? t('con.detail.sourceEdited', { source, edited: t('con.source.edited') }) : source}
             testID="con-detail-source"
           />
-          {!d.removed ? (
+          {canWrite && !d.removed ? (
             <Switch
               testID="con-detail-private-switch"
               label={t('con.detail.keepPrivate')}
@@ -223,7 +228,7 @@ function Body(p: ConditionDetailViewProps & { detail: Condition }) {
             />
           ) : null}
           {p.privateBlocked ? <ErrorNote testID="con-private-not-shared" body={t('con.privateNotShared')} /> : null}
-          {p.actionFailed && !d.removed ? <ErrorNote testID="con-detail-action-failed" body={t('con.actionFailed')} /> : null}
+          {p.actionFailed && !d.removed ? <ErrorNote testID="con-detail-action-failed" body={saveErrorText('con.actionFailed')} /> : null}
         </GlassCard>
       </View>
 
@@ -301,18 +306,18 @@ function Body(p: ConditionDetailViewProps & { detail: Condition }) {
                     </View>
                     <Icon name="chevron-forward" size="sm" color={c.text.tertiary} />
                   </Pressable>
-                  <LinkButton testID={`con-unlink-${r.id}`} label={t('con.detail.unlink')} tone="secondary" onPress={() => p.onUnlink(r.id)} />
+                  {canWrite ? <LinkButton testID={`con-unlink-${r.id}`} label={t('con.detail.unlink')} tone="secondary" onPress={() => p.onUnlink(r.id)} /> : null}
                 </View>
               ))}
             </RowGroup>
-            {p.unlinkFailed ? <ErrorNote testID="con-unlink-failed" body={t('con.unlinkFailed')} /> : null}
+            {p.unlinkFailed ? <ErrorNote testID="con-unlink-failed" body={saveErrorText('con.unlinkFailed')} /> : null}
           </>
         ) : (
           <Text variant="body" style={{ color: c.text.secondary }} testID="con-detail-norecords">
             {t('con.detail.noRecords')}
           </Text>
         )}
-        {!d.removed ? <LinkButton testID="con-link-record-open" label={`+ ${t('con.detail.linkRecord')}`} onPress={l.onOpenRecords} /> : null}
+        {canWrite && !d.removed ? <LinkButton testID="con-link-record-open" label={`+ ${t('con.detail.linkRecord')}`} onPress={l.onOpenRecords} /> : null}
       </View>
 
       {d.courses.length > 0 ? (
@@ -330,14 +335,14 @@ function Body(p: ConditionDetailViewProps & { detail: Condition }) {
                   </Text>
                   <Icon name="chevron-forward" size="sm" color={c.text.tertiary} />
                 </Pressable>
-                {!d.removed ? <LinkButton testID={`con-unlink-course-${m.id}`} label={l.unlinkingCourseId === m.id ? t('con.link.working') : t('con.detail.unlink')} tone="secondary" onPress={() => l.onUnlinkCourse(m.id)} /> : null}
+                {canWrite && !d.removed ? <LinkButton testID={`con-unlink-course-${m.id}`} label={l.unlinkingCourseId === m.id ? t('con.link.working') : t('con.detail.unlink')} tone="secondary" onPress={() => l.onUnlinkCourse(m.id)} /> : null}
               </View>
             ))}
           </RowGroup>
-          {l.unlinkCourseFailed ? <ErrorNote testID="con-unlink-course-failed" body={t('con.unlinkMedicineFailed')} /> : null}
-          {!d.removed ? <LinkButton testID="con-link-medicine-open" label={`+ ${t('con.detail.linkMedicine')}`} onPress={l.onOpenCourses} /> : null}
+          {l.unlinkCourseFailed ? <ErrorNote testID="con-unlink-course-failed" body={saveErrorText('con.unlinkMedicineFailed')} /> : null}
+          {canWrite && !d.removed ? <LinkButton testID="con-link-medicine-open" label={`+ ${t('con.detail.linkMedicine')}`} onPress={l.onOpenCourses} /> : null}
         </View>
-      ) : !d.removed ? (
+      ) : canWrite && !d.removed ? (
         // No medicine linked yet: just the button (the "little data" board draws no empty section).
         <LinkButton testID="con-link-medicine-open" label={`+ ${t('con.detail.linkMedicine')}`} onPress={l.onOpenCourses} />
       ) : null}
@@ -356,7 +361,7 @@ function Body(p: ConditionDetailViewProps & { detail: Condition }) {
                 <Text variant="body" style={[{ color: c.text.primary }, styles.flex]} testID={`con-history-${h.id}`}>
                   {h.text}
                 </Text>
-                {canUndo ? (
+                {canWrite && canUndo ? (
                   <LinkButton
                     testID={`con-history-undo-${h.mergeId}`}
                     label={l.undoingId === h.mergeId ? t('con.merge.merging') : t('con.history.undo')}
@@ -375,6 +380,8 @@ function Body(p: ConditionDetailViewProps & { detail: Condition }) {
       {!d.removed ? (
         <View style={styles.stack}>
           {p.onSeeTimeline ? <Button testID="con-detail-timeline" label={t('con.detail.medicalTimeline')} variant="secondary" fullWidth onPress={p.onSeeTimeline} /> : null}
+          {canWrite ? (
+            <>
           <Button testID="con-detail-edit" label={t('con.detail.edit')} variant="secondary" fullWidth onPress={p.onEdit} />
           <LinkButton testID="con-detail-merge" label={t('con.merge.start')} onPress={l.onOpenMerge} />
           {d.status === 'PAST' ? (
@@ -383,6 +390,8 @@ function Body(p: ConditionDetailViewProps & { detail: Condition }) {
             <LinkButton testID="con-detail-itsover" label={t('con.detail.itsOver')} onPress={p.onItsOver} />
           )}
           <LinkButton testID="con-detail-remove" label={t('con.detail.remove')} tone="danger" onPress={p.onRemove} />
+            </>
+          ) : null}
         </View>
       ) : null}
     </>

@@ -153,28 +153,39 @@ function CheckedItem({ row, onPress }: { row: CheckedRow; onPress?: () => void }
 
 export function WhatYouChecked({ groups, subtitle, disclaimer, onOpenUnresolved }: { groups: CheckedGroup[]; subtitle: string; disclaimer: string | null; onOpenUnresolved?: () => void }) {
   const { color: c } = useTheme();
+  const part = (keep: (row: CheckedRow) => boolean) => groups.map((g) => ({ ...g, rows: g.rows.filter(keep) })).filter((g) => g.rows.length > 0);
+  const checked = part((r) => r.mark === 'confirmed');
+  const open = part((r) => r.mark !== 'confirmed');
+  const list = (shown: CheckedGroup[], prefix: string) =>
+    shown.map((g) => (
+      <View key={g.group} style={styles.group} testID={`${prefix}-group-${g.group}`}>
+        {groups.length > 1 && g.group !== 'details' ? (
+          <Text variant="caption" style={{ color: c.text.secondary }} accessibilityRole="header">
+            {g.title}
+          </Text>
+        ) : null}
+        <RowsCard>
+          {g.rows.map((row) => (
+            <CheckedItem key={row.id} row={row} onPress={row.mark !== 'confirmed' ? onOpenUnresolved : undefined} />
+          ))}
+        </RowsCard>
+      </View>
+    ));
   return (
     <View style={styles.section} testID="rec02-checked">
-      <SectionTitle title={t('rec02.checked.title')} sub={subtitle} />
+      {checked.length > 0 ? <SectionTitle title={t('rec02.checked.title')} sub={subtitle} /> : null}
       {disclaimer ? (
         <Text variant="caption" style={{ color: c.text.secondary }} testID="rec02-disclaimer">
           {disclaimer}
         </Text>
       ) : null}
-      {groups.map((g) => (
-        <View key={g.group} style={styles.group} testID={`rec02-group-${g.group}`}>
-          {groups.length > 1 && g.group !== 'details' ? (
-            <Text variant="caption" style={{ color: c.text.secondary }} accessibilityRole="header">
-              {g.title}
-            </Text>
-          ) : null}
-          <RowsCard>
-            {g.rows.map((row) => (
-              <CheckedItem key={row.id} row={row} onPress={row.mark !== 'confirmed' ? onOpenUnresolved : undefined} />
-            ))}
-          </RowsCard>
+      {list(checked, 'rec02')}
+      {open.length > 0 ? (
+        <View style={styles.section} testID="rec02-to-check">
+          <SectionTitle title={t('rec02.toCheck.title')} sub={t('rec02.toCheck.sub')} />
+          {list(open, 'rec02-open')}
         </View>
-      ))}
+      ) : null}
     </View>
   );
 }

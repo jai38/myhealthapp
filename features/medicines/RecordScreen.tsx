@@ -15,6 +15,7 @@ import { medicineNotice, type MedicineNoticeStore } from './medicineNotice';
 import { emptyRecord, recordBody, recordFromCourse, recordIsDirty, recordIssue, sameNameCourse, savedWhen, type RecordDraft } from './recordModel';
 import { RecordView } from './RecordView';
 import { ReactionNotice, useAllergyMatches } from './reactionNotice';
+import { useCurrentProfile } from '../family/CurrentProfileProvider';
 import { healthProfileApi, type HealthProfileApi } from '../../services/profile/health-profile-service';
 import { authService } from '../../services/auth/auth-service';
 import { systemNow } from '../../services/time/system-now';
@@ -98,7 +99,9 @@ export function RecordContainer({
   // M04 §4.2: a recorded reaction shows its card and "How you felt"; Save stays allowed (the dose was already taken).
   const reactionMatches = useAllergyMatches(draft.name, allergyApi, allergyDelayMs);
   const reactionOnRecord = reactionMatches.length > 0;
-  const who = firstName ?? (authService.getSession()?.fullName ?? '').trim().split(/\s+/)[0] ?? '';
+  // A managed profile is named (T07-03): the entry goes to them, not to the person signed in.
+  const { isManaged, current } = useCurrentProfile();
+  const who = firstName ?? ((isManaged ? current?.name : authService.getSession()?.fullName) ?? '').trim().split(/\s+/)[0] ?? '';
 
   const back = () => (recordIsDirty(draft) && !fromId ? setDiscardOpen(true) : nav.leave());
   useHardwareBack(back);

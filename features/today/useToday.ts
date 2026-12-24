@@ -9,6 +9,7 @@ import { ApiError } from '../../services/api/client';
 import { authService } from '../../services/auth/auth-service';
 import { createSessionCache } from '../../services/auth/session-cache';
 import { medicinesApi, type MedicinesApi } from '../../services/medicines/medicines-service';
+import { loadToday, saveToday } from '../../services/medications/today-cache-store';
 import { courseListCache } from '../../services/medicines/course-list-cache';
 import type { Dose, IntakeBody, Today } from '../../services/medicines/medicine-types';
 import { useConnectivity } from '../../services/network/useConnectivity';
@@ -104,6 +105,7 @@ export function useToday(
       if (mine !== seq.current) return;
       const at = now();
       todayCache.set('today', { today: res, at });
+      void saveToday({ today: res, at, hasCourses: res.hero.total > 0 ? true : null });
       setToday(res);
       setLastUpdatedAt(at);
       setFailed(false);
@@ -117,10 +119,23 @@ export function useToday(
         // The Medications tab opens on this same list: it draws from this copy and refreshes behind it.
         courseListCache.set('scheduled', 'all', list);
         const { counts } = list;
-        setHasCourses(counts.scheduled + counts.paused + counts.history > 0);
+        const any = counts.scheduled + counts.paused + counts.history > 0;
+        setHasCourses(any);
+        void saveToday({ today: res, at, hasCourses: any });
       }
     } catch {
       if (mine !== seq.current) return;
+      // After a restart there is nothing in memory: show the day saved on the phone, with its age (T08-06).
+      if (!todayCache.get('today')) {
+        const saved = await loadToday();
+        if (mine !== seq.current) return;
+        if (saved) {
+          todayCache.set('today', { today: saved.today, at: saved.at });
+          setToday(saved.today);
+          setLastUpdatedAt(saved.at);
+          setHasCourses(saved.hasCourses);
+        }
+      }
       setFailed(true);
     }
   }, [api, timeZone, now]);

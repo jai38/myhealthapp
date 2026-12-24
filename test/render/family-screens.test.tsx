@@ -308,7 +308,7 @@ describe('Add a child', () => {
 
   it('keeps Create Profile off until the parental consent is ticked, then asks for the code', async () => {
     await mount(<AddChildScreen nav={nav()} now={today} start={{ step: 1, form: filled }} />);
-    expect(allText()).toContain('[Parental consent wording — pending legal review]');
+    expect(allText()).toContain('I am this child’s parent or legal guardian, and I agree to Ayoreni keeping their health information as described.');
     expect(id('add-child-next').props.accessibilityState.disabled).toBe(true);
     await fireEvent.press(id('child-declaration'));
     expect(id('add-child-next').props.accessibilityState.disabled).toBe(false);

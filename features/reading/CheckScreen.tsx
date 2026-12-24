@@ -1,6 +1,7 @@
 // 3C Check what we read: the shell around a type's review (S-RX-03 §6, §10 and v1.1 to v1.8). The
 // header, the type with Change, View Original, the progress line, the type's disclaimer, and the
 // pinned Save Record. The body is the per-type review from the registry (checkViews.tsx).
+import { saveErrorText } from '../../services/api/save-error';
 import { KeyboardAvoider } from '../../design/components/Containers/KeyboardAvoider';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -133,7 +134,7 @@ export function CheckScreen(p: CheckScreenProps) {
         ) : null}
       </ScrollView>
       <Footer>
-        {!p.saved && p.save === 'failed' ? <InlineNote testID="check-save-failed" tone="error" icon="warning-outline" text={t('reading.save.failed')} /> : null}
+        {!p.saved && p.save === 'failed' ? <InlineNote testID="check-save-failed" tone="error" icon="warning-outline" text={saveErrorText('reading.save.failed')} /> : null}
         {!p.saved && p.offline ? <InlineNote testID="check-offline" icon="cloud-offline-outline" text={t('reading.save.offline')} /> : null}
         {blockedHint ? <InlineNote testID="check-save-blocked" text={t(blockedHint)} /> : null}
         {!p.saved && p.reconcile && p.onSaveContinue ? (

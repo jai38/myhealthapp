@@ -4,6 +4,9 @@
 //
 // "Pick from contacts" (Phase 9 T14) opens the phone's own picker for ONE contact and prefills the name and
 // number. It asks for no address-book access, and the person confirms before Save.
+import { saveErrorText } from '../../services/api/save-error';
+import { useCanWrite } from '../family/CurrentProfileProvider';
+import { ViewOnlyNote } from '../family/ViewOnlyGate';
 import { ChangedElsewhereBanner, RefreshLoseSheet, isChangedElsewhere, useChangedElsewhere } from '../system/ChangedElsewhere';
 import React, { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -82,6 +85,26 @@ export function EmergencyContactView(p: EmergencyContactViewProps) {
   const stale = p.failed && p.state !== null;
   const saving = p.work === 'saving';
   const hasSaved = p.state?.contact != null;
+  const canWrite = useCanWrite();
+  if (!canWrite) {
+    const saved = p.state?.contact ?? null;
+    return (
+      <DetailLayout testID="emergency-contact" title={t('em.title')} onBack={p.onBack}>
+        <ViewOnlyNote />
+        {p.state === null ? (
+          p.failed ? (
+            <LoadFailed onRetry={p.onRetry} />
+          ) : (
+            <LoadingBlock testID="em-loading" />
+          )
+        ) : (
+          <Text variant="bodyStrong" style={{ color: c.text.primary }} testID="em-readonly">
+            {saved ? [saved.name, saved.relationship, saved.phone].filter(Boolean).join(' · ') : t('em.noneSaved')}
+          </Text>
+        )}
+      </DetailLayout>
+    );
+  }
   return (
     <>
       <DetailLayout
@@ -92,7 +115,7 @@ export function EmergencyContactView(p: EmergencyContactViewProps) {
         footer={
           p.state === null ? undefined : (
             <View style={styles.footer}>
-              {p.work === 'failed' ? <ErrorNote testID="em-save-failed" body={t('em.saveFailed')} /> : null}
+              {p.work === 'failed' ? <ErrorNote testID="em-save-failed" body={saveErrorText('em.saveFailed')} /> : null}
               <PrimaryButton testID="em-save" label={saving ? t('s04.savingAllergy') : t('pr3.save')} onPress={p.onSave} disabled={!canSaveContact(p.draft) || saving} />
             </View>
           )
@@ -170,7 +193,7 @@ export function EmergencyContactView(p: EmergencyContactViewProps) {
         visible={p.removeOpen}
         testID="em-remove-dialog"
         title={t('em.removeTitle')}
-        body={p.removeFailed ? t('em.removeFailed') : t('em.removeBody')}
+        body={p.removeFailed ? saveErrorText('em.removeFailed') : t('em.removeBody')}
         primaryLabel={t('em.removeConfirm')}
         onPrimary={p.onConfirmRemove}
         secondaryLabel={t('common.cancel')}

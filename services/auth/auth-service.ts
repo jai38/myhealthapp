@@ -268,7 +268,7 @@ class AuthService {
 
   async login(email: string, password: string): Promise<UserSession> {
     const url = `${this.getBaseUrl()}/auth/login`;
-    const res = await fetch(url, {
+    const res = await fetchWithTimeout(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...appHeaders() },
       body: JSON.stringify({ email: email.trim(), password }),
@@ -298,7 +298,7 @@ class AuthService {
 
   async signup(email: string, password: string, fullName?: string): Promise<UserSession> {
     const url = `${this.getBaseUrl()}/auth/signup`;
-    const res = await fetch(url, {
+    const res = await fetchWithTimeout(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...appHeaders() },
       body: JSON.stringify({
@@ -505,7 +505,7 @@ class AuthService {
     await cancelEverything();
     if (refreshToken) {
       // Best effort: sign-out never waits on, or fails because of, the server.
-      void fetch(`${this.getBaseUrl()}/auth/logout`, {
+      void fetchWithTimeout(`${this.getBaseUrl()}/auth/logout`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...appHeaders() },
         body: JSON.stringify({ refreshToken }),

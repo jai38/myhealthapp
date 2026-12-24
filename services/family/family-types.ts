@@ -209,7 +209,7 @@ export type ConsentReceipt = z.infer<typeof ConsentReceiptSchema>;
 export type AccessList = z.infer<typeof AccessListSchema>;
 
 export const ActivityListSchema = z.array(
-  z.object({ actorId: z.string(), actorName: z.string(), isYou: z.boolean(), action: z.string(), at: z.string() }),
+  z.object({ actorId: z.string(), actorName: z.string(), isYou: z.boolean(), action: z.string(), label: z.string().optional(), at: z.string() }),
 );
 export type ActivityList = z.infer<typeof ActivityListSchema>;
 

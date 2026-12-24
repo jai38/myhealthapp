@@ -49,7 +49,7 @@ const notInFixture = () => Promise.reject(new ApiError(404, 'NOT_FOUND', 'Not pa
 /** The Phase 5 routes, for a fixture that only serves Documents. readingFixtures.ts has the real fake. */
 const READING_ROUTES_UNUSED: Pick<
   HealthRecordsApi,
-  'getReading' | 'readAgain' | 'confirmType' | 'splitRecord' | 'editItem' | 'confirmItem' | 'unableItem' | 'removeItem' | 'restoreItem' | 'addItem' | 'confirmGroup' | 'decideSection' | 'saveRecord' | 'notMine'
+  'getReading' | 'readAgain' | 'confirmType' | 'splitRecord' | 'editItem' | 'confirmItem' | 'unableItem' | 'removeItem' | 'restoreItem' | 'restoreRecord' | 'addItem' | 'confirmGroup' | 'decideSection' | 'saveRecord' | 'notMine'
 > = {
   getReading: () => Promise.resolve(null),
   readAgain: notInFixture,
@@ -60,6 +60,7 @@ const READING_ROUTES_UNUSED: Pick<
   unableItem: notInFixture,
   removeItem: notInFixture,
   restoreItem: notInFixture,
+  restoreRecord: notInFixture,
   addItem: notInFixture,
   confirmGroup: notInFixture,
   decideSection: notInFixture,

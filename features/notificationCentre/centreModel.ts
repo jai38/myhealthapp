@@ -41,7 +41,9 @@ export function openTarget(item: Pick<NotificationItem, 'opens' | 'recordId' | '
     case 'upload_retry':
       return item.recordId ? { kind: 'review', recordId: item.recordId } : { kind: 'documents' };
     case 'record_check':
-      return item.recordId ? { kind: 'record', recordId: item.recordId } : { kind: 'documents' };
+      if (!item.recordId) return { kind: 'documents' };
+      // "Finish checking your …" goes to the check screen itself (T05-15), not to the record it came from.
+      return { kind: item.type === 'record_check_reminder' ? 'review' : 'record', recordId: item.recordId };
     case 'course':
       return item.courseId ? { kind: 'course', courseId: item.courseId } : { kind: 'medications' };
     case 'signed_in_phones':

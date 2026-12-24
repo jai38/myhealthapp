@@ -155,6 +155,10 @@ export function DownloadDataScreen({ onBack, deps: overrides }: DownloadDataScre
       busy={busy}
       onRequest={() => void request()}
       onSave={() => void save()}
+      onAskNew={() => {
+        setNote(null);
+        setView('none');
+      }}
       onRetryLoad={() => void load()}
       onBack={onBack}
     />

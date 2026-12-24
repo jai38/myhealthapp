@@ -2,12 +2,15 @@
 // fixtures and no backend. They check what renders in each preview state, not how it looks.
 import { afterEach, describe, expect, it } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { t } from '../../design/strings';
 import { renderPreview } from './support/renderPreview';
 import { searchParams } from './support/router';
 
-afterEach(() => {
+afterEach(async () => {
   searchParams.current = {};
+  // Today keeps the last day on the phone (T08-06): each case starts with none.
+  await AsyncStorage.clear();
 });
 
 describe('Today tab', () => {

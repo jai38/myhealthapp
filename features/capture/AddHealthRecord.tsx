@@ -1,6 +1,7 @@
 // S-RX-01 Add Health Record (LOCKED 2026-11-22, designes/design/specs/S-RX-01-add-health-record.md;
 // canvas R01 in docs/phases/v2-04-screens/). A view: CaptureFlow owns the data. Nothing is read
 // or classified here; Continue uploads the pages and creates the record (Plan v2 Phase 4).
+import { useCurrentProfile } from '../family/CurrentProfileProvider';
 import { KeyboardAvoider } from '../../design/components/Containers/KeyboardAvoider';
 import React from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -80,6 +81,7 @@ export interface AddHealthRecordProps {
 }
 
 export function AddHealthRecord(p: AddHealthRecordProps) {
+  const { isManaged } = useCurrentProfile();
   const { color: c } = useTheme();
   const pdf = isPdf(p.selection);
   const has = p.selection.pages.length > 0;
@@ -101,7 +103,7 @@ export function AddHealthRecord(p: AddHealthRecordProps) {
             <Icon name="person-outline" size="sm" color={c.action.blue} />
           </View>
           <Text variant="callout" style={{ color: c.text.primary }}>
-            {p.name ? t('srx01.for', { name: p.name }) : t('srx01.forNoName')}
+            {isManaged && p.name ? t('fam.forName', { name: p.name }) : p.name ? t('srx01.for', { name: p.name }) : t('srx01.forNoName')}
           </Text>
         </View>
 

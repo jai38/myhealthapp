@@ -1,6 +1,8 @@
 // PR-03 Screen A · Health Details: height, weight, blood group and "Implants and devices", each
 // showing exactly what was entered, in the unit entered. No BMI, no range, no judgement (PR-01 §9).
 // Only the patient sees these (D4). A view (HealthDetailsView) and its container.
+import { useCanWrite } from '../family/CurrentProfileProvider';
+import { ViewOnlyNote } from '../family/ViewOnlyGate';
 import React, { useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useReadingEvents } from '../measurements/ReadingToastHost';
@@ -41,10 +43,12 @@ export function HealthDetailsView(p: HealthDetailsViewProps) {
   const height = heightDisplay(p.profile);
   const weight = weightDisplay(p.profile);
   const blood = bloodGroupDisplay(p.profile?.bloodGroup);
+  const canWrite = useCanWrite();
   const spoken = (label: string, value: string | null) => (value === null ? t('pr3.rowNotAdded', { label }) : t('pr3.rowSpoken', { label, value }));
   return (
     <DetailLayout testID="health-details" title={t('pr3.title')} onBack={p.onBack}>
       {stale ? <StaleNote onRetry={p.onRetry} /> : null}
+      {!canWrite ? <ViewOnlyNote /> : null}
       {p.profile === null ? (
         p.failed ? (
           <LoadFailed onRetry={p.onRetry} />
@@ -59,26 +63,27 @@ export function HealthDetailsView(p: HealthDetailsViewProps) {
               icon="body-outline"
               title={t('s04.height')}
               value={height ?? t('pr3.notAdded')}
-              addPill={height === null ? t('pr3.addPill') : undefined}
+              addPill={canWrite && height === null ? t('pr3.addPill') : undefined}
               valueMissing={height === null}
               accessibilityLabel={spoken(t('s04.height'), height)}
-              onPress={() => p.onOpenSheet('height')}
+              onPress={() => (canWrite ? p.onOpenSheet('height') : undefined)}
             />
             <WeightRow
               value={weight}
               sourceLine={weightSourceLine(p.profile, p.now ?? new Date())}
               onOpen={p.onOpenWeight}
               onUpdate={p.onAddWeight}
+              canUpdate={canWrite}
             />
             <NavRow
               testID="health-blood"
               icon="water"
               title={t('s04.bloodGroup')}
               value={blood ?? t('pr3.notAdded')}
-              addPill={blood === null ? t('pr3.addPill') : undefined}
+              addPill={canWrite && blood === null ? t('pr3.addPill') : undefined}
               valueMissing={blood === null || p.profile.bloodGroup === 'UNKNOWN'}
               accessibilityLabel={spoken(t('s04.bloodGroup'), blood)}
-              onPress={() => p.onOpenSheet('blood')}
+              onPress={() => (canWrite ? p.onOpenSheet('blood') : undefined)}
             />
           </RowGroup>
           <SectionLabel>{t('pr3.implantsTitle')}</SectionLabel>

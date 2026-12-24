@@ -3,6 +3,7 @@
 // chips, timing, notes, and Save with Save & Add Another. While a check card shows ("Check this number."
 // or "You already added this reading.") the bottom buttons are hidden: only its own buttons remain
 // (§13.3). Nothing here judges a value (AT-HM-08). The same form edits a reading the person added.
+import { saveErrorText } from '../../services/api/save-error';
 import { maxFontScaleFor } from '../../design/typography';
 import React, { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
@@ -60,6 +61,10 @@ export interface AddReadingViewProps {
   /** The reading to edit is still loading, or could not be loaded. */
   load: 'ready' | 'loading' | 'failed';
   canSave: boolean;
+  /** The person's unit for this type is still being read (or could not be): no unit is shown and Save is off. */
+  unitsPending?: boolean;
+  unitsFailed?: boolean;
+  onRetryUnits?: () => void;
   onSave: () => void;
   onSaveAndAnother: () => void;
   onSaveAnyway: () => void;
@@ -135,7 +140,7 @@ export function AddReadingView(p: AddReadingViewProps) {
   const [pickTime, setPickTime] = useState<Time24 | null>(null);
   const [whenNote, setWhenNote] = useState<'future' | 'incomplete' | null>(null);
 
-  const unit = type === null ? '' : type === 'OTHER' ? d.otherUnit.trim() : unitLabel(d.editingId && d.unit ? d.unit : unitForNew(type, p.units));
+  const unit = type === null || p.unitsPending ? '' : type === 'OTHER' ? d.otherUnit.trim() : unitLabel(d.editingId && d.unit ? d.unit : unitForNew(type, p.units));
   const set = (patch: Partial<ReadingDraft>) => p.onDraftChange({ ...d, ...patch });
   const showFirstUnitLink = !p.editing && type !== null && hasFixedUnit(type) && (type === 'WEIGHT' ? p.units?.weight : type === 'BLOOD_SUGAR' ? p.units?.bloodSugar : p.units?.temperature) == null;
   const contexts = type ? CONTEXTS[type] : undefined;
@@ -169,7 +174,7 @@ export function AddReadingView(p: AddReadingViewProps) {
   const footer =
     p.load === 'ready' && !cardShowing ? (
       <View style={styles.footer}>
-        {p.notice?.kind === 'failed' || p.notice?.kind === 'offline' ? <ErrorNote testID="hm-add-failed" body={t('hm.add.saveFailed')} /> : null}
+        {p.notice?.kind === 'failed' || p.notice?.kind === 'offline' ? <ErrorNote testID="hm-add-failed" body={saveErrorText('hm.add.saveFailed')} /> : null}
         <PrimaryButton testID="hm-add-save" label={p.work === 'saving' ? t('hm.add.saving') : t('hm.add.save')} onPress={p.onSave} disabled={!p.canSave || p.work === 'saving'} />
         {!p.editing ? <LinkButton testID="hm-add-another" label={t('hm.add.saveAndAddAnother')} onPress={() => (p.canSave && p.work !== 'saving' ? p.onSaveAndAnother() : undefined)} /> : null}
       </View>
@@ -228,7 +233,18 @@ export function AddReadingView(p: AddReadingViewProps) {
                 ) : (
                   <ValueBox testID="hm-add-value" label={t(TYPE_KEYS[type])} value={d.value} unit={unit} autoFocus onChangeText={(value) => set({ value })} />
                 )}
-                {showFirstUnitLink ? <LinkButton testID="hm-add-change-units" label={t('hm.add.changeUnits')} onPress={p.onChangeUnits} /> : null}
+                {p.unitsPending && !p.unitsFailed ? (
+                  <Text variant="caption" style={{ color: c.text.secondary }} testID="hm-add-units-loading">
+                    {t('hm.add.unitLoading')}
+                  </Text>
+                ) : null}
+                {p.unitsPending && p.unitsFailed ? (
+                  <>
+                    <ErrorNote testID="hm-add-units-failed" body={t('hm.add.unitFailed')} />
+                    <LinkButton testID="hm-add-units-retry" label={t('common.retry')} onPress={() => p.onRetryUnits?.()} />
+                  </>
+                ) : null}
+                {showFirstUnitLink && !p.unitsPending ? <LinkButton testID="hm-add-change-units" label={t('hm.add.changeUnits')} onPress={p.onChangeUnits} /> : null}
                 {p.notice?.kind === 'unit' ? <ErrorNote testID="hm-add-unit-refused" body={t('hm.add.unitIsFixed', { unit })} /> : null}
 
                 {contexts ? (

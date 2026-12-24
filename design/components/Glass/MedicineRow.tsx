@@ -23,6 +23,8 @@ export interface MedicineRowProps {
   state: DoseDisplayState;
   formatTime: (d: Date) => string;
   /** Shown only once a medicine can carry the supplement type (brief: not before Phase 14). */
+  /** The words of the "Reaction on record" tag, when there is one. */
+  reaction?: string;
   supplement?: boolean;
   /** "Tap to update" under a Not confirmed dose. */
   hint?: string;
@@ -45,6 +47,7 @@ export function MedicineRow({
   state,
   formatTime,
   supplement = false,
+  reaction,
   hint,
   unsentLabel,
   by,
@@ -61,7 +64,7 @@ export function MedicineRow({
   const sub = chipSubLine(shown, formatTime);
   const word = doseStatusDisplay(shown, formatTime);
   // TalkBack reads the button as one thing, so its name carries the time, amount and status, not only the name (T4-04).
-  const spoken = [name, detail, supplement ? t('dose.supplement') : null, word ? t(word.labelKey, word.labelParams) : null, sub, by ? t('fam.by', { name: by }) : null, unsentLabel, hint]
+  const spoken = [name, detail, supplement ? t('dose.supplement') : null, reaction ?? null, word ? t(word.labelKey, word.labelParams) : null, sub, by ? t('fam.by', { name: by }) : null, unsentLabel, hint]
     .filter(Boolean)
     .join(', ');
   const status = (
@@ -120,6 +123,14 @@ export function MedicineRow({
               </Text>
             </View>
           ) : null}
+          {reaction ? (
+            <View style={[styles.tag, styles.reaction, { backgroundColor: c.dose.notConfirmed.bg }]} testID={testID && `${testID}-reaction`}>
+              <Icon name="warning-outline" size="sm" color={c.dose.notConfirmed.fg} />
+              <Text variant="chip" style={{ color: c.dose.notConfirmed.fg }}>
+                {reaction}
+              </Text>
+            </View>
+          ) : null}
           {stacked ? status : null}
         </View>
         {stacked ? null : status}
@@ -155,6 +166,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  reaction: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   tag: {
     alignSelf: 'flex-start',
     borderRadius: radius.full,

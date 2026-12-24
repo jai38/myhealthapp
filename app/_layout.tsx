@@ -126,7 +126,7 @@ function RootLayoutContent() {
       },
       // AT-NB-14: a tap on a server push marks its bell item read, then opens its place.
       {
-        phones: () => setTimeout(() => runWhenUnlocked(() => router.navigate({ pathname: '/privacy-security', params: { screen: 'phones' } })), 100),
+        phones: () => setTimeout(() => runWhenUnlocked(() => router.navigate({ pathname: '/privacy-security', params: { view: 'phones' } })), 100),
         centre: () => setTimeout(() => runWhenUnlocked(() => router.navigate('/notification-centre')), 100),
         // Phase 12: a push about another profile switches to it first (only while the access is still active).
         switchProfile: (profileId) => currentProfile.switchTo(profileId),
@@ -233,6 +233,8 @@ function RootLayoutContent() {
                     headerTintColor: color.text.primary,
                     headerTitleStyle: { fontWeight: '600' },
                     contentStyle: { backgroundColor: color.bg.screen },
+                    // T07-25: slide in opaque; Android's default fade draws both screens at once.
+                    animation: 'slide_from_right',
                     headerShadowVisible: false,
                   }}
                 >

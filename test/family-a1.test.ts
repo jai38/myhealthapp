@@ -295,8 +295,9 @@ describe('the 18th birthday closes a dependent’s profile without the server (R
     const again = harness({ storage: h.storage, now: () => AFTER });
     const spy = offline(again);
     await settle();
+    // The wipe needed no answer; the list is still asked for (every session does, T06-01) and fails offline.
     expect(wiped).toEqual([RIYA.profileId]);
-    expect(spy).not.toHaveBeenCalled();
+    expect(spy).toHaveBeenCalled();
     expect(getActingProfile()?.profileId).toBe(OWN);
     expect(h.map.has(`${CURRENT_PROFILE_KEY_PREFIX}usr_a1`)).toBe(false);
     expect(again.controller.consumeNotice()).toEqual({ kind: 'turned_18', name: null });
@@ -514,6 +515,8 @@ describe('access removed while acting for someone else', () => {
   it('a 404 on the person’s own profile never triggers the fallback', async () => {
     const h = harness();
     const refresh = vi.spyOn(h.family, 'listManaged');
+    await flush();
+    refresh.mockClear(); // the read every session makes at start
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(fail(404, 'NOT_FOUND')));
     await new ApiClient({ baseUrl: 'http://api.test' }).get('/records/missing').catch(() => {});
     await flush();

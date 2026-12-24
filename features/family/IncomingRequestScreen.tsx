@@ -179,7 +179,7 @@ function RequestDetail({ request: r, nav, installId, onAnswered, startStage }: {
               <FieldLabel label={t('fam.child.consentTitle')} />
               <GlassCard>
                 <Text variant="body" style={{ color: c.text.secondary }}>
-                  {t('fam.child.consentPlaceholder')}
+                  {t('fam.child.consentBody')}
                 </Text>
               </GlassCard>
               <CheckRow testID="request-declare" large checked={declared} onToggle={() => setDeclared(!declared)} label={t('fam.child.declaration', { name: r.profile?.name.split(' ')[0] ?? t('fam.child.theirName') })} />
