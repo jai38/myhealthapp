@@ -10,8 +10,10 @@ export class AESEncryptionKey {
 }
 export class AESSealedData {
   constructor(private buf: Buffer) {}
-  static fromCombined(b64: string) {
-    const b = Buffer.from(b64, 'base64');
+  // Like Android (expo-crypto 57): a byte array only. A base64 string is refused, as the native module refuses it.
+  static fromCombined(bytes: Uint8Array) {
+    if (!(bytes instanceof Uint8Array)) throw new TypeError('fromCombined takes a byte array');
+    const b = Buffer.from(bytes);
     if (b.length < 28) throw new Error('bad sealed data');
     return new AESSealedData(b);
   }

@@ -136,6 +136,8 @@ export function DoseUpdateSheet({
   const supplement = dose.kind === 'supplement';
   // DA-11: an Upcoming dose recorded early: taken now or skipped; no "As scheduled" time (it is still ahead), no Missed.
   const early = isAhead(dose, nowMs);
+  // R2-N2: changing a dose already recorded as taken keeps its time (buildDoseUpdate), so the note says that time.
+  const keptAt = early && dose.entry?.status === 'taken' ? (dose.entry.actualAt ?? null) : null;
 
   const choose = (choice: DoseChoice) => {
     setFailed(false);
@@ -225,7 +227,13 @@ export function DoseUpdateSheet({
           {/* The follow-up sits directly under the answer it belongs to (A-S07-01). */}
           {draft.choice === 'took' && early ? (
             <Text variant="callout" tabular style={{ color: c.text.secondary }} testID="dose-update-early-now">
-              {formatTime ? t('doseUpdate.earlyNowAt', { time: formatTime(new Date(nowMs)) }) : t('doseUpdate.earlyNow')}
+              {keptAt
+                ? formatTime
+                  ? t('doseUpdate.earlyKeptAt', { time: formatTime(new Date(keptAt)) })
+                  : t('doseUpdate.earlyKept')
+                : formatTime
+                  ? t('doseUpdate.earlyNowAt', { time: formatTime(new Date(nowMs)) })
+                  : t('doseUpdate.earlyNow')}
             </Text>
           ) : null}
           {draft.choice === 'took' && !early ? (

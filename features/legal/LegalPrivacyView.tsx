@@ -12,8 +12,12 @@ import { t, type StringKey } from '../../design/strings';
 import { InfoNote, LinkButton } from '../signin/SigninParts';
 import { DetailLayout, NavRow, RowGroup } from '../profile/ProfileParts';
 import { LEGAL_DOCUMENTS, type LegalBlock, type LegalDocument } from './legalDocuments';
+import { ACCOUNT_DELETION_ID, accountDeletionDocument } from './accountDeletion';
 
 export type LegalDocumentId = (typeof LEGAL_DOCUMENTS)[number]['id'];
+
+const ACCOUNT_DELETION = accountDeletionDocument();
+const ALL_DOCUMENTS = [...LEGAL_DOCUMENTS, ACCOUNT_DELETION];
 
 export interface LegalPrivacyViewProps {
   onBack: () => void;
@@ -21,6 +25,8 @@ export interface LegalPrivacyViewProps {
   initialDocumentId?: LegalDocumentId;
   /** Shows the "We've updated our Privacy Policy" notice above the list. */
   showUpdatedNotice?: boolean;
+  /** Opens the in-app Delete account, from the account deletion page. Absent before sign-in. */
+  onDeleteAccount?: () => void;
 }
 
 const DOC_TITLE_KEYS: Record<string, StringKey> = {
@@ -32,6 +38,7 @@ const DOC_TITLE_KEYS: Record<string, StringKey> = {
   'who-processes-your-data': 'legalPrivacy.doc.who-processes-your-data',
   'contact-privacy-team': 'legalPrivacy.doc.contact-privacy-team',
   'open-source-licences': 'legalPrivacy.doc.open-source-licences',
+  [ACCOUNT_DELETION_ID]: 'legalPrivacy.doc.account-deletion',
 };
 
 export function legalDocTitle(doc: LegalDocument): string {
@@ -39,10 +46,10 @@ export function legalDocTitle(doc: LegalDocument): string {
   return key ? t(key) : doc.title;
 }
 
-export function LegalPrivacyView({ onBack, initialDocumentId, showUpdatedNotice = false }: LegalPrivacyViewProps) {
+export function LegalPrivacyView({ onBack, initialDocumentId, showUpdatedNotice = false, onDeleteAccount }: LegalPrivacyViewProps) {
   const { color: c } = useTheme();
   const [openId, setOpenId] = useState<string | null>(initialDocumentId ?? null);
-  const open = LEGAL_DOCUMENTS.find((d) => d.id === openId) ?? null;
+  const open = ALL_DOCUMENTS.find((d) => d.id === openId) ?? null;
 
   if (open) {
     return (
@@ -58,6 +65,9 @@ export function LegalPrivacyView({ onBack, initialDocumentId, showUpdatedNotice 
         {open.blocks.map((block, i) => (
           <Block key={i} block={block} index={i} />
         ))}
+        {open.id === ACCOUNT_DELETION_ID && onDeleteAccount ? (
+          <LinkButton testID="legal-delete-account" label={t('settings.deleteAccount')} onPress={onDeleteAccount} />
+        ) : null}
       </DetailLayout>
     );
   }
@@ -72,11 +82,11 @@ export function LegalPrivacyView({ onBack, initialDocumentId, showUpdatedNotice 
         </View>
       ) : null}
       <RowGroup testID="legal-list">
-        {LEGAL_DOCUMENTS.map((d) => (
+        {ALL_DOCUMENTS.map((d) => (
           <NavRow
             key={d.id}
             testID={`legal-doc-${d.id}`}
-            icon={d.id === 'health-data-consent' ? 'shield-checkmark-outline' : d.id === 'contact-privacy-team' ? 'mail-outline' : 'document-text-outline'}
+            icon={d.id === ACCOUNT_DELETION_ID ? 'trash-outline' : d.id === 'health-data-consent' ? 'shield-checkmark-outline' : d.id === 'contact-privacy-team' ? 'mail-outline' : 'document-text-outline'}
             title={legalDocTitle(d)}
             subtitle={listSubtitle(d)}
             onPress={() => setOpenId(d.id)}

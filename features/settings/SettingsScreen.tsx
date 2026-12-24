@@ -22,13 +22,15 @@ export interface SettingsScreenProps {
   onNotifications?: () => void;
   onUnits?: () => void;
   initialSection?: 'data';
+  /** Starts this Close account flow on opening (the account deletion page's link). */
+  initialRequest?: 'delete';
   /** Tests and the preview: the calls behind the banner and the Close account flows. */
   accountClient?: Pick<AccountSecurityClient, 'account' | 'cancelDeletionWaiting'>;
   closeDeps?: Partial<CloseAccountDeps>;
   unitsApi?: Pick<MeasurementsApi, 'units'>;
 }
 
-export function SettingsScreen({ onBack, onConsent, onDownload, onNotifications, onUnits, initialSection, accountClient = accountSecurity, closeDeps, unitsApi = measurementsApi }: SettingsScreenProps) {
+export function SettingsScreen({ onBack, onConsent, onDownload, onNotifications, onUnits, initialSection, initialRequest, accountClient = accountSecurity, closeDeps, unitsApi = measurementsApi }: SettingsScreenProps) {
   const preferences = usePreferences();
   const { status } = useReminderStatus();
   const namesShown = useShowMedicineNames();
@@ -56,7 +58,7 @@ export function SettingsScreen({ onBack, onConsent, onDownload, onNotifications,
       focused.current = true;
     }, [readUnits]),
   );
-  const [request, setRequest] = useState<CloseRequest | null>(null);
+  const [request, setRequest] = useState<CloseRequest | null>(phone ? (initialRequest ?? null) : null);
   const [waiting, setWaiting] = useState(false);
   const [cancelFailed, setCancelFailed] = useState(false);
 

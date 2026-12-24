@@ -274,6 +274,7 @@ function Page1(p: ScheduleViewProps) {
         autoCapitalize="none"
         autoCorrect={false}
       />
+      {p.reactionSlot ?? null}
       <View testID="med-strength-form" style={[styles.pair, stacked && styles.pairStacked]}>
         <View style={stacked ? null : styles.fill}>
           <TextField testID="med-strength" label={t('med.f.strength')} value={d.strength} onChangeText={(strength) => set({ strength })} placeholder={t('med.f.strengthHelper')} maxLength={100} />
