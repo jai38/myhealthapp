@@ -1,0 +1,17 @@
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 60000
+    optional: true
+- repeat:
+    times: 3
+    while:
+      visible:
+        id: "reconsent-agree|allow-reminders-allow|a01-not-now"
+    commands:
+      - runFlow: onboarding-prompts.yaml

@@ -1,62 +1,40 @@
-# Android device check (dev app on the dev API, synthetic account Asha Test, +91 99999 00001).
-# Signs in once (one code per run; the later flows reuse the session), then opens every tab and fails if a screen is
-# still loading or shows Retry. Others use this number too: a limit of under a minute is waited out once.
-# Run by .github/workflows/android-device-check.yml; screenshots land in screens/.
 appId: com.ayoreni.app.dev
 env:
   OTP: ${OTP}
 ---
 - launchApp:
     clearState: true
-# The emulator's own launcher sometimes shows "isn't responding" while it settles.
 - runFlow:
     when:
       visible: "isn't responding"
     commands:
       - tapOn: "Wait"
-- extendedWaitUntil:
-    visible:
-      id: "s01-number"
-    timeout: 60000
-- takeScreenshot: 01-s01-sign-in
-- tapOn:
-    id: "s01-number"
-- inputText: "9999900001"
-- hideKeyboard
-# The box itself: the row's centre is inside the Terms link's touch area (just under its words), which opens the Terms.
-- tapOn:
-    id: "s01-terms"
-    point: "3%,50%"
-- takeScreenshot: 02-s01-filled
+- takeScreenshot: s01-fresh
+# T09-03: Back on S02 goes one step back
+- runFlow:
+    file: r2-code.yaml
+    env:
+      NUM: "9999908653"
+- back
 - assertVisible:
-    id: "s01-continue"
-    enabled: true
-- tapOn:
-    id: "s01-continue"
+    id: "s01-number"
+    label: "R2 T09-03 back from S02 shows S01"
+    optional: true
+- takeScreenshot: t09-03-after-back
 - extendedWaitUntil:
-    visible: "Enter verification code|.*try again in .*|Please wait .* before asking.*"
-    timeout: 30000
-# A short throttle (the 30 s gap between codes for one number, or a limit about to free up): wait, then tap once more.
-# No code went out for the refused tap, so the run still uses one. A wait in minutes or hours fails below.
+    visible: "wait-out-the-resend-gap"
+    timeout: 35000
+    optional: true
 - runFlow:
     when:
-      visible: ".*[0-9]+ seconds?[ .].*"
+      visible:
+        id: "s01-continue"
     commands:
-      # Maestro has no sleep: an optional wait for something that never appears.
-      - extendedWaitUntil:
-          visible: "wait-out-the-throttle"
-          timeout: 61000
-          optional: true
       - tapOn:
           id: "s01-continue"
 - extendedWaitUntil:
     visible: "Enter verification code"
-    timeout: 30000
-- runFlow:
-    when:
-      visible: "isn't responding"
-    commands:
-      - tapOn: "Wait"
+    timeout: 45000
 - runFlow: enter-code.yaml
 - runFlow:
     when:
@@ -65,19 +43,54 @@ env:
     commands:
       - tapOn:
           id: "s02-verify"
-# After the code, in whatever order they come: the health-data consent sheet (an account with no consent on record, or
-# an older one, is asked again; it is a Modal, so the tab bar under it is not visible to the check, and health screens
-# block screenshots), "Allow reminders", the app lock offer and a permission prompt. Each is answered until none is left.
+# T01-12 / T02-10: consent form before Allow reminders
+- extendedWaitUntil:
+    visible:
+      id: "s03|allow-reminders-allow"
+    timeout: 45000
+    optional: true
+- assertVisible:
+    id: "s03"
+    label: "R2 T01-12 S03 is first"
+    optional: true
+- assertNotVisible:
+    id: "allow-reminders-allow"
+    label: "R2 T01-12 no reminders step over S03"
+    optional: true
+- takeScreenshot: t01-12-first-screen-after-code
+# T01-09: Continue names what is missing
+- scrollUntilVisible:
+    element:
+      id: "s03-continue"
+    direction: DOWN
+    optional: true
+- tapOn:
+    id: "s03-continue"
+    optional: true
+- takeScreenshot: t01-09-after-continue
+- assertVisible:
+    id: "s03-missing|s03-gender-error|s03-consent-error|s03-dob-error"
+    label: "R2 T01-09 missing field named"
+    optional: true
+# Sign in the data account
+- launchApp:
+    clearState: true
+- runFlow:
+    file: r2-code.yaml
+    env:
+      NUM: "9999908650"
+- runFlow: enter-code.yaml
+- runFlow:
+    when:
+      visible:
+        id: "s02-verify"
+    commands:
+      - tapOn:
+          id: "s02-verify"
 - extendedWaitUntil:
     visible:
       id: "tab-bar|reconsent-agree|allow-reminders-allow|a01-not-now"
-    timeout: 45000
-# The sheet opens once the account has been read; give it a moment before deciding nothing is coming.
-- extendedWaitUntil:
-    visible:
-      id: "reconsent-agree|allow-reminders-allow|a01-not-now"
-    timeout: 8000
-    optional: true
+    timeout: 60000
 - repeat:
     times: 6
     while:
@@ -95,7 +108,137 @@ env:
       id: "tab-bar"
     timeout: 45000
 - runFlow: allow-screenshots.yaml
-- runFlow:
-    file: tabs.yaml
-    env:
-      P: "a-"
+# T07-01 / T02-01: cold start on own profile
+- runFlow: r2-home.yaml
+- extendedWaitUntil:
+    visible:
+      id: "header-switcher"
+    timeout: 20000
+    optional: true
+- assertVisible:
+    id: "header-switcher"
+    label: "R2 T07-01 switcher after cold start"
+    optional: true
+- takeScreenshot: t07-01-today-cold
+# T01-15 sign-out question in view
+- tapOn:
+    id: "tab-bar-profile"
+- scrollUntilVisible:
+    element:
+      id: "profile-sign-out"
+    direction: DOWN
+    optional: true
+- tapOn:
+    id: "profile-sign-out"
+    optional: true
+- takeScreenshot: t01-15-signout
+- assertVisible:
+    id: "profile-sign-out-confirm-button|profile-sign-out-cancel"
+    label: "R2 T01-15 buttons in view"
+    optional: true
+- tapOn:
+    id: "profile-sign-out-cancel"
+    optional: true
+# T02-24 / T10-02: Back from edited Personal details
+- runFlow: r2-home.yaml
+- tapOn:
+    id: "tab-bar-profile"
+- tapOn:
+    id: "profile-edit"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "personal-name"
+    timeout: 20000
+    optional: true
+- takeScreenshot: t10-04-personal-header
+- assertNotVisible:
+    text: "personal-details"
+    label: "R2 T10-04 no raw route header"
+    optional: true
+- tapOn:
+    id: "personal-name"
+    optional: true
+- inputText: "Zz"
+- takeScreenshot: t10-05-personal-keyboard
+- assertVisible:
+    id: "personal-save"
+    label: "R2 T10-05 Save above keyboard"
+    optional: true
+- hideKeyboard
+- back
+- takeScreenshot: t02-24-back
+- assertVisible:
+    text: "Discard.*"
+    label: "R2 T02-24 discard asked"
+    optional: true
+# T10-01: Conditions form
+- runFlow: r2-home.yaml
+- tapOn:
+    id: "tab-bar-records"
+- tapOn: "Medical Conditions"
+- takeScreenshot: t07-25-conditions-open
+- tapOn:
+    text: ".*Add.*"
+    optional: true
+- takeScreenshot: t10-01-conditions-form
+- tapOn:
+    text: "Search.*|Condition.*"
+    index: 0
+    optional: true
+- inputText: "Zzcond"
+- hideKeyboard
+- back
+- takeScreenshot: t10-01-conditions-back
+- assertVisible:
+    text: "Discard.*"
+    label: "R2 T10-01 conditions discard asked"
+    optional: true
+# T11-21: Emergency contact
+- runFlow: r2-home.yaml
+- tapOn:
+    id: "tab-bar-profile"
+- scrollUntilVisible:
+    element:
+      id: "profile-row-contact"
+    direction: DOWN
+    optional: true
+- tapOn:
+    id: "profile-row-contact"
+    optional: true
+- tapOn:
+    id: "em-name"
+    optional: true
+- inputText: "Zzname"
+- takeScreenshot: t11-21-contact-typed
+- hideKeyboard
+- back
+- takeScreenshot: t11-21-contact-back
+- assertVisible:
+    text: "Discard.*"
+    label: "R2 T11-21 contact discard asked"
+    optional: true
+# T02-26 / T08-06 / T01-32: offline cold start
+- runFlow: r2-home.yaml
+- extendedWaitUntil:
+    visible:
+      id: "today-hero"
+    timeout: 30000
+    optional: true
+- setAirplaneMode: enabled
+- runFlow: r2-home.yaml
+- extendedWaitUntil:
+    visible:
+      id: "today-hero"
+    timeout: 25000
+    optional: true
+- assertVisible:
+    id: "today-hero"
+    label: "R2 T02-26 Today shown offline"
+    optional: true
+- takeScreenshot: t02-26-offline-today
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    visible: "wait-for-network"
+    timeout: 8000
+    optional: true

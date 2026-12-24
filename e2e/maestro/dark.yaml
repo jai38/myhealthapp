@@ -1,10 +1,38 @@
-# 360 dp pass on the same sign-in (T4-26): density 480, font 1.0, dark.
 appId: com.ayoreni.app.dev
 ---
-- launchApp:
-    clearState: false
-    stopApp: true
-- runFlow:
-    file: tabs.yaml
-    env:
-      P: "e-360-dark-"
+- runFlow: r2-home.yaml
+- takeScreenshot: D-today
+- tapOn:
+    id: "tab-bar-profile"
+- scrollUntilVisible:
+    element: "Emergency [Cc]ard"
+    direction: DOWN
+    optional: true
+- tapOn:
+    text: "Emergency [Cc]ard"
+    optional: true
+- takeScreenshot: D-ecard
+- scrollUntilVisible:
+    element:
+      id: "ecard-edit"
+    direction: DOWN
+    optional: true
+- tapOn:
+    id: "ecard-edit"
+    optional: true
+- takeScreenshot: D-t11-04-edit-card
+- runFlow: r2-home.yaml
+- tapOn:
+    id: "tab-bar-profile"
+- scrollUntilVisible:
+    element:
+      id: "profile-row-legal"
+    direction: DOWN
+    optional: true
+- tapOn:
+    id: "profile-row-legal"
+    optional: true
+- tapOn:
+    text: "Privacy Policy"
+    optional: true
+- takeScreenshot: D-t11-03-legal

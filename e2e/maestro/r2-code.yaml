@@ -1,0 +1,18 @@
+appId: com.ayoreni.app.dev
+---
+- extendedWaitUntil:
+    visible:
+      id: "s01-number"
+    timeout: 60000
+- tapOn:
+    id: "s01-number"
+- inputText: "${NUM}"
+- hideKeyboard
+- tapOn:
+    id: "s01-terms"
+    point: "3%,50%"
+- tapOn:
+    id: "s01-continue"
+- extendedWaitUntil:
+    visible: "Enter verification code"
+    timeout: 45000

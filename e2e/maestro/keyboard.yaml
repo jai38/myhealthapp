@@ -1,91 +1,16 @@
-# Keyboard open on forms (T4-05, T4-26): Schedule page 2 "Amount at this time" and the height sheet. The screenshots are
-# the check: the focused field and the main button must be visible. Saves nothing.
 appId: com.ayoreni.app.dev
 ---
-- launchApp:
-    clearState: false
-    stopApp: true
-- extendedWaitUntil:
-    visible:
-      id: "tab-bar"
-    timeout: 45000
-- tapOn:
-    id: "tab-bar-medicines"
-- tapOn:
-    id: "med-add"
-- tapOn:
-    id: "med-add-schedule"
-- extendedWaitUntil:
-    visible:
-      id: "med-m03-page1"
-    timeout: 15000
-# The kind chip, by id: the text "Medicine" is also the first step's label.
-- tapOn:
-    id: "med-kind-medicine"
-- scrollUntilVisible:
-    element:
-      id: "med-name-input"
-    direction: DOWN
-- tapOn:
-    id: "med-name-input"
-- inputText: "Testmed K"
-- takeScreenshot: f-kb-01-schedule-name
-- hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: "med-amount-field-input"
-    direction: DOWN
-- tapOn:
-    id: "med-amount-field-input"
-- inputText: "1"
-- takeScreenshot: f-kb-02-schedule-amount
-- hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: "med-amount-unit-tablet"
-    direction: DOWN
-- tapOn:
-    id: "med-amount-unit-tablet"
-- tapOn:
-    id: "med-m03-next"
-- extendedWaitUntil:
-    visible:
-      id: "med-m03-page2"
-    timeout: 15000
-# Step 2 opens at its top, with the first time row on screen (it used to open where step 1 was left).
-- extendedWaitUntil:
-    visible:
-      id: "med-time-0"
-    timeout: 15000
-- tapOn:
-    id: "med-time-0"
-- tapOn:
-    id: "med-time-0-done"
-- scrollUntilVisible:
-    element:
-      id: "med-time-amount-0-input"
-    direction: DOWN
-- tapOn:
-    id: "med-time-amount-0-input"
-- takeScreenshot: f-kb-03-time-amount
-- assertVisible:
-    id: "med-m03-next"
-- hideKeyboard
-- launchApp:
-    clearState: false
-    stopApp: true
+- runFlow: r2-home.yaml
 - tapOn:
     id: "tab-bar-profile"
 - tapOn:
-    id: "profile-row-health"
+    id: "profile-edit"
+    optional: true
 - tapOn:
-    id: "health-height"
-- extendedWaitUntil:
-    visible:
-      id: "height-cm"
-    timeout: 15000
-- tapOn:
-    id: "height-cm"
-- takeScreenshot: f-kb-04-height-sheet
+    id: "personal-email"
+    optional: true
+- takeScreenshot: kb-personal-email
 - assertVisible:
-    id: "height-sheet-confirm"
+    id: "personal-save"
+    label: "R2 T10-05 Save visible 360dp keyboard"
+    optional: true

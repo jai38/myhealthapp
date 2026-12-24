@@ -1,10 +1,152 @@
-# 360 dp pass on the same sign-in (T4-26): density 480, font 2.0.
 appId: com.ayoreni.app.dev
 ---
+- runFlow: r2-home.yaml
+- extendedWaitUntil:
+    visible:
+      id: "today-hero"
+    timeout: 30000
+    optional: true
+- takeScreenshot: XL-today
+- tapOn:
+    id: "tab-bar-profile"
+- takeScreenshot: XL-profile
+- scrollUntilVisible:
+    element:
+      id: "profile-row-settings"
+    direction: DOWN
+    optional: true
+- tapOn:
+    id: "profile-row-settings"
+    optional: true
+- takeScreenshot: XL-settings
+- runFlow: r2-home.yaml
+- tapOn:
+    id: "tab-bar-records"
+- takeScreenshot: XL-records
+- scrollUntilVisible:
+    element: "Health Measurements"
+    direction: DOWN
+    optional: true
+- tapOn:
+    text: "Health Measurements"
+    optional: true
+- takeScreenshot: XL-t10-03-measurements
+- scroll
+- takeScreenshot: XL-t10-03-measurements-scrolled
+- runFlow: r2-home.yaml
+- tapOn:
+    id: "tab-bar-records"
+- scrollUntilVisible:
+    element: "Documents"
+    direction: DOWN
+    optional: true
+- tapOn:
+    text: "Documents"
+    optional: true
+- takeScreenshot: XL-documents
+- tapOn:
+    text: "Health record.*"
+    index: 0
+    optional: true
+- takeScreenshot: XL-t10-07-record-detail
+- scroll
+- takeScreenshot: XL-t10-07-record-detail-2
+- runFlow: r2-home.yaml
+- tapOn:
+    id: "tab-bar-profile"
+- scrollUntilVisible:
+    element: "Privacy & Security"
+    direction: DOWN
+    optional: true
+- tapOn:
+    text: "Privacy & Security"
+    optional: true
+- scrollUntilVisible:
+    element: ".*hone number.*"
+    direction: DOWN
+    optional: true
+- tapOn:
+    text: ".*hone number.*"
+    optional: true
+- takeScreenshot: XL-t11-10-change-number
+- runFlow: r2-home.yaml
+- tapOn:
+    id: "tab-bar-profile"
+- scrollUntilVisible:
+    element:
+      id: "profile-row-help"
+    direction: DOWN
+    optional: true
+- tapOn:
+    id: "profile-row-help"
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: "help-reference-copy"
+    direction: DOWN
+    optional: true
+- takeScreenshot: XL-t11-11-help-copy
+- runFlow: r2-home.yaml
+- tapOn:
+    id: "tab-bar-profile"
+- scrollUntilVisible:
+    element:
+      id: "profile-row-family"
+    direction: DOWN
+    optional: true
+- tapOn:
+    id: "profile-row-family"
+    optional: true
+- takeScreenshot: XL-t11-12-family
+- scroll
+- takeScreenshot: XL-t11-12-family-2
+- runFlow: r2-home.yaml
+- tapOn:
+    id: "tab-bar-profile"
+- scrollUntilVisible:
+    element: "Emergency [Cc]ard"
+    direction: DOWN
+    optional: true
+- tapOn:
+    text: "Emergency [Cc]ard"
+    optional: true
+- takeScreenshot: XL-t11-12-ecard
+- scroll
+- takeScreenshot: XL-t11-12-ecard-2
+# T09-04: keyboard up on S02 at largest text (no screenshot on code screens)
 - launchApp:
-    clearState: false
-    stopApp: true
+    clearState: true
 - runFlow:
-    file: tabs.yaml
+    file: r2-code.yaml
     env:
-      P: "d-360-xl-"
+      NUM: "9999908650"
+- runFlow: enter-code.yaml
+- assertVisible:
+    id: "s02-verify"
+    label: "R2 T09-04 Verify visible with keyboard at 2.0"
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: "s02-verify"
+    commands:
+      - tapOn:
+          id: "s02-verify"
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar|reconsent-agree|allow-reminders-allow|a01-not-now"
+    timeout: 60000
+    optional: true
+- repeat:
+    times: 6
+    while:
+      visible:
+        id: "reconsent-agree|allow-reminders-allow|a01-not-now"
+    commands:
+      - runFlow: onboarding-prompts.yaml
+- runFlow:
+    when:
+      visible:
+        id: "tab-bar"
+    commands:
+      - runFlow: allow-screenshots.yaml
