@@ -48,6 +48,8 @@ export const IntakeEntrySchema = z.object({
   status: z.enum(['taken', 'skipped', 'missed']),
   scheduledDate: z.string().nullable().default(null),
   scheduledTime: z.string().nullable().default(null),
+  /** T03-02: the instant of the scheduled dose; absent on older entries. */
+  scheduledAt: z.string().nullish(),
   actualAt: z.string().nullable().default(null),
   occurredAt: z.string(),
   skipReason: SkipReasonSchema.nullable().default(null),

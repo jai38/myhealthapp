@@ -163,6 +163,7 @@ export const en = {
   // S07 Dose update sheet (04b task 14), copy from the S07 canvas source.
   'today.updateDose': 'Update dose',
   'today.recordEarly': 'Taken or skipped already? Record it',
+  'doseUpdate.tooEarly': 'Pick a time no earlier than 2 hours before the dose.',
   'doseUpdate.timeAhead': 'That time is later than this phone’s clock. Check the phone’s date and time.',
   'doseUpdate.title': 'Update dose',
   'doseUpdate.save': 'Save',
@@ -2204,7 +2205,7 @@ export const en = {
   'download.notification': 'Your Ayoreni file is ready',
   'consentPrefs.healthWithdrawBody': 'Without this, Ayoreni can’t keep your health records. Your account will be deactivated, and your data will be deleted after 30 days unless you give consent again before then.',
   'consentPrefs.withdrawAndDeactivate': 'Withdraw and Deactivate',
-  'consentPrefs.aiWithdrawBody': 'Scanning prescriptions and other documents will stop working. They’ll be saved without AI reading, and you’ll type the details yourself. Turning AI reading off stops new readings. One already being read will finish.',
+  'consentPrefs.aiWithdrawBody': 'Scanning prescriptions and other documents will stop working. They’ll be saved without AI reading, and you’ll type the details yourself. Turning AI reading off stops new readings, and one already being read is stopped. Pages already sent to the AI can’t be recalled.',
   'consentPrefs.withdraw': 'Withdraw',
   'consentPrefs.openSettings': 'Open Settings',
   'deactivate.difference': 'Sign out — this phone only. Deactivate — all phones, reminders stop, your data is kept; sign in to come back.',

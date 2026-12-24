@@ -265,7 +265,7 @@ describe('Consent & permissions', () => {
     await press('consent-ai-sheet-risk');
     await waitFor(() => expect(client.setAiReading).toHaveBeenCalledWith(false));
     await waitFor(() => expect(id('consent-ai-switch').props.value).toBe(false));
-    expect(id('consent-ai-detail')).toHaveTextContent('Off since 14 Dec 2026. Scanning won’t work: documents are saved without reading. One already being read will finish.');
+    expect(id('consent-ai-detail')).toHaveTextContent('Off since 14 Dec 2026. Scanning won’t work: documents are saved without reading. One already being read is stopped.');
     client.setAiReading.mockResolvedValueOnce({ enabled: true, changedAt: '2026-12-14T11:00:00.000Z' });
     await act(async () => fireEvent(id('consent-ai-switch'), 'valueChange', true));
     await waitFor(() => expect(client.setAiReading).toHaveBeenLastCalledWith(true));
@@ -379,7 +379,7 @@ describe('Profile header Edit', () => {
 describe('Save Without Reading with AI reading off', () => {
   it('says AI reading is off and offers no Try Again, only Save Without Reading', async () => {
     await render(wrap('light', <ReadingView phase="failed" readingOff thumb={undefined} isPdf={false} saved={false} busy={false} error={null} onBack={noop} onSaveLater={noop} onTryAgain={noop} onLeave={noop} />));
-    expect(screen.getByText(en['reading.offTitle'])).toBeTruthy();
+    expect(screen.getByText(en['reading.stoppedTitle'])).toBeTruthy();
     expect(screen.queryByTestId('reading-try-again')).toBeNull();
     expect(screen.getByText(en['reading.saveWithout'])).toBeTruthy();
   });

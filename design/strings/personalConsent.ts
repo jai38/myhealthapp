@@ -45,7 +45,7 @@ export const personalConsentStrings = {
   'consentPrefs.aiOn': 'On. Ayoreni reads your documents and you check what it found.',
   'consentPrefs.aiOnSince': 'On since {date}. Ayoreni reads your documents and you check what it found.',
   'consentPrefs.aiOff': 'Off. Scanning won’t work: documents are saved without reading, and you type the details yourself. Switch it on to scan again.',
-  'consentPrefs.aiOffSince': 'Off since {date}. Scanning won’t work: documents are saved without reading. One already being read will finish.',
+  'consentPrefs.aiOffSince': 'Off since {date}. Scanning won’t work: documents are saved without reading. One already being read is stopped.',
   'consentPrefs.aiFailed': 'Couldn’t change this. Check your connection and try again.',
   'consentPrefs.groupPhone': 'THIS PHONE',
   'consentPrefs.camera': 'Camera',
@@ -74,6 +74,8 @@ export const personalConsentStrings = {
   'reconsent.declineTitle': 'Withdraw health data consent?',
 
   // ---- Reading with AI reading off (D7): the existing Save Without Reading path ----
+  'reading.stoppedTitle': 'Reading stopped',
+  'reading.stoppedBody': 'Reading stopped because you withdrew consent. You can type the details yourself.',
   'reading.offTitle': 'AI reading is off',
   'reading.offBody': SHOW_AI_READING_SWITCH
     ? 'Your document will be saved without AI reading. You’ll type the details yourself. You can turn AI reading on in Settings, under Consent & permissions.'

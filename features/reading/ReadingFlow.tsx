@@ -51,7 +51,7 @@ import { readHint } from './typedModel';
 import { summaryModel, type SummaryModel } from './summaryModel';
 import { groupsFor, type GroupDef } from './typeRegistry';
 import { usePageImages } from './usePageImages';
-import { useCanWrite } from '../family/CurrentProfileProvider';
+import { useCanWrite, useCurrentProfile } from '../family/CurrentProfileProvider';
 
 export interface ReadingFlowNav {
   /** Back out of the flow (a saved record, nothing to lose). */
@@ -103,6 +103,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
   const offline = useConnectivity().status === 'offline';
   // Phase 12: View only reads a record but confirms and edits nothing.
   const canWrite = useCanWrite();
+  const isManaged = useCurrentProfile().isManaged;
   const [load, setLoad] = useState<'loading' | 'ready' | 'failed' | 'notFound'>('loading');
   const [record, setRecord] = useState<HealthRecordDetail | null>(null);
   const [reading, setReading] = useState<Reading | null>(null);
@@ -741,6 +742,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
           onRead={canWrite ? () => void tryAgain() : undefined}
           onAddDetails={canWrite ? startTyping : undefined}
           readingOff={reading?.failureCode === 'AI_READING_OFF'}
+          managed={isManaged}
           thumb={thumb}
           isPdf={isPdf}
           saved={saved}

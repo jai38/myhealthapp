@@ -16,7 +16,7 @@ import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { Dose, IntakeBody, SkipReason } from '../../services/medicines/medicine-types';
 import { clock, shownDoseTime } from '../medicines/medicineFormat';
-import { EMPTY_DRAFT, SKIP_REASONS, buildDoseUpdate, draftForDose, isAhead, canSave, latestTakenTime, medicineFormFor } from './todayModel';
+import { EMPTY_DRAFT, SKIP_REASONS, buildDoseUpdate, draftForDose, isAhead, tooEarly, canSave, latestTakenTime, medicineFormFor } from './todayModel';
 import type { DoseChoice, DoseUpdateDraft, TakenWhen } from './todayModel';
 
 export interface DoseUpdateSheetProps {
@@ -154,6 +154,8 @@ export function DoseUpdateSheet({
   const ready = canSave(draft) && buildDoseUpdate(draft, dose, nowMs) !== null && !saving;
   // T3-29: a time after the phone's clock can't be saved; say so instead of a silent, disabled Save.
   const clockBehind = draft.choice === 'took' && canSave(draft) && buildDoseUpdate(draft, dose, nowMs) === null;
+  // The wheel can't know the early window, so a time before it is said, not just refused.
+  const beforeWindow = draft.choice === 'took' && draft.when === 'other' && draft.otherTime !== null && tooEarly(draft.otherTime.getTime(), dose);
   const save = async () => {
     const request = buildDoseUpdate(draft, dose, nowMs);
     if (!request) return;
@@ -184,7 +186,7 @@ export function DoseUpdateSheet({
       <View style={styles.body}>
         {clockBehind ? (
           <Text variant="callout" style={{ color: c.text.error }} testID="dose-update-clock" accessibilityRole="alert">
-            {t('doseUpdate.timeAhead')}
+            {t(beforeWindow ? 'doseUpdate.tooEarly' : 'doseUpdate.timeAhead')}
           </Text>
         ) : null}
         <GlassCard testID="dose-update-medicine">

@@ -380,6 +380,7 @@ export const medicineStrings = {
   'med.m03.end.invalid': 'Enter the last day of the course, today or later.',
   'med.m03.end.beforeStart': 'The end can’t be before the start.',
   'med.m03.start.past': 'Enter a start date, today or later.',
+  'med.m03.start.earlier': 'Earlier doses will show as Not confirmed.',
   'med.m03.reminders': 'Reminders',
   'med.m03.remindersOff': 'Off',
   'med.m03.remindersOnHelper': 'On · rings at the times you chose',

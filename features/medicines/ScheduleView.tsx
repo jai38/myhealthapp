@@ -31,7 +31,7 @@ import { radius, size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t, type StringKey } from '../../design/strings';
 import type { FoodTiming, Kind } from '../../services/medicines/medicine-types';
-import { clock } from './medicineFormat';
+import { partialToIso, clock } from './medicineFormat';
 import { ReminderStateLine } from '../notifications/ReminderStateLine';
 import { NextDosesPreview } from './NextDosesPreview';
 import { LabelledSteps, NoteCard, PageHeader, PinnedFooter, partStyles } from './MedicineParts';
@@ -368,7 +368,9 @@ function Page2(p: ScheduleViewProps) {
   const set = (patch: Partial<ScheduleDraft>) => p.onDraft({ ...d, ...patch });
   const [removed, setRemoved] = useState(0);
   const whenNeeded = d.how === 'whenNeeded';
-  const key = page2Missing(d, p.today, { pastStartAllowed: false });
+  // T03-03: a medicine already being taken may start in the past. An edit starts from today or later.
+  const key = page2Missing(d, p.today, { pastStartAllowed: p.mode !== 'edit' });
+  const startsPast = p.mode !== 'edit' && !whenNeeded && (partialToIso(d.start) ?? p.today) < p.today;
   const missing = missingText(key);
   const hourTimes = d.how === 'hours' ? hoursTimes(d) : null;
 
@@ -439,7 +441,7 @@ function Page2(p: ScheduleViewProps) {
         <TextField testID="med-special-text" label={t('med.m03.specialOwn')} value={d.specialText} onChangeText={(specialText) => set({ specialText })} helper={t('med.m03.specialOwnHelper')} maxLength={400} />
       </View>
 
-      <DateField testID="med-start" label={t('med.m03.start')} value={d.start} onChange={(start) => set({ start })} helper={key === 'startPast' ? t('med.m03.start.past') : undefined} />
+      <DateField testID="med-start" label={t('med.m03.start')} value={d.start} onChange={(start) => set({ start })} helper={key === 'startPast' ? t('med.m03.start.past') : startsPast ? t('med.m03.start.earlier') : undefined} />
 
       {whenNeeded ? null : (
         <View style={styles.gap2}>
@@ -478,7 +480,7 @@ function Page2(p: ScheduleViewProps) {
 }
 
 function Page2Footer(p: ScheduleViewProps) {
-  const missing = missingText(page2Missing(p.draft, p.today, { pastStartAllowed: false }));
+  const missing = missingText(page2Missing(p.draft, p.today, { pastStartAllowed: p.mode !== 'edit' }));
   return (
     <PinnedFooter hintTestID="med-m03-missing" hint={missing} back={p.mode === 'edit' || p.mode === 'start' ? undefined : { label: t('med.m03.back'), onPress: () => p.onPage(1), testID: 'med-m03-back' }}>
       <PrimaryButton testID="med-m03-next" label={t('med.m03.nextReview')} onPress={() => p.onPage(3)} disabled={missing !== null} />

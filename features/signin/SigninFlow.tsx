@@ -124,7 +124,8 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
     const phone = split?.national ?? null;
     const region = split?.region ?? DEFAULT_REGION;
     // Profile not finished: back to S03, then A01 and A02 as for a new account.
-    if (s && s.profileComplete === false) return { ...INITIAL_SIGNIN, step: 'S03', phone, region, isNewUser: true };
+    // An email account (T01-23) has only its details to finish: no health profile step or recovery code.
+    if (s && s.profileComplete === false) return { ...INITIAL_SIGNIN, step: 'S03', phone, region, isNewUser: s.kind === 'phone' || Boolean(phone) };
     // DA-04: closed on S04 before answering it: back to S04, not past it.
     if (s?.onboarding === 'pending' && s.onboardingStep === 'S04') return { ...INITIAL_SIGNIN, step: 'S04', phone, region, isNewUser: true };
     // Closed during the steps after S03 (T3-27): the lock offer and recovery code are still to do.

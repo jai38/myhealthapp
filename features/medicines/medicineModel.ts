@@ -186,7 +186,7 @@ export function doseFromEntry(
   zone: string,
 ): Dose | null {
   if (!e.scheduledDate || !e.scheduledTime || e.precision !== 'exact') return null;
-  const at = wallClockToMs(e.scheduledDate, e.scheduledTime, zone);
+  const at = e.scheduledAt ? Date.parse(e.scheduledAt) : wallClockToMs(e.scheduledDate, e.scheduledTime, zone);
   if (at === null) return null;
   const hour = Number(e.scheduledTime.slice(0, 2));
   return {

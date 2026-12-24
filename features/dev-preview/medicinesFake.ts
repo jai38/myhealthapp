@@ -425,7 +425,19 @@ export function createFakeMedicines(seed: CourseDetail[] = fakeSeed(), opts: { n
       return { entries: [...find(id).history].reverse(), nextBefore: null };
     },
     async updateIntake(entryId, patch) {
-      return { entry: { id: entryId, courseId: '', status: patch.status ?? 'taken', scheduledDate: null, scheduledTime: null, actualAt: patch.actualAt ?? null, occurredAt: patch.actualAt ?? new Date(0).toISOString(), skipReason: patch.skipReason ?? null, precision: 'exact', approximate: false, approxLabel: null, rangeFrom: null, rangeTo: null }, dose: null };
+      await enter('updateIntake', entryId, patch.status);
+      const c = f.courses.find((x) => x.history.some((h) => h.id === entryId));
+      if (!c) throw new ApiError(404, 'NOT_FOUND', 'No such entry');
+      const old = c.history.find((h) => h.id === entryId) as IntakeEntry;
+      const status = patch.status ?? old.status;
+      const entry: IntakeEntry = {
+        ...old,
+        status,
+        actualAt: status === 'taken' ? (patch.actualAt ?? old.actualAt ?? new Date(nowMs).toISOString()) : null,
+        skipReason: status === 'skipped' ? (patch.skipReason ?? old.skipReason) : null,
+      };
+      c.history = c.history.map((h) => (h.id === entryId ? entry : h));
+      return { entry, dose: entry.scheduledDate && entry.scheduledTime ? doseOf(c.id, entry.scheduledDate, entry.scheduledTime) : null };
     },
     async recordIntake(id, body) {
       await enter('recordIntake', id, body.status);

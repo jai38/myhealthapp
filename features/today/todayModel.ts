@@ -344,7 +344,7 @@ export function buildDoseUpdate(draft: DoseUpdateDraft, dose: Dose, nowMs: numbe
           : draft.when === 'scheduled'
             ? Date.parse(dose.scheduledAt)
             : (draft.otherTime as Date).getTime();
-      if (Number.isNaN(chosenMs) || chosenMs > nowMs) return null;
+      if (Number.isNaN(chosenMs) || chosenMs > nowMs || tooEarly(chosenMs, dose)) return null;
       return { status: 'taken', ...named, actualAt: new Date(chosenMs).toISOString() };
     }
     case 'skipped':
@@ -354,6 +354,11 @@ export function buildDoseUpdate(draft: DoseUpdateDraft, dose: Dose, nowMs: numbe
     default:
       return null;
   }
+}
+
+/** T03-13: the server refuses a taken time more than the early window before the dose. */
+export function tooEarly(takenMs: number, dose: Pick<Dose, 'scheduledAt'>): boolean {
+  return takenMs < Date.parse(dose.scheduledAt) - EARLY_RECORD_WINDOW_MS;
 }
 
 /** True while the dose's time is still to come: recorded early or about to be, so no "As scheduled" time and no Missed. */

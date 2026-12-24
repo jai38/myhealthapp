@@ -126,18 +126,21 @@ export function S03CreateAccount({ region = 'IN', phone, form, onChange, showErr
         <Title align="left">{t('s03.title')}</Title>
         <Lead align="left">{t('s03.lead')}</Lead>
       </View>
-      <View style={[styles.pill, { backgroundColor: c.bg.glass, borderColor: c.bg.glassHairline }]} testID="s03-phone" accessible accessibilityLabel={`${maskMobile(region, phone)}, ${t('s03.verified')}`}>
-        <Icon name="phone-portrait-outline" size="sm" color={c.text.primary} />
-        <Text variant="chip" tabular style={{ color: c.text.primary }}>
-          {maskMobile(region, phone)}
-        </Text>
-        <View style={[styles.verifiedChip, { backgroundColor: c.dose.taken.bg }]}>
-          <Icon name="checkmark" size="sm" color={c.dose.taken.fg} />
-          <Text variant="chip" style={{ color: c.dose.taken.fg }}>
-            {t('s03.verified')}
+      {/* An email account has no number to show (T01-23). */}
+      {phone ? (
+        <View style={[styles.pill, { backgroundColor: c.bg.glass, borderColor: c.bg.glassHairline }]} testID="s03-phone" accessible accessibilityLabel={`${maskMobile(region, phone)}, ${t('s03.verified')}`}>
+          <Icon name="phone-portrait-outline" size="sm" color={c.text.primary} />
+          <Text variant="chip" tabular style={{ color: c.text.primary }}>
+            {maskMobile(region, phone)}
           </Text>
+          <View style={[styles.verifiedChip, { backgroundColor: c.dose.taken.bg }]}>
+            <Icon name="checkmark" size="sm" color={c.dose.taken.fg} />
+            <Text variant="chip" style={{ color: c.dose.taken.fg }}>
+              {t('s03.verified')}
+            </Text>
+          </View>
         </View>
-      </View>
+      ) : null}
 
       <GlassCard style={styles.form}>
         <Field

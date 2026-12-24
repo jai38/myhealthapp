@@ -1,6 +1,7 @@
 // 3A Reading your document, 3B Confirm document type and Sheet T (S-RX-03 §4, §5). Views: the
 // container (ReadingFlow) owns the data. Nothing here confirms anything by itself: only a tap on
 // Confirm Type, or on a type in the list, confirms the type (AT-03-03).
+import { SHOW_AI_READING_SWITCH } from '../../services/config/features';
 import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
@@ -26,6 +27,8 @@ export interface ReadingViewProps {
   phase: ReadingPhase;
   /** AI reading is switched off (Phase 10 D7): nothing was queued, so there is no Try Again; the person types the details. */
   readingOff?: boolean;
+  /** The reading was for a profile the person manages (a child): the switch is off, nobody withdrew consent. */
+  managed?: boolean;
   thumb: ThumbState | undefined;
   isPdf: boolean;
   /** The record is already saved (Continue Verification): there is nothing to save again. */
@@ -64,10 +67,10 @@ export function ReadingView(p: ReadingViewProps) {
           <View style={readingStyles.center} testID="reading-failed-copy">
             <Icon name="alert-circle-outline" size="lg" color={c.text.secondary} />
             <Text variant="title2" align="center" style={{ color: c.text.primary }}>
-              {p.readingOff ? t('reading.offTitle') : t('reading.failedTitle')}
+              {p.readingOff ? t(p.managed || SHOW_AI_READING_SWITCH ? 'reading.offTitle' : 'reading.stoppedTitle') : t('reading.failedTitle')}
             </Text>
             <Text variant="body" align="center" style={{ color: c.text.secondary }}>
-              {p.readingOff ? t('reading.offBody') : t('reading.failedBody')}
+              {p.readingOff ? t(p.managed || SHOW_AI_READING_SWITCH ? 'reading.offBody' : 'reading.stoppedBody') : t('reading.failedBody')}
             </Text>
           </View>
         ) : (

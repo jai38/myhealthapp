@@ -10,8 +10,8 @@ describe('release review R2 copy', () => {
     expect(s).toMatch(/never sell/i);
     expect(s).not.toMatch(/never share/i);
   });
-  it('D01-a: turning AI reading off says one already being read will finish', () => {
-    expect(en['consentPrefs.aiWithdrawBody']).toMatch(/Turning AI reading off stops new readings\. One already being read will finish\./);
+  it('D01-a: turning AI reading off says one already being read is stopped (backend #102)', () => {
+    expect(en['consentPrefs.aiWithdrawBody']).toMatch(/Turning AI reading off stops new readings, and one already being read is stopped\./);
   });
   it('V01-b: Read Again says a new reading starts, the earlier one is kept, corrections are not carried over', () => {
     const s = en['reading.readAgainBody'];

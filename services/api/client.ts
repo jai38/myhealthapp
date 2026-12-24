@@ -61,6 +61,8 @@ export interface ApiClientConfig {
   // The server answered 401 ACCOUNT_INACTIVE (deactivated or pending deletion, Phase 10 D5): the phone ends the
   // session and also cancels medicine reminders.
   onAccountInactive?: () => void | Promise<void>;
+  /** 403 ACCOUNT_INCOMPLETE: the person's own details are not finished, so they are sent to finish them. */
+  onAccountIncomplete?: () => unknown;
   // On a 401, renews the session. 'retry' sends the request once more with the current token;
   // 'rejected' means the session ended; 'unreachable' means it could not be renewed right now.
   refreshSession?: (failedToken: string | null) => Promise<'retry' | 'rejected' | 'unreachable'>;
@@ -207,6 +209,7 @@ export class ApiClient {
       // The code only is logged (rule 8). A build that sends the header on every request should never see this.
       // Only the person's own consent is theirs to give: a refusal about a managed profile is not asked of them.
       if (response.status === 403 && code === CONSENT_REQUIRED && !target?.managed) reportConsentRequired();
+      if (code === 'ACCOUNT_INCOMPLETE' && !target?.managed) void this.config.onAccountIncomplete?.();
       if (code === PROFILE_REQUIRED) console.warn(`[api] ${PROFILE_REQUIRED}`);
       // 404 while acting for someone else: access may have been removed. The controller checks the list.
       if (response.status === 404 && target?.managed && sentProfile) reportPossibleAccessLoss(sentProfile);
@@ -300,6 +303,7 @@ export const api = new ApiClient({
   // A 401 renews the session once and retries; only a server-rejected refresh ends it.
   refreshSession: (failedToken) => authService.refreshSession(failedToken),
   onAccountInactive: () => authService.expireSession({ accountInactive: true }),
+  onAccountIncomplete: () => authService.markProfileIncomplete(),
   sharedReads,
 });
 // A sign-out, another person or another profile: nothing answered before is handed to what comes after.
