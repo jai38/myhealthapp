@@ -57,7 +57,7 @@ describe('S07 Dose update sheet', () => {
       expect(screen.getByTestId(`today-row-${NOT_CONFIRMED}-sub`)).toHaveTextContent(/at 8:00/);
     });
     expect(screen.queryByTestId('dose-update')).toBeNull();
-    expect(screen.getByTestId('today-notice-saved')).toHaveTextContent(/Testmed A 500 mg updated/);
+    expect(screen.getByTestId('today-undo-toast')).toHaveTextContent(/Testmed A 500 mg updated/);
   });
 
   it('other time: the wheel offers nothing after now, and Save records the picked time', async () => {
@@ -219,7 +219,7 @@ describe('DA-11: recording an Upcoming dose early', () => {
     expect(screen.getByTestId('dose-update-early-now')).toHaveTextContent(/7:00 AM/);
     await fireEvent.press(screen.getByTestId('dose-update-confirm'));
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
-    expect(onSave.mock.calls[0]![1]).toEqual({ status: 'taken', scheduledDate: '2026-11-07', scheduledTime: '08:00', actualAt: new Date(NOW_EARLY).toISOString() });
+    expect(onSave.mock.calls[0]![1]).toEqual({ status: 'taken', scheduledDate: '2026-11-07', scheduledTime: '08:00', scheduledAt: expect.any(String), actualAt: new Date(NOW_EARLY).toISOString() });
   });
 
   it('Skipped on purpose names the dose and no time', async () => {
@@ -227,6 +227,6 @@ describe('DA-11: recording an Upcoming dose early', () => {
     await fireEvent.press(screen.getByTestId('dose-update-skipped'));
     await fireEvent.press(screen.getByTestId('dose-update-confirm'));
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
-    expect(onSave.mock.calls[0]![1]).toEqual({ status: 'skipped', scheduledDate: '2026-11-07', scheduledTime: '08:00' });
+    expect(onSave.mock.calls[0]![1]).toEqual({ status: 'skipped', scheduledDate: '2026-11-07', scheduledTime: '08:00', scheduledAt: expect.any(String) });
   });
 });

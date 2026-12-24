@@ -14,6 +14,8 @@ import { chipSubLine } from './glassStyle';
 
 /** Under this window width the status goes below the name. */
 export const NARROW_ROW_WIDTH = 380;
+/** Letters in one word past which the status goes below the name. */
+const LONG_WORD = 14;
 
 export interface MedicineRowProps {
   name: string;
@@ -58,7 +60,9 @@ export function MedicineRow({
   const { color: c } = useTheme();
   // Android's "Large" is 1.3 itself, and on a 360 dp phone the side-by-side row leaves the name about 60 dp (T4-01).
   const { width } = useWindowDimensions();
-  const stacked = useFontScale() >= STACK_AT_FONT_SCALE || width < NARROW_ROW_WIDTH;
+  // T02-25: a long unbroken word gets the whole width, or Android breaks it in the middle.
+  const longWord = name.split(/\s+/).some((w) => w.length > LONG_WORD);
+  const stacked = useFontScale() >= STACK_AT_FONT_SCALE || width < NARROW_ROW_WIDTH || (longWord && width < 480);
   // ST-01: a snooze has no word of its own. A snoozed dose keeps Due now, with its "Reminder again at" line.
   const shown: DoseDisplayState = state.kind === 'snoozed' ? { kind: 'dueNow', remindAt: state.remindAt } : state;
   const sub = chipSubLine(shown, formatTime);

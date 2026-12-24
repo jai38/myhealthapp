@@ -39,10 +39,9 @@ describe('shell tab map', () => {
 });
 
 describe('notification target', () => {
-  it('a reminder tap opens the medicine on the Medicines tab and carries no dose action', () => {
-    const target = medicineOpenTarget('med-1', '123');
-    expect(target.pathname).toBe('/(tabs)/medications');
-    expect(target.params).toEqual({ openMedicationId: 'med-1', t: '123' });
+  it('a reminder tap opens that medicine and carries no dose action', () => {
+    const target = medicineOpenTarget('med-1');
+    expect(target).toEqual({ pathname: '/medicine/[id]', params: { id: 'med-1' } });
   });
 });
 

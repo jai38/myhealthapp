@@ -6,6 +6,7 @@
 // Continue saves what's filled in once it's valid (an invalid value is never sent, rule 13).
 // Skip for Now saves nothing and leaves. An allergy already saved with its own Save Allergy
 // button stays saved. Allergies are stored only (hard rule 4).
+import { RefreshLoseSheet, isChangedElsewhere, useChangedElsewhere } from '../system/ChangedElsewhere';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTheme } from '../../design/theme';
@@ -65,6 +66,15 @@ export function HealthProfileFlow({ mode, onDone, onBack, store = healthProfileS
   const [showErrors, setShowErrors] = useState(false);
   const [status, setStatus] = useState<S04Status>('idle');
   const allergiesChanged = useRef(false);
+  // D15, T02-04: the save carries the updatedAt of the copy the form was filled from.
+  const changedElsewhere = useChangedElsewhere({
+    hasUnsaved: touched.current,
+    reload: () => {
+      touched.current = false;
+      void fetchProfileRef.current();
+    },
+  });
+  const fetchProfileRef = useRef(async () => {});
 
   const fetchProfile = useCallback(async () => {
     const shown = store.get();
@@ -93,6 +103,8 @@ export function HealthProfileFlow({ mode, onDone, onBack, store = healthProfileS
       }
     }
   }, [store, mode]);
+
+  fetchProfileRef.current = fetchProfile;
 
   useEffect(() => {
     void fetchProfile();
@@ -173,11 +185,14 @@ export function HealthProfileFlow({ mode, onDone, onBack, store = healthProfileS
     if (isEmptyPatch(patch)) return finish(saved);
     setStatus('saving');
     try {
-      const next = await store.service.save(patch);
+      const next = await store.service.save(patch, saved?.updatedAt ?? null);
       setStatus('idle');
       await finish(next);
-    } catch {
-      setStatus('saveFailed');
+    } catch (e) {
+      if (isChangedElsewhere(e)) {
+        changedElsewhere.mark();
+        setStatus('idle');
+      } else setStatus('saveFailed');
     }
   };
 
@@ -209,7 +224,9 @@ export function HealthProfileFlow({ mode, onDone, onBack, store = healthProfileS
   }
 
   return (
+    <>
     <S04HealthProfile
+      changed={changedElsewhere.changed ? { onRefresh: changedElsewhere.onRefresh } : undefined}
       mode={mode}
       form={form}
       onChange={(next) => {
@@ -263,6 +280,8 @@ export function HealthProfileFlow({ mode, onDone, onBack, store = healthProfileS
       onSkip={mode === 'onboarding' ? () => void onSkip() : undefined}
       onBack={onBack}
     />
+    <RefreshLoseSheet prefix="s04" state={changedElsewhere} />
+    </>
   );
 }
 

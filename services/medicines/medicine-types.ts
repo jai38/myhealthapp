@@ -294,10 +294,15 @@ export interface RecordMedicineBody {
   when: RecordWhen;
 }
 
+/** `PATCH /intakes/:id`: a change to a recorded dose. */
+export type IntakePatch = Partial<Pick<IntakeBody, 'status' | 'actualAt' | 'skipReason'>>;
+
 export interface IntakeBody {
   status: 'taken' | 'skipped' | 'missed';
   scheduledDate?: string;
   scheduledTime?: string;
+  /** T5-04: the instant of the dose shown, so two doses with one wall-clock time in two zones stay apart. */
+  scheduledAt?: string;
   actualAt?: string;
   skipReason?: SkipReason;
   /** Phase 10 D14: the phone's own UUID for this tap, so a send repeated after a lost reply is one entry. */

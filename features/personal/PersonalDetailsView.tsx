@@ -16,7 +16,7 @@ import { ErrorNote, Field, LinkButton } from '../signin/SigninParts';
 import { ChangedElsewhereBanner, RefreshLoseSheet } from '../system/ChangedElsewhere';
 import { DetailLayout, LoadingBlock } from '../profile/ProfileParts';
 import { genderFromChoice, genderToChoice, isOtherGender, otherGenderFor, OTHER_CHOICE, type GenderChoice } from '../signin/signinModel';
-import { nameChanged, validatePersonal, type PersonalForm, type Ymd } from './personalModel';
+import { nameChanged, hasChanges, validatePersonal, type PersonalForm, type Ymd } from './personalModel';
 
 export type PersonalLoad = 'loading' | 'ready' | 'failed';
 export type PersonalWork = 'idle' | 'saving' | 'failed' | 'offline';
@@ -75,7 +75,7 @@ export function PersonalDetailsView(p: PersonalDetailsViewProps) {
       testID="personal"
       footer={
         p.load === 'ready' ? (
-          <PrimaryButton testID="personal-save" label={saving ? t('personal.saving') : t('personal.save')} onPress={p.onSave} disabled={saving} />
+          <PrimaryButton testID="personal-save" label={saving ? t('personal.saving') : t('personal.save')} onPress={p.onSave} disabled={saving || !hasChanges(p.form, p.saved)} />
         ) : undefined
       }
     >

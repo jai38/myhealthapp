@@ -74,7 +74,7 @@ describe('S04 in sign-up', () => {
     await fireEvent.press(screen.getByTestId('s04-blood-B_POS'));
     await fireEvent.press(screen.getByTestId('s04-continue'));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
-    expect(api.save).toHaveBeenCalledWith({ height: { value: 64, unit: 'in' }, bloodGroup: 'B_POS' });
+    expect(api.save).toHaveBeenCalledWith({ height: { value: 64, unit: 'in' }, bloodGroup: 'B_POS' }, null);
   });
 
   it('an out-of-range value stops Continue with a message; Skip for Now saves nothing', async () => {
@@ -196,7 +196,7 @@ describe('S04 in sign-up', () => {
     await fireEvent.press(screen.getByTestId('s04-blood-UNKNOWN'));
     await fireEvent.press(screen.getByTestId('s04-allergy-NOT_SURE'));
     await fireEvent.press(screen.getByTestId('s04-continue'));
-    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ bloodGroup: 'UNKNOWN', allergyStatus: 'NOT_SURE' }));
+    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ bloodGroup: 'UNKNOWN', allergyStatus: 'NOT_SURE' }, null));
   });
 
   it('a failed save says so and stays', async () => {

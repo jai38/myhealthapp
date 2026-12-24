@@ -1,7 +1,7 @@
 // S06 Today parts (04b task 13), built from the v4 Glass components. Display only: every
 // action is the caller's, and only an explicit tap reaches it.
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import {
   GlassCard,
   GroupHeader,
@@ -80,6 +80,7 @@ export function TodaySkeleton() {
 
 /** Morning sun, Afternoon sunset, Evening moon (S06 section icons). */
 const DAY_PART_ICON: Record<DayPart, IconName> = {
+  night: 'moon-outline',
   morning: 'sunny-outline',
   afternoon: 'partly-sunny-outline',
   evening: 'moon-outline',
@@ -253,6 +254,10 @@ export function TodayQuickActionsV4({
   // 2×2 as the board draws it (Appointment is not built, so its place stays empty). One tile per row at large text
   // and on a 320 dp phone, where "Add Medication" runs past a half-width tile (T09-06).
   const stacked = useCrampedRow();
+  // T02-25: under 400 dp a half-width tile with the icon beside the words breaks "Medication" inside the word, so the
+  // icon goes above.
+  const { width } = useWindowDimensions();
+  const tileLayout = !stacked && width < 400 ? 'stack' : 'row';
   const cell = stacked ? styles.tileFull : styles.tileHalf;
   return (
     <View style={styles.group} testID="today-quick-actions">
@@ -261,7 +266,7 @@ export function TodayQuickActionsV4({
         {onUpload ? (
           <View style={cell}>
             <QuickActionTile
-              layout="row"
+              layout={tileLayout}
               testID="today-quick-upload"
               label={t('today.uploadRecord')}
               icon="cloud-upload-outline"
@@ -272,7 +277,7 @@ export function TodayQuickActionsV4({
         ) : null}
         <View style={cell}>
           <QuickActionTile
-            layout="row"
+            layout={tileLayout}
             testID="today-quick-add"
             label={t('today.addMedication')}
             icon="add-circle-outline"
@@ -283,7 +288,7 @@ export function TodayQuickActionsV4({
         {onAddReading ? (
           <View style={cell}>
             <QuickActionTile
-              layout="row"
+              layout={tileLayout}
               testID="today-quick-reading"
               label={t('hm.quickAdd')}
               icon="pulse-outline"

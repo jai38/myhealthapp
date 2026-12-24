@@ -35,6 +35,8 @@ export interface QueuedDose {
   courseId: string;
   scheduledDate: string;
   scheduledTime: string;
+  /** Record only: the dose's instant (T5-04). Missing on entries saved by an older app. */
+  scheduledAt?: string;
   /** Record only. */
   status?: QueuedStatus;
   /** Record only: the time the person said they took it (Mark as Taken: the tap time). */
@@ -92,6 +94,7 @@ export const sameDose = (a: DoseKeyParts, b: DoseKeyParts) =>
 
 export type RecordInput = DoseKeyParts & {
   status: QueuedStatus;
+  scheduledAt?: string;
   actualAt?: string;
   skipReason?: string;
   /** The id this tap was already sent with, when the connection dropped mid-request: a repeat is then one entry. */
@@ -268,6 +271,7 @@ export function createDoseQueue(deps: {
           scheduledDate: input.scheduledDate,
           scheduledTime: input.scheduledTime,
           status: input.status,
+          ...(input.scheduledAt ? { scheduledAt: input.scheduledAt } : {}),
           ...(input.actualAt ? { actualAt: input.actualAt } : {}),
           ...(input.skipReason ? { skipReason: input.skipReason } : {}),
           tappedAt: tappedAt.toISOString(),

@@ -483,9 +483,10 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
     setS03('saving');
     try {
       await d.client.saveAccount(token, accountBody(form));
-      await d.auth.markProfileComplete(form.fullName.trim());
-      // DA-04: a new account goes on to S04; remember it so a reload doesn't skip the health profile.
+      // DA-04, T02-22: remember that S04 is still to answer BEFORE the profile counts as complete, so reopening or
+      // remounting between the two never skips it.
       if (state.isNewUser) await d.auth.setOnboardingStep?.('S04');
+      await d.auth.markProfileComplete(form.fullName.trim());
       setS03('idle');
       dispatch({ type: 'ACCOUNT_SAVED' });
     } catch (e) {

@@ -363,7 +363,7 @@ describe('S03 → S04 → A01', () => {
     await fireEvent.press(screen.getByTestId('s04-blood-AB_NEG'));
     await fireEvent.press(screen.getByTestId('s04-continue'));
     await screen.findByTestId('a01-offer');
-    expect(healthApi.save).toHaveBeenCalledWith({ bloodGroup: 'AB_NEG' });
+    expect(healthApi.save).toHaveBeenCalledWith({ bloodGroup: 'AB_NEG' }, null);
   });
 
   it('Skip for Now saves nothing, even what was filled in', async () => {

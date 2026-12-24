@@ -21,6 +21,8 @@ import {
   advanceStatuses,
   applyQueued,
   markTakenBody,
+  patchFrom,
+  restorePatch,
   todayScreenState,
   unsentDoseKeys,
   withDose,
@@ -30,7 +32,7 @@ import { systemNow } from '../../services/time/system-now';
 
 const TICK_MS = 60_000;
 
-export type TodayApi = Pick<MedicinesApi, 'getToday' | 'listCourses' | 'recordIntake' | 'deleteIntake'>;
+export type TodayApi = Pick<MedicinesApi, 'getToday' | 'listCourses' | 'recordIntake' | 'deleteIntake'> & Partial<Pick<MedicinesApi, 'updateIntake' | 'getCourse'>>;
 
 // The last successful load, for the offline view. In memory for this app run only.
 // It belongs to the signed-in person and is emptied when they sign out or another person signs in.
@@ -62,8 +64,11 @@ export interface UseTodayResult {
   markTaken: (dose: Dose) => Promise<{ entryId: string; before: Dose }>;
   /** Undo within the toast: deletes that entry, so the dose goes back with no trace of Taken. */
   undoTaken: (entryId: string, before: Dose) => Promise<void>;
-  /** S07 Save: records exactly what the person chose. Throws when it was not saved. */
-  saveUpdate: (dose: Dose, body: IntakeBody) => Promise<void>;
+  /**
+   * S07 Save: records exactly what the person chose, or changes what was recorded (T03-01). Throws when it was not
+   * saved. Resolves to the Undo for it, or null when there is none.
+   */
+  saveUpdate: (dose: Dose, body: IntakeBody) => Promise<(() => Promise<void>) | null>;
 }
 
 export interface TodayOfflineDeps {
@@ -243,7 +248,7 @@ export function useToday(
         // Offline, or the connection dropped mid-request: kept on the phone with the same id, so a send that
         // already got through is still one entry. The tap time is the entry's actualAt.
         const kept = await queue.enqueueRecord(
-          { courseId: dose.courseId, scheduledDate: dose.scheduledDate, scheduledTime: dose.scheduledTime, status: 'taken', actualAt: tapped.toISOString(), clientEntryId },
+          { courseId: dose.courseId, scheduledDate: dose.scheduledDate, scheduledTime: dose.scheduledTime, scheduledAt: dose.scheduledAt, status: 'taken', actualAt: tapped.toISOString(), clientEntryId },
           tapped,
         );
         if (!kept) throw new ApiError(0, 'NETWORK_ERROR', 'Not saved');
@@ -290,13 +295,26 @@ export function useToday(
   const saveUpdate = useCallback(
     async (dose: Dose, body: IntakeBody) => {
       assertCanWrite(); // View only: nothing is sent or queued
+      const entry = dose.entry;
+      // T03-01: a dose the server already holds is changed in place; a change needs the connection.
+      if (entry && !entry.id.startsWith(QUEUED_ENTRY_PREFIX)) {
+        if (offlineRef.current || !api.updateIntake) throw new ApiError(0, 'NETWORK_ERROR', 'offline');
+        const change = async (patch: ReturnType<typeof patchFrom>) => {
+          const res = await api.updateIntake!(entry.id, patch);
+          if (res.dose) setToday((cur) => (cur ? withDose(cur, res.dose as Dose) : cur));
+          void load();
+        };
+        await change(patchFrom(body));
+        return () => change(restorePatch(entry));
+      }
       const clientEntryId = newClientEntryId();
       if (!offlineRef.current) {
         try {
           const res = await api.recordIntake(dose.courseId, { ...body, clientEntryId });
           if (res.dose) setToday((cur) => (cur ? withDose(cur, res.dose as Dose) : cur));
           void load();
-          return;
+          // A queued record being changed has no server entry to take back to what it said before.
+          return entry ? null : () => undoTaken(res.entry.id, dose);
         } catch (e) {
           if (!lostConnection(e)) {
             if (e instanceof ApiError && e.statusCode === 409) void load();
@@ -309,6 +327,7 @@ export function useToday(
           courseId: dose.courseId,
           scheduledDate: dose.scheduledDate,
           scheduledTime: dose.scheduledTime,
+          scheduledAt: dose.scheduledAt,
           status: body.status,
           ...(body.actualAt ? { actualAt: body.actualAt } : {}),
           ...(body.skipReason ? { skipReason: body.skipReason } : {}),
@@ -317,8 +336,9 @@ export function useToday(
         new Date(now()),
       ));
       if (!kept) throw new ApiError(0, 'NETWORK_ERROR', 'Not saved');
+      return entry ? null : () => undoTaken(toastEntryId(kept.id), dose);
     },
-    [api, load, queue, now, replayer],
+    [api, load, queue, now, replayer, undoTaken],
   );
 
   const dismissRefused = useCallback((id: string) => queue.dismissRefused(id), [queue]);

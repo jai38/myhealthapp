@@ -16,11 +16,11 @@ import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { Dose, IntakeBody, SkipReason } from '../../services/medicines/medicine-types';
 import { clock, shownDoseTime } from '../medicines/medicineFormat';
-import { EMPTY_DRAFT, SKIP_REASONS, buildDoseUpdate, canSave, latestTakenTime, medicineFormFor } from './todayModel';
+import { EMPTY_DRAFT, SKIP_REASONS, buildDoseUpdate, draftForDose, isAhead, canSave, latestTakenTime, medicineFormFor } from './todayModel';
 import type { DoseChoice, DoseUpdateDraft, TakenWhen } from './todayModel';
 
 export interface DoseUpdateSheetProps {
-  /** The dose to update, or null when the sheet is closed. Only canOpenDoseUpdate or canRecordEarly doses. */
+  /** The dose to update, or null when the sheet is closed. Only canOpenDoseUpdate, canRecordEarly or canChangeDose doses. */
   dose: Dose | null;
   nowMs: number;
   offline: boolean;
@@ -118,7 +118,7 @@ export function DoseUpdateSheet({
 
   // A new dose starts from an empty answer.
   useEffect(() => {
-    setDraft({ ...EMPTY_DRAFT, ...(initialDraft ?? {}) });
+    setDraft({ ...(dose ? draftForDose(dose) : EMPTY_DRAFT), ...(initialDraft ?? {}) });
     setSaving(false);
     setFailed(false);
     // Only a new dose resets the answer.
@@ -135,7 +135,7 @@ export function DoseUpdateSheet({
   const strength = (dose.strength ?? '').trim();
   const supplement = dose.kind === 'supplement';
   // DA-11: an Upcoming dose recorded early: taken now or skipped; no "As scheduled" time (it is still ahead), no Missed.
-  const early = dose.status === 'UPCOMING';
+  const early = isAhead(dose, nowMs);
 
   const choose = (choice: DoseChoice) => {
     setFailed(false);

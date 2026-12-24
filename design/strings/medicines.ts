@@ -151,6 +151,7 @@ export const medicineStrings = {
   'med.detail.earlierBody': 'Replaced {date}',
   'med.detail.takenFor': 'Taken for',
   'med.detail.manageTitle': 'Manage',
+  'med.detail.changeHint': 'Changes what was recorded',
   'med.detail.logDose': 'Log a Dose',
   'med.detail.editReminderTimes': 'Edit Reminder Times',
   'med.detail.edit': 'Edit',

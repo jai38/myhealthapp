@@ -102,7 +102,7 @@ export function S02Code({
   const editAt = editing !== null && editing < code.length ? editing : null;
   const tapBox = (i: number) => {
     setEditing(i < code.length ? i : null);
-    input.current?.focus();
+    input.current?.focus?.();
   };
   const onType = (text: string) => {
     onCodeChange(editAt === null ? codeFromTyped(text) : codeFromBoxEdit(code, text, editAt));
@@ -342,7 +342,8 @@ export function codeFromTyped(text: string): string {
 export function codeFromBoxEdit(code: string, text: string, index: number): string {
   const digits = text.replace(/\D/g, '');
   const extra = digits.length - code.length;
-  if (extra !== 0 && extra !== 1) return codeFromTyped(text);
+  // Words in it: a pasted message, not a keystroke.
+  if (/[^\d\s-]/.test(text) || (extra !== 0 && extra !== 1)) return codeFromTyped(text);
   let at = 0;
   while (at < code.length && digits[at] === code[at]) at++;
   const typed = digits[at];

@@ -4,6 +4,7 @@
 // an explicit tap. Paused, stopped, finished and not-started courses show no dose chips at all (ST-01).
 import { useBottomInset } from '../../design/useBottomInset';
 import { ReminderStateLine } from '../notifications/ReminderStateLine';
+import { canChangeDose } from '../today/todayModel';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { TouchSwitch } from '../../design/components/Inputs/TouchSwitch';
@@ -28,7 +29,7 @@ import {
   courseMeta,
   detailActions,
   doseDisplayState,
-  entryRow,
+  doseFromEntry, entryRow,
   scheduleSummary,
   showsTodaysDoses,
   type DetailAction,
@@ -59,6 +60,8 @@ export interface MedicineDetailViewProps {
   onRetry: () => void;
   onAction: (action: DetailAction) => void;
   onViewReaction: () => void;
+  /** T03-01: change what was recorded for a dose, from today's rows or the history. */
+  onChangeDose?: (dose: Dose) => void;
   /** PR-05 / M02: the reminder switch (writes `remindersOn` on the schedule) and Every dose / First dose only. */
   onToggleReminders?: (on: boolean) => void;
   onSetEveryHours?: (mode: 'every_dose' | 'first_dose') => void;
@@ -301,7 +304,9 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
                   {t('med.detail.todayEmpty')}
                 </Text>
               ) : (
-                k.todaysDoses.map((d) => <DoseLine key={`${d.scheduledDate}-${d.scheduledTime}`} dose={d} formatTime={q.formatTime} zone={q.timeZone} />)
+                k.todaysDoses.map((d) => (
+                  <DoseLine key={`${d.scheduledDate}-${d.scheduledTime}`} dose={d} formatTime={q.formatTime} zone={q.timeZone} onPress={canWrite && q.onChangeDose && canChangeDose(d) ? () => q.onChangeDose?.(d) : undefined} />
+                ))
               )}
             </GlassCard>
           </View>
@@ -456,8 +461,17 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
             ) : (
               entries.map((e) => {
                 const row = entryRow(e, q.today, q.timeZone, q.formatTime);
+                const recorded = canWrite && q.onChangeDose ? doseFromEntry(k, e, k.schedule?.timeZone ?? q.timeZone) : null;
                 return (
-                  <View key={e.id} style={styles.entry} testID={`med-entry-${e.id}`}>
+                  <Pressable
+                    key={e.id}
+                    style={styles.entry}
+                    testID={`med-entry-${e.id}`}
+                    disabled={!recorded}
+                    accessibilityRole={recorded ? 'button' : undefined}
+                    accessibilityHint={recorded ? t('med.detail.changeHint') : undefined}
+                    onPress={recorded ? () => q.onChangeDose?.(recorded) : undefined}
+                  >
                     <View style={partStyles.fill}>
                       <Text variant="bodyStrong" tabular style={{ color: c.text.primary }}>
                         {row.primary}
@@ -469,7 +483,7 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
                       ) : null}
                     </View>
                     <StatusPill display={row.display} testID={`med-entry-${e.id}-status`} />
-                  </View>
+                  </Pressable>
                 );
               })
             )}
@@ -610,7 +624,7 @@ function HowRow({
 }
 
 /** One of today's doses: time and group at the left, the server's word as a chip at the right with "at 8:12 AM" under it. No Taken or Skip button (T3 owns Today). */
-function DoseLine({ dose, formatTime, zone }: { dose: Dose; formatTime: (d: Date) => string; zone: string }) {
+function DoseLine({ dose, formatTime, zone, onPress }: { dose: Dose; formatTime: (d: Date) => string; zone: string; onPress?: () => void }) {
   const { color: c } = useTheme();
   const stacked = useFontScale() > STACK_AT_FONT_SCALE;
   const state = doseDisplayState(dose);
@@ -619,7 +633,14 @@ function DoseLine({ dose, formatTime, zone }: { dose: Dose; formatTime: (d: Date
   // PF-06: "by Asha" when a manager recorded it (the server sends who; never worked out here).
   const by = dose.entry?.status === 'taken' && dose.entry.recordedBy && !dose.entry.recordedBy.isYou ? dose.entry.recordedBy.name : null;
   return (
-    <View style={[styles.entry, stacked && styles.entryStacked]} testID={`med-dose-${key}`}>
+    <Pressable
+      style={[styles.entry, stacked && styles.entryStacked]}
+      testID={`med-dose-${key}`}
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityHint={onPress ? t('med.detail.changeHint') : undefined}
+      onPress={onPress}
+    >
       <View style={partStyles.fill}>
         <Text variant="bodyStrong" tabular style={{ color: c.text.primary }}>
           {shownDoseTime(dose, zone).time}
@@ -641,7 +662,7 @@ function DoseLine({ dose, formatTime, zone }: { dose: Dose; formatTime: (d: Date
           </Text>
         ) : null}
       </View>
-    </View>
+    </Pressable>
   );
 }
 

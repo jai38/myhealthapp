@@ -25,16 +25,19 @@ export function UnsentLine({ count }: { count: number }) {
 }
 
 /** "This dose was updated on another phone": the server's entry is shown; the phone's update is dropped, and said so. */
-export function RefusedItem({ id, name, time, notStarted, onOk }: { id: string; name: string; time: string; notStarted?: boolean; onOk: () => void }) {
+export function RefusedItem({ id, name, time, notStarted, stopped, paused, onOk }: { id: string; name: string; time: string; notStarted?: boolean; stopped?: boolean; paused?: boolean; onOk: () => void }) {
   const { color: c } = useTheme();
+  // T03-12: say why when the medicine itself is the reason.
+  const title = notStarted ? 'edge.notStartedTitle' : stopped || paused ? 'edge.notSavedTitle' : 'edge.refusedTitle';
+  const body = notStarted ? 'edge.notStartedBody' : stopped ? 'edge.stoppedBody' : paused ? 'edge.pausedBody' : 'edge.refusedBody';
   return (
     <GlassCard testID={`today-refused-${id}`}>
       <View style={styles.refused}>
         <Text variant="bodyStrong" style={{ color: c.text.primary }}>
-          {t(notStarted ? 'edge.notStartedTitle' : 'edge.refusedTitle')}
+          {t(title)}
         </Text>
         <Text variant="callout" style={{ color: c.text.secondary }}>
-          {t(notStarted ? 'edge.notStartedBody' : 'edge.refusedBody', { name, time })}
+          {t(body, { name, time })}
         </Text>
         <Button label={t('edge.refusedOk')} variant="secondary" onPress={onOk} testID={`today-refused-ok-${id}`} />
       </View>

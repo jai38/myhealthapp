@@ -67,7 +67,7 @@ describe('Complete your profile opens from the copy on the phone', () => {
     await Promise.resolve();
     await fireEvent.press(screen.getByTestId('s04-continue'));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
-    expect(api.save).toHaveBeenCalledWith({ bloodGroup: 'B_POS' });
+    expect(api.save).toHaveBeenCalledWith({ bloodGroup: 'B_POS' }, null);
   });
 
   it('an untouched form takes the fresh copy when it arrives', async () => {

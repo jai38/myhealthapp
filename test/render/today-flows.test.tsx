@@ -97,13 +97,13 @@ describe('Mark as Taken and Undo', () => {
     expect(screen.queryByText(/missed/i)).toBeNull();
   });
 
-  it('the tap logs "now" (no time sent), shows the toast with Undo, and the hero and row update', async () => {
+  it('the tap logs "now" (no taken time sent), shows the toast with Undo, and the hero and row update', async () => {
     const f = await mount('returning');
     await settled();
     await press('today-mark-taken');
     await waitFor(() => expect(screen.getByTestId('today-undo-toast')).toBeTruthy());
     expect(intakeCalls(f)).toHaveLength(1);
-    expect(f.intakeBodies[0]).toEqual({ status: 'taken', scheduledDate: DAY, scheduledTime: '10:00', clientEntryId: expect.stringMatching(/^[0-9a-f-]{36}$/) });
+    expect(f.intakeBodies[0]).toEqual({ status: 'taken', scheduledDate: DAY, scheduledTime: '10:00', scheduledAt: expect.any(String), clientEntryId: expect.stringMatching(/^[0-9a-f-]{36}$/) });
     expect(screen.getByTestId('today-undo-toast')).toHaveTextContent(txt('Testmed B 20 mg marked as taken at 10:30 AM'));
     expect(status(DUE)).toHaveTextContent('Taken');
     expect(screen.getByTestId(`today-row-${DUE}-sub`)).toHaveTextContent(/at 10:30 AM/);

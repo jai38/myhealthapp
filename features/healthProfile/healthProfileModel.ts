@@ -32,6 +32,8 @@ export const KG_PER_POUND = 0.45359237;
 /** Accepted ranges, in the stored units. The server checks the same limits after converting. */
 export const HEIGHT_CM = { min: 30, max: 250 } as const;
 export const WEIGHT_KG = { min: 2, max: 350 } as const;
+/** The pounds the message names (T02-11): 771 lb is under 350 kg but over "770 lb". */
+export const WEIGHT_LB = { min: 5, max: 770 } as const;
 
 export const cmFromInches = (inches: number): number => inches * CM_PER_INCH;
 export const inchesFromCm = (cm: number): number => cm / CM_PER_INCH;
@@ -196,6 +198,7 @@ export function weightEntry(form: S04Form): { value: number; unit: WeightUnit } 
   const v = parseMeasure(form.weightText);
   if (v === null || v === 'invalid') return v;
   const kg = form.weightUnit === 'lb' ? kgFromPounds(v) : v;
+  if (form.weightUnit === 'lb' && (v < WEIGHT_LB.min || v > WEIGHT_LB.max)) return 'invalid';
   return kg >= WEIGHT_KG.min && kg <= WEIGHT_KG.max ? { value: v, unit: form.weightUnit } : 'invalid';
 }
 
