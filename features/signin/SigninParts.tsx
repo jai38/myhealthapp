@@ -277,7 +277,7 @@ export function CheckRow({
   onToggle: () => void;
   /** The plain sentence: the screen reader name. */
   label: string;
-  /** The sentence as drawn, when it holds links (S01 Terms and Privacy, S03 "Learn how we use it"). */
+  /** The sentence as drawn, when it differs from the screen reader name. */
   children?: React.ReactNode;
   testID?: string;
 }) {
@@ -306,23 +306,24 @@ export function CheckRow({
   );
 }
 
-/** A word or two inside a sentence that opens a document: action blue, tappable (A-S01-02). Nested in a Text. */
-export function InlineLink({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) {
+/**
+ * A link that opens a document (A-S01-02), on a row of its own under the checkbox it belongs to: a link nested in the
+ * sentence was 16 dp high and can't take hitSlop (T09-07). 48 high.
+ */
+export function DocLink({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) {
   const { color: c } = useTheme();
   return (
-    <Text
-      testID={testID}
-      accessibilityRole="link"
-      accessibilityLabel={label}
-      onPress={onPress}
-      // A browser's Tab and Enter must open it too (T11-17).
-      {...(Platform.OS === 'web' ? { tabIndex: 0, onKeyDown: (e: { key: string; preventDefault: () => void }) => { if (e.key === 'Enter') { e.preventDefault(); onPress(); } } } : null)}
-      variant="caption"
-      style={{ color: c.text.link, fontWeight: '600', textDecorationLine: 'underline' }}
-    >
-      {label}
-    </Text>
+    <Pressable testID={testID} accessibilityRole="link" accessibilityLabel={label} onPress={onPress} style={styles.docLink}>
+      <Text variant="caption" style={{ color: c.text.link, fontWeight: '600', textDecorationLine: 'underline' }}>
+        {label}
+      </Text>
+    </Pressable>
   );
+}
+
+/** The links under a checkbox, lined up with its sentence. */
+export function DocLinks({ children }: { children: React.ReactNode }) {
+  return <View style={styles.docLinks}>{children}</View>;
 }
 
 /** A calm blue note, not an error (S01/S02 "no WhatsApp", A03, A04). */
@@ -440,6 +441,9 @@ const styles = StyleSheet.create({
   check: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, minHeight: size.touchMin, paddingVertical: space.sm },
   box: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   checkText: { flex: 1 },
+  docLink: { minHeight: size.touchMin, minWidth: size.touchMin, justifyContent: 'center' },
+  // The box (22) and its gap.
+  docLinks: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, paddingLeft: 22 + space.md },
   note: { flexDirection: 'row', gap: space.sm, padding: space.md, borderRadius: 14, alignItems: 'flex-start' },
   noteWords: { flex: 1, gap: 2 },
   link: { minHeight: size.touchMin, alignItems: 'center', justifyContent: 'center' },

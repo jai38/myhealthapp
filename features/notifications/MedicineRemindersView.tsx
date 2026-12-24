@@ -1,7 +1,8 @@
 // PR-05 Screen B, Medicine reminders (Phase 8 T3): the active, scheduled medicines, one switch each. Switching
 // writes `remindersOn` on the schedule; it changes no dose and marks nothing taken (rules 14 and 15).
 import React from 'react';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { TouchSwitch } from '../../design/components/Inputs/TouchSwitch';
 import { Icon } from '../../design/components/Foundations/Icon';
 import { Text } from '../../design/components/Foundations/Text';
 import { GlassCard, PrimaryButton } from '../../design/components/Glass';
@@ -59,7 +60,7 @@ function CourseRow({ course, busy, reactivated, offline, onToggle, onOpen }: { c
         </Text>
       </Pressable>
       <Icon name="chevron-forward" size="sm" color={c.text.tertiary} />
-      <Switch
+      <TouchSwitch
         testID={`pn-b-switch-${course.id}`}
         accessibilityLabel={t('pn.b.switchLabel', { name: course.nameAsWritten })}
         accessibilityState={{ checked: on, disabled: busy || offline }}

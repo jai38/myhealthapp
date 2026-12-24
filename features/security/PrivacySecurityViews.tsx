@@ -2,7 +2,8 @@
 // list), B (app lock), C (recovery code) and D (signed-in phones). Views only: the flow owns the
 // state and the calls. No health data on any of them.
 import React from 'react';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { TouchSwitch } from '../../design/components/Inputs/TouchSwitch';
 import { GlassCard, PrimaryButton, RadioOptionRow } from '../../design/components/Glass';
 import { Icon } from '../../design/components/Foundations/Icon';
 import { Text } from '../../design/components/Foundations/Text';
@@ -154,7 +155,7 @@ export function AppLockView(p: AppLockViewProps) {
               {p.canLock ? `${p.method}. ${t('lock.switchDetail')}` : t('lock.switchDetail')}
             </Text>
           </View>
-          <Switch
+          <TouchSwitch
             testID="ps-lock-switch"
             accessibilityLabel={t('lock.title')}
             value={p.on}
@@ -201,7 +202,7 @@ export function AppLockView(p: AppLockViewProps) {
                   {p.screenshots.allowed ? t('lock.screenshotsAllowed') : t('lock.screenshotsBlocked')}
                 </Text>
               </View>
-              <Switch
+              <TouchSwitch
                 testID="ps-screenshots-switch"
                 accessibilityLabel={t('lock.allowScreenshots')}
                 value={p.screenshots.allowed}

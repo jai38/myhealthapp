@@ -80,7 +80,8 @@ export function BottomSheet({ visible, onClose, title, children, confirm, dismis
           accessible={false}
           importantForAccessibility="no"
           onPress={dismissable ? onClose : undefined}
-          style={[styles.backdrop, { backgroundColor: c.text.primary }]}
+          // Dark in both themes: text.primary is near white in dark and lightened the screen (T10-09).
+          style={[styles.backdrop, { backgroundColor: c.bg.viewer }]}
           testID={testID && `${testID}-backdrop`}
         />
         <View

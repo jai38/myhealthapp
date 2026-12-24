@@ -5,7 +5,8 @@
 import { useBottomInset } from '../../design/useBottomInset';
 import { ReminderStateLine } from '../notifications/ReminderStateLine';
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { TouchSwitch } from '../../design/components/Inputs/TouchSwitch';
 import { Skeleton } from '../../design/components/Feedback/Skeleton';
 import { Text } from '../../design/components/Foundations/Text';
 import { Icon } from '../../design/components/Foundations/Icon';
@@ -359,7 +360,7 @@ export function MedicineDetailView(p: MedicineDetailViewProps) {
                     ) : null}
                   </View>
                   {canWrite ? (
-                  <Switch
+                  <TouchSwitch
                     testID="med-detail-reminders-switch"
                     accessibilityLabel={t('pn.m02.switch')}
                     accessibilityState={{ checked: iso.remindersOn, disabled: Boolean(p.busy) || !p.onToggleReminders }}

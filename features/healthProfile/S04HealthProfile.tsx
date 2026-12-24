@@ -3,6 +3,7 @@
 //
 // Allergies are stored only. Nothing here colours, ranks or warns about them, Severe included:
 // severity is plain text (06 brief, hard rule 4).
+import { useCrampedRow } from '../../design/useFontScale';
 import { saveErrorText } from '../../services/api/save-error';
 import { maxFontScaleFor } from '../../design/typography';
 import React, { useState } from 'react';
@@ -291,16 +292,19 @@ function MeasureRow<U extends string>({
   const unitLabel = (u: string) => t(`s04.unit.${u}` as 's04.unit.cm');
   const optionLabel = (u: string) => (ftIn && u === 'in' ? t('s04.unit.ftin') : unitLabel(u));
   const split = ftIn && unit === 'in';
+  // T09-05: beside the unit switch on a 320 dp phone the placeholder was cut: the switch goes under the field.
+  const stacked = useCrampedRow();
   return (
     <View style={styles.measure}>
       <OptionalLabel label={label} />
-      <View style={styles.measureRow}>
+      <View testID={`${testID}-row`} style={[styles.measureRow, stacked && styles.measureRowStacked]}>
         {split ? (
-          <FeetInches testID={testID} text={text} onText={onText} invalid={Boolean(error)} />
+          <FeetInches stacked={stacked} testID={testID} text={text} onText={onText} invalid={Boolean(error)} />
         ) : (
         <View
           style={[
             styles.measureBox,
+            stacked && styles.measureBoxStacked,
             { backgroundColor: c.bg.surface, borderColor: error ? c.text.error : c.bg.divider },
           ]}
         >
@@ -347,7 +351,7 @@ function MeasureRow<U extends string>({
  * Feet and inches, two small fields. The form keeps total inches (the API's unit "in", api.md), so what is typed is
  * turned into total inches as it changes, and cm → ft/in → cm still goes through the exact centimetres.
  */
-function FeetInches({ testID, text, onText, invalid }: { testID: string; text: string; onText: (text: string) => void; invalid: boolean }) {
+function FeetInches({ testID, text, onText, invalid, stacked }: { testID: string; text: string; onText: (text: string) => void; invalid: boolean; stacked: boolean }) {
   const { color: c } = useTheme();
   const initial = splitFeetInches(text);
   const [ft, setFt] = useState(initial.feet);
@@ -366,7 +370,7 @@ function FeetInches({ testID, text, onText, invalid }: { testID: string; text: s
   };
   const box = [styles.ftBox, { backgroundColor: c.bg.surface, borderColor: invalid ? c.text.error : c.bg.divider }];
   return (
-    <View style={styles.ftRow}>
+    <View style={[styles.ftRow, stacked && styles.measureBoxStacked]}>
       <View style={box}>
         <TextInput
           maxFontSizeMultiplier={maxFontScaleFor('body')}
@@ -715,6 +719,9 @@ const styles = StyleSheet.create({
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space.sm },
   measure: { gap: space.xs },
   measureRow: { flexDirection: 'row', gap: space.sm, alignItems: 'center' },
+  measureRowStacked: { flexDirection: 'column', alignItems: 'stretch' },
+  // In a column, flex: 1 would squash the field: it keeps its 52 height.
+  measureBoxStacked: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
   measureBox: {
     flex: 1,
     minWidth: 0,

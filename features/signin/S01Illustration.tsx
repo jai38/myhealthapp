@@ -13,7 +13,8 @@ export const ILLUSTRATION_HEIGHT = 126;
 
 /** True while the on-screen keyboard is up (never on web, where the browser has no such event). */
 export function useKeyboardOpen(): boolean {
-  const [open, setOpen] = useState(false);
+  // A screen can open with the keyboard already up (S02 after S01): no event would come for it.
+  const [open, setOpen] = useState(() => Keyboard.isVisible?.() ?? false);
   useEffect(() => {
     const show = Keyboard.addListener('keyboardDidShow', () => setOpen(true));
     const hide = Keyboard.addListener('keyboardDidHide', () => setOpen(false));

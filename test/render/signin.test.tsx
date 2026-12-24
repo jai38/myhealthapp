@@ -2,7 +2,7 @@
 // the new-phone path (A03 → A02 enter) and app lock. Synthetic numbers only.
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { SigninFlow } from '../../features/signin/SigninFlow';
 import type { SigninDeps } from '../../features/signin/SigninFlow';
 import { AppLockGate } from '../../features/signin/AppLockGate';
@@ -808,7 +808,7 @@ describe('Release review A02 and A03', () => {
     for (const id of ['s01-terms-link', 's01-privacy-link']) {
       const link = screen.getByTestId(id);
       expect(link.props.accessibilityRole).toBe('link');
-      expect(JSON.stringify(link.props.style)).toContain('underline');
+      expect(JSON.stringify(within(link).getByText(/Terms of Service|Privacy Policy/).props.style)).toContain('underline');
     }
   });
 });

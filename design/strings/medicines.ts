@@ -256,7 +256,7 @@ export const medicineStrings = {
   'med.f.medicine': 'Medicine',
   'med.f.supplement': 'Supplement',
   'med.f.name': 'Name *',
-  'med.f.namePlaceholder': 'Search or enter medicine name',
+  'med.f.namePlaceholder': 'Search or type a name',
   'med.f.nameHelper': 'Saved exactly as you type it.',
   'med.f.strength': 'Strength',
   'med.f.strengthHelper': 'e.g. 500 mg',

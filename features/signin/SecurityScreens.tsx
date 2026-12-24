@@ -3,7 +3,8 @@
 // gate own the state and the calls.
 import { maxFontScaleFor } from '../../design/typography';
 import React from 'react';
-import { Pressable, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { TouchSwitch } from '../../design/components/Inputs/TouchSwitch';
 import { GlassCard, PrimaryButton } from '../../design/components/Glass';
 import { Icon } from '../../design/components/Foundations/Icon';
 import type { IconName } from '../../design/components/Foundations/iconNames';
@@ -119,7 +120,7 @@ export function A01Offer({
               {t('a01.switchDetail')}
             </Text>
           </View>
-          <Switch
+          <TouchSwitch
             testID="a01-switch"
             accessibilityLabel={t('a01.switch')}
             value={enabled}

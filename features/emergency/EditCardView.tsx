@@ -4,7 +4,8 @@
 // condition is greyed "Private — not on card". "Also show conditions marked Not sure" is off by default.
 // It's Correct records "Reviewed by you today". Each switch sends only the key it changed (api.md).
 import React from 'react';
-import { Pressable, StyleSheet, Switch as RNSwitch, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { TouchSwitch } from '../../design/components/Inputs/TouchSwitch';
 import { Dialog } from '../../design/components/Containers/Dialog';
 import { PrimaryButton } from '../../design/components/Glass';
 import { Icon } from '../../design/components/Foundations/Icon';
@@ -302,7 +303,7 @@ function EditRow({
       </View>
       {/* Visual only: the row handles the press, so the value cannot turn twice. */}
       <View pointerEvents="none" importantForAccessibility="no-hide-descendants">
-        <RNSwitch
+        <TouchSwitch
           value={value}
           disabled={off}
           trackColor={{ false: c.text.tertiary, true: c.action.primaryTo }}

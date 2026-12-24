@@ -3,7 +3,7 @@
 // Six boxes are drawn over one hidden input, so a screen reader hears one field.
 import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
 import { maxFontScaleFor } from '../../design/typography';
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { PrimaryButton } from '../../design/components/Glass';
 import { Icon } from '../../design/components/Foundations/Icon';
@@ -92,10 +92,13 @@ export function S02Code({
   const { width } = useWindowDimensions();
   const fontScale = useFontScale();
   const stackPills = fontScale >= STACK_AT_FONT_SCALE || width <= 360;
-  // T4-19: with large text and the keyboard up, the picture gives its room to the code boxes.
-  const hideHero = useKeyboardOpen() && fontScale >= STACK_AT_FONT_SCALE;
+  // T4-19, T09-04: with large text and the keyboard up, only what entering the code needs is drawn: where the code
+  // went, the boxes and Verify, so the number pad never covers the button.
+  const compact = useKeyboardOpen() && fontScale >= STACK_AT_FONT_SCALE;
   const { color: c } = useTheme();
   const input = useRef<TextInput>(null);
+  // T09-04: the sixth typed digit submits. Paste submits for itself, so only typing sets this.
+  const typedFull = useRef(false);
   const sendingNow = status.kind === 'sending';
   const busy = status.kind === 'verifying' || status.kind === 'verified' || sendingNow;
   const noWhatsapp = status.kind === 'noWhatsapp';
@@ -114,6 +117,14 @@ export function S02Code({
     : channel === 'SMS'
       ? t('s02.sentToSms', { phone: full })
       : t('s02.sentTo', { phone: full });
+
+  useEffect(() => {
+    if (!typedFull.current) return;
+    typedFull.current = false;
+    if (code.length === CODE_LENGTH && !busy && !cooldown && status.kind !== 'expired' && status.kind !== 'locked') onVerify();
+    // Only a change of the typed code submits, never a change of status.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code]);
 
   const footerLink = copy?.footerLink ? (
     <LinkButton testID={copy.footerLink.testID} label={copy.footerLink.label} onPress={copy.footerLink.onPress} small />
@@ -136,9 +147,16 @@ export function S02Code({
     />
   );
 
+  const inCompact = compact && !noWhatsapp;
+  const wrongNote = status.kind === 'wrong' ? (
+    <FieldError
+      testID="s02-wrong"
+      message={status.attemptsLeft === 1 ? t('s02.wrongOne') : t('s02.wrongMany', { count: String(status.attemptsLeft) })}
+    />
+  ) : null;
   const footer = (
     <>
-      {buttons}
+      {inCompact ? null : buttons}
       {footerLink}
     </>
   );
@@ -148,14 +166,14 @@ export function S02Code({
     // number keyboard (device check, 22 Dec 2026), and then the code can't be submitted at all.
     <SigninLayout testID="s02" footer={footer} inlineFooter>
       <BackBar onBack={onBack} testID="s02-back" />
-      {hideHero ? null : <HeroIcon name="phone-portrait-outline" />}
+      {compact ? null : <HeroIcon name="phone-portrait-outline" />}
       <View style={styles.heading}>
-        {copy?.stepLabel ? (
+        {copy?.stepLabel && !compact ? (
           <StepLabel testID="s02-step">{copy.stepLabel}</StepLabel>
         ) : null}
-        <Title>{copy?.title ?? t('s02.title')}</Title>
+        {compact ? null : <Title>{copy?.title ?? t('s02.title')}</Title>}
         <Lead>{boldPart(copy?.subtitle ?? subtitle, full, c.text.primary)}</Lead>
-        {copy?.changeNumberLabel === null ? null : (
+        {copy?.changeNumberLabel === null || compact ? null : (
           <LinkButton testID="s02-change-number" align="left" label={copy?.changeNumberLabel ?? t('s02.changeNumber')} onPress={onChangeNumber} />
         )}
       </View>
@@ -197,7 +215,12 @@ export function S02Code({
               testID="s02-code"
               accessibilityLabel={t('s02.title')}
               value={code}
-              onChangeText={(text) => onCodeChange(codeFromTyped(text))}
+              onChangeText={(text) => {
+                const next = codeFromTyped(text);
+                // Only a single typed digit that completes the code: a pasted or filled-in message waits for Verify (A02).
+                typedFull.current = code.length === CODE_LENGTH - 1 && next.length === CODE_LENGTH && next.startsWith(code);
+                onCodeChange(next);
+              }}
               keyboardType="number-pad"
               textContentType="oneTimeCode"
               autoComplete="sms-otp"
@@ -208,6 +231,8 @@ export function S02Code({
               style={styles.hiddenInput}
             />
           </Pressable>
+          {inCompact ? wrongNote : null}
+          {inCompact ? buttons : null}
 
           <View style={styles.timerRow}>
             {canResend && offerSms ? (
@@ -270,12 +295,7 @@ export function S02Code({
               </Text>
             </View>
           ) : null}
-          {wrong ? (
-            <FieldError
-              testID="s02-wrong"
-              message={status.attemptsLeft === 1 ? t('s02.wrongOne') : t('s02.wrongMany', { count: String(status.attemptsLeft) })}
-            />
-          ) : null}
+          {inCompact ? null : wrongNote}
           {status.kind === 'expired' ? (
             <View style={styles.stack}>
               <ErrorNote testID="s02-expired" body={t('s02.expired')} />

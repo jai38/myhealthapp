@@ -15,7 +15,7 @@ import type { IconName } from '../../design/components/Foundations/iconNames';
 import { Text } from '../../design/components/Foundations/Text';
 import { darkHeroEdge, layout, radius, size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
-import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
+import { useCrampedRow } from '../../design/useFontScale';
 import { t } from '../../design/strings';
 import type { ProfileCardModel } from '../healthProfile/healthProfileModel';
 import { LinkButton } from '../signin/SigninParts';
@@ -49,7 +49,8 @@ export function WelcomeToday({
 }: WelcomeTodayProps) {
   const { color: c } = useTheme();
   // At large text, one tile per row so each label keeps one line (as on the day view).
-  const stacked = useFontScale() >= STACK_AT_FONT_SCALE;
+  // One per row at large text and at 320 dp, where "Add Medication" runs past a half tile (T09-06).
+  const stacked = useCrampedRow();
   return (
     <View style={styles.page} testID="s05">
       <View style={styles.greeting} testID="s05-greeting">
