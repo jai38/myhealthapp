@@ -1,0 +1,35 @@
+# T05 (NOTIF-092, NOTIF-093): the Notifications centre from Today, on the session the smoke flow made (Asha Test).
+# ${P} prefixes the screenshots. Read-only: opens the centre, scrolls, goes back. Nothing is tapped inside a row.
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "today-bell"
+    timeout: 45000
+- takeScreenshot: ${P}01-today
+- tapOn:
+    id: "today-bell"
+# NOTIF-092: the centre is up within a second of the tap (Maestro's own polling is inside this second).
+- extendedWaitUntil:
+    visible:
+      id: "nb-title"
+    timeout: 1000
+- takeScreenshot: ${P}02-centre
+- extendedWaitUntil:
+    visible:
+      id: "nb-attention|nb-updates|nb-empty"
+    timeout: 20000
+- takeScreenshot: ${P}03-centre-loaded
+- assertNotVisible: "Retry"
+- scroll
+- takeScreenshot: ${P}04-centre-scrolled
+- scroll
+- takeScreenshot: ${P}05-centre-scrolled-2
+- back
+- extendedWaitUntil:
+    visible:
+      id: "today-bell"
+    timeout: 15000
