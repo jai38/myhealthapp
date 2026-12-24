@@ -1,0 +1,27 @@
+# AUTH-179: a deactivated account (00422) is offered Reactivate or Delete Instead; nothing comes back without a tap.
+appId: com.ayoreni.app.dev
+env:
+  PHONE: "9999900422"
+---
+- runFlow: signin.yaml
+- extendedWaitUntil:
+    visible:
+      id: "cb-reactivate|cb-reactivate-action|tab-bar|a03-check"
+    timeout: 45000
+- takeScreenshot: 11-deactivated-prompt
+- assertVisible:
+    id: "cb-reactivate-action"
+- assertVisible:
+    id: "cb-delete-instead"
+- assertNotVisible:
+    id: "tab-bar"
+- stopApp
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible:
+      id: "s01-number|tab-bar"
+    timeout: 60000
+- takeScreenshot: 11-reopened-without-choice
+- assertVisible:
+    id: "s01-number"

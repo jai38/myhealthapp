@@ -19,7 +19,7 @@ permissions:
 
 concurrency:
   group: android-device-check
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   device:
@@ -54,51 +54,24 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
-            adb shell wm size 1080x2400 && adb shell wm density 420
+            adb shell wm size 1080x2400 && adb shell wm density 480
             adb shell settings put system font_scale 1.0
             adb shell settings put global hide_error_dialogs 1
             adb shell settings put global anr_show_background 0
             sleep 60
             adb install -r app.apk
             adb shell pm grant com.ayoreni.app.dev android.permission.POST_NOTIFICATIONS || true
-            mkdir -p screens
-            adb logcat -c
-            maestro test -e OTP="$OTP" --test-output-dir screens e2e/maestro/smoke.yaml || (bash e2e/scripts/capture-failure.sh normal; exit 1)
-            adb shell settings put system font_scale 1.3
-            maestro test --test-output-dir screens e2e/maestro/large-text.yaml || (bash e2e/scripts/capture-failure.sh large; exit 1)
-            # A 360 dp phone (the commonest width): large and largest text, dark theme, and forms with the keyboard up.
-            adb shell wm density 480
-            maestro test --test-output-dir screens e2e/maestro/keyboard.yaml || (bash e2e/scripts/capture-failure.sh keyboard; exit 1)
-            maestro test --test-output-dir screens e2e/maestro/narrow-large.yaml || (bash e2e/scripts/capture-failure.sh narrow-large; exit 1)
-            adb shell settings put system font_scale 2.0
-            maestro test --test-output-dir screens e2e/maestro/narrow-xl.yaml || (bash e2e/scripts/capture-failure.sh narrow-xl; exit 1)
-            adb shell settings put system font_scale 1.0
-            adb shell cmd uimode night yes
-            maestro test --test-output-dir screens e2e/maestro/dark.yaml || (bash e2e/scripts/capture-failure.sh dark; exit 1)
-            # Three-button navigation (the owner's Samsung): pinned buttons must end above the bar.
-            adb shell cmd uimode night no
-            adb shell wm density 420
-            adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton
-            sleep 10
-            maestro test --test-output-dir screens e2e/maestro/navbar-1.yaml || (bash e2e/scripts/capture-failure.sh navbar-1; exit 1)
-            bash e2e/scripts/assert-above-navbar.sh med-m03-next
-            maestro test --test-output-dir screens e2e/maestro/navbar-2.yaml || (bash e2e/scripts/capture-failure.sh navbar-2; exit 1)
-            bash e2e/scripts/assert-above-navbar.sh med-m03-next
-            maestro test --test-output-dir screens e2e/maestro/navbar-3.yaml || (bash e2e/scripts/capture-failure.sh navbar-3; exit 1)
-            bash e2e/scripts/assert-above-navbar.sh med-m03-confirm
-            # A pinned button on a Profile-tab screen ends above the floating tab bar (R2-01).
-            maestro test --test-output-dir screens e2e/maestro/profile-pinned.yaml || (bash e2e/scripts/capture-failure.sh profile-pinned; exit 1)
-            bash e2e/scripts/assert-above.sh em-save tab-bar
+            bash e2e/t01/run.sh
       - name: Publish screenshots
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          name="android-check.zip"
+          name="android-check-T01.zip"
           [ -d screens ] || exit 0
           # Keep folders: both passes write files with the same names.
           # Maestro's own copies of the device log are left out: only the scrubbed capture is published.
-          find screens \( -name '*.png' -o -name '*.txt' \) ! -name 'device-logcat.txt' | zip -q "$name" -@ || exit 0
+          find screens \( -name '*.png' -o -name '*.txt' -o -name '*.xml' \) ! -name 'device-logcat.txt' | zip -q "$name" -@ || exit 0
           gh release view android-check --repo ${{ github.repository }} >/dev/null 2>&1 || \
             gh release create android-check --prerelease --title "Android device check screenshots" --notes "Screenshots from the Android device check (synthetic dev data only)." --repo ${{ github.repository }}
           gh release upload android-check "$name" --clobber --repo ${{ github.repository }}

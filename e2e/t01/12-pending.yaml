@@ -1,0 +1,29 @@
+# AUTH-180: an account waiting for deletion (00423) is offered Restore, Keep Deletion and "This isn't my account", with the date.
+appId: com.ayoreni.app.dev
+env:
+  PHONE: "9999900423"
+---
+- runFlow: signin.yaml
+- extendedWaitUntil:
+    visible:
+      id: "cb-restore|cb-restore-action|tab-bar|a03-check"
+    timeout: 45000
+- takeScreenshot: 12-pending-prompt
+- assertVisible:
+    id: "cb-restore-action"
+- assertVisible:
+    id: "cb-keep-deletion"
+- assertVisible:
+    id: "cb-not-mine"
+- assertVisible:
+    text: ".*23 January 2027.*|.*23 Jan 2027.*"
+    optional: true
+- assertNotVisible:
+    id: "tab-bar"
+- tapOn:
+    id: "cb-not-mine"
+- takeScreenshot: 12-not-mine
+- assertVisible:
+    id: "cb-not-mine-screen"
+- assertNotVisible:
+    id: "tab-bar"

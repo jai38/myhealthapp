@@ -1,0 +1,52 @@
+# CONS-008: with the one consent, a first document is read without any extra switch (00421, online again).
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- tapOn:
+    id: "tab-bar-today"
+- tapOn:
+    id: "today-quick-upload|s05-upload"
+- extendedWaitUntil:
+    visible:
+      id: "srx01"
+    timeout: 20000
+- takeScreenshot: 14-add-record
+- assertVisible:
+    id: "srx01-ai-line"
+- tapOn:
+    id: "srx01-photos"
+- extendedWaitUntil:
+    visible: "t01-rx.*|Photos|Recent|Pictures"
+    timeout: 20000
+    optional: true
+- takeScreenshot: 14-picker
+- tapOn:
+    point: "17%,38%"
+- takeScreenshot: 14-picker-after-tap
+- tapOn:
+    text: "Done|Add|Select|Add \\(1\\)"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "srx02|srx01-selected|srx01-continue"
+    timeout: 30000
+- takeScreenshot: 14-picked
+- tapOn:
+    id: "srx02-continue|srx01-continue"
+- takeScreenshot: 14-after-continue
+- extendedWaitUntil:
+    visible: ".*Reading.*"
+    timeout: 60000
+    optional: true
+- takeScreenshot: 14-reading
+- extendedWaitUntil:
+    visible: ".*Check.*|.*Review.*|.*couldn.t read.*"
+    timeout: 120000
+    optional: true
+- takeScreenshot: 14-after-reading

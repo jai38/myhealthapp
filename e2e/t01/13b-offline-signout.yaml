@@ -1,0 +1,28 @@
+# AUTH-196 part 2 (airplane mode on): mark a dose Taken, then Sign out: the app says how many updates were not sent.
+appId: com.ayoreni.app.dev
+---
+- tapOn:
+    id: "today-mark-taken"
+    index: 0
+- takeScreenshot: 13-after-mark-taken-offline
+- runFlow:
+    when:
+      visible:
+        id: "dose-update-took"
+    commands:
+      - tapOn:
+          id: "dose-update-took"
+- takeScreenshot: 13-today-offline-queued
+- tapOn:
+    id: "tab-bar-profile"
+- scrollUntilVisible:
+    element:
+      id: "profile-sign-out"
+    direction: DOWN
+- tapOn:
+    id: "profile-sign-out"
+- takeScreenshot: 13-signout-with-unsent
+- assertVisible:
+    id: "profile-sign-out-unsent"
+- tapOn:
+    id: "profile-sign-out-cancel"

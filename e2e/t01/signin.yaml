@@ -1,0 +1,46 @@
+# Signs in with ${PHONE} from a clean install and stops as soon as the code has been sent to the server.
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - tapOn: "Wait"
+- extendedWaitUntil:
+    visible:
+      id: "s01-number"
+    timeout: 60000
+- tapOn:
+    id: "s01-number"
+- inputText: ${PHONE}
+- hideKeyboard
+- tapOn:
+    id: "s01-terms"
+- tapOn:
+    id: "s01-continue"
+- extendedWaitUntil:
+    visible: "Enter verification code|.*try again in .*|Please wait .* before asking.*"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: ".*[0-9]+ seconds?[ .].*"
+    commands:
+      - extendedWaitUntil:
+          visible: "wait-out-the-throttle"
+          timeout: 35000
+          optional: true
+      - tapOn:
+          id: "s01-continue"
+- extendedWaitUntil:
+    visible: "Enter verification code"
+    timeout: 30000
+- inputText: ${OTP}
+- runFlow:
+    when:
+      visible:
+        id: "s02-verify"
+    commands:
+      - tapOn:
+          id: "s02-verify"

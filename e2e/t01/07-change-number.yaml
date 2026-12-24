@@ -1,0 +1,61 @@
+# AUTH-170: change of number, hardware Back at each step.
+appId: com.ayoreni.app.dev
+---
+- back
+- extendedWaitUntil:
+    visible:
+      id: "ps-row-phone"
+    timeout: 20000
+- tapOn:
+    id: "ps-row-phone"
+- extendedWaitUntil:
+    visible:
+      id: "cn-send|cn-step|cn-masked"
+    timeout: 20000
+- takeScreenshot: 07-cn-step1
+- back
+- takeScreenshot: 07-cn-step1-after-back
+- assertNotVisible:
+    id: "s01-number"
+- extendedWaitUntil:
+    visible:
+      id: "ps-row-phone"
+    timeout: 20000
+- tapOn:
+    id: "ps-row-phone"
+- extendedWaitUntil:
+    visible:
+      id: "cn-send"
+    timeout: 20000
+- tapOn:
+    id: "cn-send"
+- extendedWaitUntil:
+    visible: "Enter verification code|.*try again in .*|Please wait .*|.*code.*"
+    timeout: 30000
+- takeScreenshot: 07-cn-code-step-keyboard
+- hideKeyboard
+- takeScreenshot: 07-cn-code-step
+- back
+- takeScreenshot: 07-cn-code-after-back
+- assertNotVisible:
+    id: "s01-number"
+- back
+- takeScreenshot: 07-cn-after-back2
+- assertNotVisible:
+    id: "s01-number"
+- runFlow:
+    when:
+      notVisible:
+        id: "tab-bar"
+    commands:
+      - back
+- runFlow:
+    when:
+      notVisible:
+        id: "tab-bar"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 20000

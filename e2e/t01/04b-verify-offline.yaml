@@ -1,0 +1,10 @@
+# AUTH-077: Verify in airplane mode.
+appId: com.ayoreni.app.dev
+---
+- tapOn:
+    id: "s02-verify"
+- extendedWaitUntil:
+    visible:
+      id: "s02-no-internet"
+    timeout: 30000
+- takeScreenshot: 04-s02-no-internet

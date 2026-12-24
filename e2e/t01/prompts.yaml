@@ -1,0 +1,28 @@
+# Answers the prompts after sign-in (consent sheet, Allow reminders, app lock) until the tab bar shows.
+appId: com.ayoreni.app.dev
+---
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar|reconsent-agree|allow-reminders-allow|a01-not-now"
+    timeout: 45000
+- extendedWaitUntil:
+    visible:
+      id: "reconsent-agree|allow-reminders-allow|a01-not-now"
+    timeout: 8000
+    optional: true
+- repeat:
+    times: 6
+    while:
+      visible:
+        id: "reconsent-agree|allow-reminders-allow|a01-not-now"
+    commands:
+      - runFlow: ../maestro/onboarding-prompts.yaml
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000

@@ -1,0 +1,108 @@
+# AUTH-121 (order of the steps), AUTH-123, AUTH-124, AUTH-131. A screenshot is taken at every step; the file names give the order.
+appId: com.ayoreni.app.dev
+---
+- runFlow:
+    when:
+      visible:
+        id: "reconsent-agree"
+    commands:
+      - takeScreenshot: 05-o1-reconsent
+      - tapOn:
+          id: "reconsent-agree"
+- runFlow:
+    when:
+      visible:
+        id: "allow-reminders-allow"
+    commands:
+      - takeScreenshot: 05-o2-allow-reminders
+      - runFlow: ../maestro/allow-reminders.yaml
+- runFlow:
+    when:
+      visible:
+        id: "s04"
+    commands:
+      - takeScreenshot: 05-o3-s04-health-profile
+      - tapOn:
+          id: "s04-skip"
+- extendedWaitUntil:
+    visible:
+      id: "a01-not-now|a02-set-up|allow-reminders-allow|reconsent-agree|tab-bar"
+    timeout: 30000
+- takeScreenshot: 05-o4-after-s04
+- runFlow:
+    when:
+      visible:
+        id: "allow-reminders-allow"
+    commands:
+      - takeScreenshot: 05-o4b-allow-reminders
+      - runFlow: ../maestro/allow-reminders.yaml
+- runFlow:
+    when:
+      visible:
+        id: "a01-not-now"
+    commands:
+      - takeScreenshot: 05-o5-a01-app-lock
+      - tapOn:
+          id: "a01-not-now"
+- extendedWaitUntil:
+    visible:
+      id: "a02-set-up|allow-reminders-allow|reconsent-agree|tab-bar"
+    timeout: 30000
+- takeScreenshot: 05-o6-after-a01
+- runFlow:
+    when:
+      visible:
+        id: "a02-set-up"
+    commands:
+      - takeScreenshot: 05-o7-a02-before
+      - tapOn:
+          id: "a02-set-up"
+      - extendedWaitUntil:
+          visible:
+            id: "a02-code"
+          timeout: 30000
+      - takeScreenshot: 05-o8-a02-code-shown
+      - assertVisible:
+          id: "a02-copy"
+      - assertVisible:
+          id: "a02-saved"
+      - tapOn:
+          id: "a02-continue"
+          optional: true
+      - takeScreenshot: 05-o9-a02-continue-before-tick
+      - assertVisible:
+          id: "a02-code"
+      - scrollUntilVisible:
+          element:
+            id: "a02-saved"
+      - tapOn:
+          id: "a02-saved"
+      - tapOn:
+          id: "a02-continue"
+- extendedWaitUntil:
+    visible:
+      id: "allow-reminders-allow|reconsent-agree|tab-bar|a01-not-now"
+    timeout: 45000
+- takeScreenshot: 05-p1-after-a02
+- runFlow:
+    when:
+      visible:
+        id: "reconsent-agree"
+    commands:
+      - takeScreenshot: 05-p2-reconsent
+- runFlow:
+    when:
+      visible:
+        id: "allow-reminders-allow"
+    commands:
+      - takeScreenshot: 05-p3-allow-reminders
+- runFlow: prompts.yaml
+- takeScreenshot: 05-q1-today
+- assertVisible:
+    id: "s05"
+- assertVisible:
+    id: "s05-upload"
+- assertVisible:
+    id: "s05-add-medication"
+- assertNotVisible:
+    id: "today-mark-taken"

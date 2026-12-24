@@ -1,0 +1,33 @@
+# AUTH-001, AUTH-036, AUTH-023: first open, brand, India only, number keypad. Leaves the number typed and the box ticked.
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - tapOn: "Wait"
+- extendedWaitUntil:
+    visible:
+      id: "s01-number"
+    timeout: 60000
+- takeScreenshot: 01-s01-first-open
+- assertVisible: "Continue with mobile number"
+- assertVisible: "\\+91"
+- tapOn:
+    id: "s01-country"
+- takeScreenshot: 01-s01-after-country-tap
+- assertVisible:
+    id: "s01-number"
+- tapOn:
+    id: "s01-number"
+- takeScreenshot: 01-s01-keypad
+- assertVisible:
+    id: "s01-continue"
+- inputText: "9999900420"
+- takeScreenshot: 01-s01-typed-keypad
+- hideKeyboard
+- tapOn:
+    id: "s01-terms"
+- takeScreenshot: 01-s01-ready

@@ -1,0 +1,32 @@
+# AUTH-074 (leave S02 for 30 s and come back), AUTH-075 (kill on S02, reopen on S01).
+appId: com.ayoreni.app.dev
+---
+- tapOn:
+    id: "s01-continue"
+- extendedWaitUntil:
+    visible: "Enter verification code"
+    timeout: 30000
+- takeScreenshot: 03-s02-open
+- pressKey: Home
+- extendedWaitUntil:
+    visible: "wait-thirty-seconds"
+    timeout: 30000
+    optional: true
+- launchApp:
+    stopApp: false
+    clearState: false
+- extendedWaitUntil:
+    visible: "Enter verification code"
+    timeout: 15000
+- takeScreenshot: 03-s02-after-30s-away
+- assertVisible:
+    id: "s02-resend"
+- stopApp
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible:
+      id: "s01-number"
+    timeout: 60000
+- takeScreenshot: 03-s01-after-kill
+- assertNotVisible: "Enter verification code"

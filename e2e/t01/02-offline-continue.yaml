@@ -1,0 +1,12 @@
+# AUTH-024: Continue in airplane mode (run.sh turned it on).
+appId: com.ayoreni.app.dev
+---
+- tapOn:
+    id: "s01-continue"
+- extendedWaitUntil:
+    visible:
+      id: "s01-no-internet"
+    timeout: 30000
+- takeScreenshot: 02-s01-no-internet
+- assertVisible: "No internet connection. Check your connection and try again."
+- assertVisible: "99999 00420"
