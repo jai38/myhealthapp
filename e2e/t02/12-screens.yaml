@@ -1,0 +1,108 @@
+# T02: one pass over the screens that matter for layout; screenshots are prefixed ${P}. Used at each size, text scale and theme.
+appId: com.ayoreni.app.dev
+---
+- runFlow: home.yaml
+- extendedWaitUntil:
+    visible:
+      id: "today-hero"
+    timeout: 30000
+- takeScreenshot: ${P}-01-today
+- scroll
+- takeScreenshot: ${P}-02-today-2
+- scrollUntilVisible:
+    element:
+      id: "today-quick-upload"
+    direction: DOWN
+    optional: true
+- takeScreenshot: ${P}-03-today-quick-actions
+- tapOn:
+    id: "tab-bar-records"
+- extendedWaitUntil:
+    visible: "wait-a-moment"
+    timeout: 4000
+    optional: true
+- takeScreenshot: ${P}-04-records
+- tapOn:
+    id: "tab-bar-profile"
+- extendedWaitUntil:
+    visible:
+      id: "profile-row-health"
+    timeout: 30000
+- takeScreenshot: ${P}-05-profile
+- tapOn:
+    id: "profile-row-health"
+- extendedWaitUntil:
+    visible:
+      id: "health-details"
+    timeout: 20000
+- takeScreenshot: ${P}-06-health-details
+- back
+- tapOn:
+    id: "profile-row-contact"
+- extendedWaitUntil:
+    visible:
+      id: "em-name"
+    timeout: 20000
+- takeScreenshot: ${P}-07-emergency-contact
+- scrollUntilVisible:
+    element:
+      id: "em-phone"
+    direction: DOWN
+    optional: true
+- tapOn:
+    id: "em-phone"
+- takeScreenshot: ${P}-08-emergency-contact-keyboard
+- hideKeyboard
+- back
+- tapOn:
+    id: "em-discard-dialog-primary"
+    optional: true
+- runFlow: home.yaml
+- tapOn:
+    id: "tab-bar-profile"
+- tapOn:
+    id: "profile-edit"
+- extendedWaitUntil:
+    visible:
+      id: "personal-name"
+    timeout: 20000
+- takeScreenshot: ${P}-09-personal-details
+- back
+- scrollUntilVisible:
+    element:
+      id: "profile-row-settings"
+    direction: DOWN
+- tapOn:
+    id: "profile-row-settings"
+- extendedWaitUntil:
+    visible:
+      id: "settings-row-units"
+    timeout: 20000
+- takeScreenshot: ${P}-10-settings
+- scroll
+- takeScreenshot: ${P}-11-settings-lower
+- runFlow: home.yaml
+- tapOn:
+    id: "tab-bar-profile"
+- scrollUntilVisible:
+    element:
+      id: "profile-emergency"
+    direction: UP
+    optional: true
+- tapOn:
+    id: "profile-emergency"
+- extendedWaitUntil:
+    visible:
+      id: "ecard-name"
+    timeout: 20000
+- takeScreenshot: ${P}-12-emergency-card
+- scrollUntilVisible:
+    element:
+      id: "ecard-edit"
+    direction: DOWN
+    optional: true
+- takeScreenshot: ${P}-13-emergency-card-footer
+- tapOn:
+    id: "ecard-edit"
+    optional: true
+- takeScreenshot: ${P}-14-edit-card

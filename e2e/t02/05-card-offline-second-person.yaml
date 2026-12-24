@@ -1,0 +1,17 @@
+# T02 EMG-024: airplane mode is on (run.sh); the second person has never opened the card on this phone. Nothing of the
+# first person ("Neha Fresh Test") may show.
+appId: com.ayoreni.app.dev
+---
+- tapOn:
+    id: "tab-bar-profile"
+- takeScreenshot: p2b-01-profile-offline
+- assertNotVisible: "Neha.*"
+- tapOn:
+    id: "profile-emergency"
+- extendedWaitUntil:
+    visible: "wait-a-moment"
+    timeout: 6000
+    optional: true
+- takeScreenshot: p2b-02-card-offline-second-person
+- assertNotVisible: "Neha.*"
+- back

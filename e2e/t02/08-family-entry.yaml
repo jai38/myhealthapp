@@ -1,0 +1,21 @@
+# T02: the lane account manages one profile (View only). The header switcher and the Family & profiles row must show.
+appId: com.ayoreni.app.dev
+---
+- runFlow: home.yaml
+- extendedWaitUntil:
+    visible:
+      id: "header-switcher"
+    timeout: 15000
+    optional: true
+- takeScreenshot: c-01-today-header
+- tapOn:
+    id: "tab-bar-profile"
+- extendedWaitUntil:
+    visible:
+      id: "profile-row-family"
+    timeout: 15000
+    optional: true
+- scroll
+- takeScreenshot: c-02-profile-account-rows
+- assertVisible:
+    id: "profile-row-family"

@@ -1,0 +1,30 @@
+# T02 PROF-014: edit the name, press Back: a discard prompt.
+appId: com.ayoreni.app.dev
+---
+- runFlow: home.yaml
+- tapOn:
+    id: "tab-bar-profile"
+- tapOn:
+    id: "profile-edit"
+- extendedWaitUntil:
+    visible:
+      id: "personal-name"
+    timeout: 20000
+- tapOn:
+    id: "personal-name"
+- inputText: "x"
+- hideKeyboard
+- takeScreenshot: d-01-name-edited
+- back
+- extendedWaitUntil:
+    visible: "wait-a-moment"
+    timeout: 2500
+    optional: true
+- takeScreenshot: d-02-after-back
+- assertVisible: ".*[Dd]iscard.*|.*[Kk]eep editing.*|.*unsaved.*"
+- tapOn:
+    text: "Keep [Ee]diting"
+    optional: true
+- takeScreenshot: d-03-after-keep-editing
+- assertVisible:
+    id: "personal-name"

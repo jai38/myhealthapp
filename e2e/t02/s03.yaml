@@ -1,0 +1,31 @@
+# Lane T02: fills S03 (name in ${NAME}) and taps Continue.
+appId: com.ayoreni.app.dev
+---
+- extendedWaitUntil:
+    visible:
+      id: "s03"
+    timeout: 60000
+- tapOn:
+    id: "s03-name"
+- inputText: ${NAME}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "s03-dob"
+- tapOn:
+    id: "s03-dob"
+- tapOn:
+    id: "s03-dob-sheet-confirm"
+- scrollUntilVisible:
+    element:
+      id: "s03-gender-FEMALE"
+- tapOn:
+    id: "s03-gender-FEMALE"
+- scrollUntilVisible:
+    element:
+      id: "s03-consent"
+- tapOn:
+    id: "s03-consent"
+- takeScreenshot: ${P}-s03-filled
+- tapOn:
+    id: "s03-continue"

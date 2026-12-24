@@ -1,0 +1,86 @@
+# T02 P0: fresh sign-up, Allow reminders -> Allow (PERM-002), back from Alarms & reminders without turning it on (PERM-007),
+# a new scheduled medicine has reminders on (PERM-011). Synthetic account in the lane block.
+appId: com.ayoreni.app.dev
+env:
+  OTP: ${OTP}
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    file: signin.yaml
+    env:
+      NUM: "9999900704"
+- runFlow:
+    file: s03.yaml
+    env:
+      NAME: "Kiran Allow Test"
+      P: "p0"
+- extendedWaitUntil:
+    visible:
+      id: "allow-reminders-allow"
+    timeout: 45000
+- takeScreenshot: p0-01-allow-reminders
+- assertVisible:
+    id: "allow-reminders-notify"
+- assertVisible:
+    id: "allow-reminders-alarm"
+- assertVisible:
+    id: "allow-reminders-not-now"
+- tapOn:
+    id: "allow-reminders-allow"
+- extendedWaitUntil:
+    visible: "Allow"
+    timeout: 15000
+- takeScreenshot: p0-02-system-prompt
+- tapOn: "Allow"
+- extendedWaitUntil:
+    visible: "Alarms & reminders|.*alarms and reminders.*|.*set alarms.*"
+    timeout: 20000
+    optional: true
+- takeScreenshot: p0-03-after-allow-alarm-page
+- runFlow:
+    when:
+      visible: "Alarms & reminders|.*alarms and reminders.*|.*set alarms.*"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: "s04"
+    timeout: 30000
+- takeScreenshot: p0-04-s04-after-allow
+- runFlow: finish-onboarding.yaml
+- runFlow:
+    file: add-med.yaml
+    env:
+      MED: "Testmed Allow"
+      P: "p0-05"
+- tapOn:
+    id: "tab-bar-medicines"
+- tapOn: "Testmed Allow"
+- extendedWaitUntil:
+    visible:
+      id: "med-detail-reminders-row|med-detail-reminders"
+    timeout: 20000
+    optional: true
+- takeScreenshot: p0-06-med-detail
+- scrollUntilVisible:
+    element:
+      id: "med-detail-reminders-switch"
+    direction: DOWN
+    optional: true
+- takeScreenshot: p0-07-med-detail-reminders
+- runFlow: home.yaml
+- takeScreenshot: p0-08-today
+- tapOn:
+    id: "tab-bar-profile"
+- tapOn:
+    id: "profile-row-settings"
+- tapOn:
+    id: "settings-row-notifications"
+- extendedWaitUntil:
+    visible:
+      id: "pn-reminders"
+    timeout: 20000
+- takeScreenshot: p0-09-settings-notifications
+- scroll
+- takeScreenshot: p0-10-settings-notifications-lower

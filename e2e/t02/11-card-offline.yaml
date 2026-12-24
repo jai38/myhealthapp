@@ -1,0 +1,23 @@
+# T02 EMG-023 part 2: airplane mode on (run.sh), cold start, reopen the card: the saved snapshot with its time.
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 60000
+- takeScreenshot: e-02-today-offline
+- tapOn:
+    id: "tab-bar-profile"
+- takeScreenshot: e-03-profile-offline
+- tapOn:
+    id: "profile-emergency"
+- extendedWaitUntil:
+    visible:
+      id: "ecard-name"
+    timeout: 20000
+- takeScreenshot: e-04-card-offline
+- scroll
+- takeScreenshot: e-05-card-offline-lower

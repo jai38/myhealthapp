@@ -1,0 +1,29 @@
+# Lane T02: from S04 (or later) to the tab bar, then turns "Allow screenshots" on.
+appId: com.ayoreni.app.dev
+---
+- extendedWaitUntil:
+    visible:
+      id: "s04-skip|a01-not-now|a02-skip|tab-bar"
+    timeout: 45000
+- tapOn:
+    id: "s04-skip"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "a01-not-now|a02-skip|tab-bar"
+    timeout: 30000
+- tapOn:
+    id: "a01-not-now"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "a02-skip|tab-bar"
+    timeout: 30000
+- tapOn:
+    id: "a02-skip"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- runFlow: ../maestro/allow-screenshots.yaml

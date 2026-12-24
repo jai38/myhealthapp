@@ -1,0 +1,38 @@
+# T02 SET-012/013: choose ${MODE} in Appearance, look at Today, Records, Profile and a sheet, then restart.
+appId: com.ayoreni.app.dev
+---
+- runFlow: home.yaml
+- tapOn:
+    id: "tab-bar-profile"
+- scrollUntilVisible:
+    element:
+      id: "profile-row-settings"
+    direction: DOWN
+- tapOn:
+    id: "profile-row-settings"
+- tapOn:
+    id: "settings-appearance-row"
+- tapOn:
+    id: "settings-appearance-${MODE}"
+- extendedWaitUntil:
+    visible: "wait-a-moment"
+    timeout: 2000
+    optional: true
+- takeScreenshot: ${P}-01-settings-after-choice
+- tapOn:
+    id: "settings-appearance-row"
+    optional: true
+- takeScreenshot: ${P}-02-sheet
+- back
+- runFlow: home.yaml
+- extendedWaitUntil:
+    visible:
+      id: "today-hero"
+    timeout: 30000
+- takeScreenshot: ${P}-03-today-after-restart
+- tapOn:
+    id: "tab-bar-records"
+- takeScreenshot: ${P}-04-records
+- tapOn:
+    id: "tab-bar-profile"
+- takeScreenshot: ${P}-05-profile

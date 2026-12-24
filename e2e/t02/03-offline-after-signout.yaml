@@ -1,0 +1,15 @@
+# T02 SET-021: airplane mode is on (set by run.sh); after sign-out a cold start shows S01 only.
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "s01-number|tab-bar|today-screen"
+    timeout: 60000
+- takeScreenshot: p1b-01-offline-after-sign-out
+- assertVisible:
+    id: "s01-number"
+- assertNotVisible: "Neha.*"
+- assertNotVisible: "Testmed Fresh"

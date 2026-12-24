@@ -1,0 +1,174 @@
+# T02 P1: fresh sign-up; Allow reminders shows after S03 and before S04 (PERM-001); Don't allow (PERM-003); not shown twice
+# (PERM-009); welcome Today (TODAY-001); Complete profile is quick (PROF-002); empty Health Measurements is quick (PROF-063);
+# picker cancel (PERM-036); a medicine still schedules (PERM-012); Today card (TODAY-021).
+appId: com.ayoreni.app.dev
+env:
+  OTP: ${OTP}
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    file: signin.yaml
+    env:
+      NUM: "9999900703"
+- runFlow:
+    file: s03.yaml
+    env:
+      NAME: "Neha Fresh Test"
+      P: "p1"
+- extendedWaitUntil:
+    visible:
+      id: "allow-reminders-allow"
+    timeout: 45000
+- takeScreenshot: p1-01-allow-reminders
+- tapOn:
+    id: "allow-reminders-allow"
+- extendedWaitUntil:
+    visible: "Don.t allow"
+    timeout: 15000
+- takeScreenshot: p1-02-system-prompt
+- tapOn: "Don.t allow"
+- extendedWaitUntil:
+    visible:
+      id: "s04"
+    timeout: 30000
+- takeScreenshot: p1-03-s04-after-deny
+# PERM-009: kill and reopen during the next onboarding step.
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "s04|s03|a01-not-now|a02-skip|tab-bar|allow-reminders-allow"
+    timeout: 60000
+- takeScreenshot: p1-04-after-relaunch
+- assertNotVisible:
+    id: "allow-reminders-allow"
+- runFlow: finish-onboarding.yaml
+- tapOn:
+    id: "tab-bar-today"
+- extendedWaitUntil:
+    visible:
+      id: "s05"
+    timeout: 30000
+- takeScreenshot: p1-05-today-welcome
+- assertVisible:
+    id: "s05-upload"
+- assertVisible:
+    id: "s05-add-medication"
+# PROF-002: the form must be usable within 3 s of the tap.
+- scrollUntilVisible:
+    element:
+      id: "profile-card"
+    direction: DOWN
+- takeScreenshot: p1-06-profile-card
+- tapOn:
+    id: "profile-card"
+- extendedWaitUntil:
+    visible:
+      id: "s04"
+    timeout: 3000
+- takeScreenshot: p1-07-complete-profile-form
+- back
+# PROF-063: empty Health Measurements within 3 s.
+- tapOn:
+    id: "tab-bar-records"
+- extendedWaitUntil:
+    visible: "Health Measurements"
+    timeout: 30000
+- takeScreenshot: p1-08-records
+- tapOn: "Health Measurements"
+- extendedWaitUntil:
+    visible:
+      id: "hm-add"
+    timeout: 3000
+- takeScreenshot: p1-09-measurements-empty
+- back
+# PERM-036: open the photo picker and press Back.
+- tapOn:
+    id: "tab-bar-today"
+- scrollUntilVisible:
+    element:
+      id: "s05-upload"
+    direction: UP
+- tapOn:
+    id: "s05-upload"
+- extendedWaitUntil:
+    visible:
+      id: "srx01-photos"
+    timeout: 20000
+- takeScreenshot: p1-10-add-record
+- tapOn:
+    id: "srx01-photos"
+- extendedWaitUntil:
+    visible: "picker-wait"
+    timeout: 5000
+    optional: true
+- takeScreenshot: p1-11-photo-picker
+- back
+- extendedWaitUntil:
+    visible:
+      id: "srx01-photos"
+    timeout: 15000
+- takeScreenshot: p1-12-after-picker-cancel
+- assertNotVisible:
+    id: "srx01-selected"
+- tapOn:
+    id: "srx01-back"
+# PERM-012 and TODAY-021.
+- runFlow:
+    file: add-med.yaml
+    env:
+      MED: "Testmed Fresh"
+      P: "p1-13"
+- tapOn:
+    id: "tab-bar-today"
+- extendedWaitUntil:
+    visible:
+      id: "today-hero"
+    timeout: 30000
+- takeScreenshot: p1-14-today-with-medicine
+- assertVisible:
+    id: "today-reminders-card"
+- tapOn:
+    id: "tab-bar-profile"
+- tapOn:
+    id: "profile-row-settings"
+- tapOn:
+    id: "settings-row-notifications"
+- extendedWaitUntil:
+    visible:
+      id: "pn-problem"
+    timeout: 20000
+- takeScreenshot: p1-15-settings-notifications-denied
+- runFlow: home.yaml
+- tapOn:
+    id: "tab-bar-profile"
+# EMG-024 (first person opens their card) and SET-020 (sign out asks first).
+- tapOn:
+    id: "profile-emergency"
+- extendedWaitUntil:
+    visible:
+      id: "ecard-name"
+    timeout: 20000
+- takeScreenshot: p1-16-card-first-person
+- tapOn:
+    id: "ecard-close"
+- scrollUntilVisible:
+    element:
+      id: "profile-sign-out"
+    direction: DOWN
+- tapOn:
+    id: "profile-sign-out"
+- extendedWaitUntil:
+    visible:
+      id: "profile-sign-out-confirm-button"
+    timeout: 10000
+- takeScreenshot: p1-17-sign-out-confirm
+- tapOn:
+    id: "profile-sign-out-confirm-button"
+- extendedWaitUntil:
+    visible:
+      id: "s01-number"
+    timeout: 45000
+- takeScreenshot: p1-18-signed-out

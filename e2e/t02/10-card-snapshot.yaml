@@ -1,0 +1,15 @@
+# T02 EMG-023 part 1: open the card once online.
+appId: com.ayoreni.app.dev
+---
+- runFlow: home.yaml
+- tapOn:
+    id: "tab-bar-profile"
+- tapOn:
+    id: "profile-emergency"
+- extendedWaitUntil:
+    visible:
+      id: "ecard-name"
+    timeout: 20000
+- takeScreenshot: e-01-card-online
+- tapOn:
+    id: "ecard-close"

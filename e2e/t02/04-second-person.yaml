@@ -1,0 +1,79 @@
+# T02 P2: the lane account signs in on the same install (SET-022); the Allow reminders step shows once to an existing
+# user (PERM-010) and Not now asks nothing of Android (PERM-004).
+appId: com.ayoreni.app.dev
+env:
+  OTP: ${OTP}
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- runFlow:
+    file: signin.yaml
+    env:
+      NUM: "9999900700"
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar|reconsent-agree|allow-reminders-allow|a01-not-now"
+    timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: "reconsent-agree"
+    commands:
+      - tapOn:
+          id: "reconsent-agree"
+- extendedWaitUntil:
+    visible:
+      id: "allow-reminders-allow"
+    timeout: 20000
+    optional: true
+- takeScreenshot: p2-01-existing-user-allow-step
+- assertVisible:
+    id: "allow-reminders-not-now"
+- tapOn:
+    id: "allow-reminders-not-now"
+- extendedWaitUntil:
+    visible: "wait-a-moment"
+    timeout: 3000
+    optional: true
+- takeScreenshot: p2-02-after-not-now
+- assertNotVisible: "Don.t allow"
+- tapOn:
+    id: "a01-not-now"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- assertNotVisible: "Neha.*"
+- assertNotVisible: "Testmed Fresh"
+- runFlow: ../maestro/allow-screenshots.yaml
+- takeScreenshot: p2-03-today-second-person
+- assertNotVisible: "Neha.*"
+- assertNotVisible: "Testmed Fresh"
+- tapOn:
+    id: "tab-bar-medicines"
+- extendedWaitUntil:
+    visible: "Testmed.*"
+    timeout: 30000
+- takeScreenshot: p2-04-medications-second-person
+- assertNotVisible: "Testmed Fresh"
+- tapOn:
+    id: "tab-bar-records"
+- takeScreenshot: p2-05-records-second-person
+# PERM-010: after a restart the step does not come back.
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: "allow-reminders-allow"
+    timeout: 8000
+    optional: true
+- takeScreenshot: p2-06-after-restart
+- assertNotVisible:
+    id: "allow-reminders-allow"

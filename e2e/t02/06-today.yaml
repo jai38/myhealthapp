@@ -1,0 +1,55 @@
+# T02: Today for the lane account (TODAY-002, 013, 014, 015, 024) and the header switcher check.
+appId: com.ayoreni.app.dev
+---
+- runFlow: home.yaml
+- extendedWaitUntil:
+    visible:
+      id: "today-hero"
+    timeout: 30000
+- takeScreenshot: a-01-today-top
+- scroll
+- takeScreenshot: a-02-today-2
+- scroll
+- takeScreenshot: a-03-today-3
+- scrollUntilVisible:
+    element:
+      id: "today-quick-upload"
+    direction: DOWN
+- takeScreenshot: a-04-today-quick-actions
+- assertVisible:
+    id: "today-quick-add"
+- tapOn:
+    id: "today-quick-upload"
+- extendedWaitUntil:
+    visible:
+      id: "srx01-photos"
+    timeout: 20000
+- takeScreenshot: a-05-upload-record
+- tapOn:
+    id: "srx01-back"
+- tapOn:
+    id: "today-quick-add"
+- extendedWaitUntil:
+    visible:
+      id: "med-m03-page1"
+    timeout: 20000
+- takeScreenshot: a-06-add-medication
+- tapOn:
+    id: "med-back"
+- tapOn:
+    id: "med-m03-discard-primary"
+    optional: true
+# Pull to refresh.
+- runFlow: home.yaml
+- swipe:
+    start: 50%, 35%
+    end: 50%, 80%
+    duration: 600
+- takeScreenshot: a-07-today-pulling
+- extendedWaitUntil:
+    visible: "wait-a-moment"
+    timeout: 5000
+    optional: true
+- takeScreenshot: a-08-today-after-refresh
+- assertVisible:
+    id: "today-hero"
