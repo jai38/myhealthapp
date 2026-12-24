@@ -1,0 +1,47 @@
+# Lane T02: answers the "Allow reminders" step if it is showing. ${CHOICE} is allow or deny; screenshots are ${P}-*.
+appId: com.ayoreni.app.dev
+---
+- runFlow:
+    when:
+      visible:
+        id: "allow-reminders-allow"
+    commands:
+      - takeScreenshot: ${P}-allow-step
+      - tapOn:
+          id: "allow-reminders-allow"
+      - extendedWaitUntil:
+          visible: "Allow|Don.t allow"
+          timeout: 15000
+          optional: true
+      - takeScreenshot: ${P}-android-prompt
+      - runFlow:
+          when:
+            true: ${CHOICE == 'allow'}
+          commands:
+            - tapOn:
+                text: "Allow"
+                optional: true
+            # Android's own page, told apart from the app's step by its switch label.
+            - extendedWaitUntil:
+                visible: "Allow setting alarms and reminders"
+                timeout: 15000
+                optional: true
+            - takeScreenshot: ${P}-after-allow
+            - runFlow:
+                when:
+                  visible: "Allow setting alarms and reminders"
+                commands:
+                  - back
+      - runFlow:
+          when:
+            true: ${CHOICE == 'deny'}
+          commands:
+            - tapOn:
+                text: "Don.t allow"
+                optional: true
+      - extendedWaitUntil:
+          notVisible:
+            id: "allow-reminders-allow"
+          timeout: 20000
+          optional: true
+      - takeScreenshot: ${P}-after-step

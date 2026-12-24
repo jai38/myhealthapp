@@ -120,7 +120,8 @@ describe('mesh (A-SH-02)', () => {
 
   it('the emergency card stays light', () => {
     expect(meshSchemeFor('emergency-card')).toBe('light');
-    expect(meshSchemeFor('emergency-card-edit')).toBe('light');
+    // T11-04: "Choose what shows" follows the theme, so it is not pinned.
+    expect(meshSchemeFor('emergency-card-edit')).toBeUndefined();
     expect(meshSchemeFor('timeline')).toBeUndefined();
   });
 });

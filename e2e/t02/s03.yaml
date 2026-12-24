@@ -26,6 +26,7 @@ appId: com.ayoreni.app.dev
       id: "s03-consent"
 - tapOn:
     id: "s03-consent"
+    point: "3%,50%"
 - takeScreenshot: ${P}-s03-filled
 - tapOn:
     id: "s03-continue"

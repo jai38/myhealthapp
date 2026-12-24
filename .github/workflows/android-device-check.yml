@@ -3,7 +3,8 @@ name: Android device check
 # Installs the dev APK on an Android emulator the size of a 6.5-inch phone (1080 x 2400), signs in as the
 # synthetic dev account Asha Test and opens every tab, at normal and large system text, then on a 360 dp phone (large,
 # largest, dark, keyboard up), on one sign-in (one code). Fails when a screen
-# stays loading or shows Retry. Screenshots go to the android-check pre-release (synthetic data only).
+# stays loading or shows Retry. Redacted screenshots are a one-day workflow
+# artifact, never a release file.
 on:
   # A push to android-check runs it before this file is on main (manual runs need it on main).
   push:
@@ -15,7 +16,8 @@ on:
         default: https://github.com/jai38/myhealthapp/releases/download/dev-latest/ayoreni-dev.apk
 
 permissions:
-  contents: write
+  contents: read
+  actions: read
 
 concurrency:
   group: android-device-check
@@ -61,17 +63,27 @@ jobs:
             sleep 60
             adb install -r app.apk
             bash e2e/t02/run.sh
-
-      - name: Publish screenshots
+      # This repository is public: captures are never attached to a release. They are redacted, checked for the sign-in
+      # code, and kept as a workflow artifact for one day.
+      - name: Redact captures
+        id: redact
         if: always()
         env:
-          GH_TOKEN: ${{ github.token }}
+          OTP: ${{ secrets.DEV_OTP_FIXED_CODE }}
         run: |
-          name="android-check-T02.zip"
           [ -d screens ] || exit 0
-          # Keep folders: both passes write files with the same names.
-          # Maestro's own copies of the device log are left out: only the scrubbed capture is published.
-          find screens \( -name '*.png' -o -name '*.txt' \) ! -name 'device-logcat.txt' | zip -q "$name" -@ || exit 0
-          gh release view android-check --repo ${{ github.repository }} >/dev/null 2>&1 || \
-            gh release create android-check --prerelease --title "Android device check screenshots" --notes "Screenshots from the Android device check (synthetic dev data only)." --repo ${{ github.repository }}
-          gh release upload android-check "$name" --clobber --repo ${{ github.repository }}
+          python3 -I e2e/scripts/redact.py build screens upload
+      - name: Check no file holds the sign-in code
+        id: guard
+        if: always() && steps.redact.outcome == 'success'
+        env:
+          OTP: ${{ secrets.DEV_OTP_FIXED_CODE }}
+        run: bash e2e/scripts/assert-no-code.sh upload
+      - name: Upload captures
+        if: always() && steps.guard.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-check
+          path: upload
+          retention-days: 1
+          if-no-files-found: ignore

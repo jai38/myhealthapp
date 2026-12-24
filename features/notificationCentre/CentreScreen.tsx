@@ -23,7 +23,7 @@ export interface CentreNav {
 
 export function useCentreNav(): CentreNav {
   const router = useRouter();
-  const { managed, switchTo } = useCurrentProfile();
+  const { managed, switchTo, isManaged, current } = useCurrentProfile();
   const open = (target: OpenTarget): void => {
     switch (target.kind) {
       case 'review':
@@ -35,9 +35,9 @@ export function useCentreNav(): CentreNav {
       case 'course':
         return router.push({ pathname: '/medicine/[id]', params: { id: target.courseId } });
       case 'phones':
-        return router.push({ pathname: '/privacy-security', params: target.deviceId ? { screen: 'phones', device: target.deviceId } : { screen: 'phones' } });
+        return router.push({ pathname: '/privacy-security', params: target.deviceId ? { view: 'phones', device: target.deviceId } : { view: 'phones' } });
       case 'recovery':
-        return router.push({ pathname: '/privacy-security', params: { screen: 'recovery' } });
+        return router.push({ pathname: '/privacy-security', params: { view: 'recovery' } });
       case 'medications':
         return router.push('/medications');
       case 'profile':
@@ -50,7 +50,10 @@ export function useCentreNav(): CentreNav {
         return router.push('/reminders-help');
       case 'family': {
         // Phase 12: each family item opens its own place; one that names a profile you manage switches to it first.
-        const place = familyTarget(target.item, managed.map((m) => m.profileId));
+        const place = familyTarget(target.item, managed.map((m) => m.profileId), {
+          current: isManaged ? (current?.profileId ?? null) : null,
+          birthdays: managed.flatMap((m) => (m.dependent ? [{ profileId: m.profileId, on: m.dependent.turnsEighteenOn }] : [])),
+        });
         if (!place) return;
         if (place.kind === 'request') {
           const grantId = param(target.item, 'grantId');

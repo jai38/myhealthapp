@@ -3,7 +3,7 @@
 // Reached only behind the dev switch (services/config/phoneSignIn.ts) until backend PR #12 is
 // live. Nothing here logs: numbers, codes, names and recovery codes never reach a log (rule 8).
 import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { Linking } from 'react-native';
+import { BackHandler, Linking } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { t } from '../../design/strings';
 import { authService } from '../../services/auth/auth-service';
@@ -59,7 +59,7 @@ import type { HealthProfileStore } from '../../services/profile/health-profile-s
 
 export interface SigninDeps {
   client: typeof phoneAuthClient;
-  auth: Pick<typeof authService, 'signInWithPhone' | 'markProfileComplete' | 'finishOnboarding' | 'getSession' | 'logout'>;
+  auth: Pick<typeof authService, 'signInWithPhone' | 'markProfileComplete' | 'finishOnboarding' | 'getSession' | 'logout'> & Partial<Pick<typeof authService, 'setOnboardingStep'>>;
   installId: () => Promise<string>;
   readClipboard: () => Promise<string>;
   writeClipboard: (text: string) => Promise<unknown>;
@@ -125,6 +125,8 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
     const region = split?.region ?? DEFAULT_REGION;
     // Profile not finished: back to S03, then A01 and A02 as for a new account.
     if (s && s.profileComplete === false) return { ...INITIAL_SIGNIN, step: 'S03', phone, region, isNewUser: true };
+    // DA-04: closed on S04 before answering it: back to S04, not past it.
+    if (s?.onboarding === 'pending' && s.onboardingStep === 'S04') return { ...INITIAL_SIGNIN, step: 'S04', phone, region, isNewUser: true };
     // Closed during the steps after S03 (T3-27): the lock offer and recovery code are still to do.
     if (s?.onboarding === 'pending') return { ...INITIAL_SIGNIN, step: 'A01_OFFER', phone, region, isNewUser: true };
     return { ...INITIAL_SIGNIN, step: 'DONE', phone, region };
@@ -482,6 +484,8 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
     try {
       await d.client.saveAccount(token, accountBody(form));
       await d.auth.markProfileComplete(form.fullName.trim());
+      // DA-04: a new account goes on to S04; remember it so a reload doesn't skip the health profile.
+      if (state.isNewUser) await d.auth.setOnboardingStep?.('S04');
       setS03('idle');
       dispatch({ type: 'ACCOUNT_SAVED' });
     } catch (e) {
@@ -629,6 +633,53 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
     else dispatch({ type: 'NO_RECOVERY_CODE' });
   };
 
+  /** S02's own Back. A02: nothing from this code attempt is kept: not the digits, the error, nor a cooldown. */
+  const backFromCode = () => {
+    setCode('');
+    setS02({ kind: 'idle' });
+    setCooldownEndsAt(null);
+    dispatch({ type: 'BACK' });
+  };
+
+  // T09-03: Android Back does one step, like the screen's own back, and leaves the app only from S01. After the code
+  // is accepted (S03 onwards) there is no earlier step to return to, so Back does nothing rather than leave.
+  const hardwareBack = useRef<() => boolean>(() => false);
+  hardwareBack.current = () => {
+    switch (state.step) {
+      case 'S01':
+      case 'DONE':
+        return false;
+      case 'S02':
+        if (s02.kind !== 'verifying' && s02.kind !== 'verified') backFromCode();
+        return true;
+      case 'A02_SHOW':
+        if (proving) {
+          proof.reset();
+          setProving(false);
+        }
+        return true;
+      case 'REACTIVATE':
+      case 'RESTORE':
+      case 'CLOSING':
+        signInAgain();
+        return true;
+      case 'A03_CHECK':
+      case 'A03_HIDDEN':
+      case 'A02_ENTER':
+      case 'A04':
+      case 'NOT_MINE':
+        dispatch({ type: 'BACK' });
+        return true;
+      default:
+        return true;
+    }
+  };
+  // Registered once, so a screen inside the flow that registers later (Recover's own steps) is asked first.
+  useEffect(() => {
+    const sub = BackHandler?.addEventListener('hardwareBackPress', () => hardwareBack.current());
+    return () => sub?.remove();
+  }, []);
+
   // ---- render --------------------------------------------------------------------------------
 
   switch (state.step) {
@@ -676,13 +727,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
           resendSecondsLeft={state.sentAtMs === null ? 0 : resendSecondsLeft(state.sentAtMs, state.resendAfterSeconds, nowMs)}
           onResend={(channel) => state.phone && void sendCode(toPhone(state.region, state.phone), channel, 'S02')}
           onVerify={() => void verify(code)}
-          onBack={() => {
-            // A02: nothing from this code attempt is kept: not the digits, the error, nor a cooldown.
-            setCode('');
-            setS02({ kind: 'idle' });
-            setCooldownEndsAt(null);
-            dispatch({ type: 'BACK' });
-          }}
+          onBack={backFromCode}
           onChangeNumber={() => {
             setCode('');
             setS02({ kind: 'idle' });
@@ -729,7 +774,10 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
         <HealthProfileFlow
           mode="onboarding"
           store={deps.healthProfileStore}
-          onDone={() => dispatch({ type: 'HEALTH_PROFILE_DONE' })}
+          onDone={() => {
+            void depsRef.current.auth.setOnboardingStep?.(null);
+            dispatch({ type: 'HEALTH_PROFILE_DONE' });
+          }}
         />
       );
     case 'A04':

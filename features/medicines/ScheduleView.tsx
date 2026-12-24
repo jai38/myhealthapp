@@ -3,6 +3,8 @@
 // Nothing is pre-filled that the person did not choose: dose times start empty (B1, D5), the
 // "every few hours" from and to start empty. The reminders switch starts on; permission is asked at Confirm. The reaction
 // warning for a recorded reaction is Phase 7; `reactionSlot` is its hook and is empty here.
+import { useCrampedRow } from '../../design/useFontScale';
+import { useCurrentProfile } from '../family/CurrentProfileProvider';
 import { KeyboardAvoider } from '../../design/components/Containers/KeyboardAvoider';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -222,6 +224,7 @@ export function ScheduleView(p: ScheduleViewProps) {
 
 export function ForLine({ firstName }: { firstName: string }) {
   const { color: c } = useTheme();
+  const { isManaged } = useCurrentProfile();
   return (
     <View style={styles.gap2}>
       <View style={[styles.forRow, { backgroundColor: c.dose.upcoming.bg }]}>
@@ -229,7 +232,7 @@ export function ForLine({ firstName }: { firstName: string }) {
           {t('med.f.for')}
         </Text>
         <Text variant="bodyStrong" style={{ color: c.text.primary }} testID="med-for">
-          {t('med.f.forYou', { name: firstName })}
+          {isManaged ? firstName : t('med.f.forYou', { name: firstName })}
         </Text>
       </View>
       <Text variant="caption" style={{ color: c.text.secondary }}>
@@ -242,6 +245,8 @@ export function ForLine({ firstName }: { firstName: string }) {
 // ---- Page 1 ----------------------------------------------------------------------------------------
 
 function Page1(p: ScheduleViewProps) {
+  // T09-05: side by side on a 320 dp phone, "Select form" was cut.
+  const stacked = useCrampedRow();
   const d = p.draft;
   const set = (patch: Partial<ScheduleDraft>) => p.onDraft({ ...d, ...patch });
   return (
@@ -269,11 +274,11 @@ function Page1(p: ScheduleViewProps) {
         autoCapitalize="none"
         autoCorrect={false}
       />
-      <View style={styles.pair}>
-        <View style={styles.fill}>
+      <View testID="med-strength-form" style={[styles.pair, stacked && styles.pairStacked]}>
+        <View style={stacked ? null : styles.fill}>
           <TextField testID="med-strength" label={t('med.f.strength')} value={d.strength} onChangeText={(strength) => set({ strength })} placeholder={t('med.f.strengthHelper')} maxLength={100} />
         </View>
-        <View style={styles.fill}>
+        <View style={stacked ? null : styles.fill}>
           <SelectSheet
             testID="med-form"
             label={t('med.f.form')}
@@ -567,6 +572,13 @@ function Page3(p: ScheduleViewProps) {
   const instructions = instructionsText(d);
   return (
     <>
+      {/* DA-14: a recorded reaction is the first thing on Review, above the summary and the duplicate note, with its tick. */}
+      {p.reactionSlot || p.reactionTick ? (
+        <View testID="med-reaction-top" style={styles.gap2}>
+          {p.reactionSlot ?? null}
+          {p.reactionTick ? <Checkbox testID="med-reaction-tick" label={t('med.m03.reactionTick')} checked={p.reactionTick.checked} onChange={p.reactionTick.onChange} /> : null}
+        </View>
+      ) : null}
       <GlassCard testID="med-summary" padding={0}>
         <View style={styles.sumHead}>
           <View style={[styles.sumTile, { backgroundColor: d.kind === 'supplement' ? c.bg.tintTeal : c.bg.tintBlue }]}>
@@ -598,7 +610,7 @@ function Page3(p: ScheduleViewProps) {
 
       {p.mode === 'add' ? (
         p.duplicate.kind === 'none' ? (
-          <NoteCard testID="med-dup-none" tone="success" icon="shield-checkmark-outline" title={t('med.m03.dup.none')} body={t('med.m03.dup.noneBody')} />
+          <NoteCard testID="med-dup-none" tone="plain" icon="information-circle-outline" title={t('med.m03.dup.none')} body={t('med.m03.dup.noneBody')} />
         ) : p.duplicate.kind === 'found' ? (
           <NoteCard
             testID="med-dup-found"
@@ -621,8 +633,6 @@ function Page3(p: ScheduleViewProps) {
       ) : null}
 
       {p.changedSlot ?? null}
-      {p.reactionSlot ?? null}
-      {p.reactionTick ? <Checkbox testID="med-reaction-tick" label={t('med.m03.reactionTick')} checked={p.reactionTick.checked} onChange={p.reactionTick.onChange} /> : null}
 
       {p.mode === 'edit' || p.mode === 'start' ? null : (
         <Accordion testID="med-additional" title={t('med.m03.details')}>
@@ -662,10 +672,20 @@ function Page3(p: ScheduleViewProps) {
   );
 }
 
+/** DA-14: why Confirm is off, said beside the button. Null when nothing blocks it (or only saving/offline, said elsewhere). */
+export function confirmBlockedReason(p: Pick<ScheduleViewProps, 'mode' | 'reactionTick' | 'duplicate' | 'dupGate'>): string | null {
+  if (p.reactionTick && !p.reactionTick.checked) return t('med.m03.reactionTickFirst');
+  if (p.mode !== 'add') return null;
+  if (p.duplicate.kind === 'checking') return t('med.m03.dup.checking');
+  if (p.duplicate.kind === 'match' && (!p.dupGate || p.dupGate.choice === null)) return t('med.m03.dup.chooseFirst');
+  if (p.duplicate.kind === 'failed' && (!p.dupGate || !p.dupGate.ack)) return t('med.m03.dup.failedTickFirst');
+  return null;
+}
+
 function Page3Footer(p: ScheduleViewProps) {
   const confirmLabel = p.mode === 'edit' ? t('med.m03.confirmEdit') : p.mode === 'start' ? t('med.m03.confirmStart') : p.mode === 'new' ? t('med.m03.confirmNew') : t('med.m03.confirm');
   return (
-    <PinnedFooter back={{ label: t('med.m03.back'), onPress: () => p.onPage(2), testID: 'med-m03-back' }}>
+    <PinnedFooter back={{ label: t('med.m03.back'), onPress: () => p.onPage(2), testID: 'med-m03-back' }} hint={p.saving ? null : confirmBlockedReason(p)} hintTestID="med-m03-blocked">
       <PrimaryButton testID="med-m03-confirm" label={p.saving ? t('med.m03.saving') : p.mode === 'add' && p.dupGate?.choice === 'addTime' ? t('med.m03.dup.addTimeGo') : confirmLabel} onPress={p.onConfirm} disabled={p.saving || p.offline || (p.reactionTick ? !p.reactionTick.checked : false) || dupBlocked(p)} />
     </PinnedFooter>
   );
@@ -824,6 +844,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   forRow: { minHeight: 48, borderRadius: radius.input, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   pair: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
+  pairStacked: { flexDirection: 'column', alignItems: 'stretch' },
   timePick: { minHeight: fieldLayout.minHeight, borderWidth: 1, borderRadius: fieldLayout.borderRadius, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   sumHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg },
   sumTile: { width: 40, height: 40, borderRadius: radius.iconChip, alignItems: 'center', justifyContent: 'center' },

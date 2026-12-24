@@ -5,6 +5,7 @@
 // Each wording is shown exactly as written (rule 12). "Often means" is drawn only when the server sends a
 // meaning from the reviewed list; it ships empty, so nothing about it shows (D2). No condition name or
 // wording goes to a log or leaves the person's own API (rule 8); the person's id is never sent (rule 3).
+import { saveErrorText } from '../../services/api/save-error';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
@@ -142,7 +143,7 @@ export function SuggestionsView(p: SuggestionsViewProps) {
                                     {t('con.suggest.dismissedAt', { date: dayMonth(s.dismissedAt) })}
                                   </Text>
                                 ) : null}
-                                {p.failedKey === s.itemId ? <ErrorNote testID={`con-dismissed-${s.itemId}-failed`} body={t('con.suggest.actionFailed')} /> : null}
+                                {p.failedKey === s.itemId ? <ErrorNote testID={`con-dismissed-${s.itemId}-failed`} body={saveErrorText('con.suggest.actionFailed')} /> : null}
                               </View>
                               <Button
                                 testID={`con-dismissed-${s.itemId}-restore`}
@@ -188,7 +189,7 @@ export function SuggestionsView(p: SuggestionsViewProps) {
             </RowGroup>
           )
         ) : null}
-        {p.picking && p.failedKey === p.picking.itemId ? <ErrorNote testID="con-found-pick-failed" body={t('con.suggest.actionFailed')} /> : null}
+        {p.picking && p.failedKey === p.picking.itemId ? <ErrorNote testID="con-found-pick-failed" body={saveErrorText('con.suggest.actionFailed')} /> : null}
       </BottomSheet>
     </>
   );
@@ -216,7 +217,7 @@ function GroupView({ group, ...p }: SuggestionsViewProps & { group: SuggestionGr
         onPress={() => p.onNoneInGroup(group)}
         disabled={p.busyKey !== null}
       />
-      {p.failedKey === key ? <ErrorNote testID={`con-sug-group-${group.record.id}-failed`} body={t('con.suggest.actionFailed')} /> : null}
+      {p.failedKey === key ? <ErrorNote testID={`con-sug-group-${group.record.id}-failed`} body={saveErrorText('con.suggest.actionFailed')} /> : null}
     </View>
   );
 }
@@ -278,7 +279,7 @@ function CardView({ s, ...p }: SuggestionsViewProps & { s: Suggestion }) {
           />
         </View>
       </View>
-      {p.failedKey === s.itemId && p.picking === null ? <ErrorNote testID={`con-sug-${s.itemId}-failed`} body={t('con.suggest.actionFailed')} /> : null}
+      {p.failedKey === s.itemId && p.picking === null ? <ErrorNote testID={`con-sug-${s.itemId}-failed`} body={saveErrorText('con.suggest.actionFailed')} /> : null}
     </GlassCard>
   );
 }

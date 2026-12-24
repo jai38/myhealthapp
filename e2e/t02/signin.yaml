@@ -1,4 +1,4 @@
-# Lane T02: sign-in up to the code (number in ${NUM}). The caller handles what comes after.
+# Lane T02: sign-in with the number in ${NUM}. The code is typed only by e2e/maestro/enter-code.yaml; no screenshot here.
 appId: com.ayoreni.app.dev
 ---
 - runFlow:
@@ -8,14 +8,20 @@ appId: com.ayoreni.app.dev
       - tapOn: "Wait"
 - extendedWaitUntil:
     visible:
+      id: "s01-continue"
+    timeout: 120000
+- scrollUntilVisible:
+    element:
       id: "s01-number"
-    timeout: 90000
+    direction: DOWN
+    optional: true
 - tapOn:
     id: "s01-number"
 - inputText: ${NUM}
 - hideKeyboard
 - tapOn:
     id: "s01-terms"
+    point: "3%,50%"
 - tapOn:
     id: "s01-continue"
 - extendedWaitUntil:
@@ -34,7 +40,7 @@ appId: com.ayoreni.app.dev
 - extendedWaitUntil:
     visible: "Enter verification code"
     timeout: 30000
-- inputText: ${OTP}
+- runFlow: ../maestro/enter-code.yaml
 - runFlow:
     when:
       visible:
@@ -42,3 +48,7 @@ appId: com.ayoreni.app.dev
     commands:
       - tapOn:
           id: "s02-verify"
+# Leave the code screen before the caller does anything else.
+- extendedWaitUntil:
+    notVisible: "Enter verification code"
+    timeout: 45000

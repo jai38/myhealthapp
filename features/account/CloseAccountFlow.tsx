@@ -3,6 +3,7 @@
 // prompt right before the server call (PR-04 §6: choose, then prove). On success the server has signed out every
 // phone, so this phone deletes its local data and cancels its reminders at once (D12, D5).
 // Nothing here logs: only codes (rule 8). Nothing is restored from here: coming back is a tap at sign-in (D4).
+import { ApiError } from '../../services/api/client';
 import { LinkButton } from '../signin/SigninParts';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { authService } from '../../services/auth/auth-service';
@@ -67,7 +68,7 @@ export function CloseAccountFlow({ request, onClose, onDeletionCancelled, deps: 
   const [warningState, setWarningState] = useState<'ready' | 'loading' | 'failed'>('ready');
   const [warningTry, setWarningTry] = useState(0);
   useEffect(() => {
-    if (request !== 'delete' || familyEnabled !== true) {
+    if (request !== 'delete' || familyEnabled === false) {
       setChildWarning(null);
       setWarningState('ready');
       return;
@@ -81,10 +82,11 @@ export function CloseAccountFlow({ request, onClose, onDeletionCancelled, deps: 
         setChildWarning(w.deletesChildProfiles ? <DeletionWarningNote warning={w} /> : null);
         setWarningState('ready');
       })
-      .catch(() => {
+      .catch((e) => {
         if (!alive) return;
         setChildWarning(null);
-        setWarningState('failed');
+        // 404: the family feature is off, so there is no child profile to warn about.
+        setWarningState(e instanceof ApiError && e.statusCode === 404 ? 'ready' : 'failed');
       });
     return () => {
       alive = false;

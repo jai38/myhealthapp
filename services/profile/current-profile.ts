@@ -330,9 +330,11 @@ export function createCurrentProfileController(deps: {
     } catch {
       saved = null;
     }
-    if (!saved || saved === cur.ownProfileId || mine !== epoch) return;
-    await refreshManaged();
     if (mine !== epoch) return;
+    // Every signed-in session reads the list (T06-01, T07-01): the switcher and the Family row come from it, whether
+    // or not another profile was open last time.
+    await refreshManaged();
+    if (!saved || saved === cur.ownProfileId || mine !== epoch) return;
     const after = getActingProfile();
     const entry = managed.find((m) => m.profileId === saved);
     if (after && after.kind === 'self' && familyEnabled && usable(entry)) {
@@ -398,7 +400,11 @@ export function createCurrentProfileController(deps: {
         if (getActingProfile()?.profileId === profileId) void refreshManaged();
       });
       const off = auth.subscribe(() => syncSession());
-      const offResume = onResume(() => void checkBirthdays());
+      const offResume = onResume(() => {
+        void checkBirthdays();
+        // The first read failed (no signal at start): try again when the app comes back.
+        if (familyEnabled === null && getActingProfile()) void refreshManaged();
+      });
       syncSession();
       return () => {
         off();

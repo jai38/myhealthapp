@@ -18,23 +18,11 @@ env:
       id: allow-reminders-allow|s03
     timeout: 60000
 - takeScreenshot: p1-01-first-screen-after-code
-- tapOn:
-    id: allow-reminders-allow
-    optional: true
-- extendedWaitUntil:
-    visible: Don.t allow
-    timeout: 15000
-    optional: true
-- takeScreenshot: p1-02-system-prompt
-- tapOn:
-    text: Don.t allow
-    optional: true
-- extendedWaitUntil:
-    visible:
-      id: s03
-    timeout: 30000
-    optional: true
-- takeScreenshot: p1-03-after-deny
+- runFlow:
+    file: allow-step.yaml
+    env:
+      CHOICE: deny
+      P: p1-02-before-s03
 - runFlow:
     file: s03.yaml
     env:
@@ -42,9 +30,14 @@ env:
       P: p1
 - extendedWaitUntil:
     visible:
-      id: s04|allow-reminders-allow
+      id: s04|allow-reminders-allow|a01-not-now|a02-skip|tab-bar
     timeout: 45000
-- takeScreenshot: p1-03b-after-s03
+- takeScreenshot: p1-03-first-screen-after-s03
+- runFlow:
+    file: allow-step.yaml
+    env:
+      CHOICE: deny
+      P: p1-03b-after-s03
 - launchApp:
     clearState: false
     stopApp: true

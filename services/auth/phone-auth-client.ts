@@ -3,6 +3,7 @@
 // services/config/phoneSignIn.ts (working agreement rule 5).
 //
 // Nothing here logs: numbers, codes, names and recovery codes never reach a log (rule 8).
+import { fetchWithTimeout } from '../api/fetchWithTimeout';
 import { z } from 'zod';
 import { resolveApiBaseUrl } from '../config/environment';
 import { retryThrottled } from '../api/throttle';
@@ -262,7 +263,8 @@ export async function call<T>(
   path: string,
   init: { method: string; body?: unknown; token?: string; headers?: Record<string, string> },
   schema: z.ZodType<T>,
-  doFetch: Fetch = fetch,
+  // T08-05: the same 30 s limit as every other call, so a silent server ends in Retry and not an endless Loading.
+  doFetch: Fetch = (url, req) => fetchWithTimeout(String(url), req ?? {}),
 ): Promise<T> {
   // A write changes what the next read must show (shared-read.ts).
   if (init.method !== 'GET') sharedReads.clear();

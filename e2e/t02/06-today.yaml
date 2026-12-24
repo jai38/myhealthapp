@@ -16,6 +16,7 @@ appId: com.ayoreni.app.dev
     element:
       id: today-quick-upload
     direction: DOWN
+    centerElement: true
     optional: true
 - takeScreenshot: a-04-today-quick-actions
 - assertVisible:

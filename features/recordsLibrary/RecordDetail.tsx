@@ -39,7 +39,7 @@ import {
   type Tracking,
   type TrackingNote,
 } from './recordDetailModel';
-import { recordStatus, rowAction, verifyActionLabel, type RecordStatusView } from '../reading/readingModel';
+import { isNotRead, recordStatus, rowAction, rowActionLabel, verifyActionLabel, type RecordStatusView } from '../reading/readingModel';
 
 export type DetailLoad = 'loading' | 'ready' | 'failed' | 'notFound';
 export type ThumbState = { state: 'loading' } | { state: 'ready'; uri: string } | { state: 'failed' };
@@ -93,6 +93,11 @@ export interface RecordDetailProps {
   onCancelDelete: () => void;
   /** Continue Verification / Verify Record / Continue: opens the reading flow on this record. */
   onContinue?: () => void;
+  /** Never read: "Read this document" and "Add details yourself" take the place of the status button. */
+  onRead?: () => void;
+  onAddDetails?: () => void;
+  readBusy?: boolean;
+  readError?: string | null;
   /** S-RX-04 Review Medicines, for a saved prescription, consultation or hospital record. */
   onReviewMedicines?: () => void;
   /** R-DOC-02 "Add to Health Measurements": the checked vitals of a consultation (T10). */
@@ -145,6 +150,7 @@ export function RecordDetail(p: RecordDetailProps) {
   const r = p.record;
   const status = r ? recordStatus(r) : { kind: 'notRead' as const };
   const action = r ? rowAction(r) : null;
+  const notRead = r ? isNotRead(r, p.reading) : false;
 
   if (p.load === 'notFound') {
     return (
@@ -181,7 +187,7 @@ export function RecordDetail(p: RecordDetailProps) {
   const groups = p.reading && type && !r.isRestricted ? checkedGroups(p.reading, type) : [];
   const meds = p.reading && type && !r.isRestricted ? medicineLines(p.reading, p.tracking ?? null, p.trackingNotes ?? null) : [];
   const affected = p.reading ? affectedMedicine(p.reading, meds) : null;
-  const setUp = p.reading && p.onReviewMedicines && r.saved && r.documentType && RECONCILE_TYPES.includes(r.documentType) && (needsSetUp(meds, p.reading) || (p.tracking == null && meds.length > 0));
+  const setUp = !notRead && p.reading && p.onReviewMedicines && r.saved && r.documentType && RECONCILE_TYPES.includes(r.documentType) && (needsSetUp(meds, p.reading) || (p.tracking == null && meds.length > 0));
   const events = historyEvents(r, p.reading ?? null, type);
   const unresolved = pending && p.onContinue ? p.onContinue : undefined;
   const checkedSub = checkedSubtitle(title, r.documentDate);
@@ -223,14 +229,17 @@ export function RecordDetail(p: RecordDetailProps) {
 
             <StatusCard
               view={status}
-              detail={statusDetail(status, r.saved, r.progress?.needAttention ?? 0)}
-              actionLabel={action && p.onContinue ? (r.saved ? verifyActionLabel(r.verificationStatus) : t('rstatus.continue')) : null}
-              onAction={p.onContinue}
+              detail={notRead ? `${t('notread.title')}. ${t('notread.body')}` : statusDetail(status, r.saved, r.progress?.needAttention ?? 0)}
+              actionLabel={notRead ? (p.onRead ? t('notread.read') : null) : action && p.onContinue ? (r.saved ? verifyActionLabel(r.verificationStatus) : rowActionLabel(action)) : null}
+              onAction={notRead ? p.onRead : p.onContinue}
+              actionBusy={notRead && p.readBusy}
+              secondary={notRead && p.onAddDetails ? { label: t('notread.add'), onPress: p.onAddDetails } : undefined}
+              error={notRead ? p.readError : null}
               reminder={p.reminder}
               showRemind={pending && !!p.reminder}
             />
             {/* No medicine lines to set up from yet (reading not loaded): the way to S-RX-04 stays. */}
-            {meds.length === 0 && r.saved && p.onReviewMedicines && r.documentType && RECONCILE_TYPES.includes(r.documentType) ? (
+            {meds.length === 0 && !notRead && r.saved && p.onReviewMedicines && r.documentType && RECONCILE_TYPES.includes(r.documentType) ? (
               <Button testID="rec02-review-medicines" label={t('rx4.record.review')} variant="secondary" onPress={p.onReviewMedicines} />
             ) : null}
             {p.vitalsSlot ?? null}

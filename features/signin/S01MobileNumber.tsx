@@ -13,7 +13,7 @@ import { DialCodeChip } from './DialCodeChip';
 import { countryShortName } from './countries';
 import type { Region } from './countries';
 import { formatNational } from './phoneNumber';
-import { BrandBlock, CheckRow, ErrorNote, Field, InfoNote, InlineLink, Lead, LinkButton, SigninLayout } from './SigninParts';
+import { BrandBlock, CheckRow, ErrorNote, Field, InfoNote, Lead, LinkButton, LinkedSentence, SigninLayout } from './SigninParts';
 import { S01Illustration, useKeyboardOpen } from './S01Illustration';
 import { LegalPrivacySheet } from '../legal/LegalPrivacyView';
 import { waitWords } from './signinModel';
@@ -166,8 +166,15 @@ export function S01MobileNumber({
           </View>
         ) : null}
         <CheckRow testID="s01-terms" checked={termsAccepted} onToggle={onToggleTerms} label={t('s01.terms')}>
-          {t('s01.termsLead')} <InlineLink testID="s01-terms-link" label={t('s01.termsLink')} onPress={() => setLegal('terms-of-use')} /> {t('s01.termsAnd')}{' '}
-          <InlineLink testID="s01-privacy-link" label={t('s01.privacyLink')} onPress={() => setLegal('privacy-policy')} />.
+          <LinkedSentence
+            parts={[
+              t('s01.termsLead'),
+              { testID: 's01-terms-link', label: t('s01.termsLink'), onPress: () => setLegal('terms-of-use') },
+              t('s01.termsAnd'),
+              { testID: 's01-privacy-link', label: t('s01.privacyLink'), onPress: () => setLegal('privacy-policy') },
+              '.',
+            ]}
+          />
         </CheckRow>
       </GlassCard>
       <LegalPrivacySheet visible={legal !== null} initialDocumentId={legal ?? undefined} onClose={() => setLegal(null)} />

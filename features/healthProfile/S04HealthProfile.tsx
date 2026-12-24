@@ -3,6 +3,8 @@
 //
 // Allergies are stored only. Nothing here colours, ranks or warns about them, Severe included:
 // severity is plain text (06 brief, hard rule 4).
+import { useCrampedRow } from '../../design/useFontScale';
+import { saveErrorText } from '../../services/api/save-error';
 import { maxFontScaleFor } from '../../design/typography';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
@@ -79,6 +81,8 @@ export interface S04Props {
   allergySave: AllergySaveStatus;
   /** Continue was pressed with an allergy typed but not saved. */
   unsavedAllergy: boolean;
+  /** DA-04: "Yes, I have known allergies" was chosen and Continue tapped with no allergy saved. */
+  needAllergy?: boolean;
   onEditAllergy: (allergy: Allergy) => void;
   /** The allergy whose "Remove …?" question is showing. */
   confirmingRemoveId: string | null;
@@ -104,7 +108,7 @@ export function S04HealthProfile(props: S04Props) {
       testID="s04"
       footer={
         <View style={styles.footer}>
-          {status === 'saveFailed' ? <ErrorNote testID="s04-save-failed" body={t('s04.saveFailed')} /> : null}
+          {status === 'saveFailed' ? <ErrorNote testID="s04-save-failed" body={saveErrorText('s04.saveFailed')} /> : null}
           <PrimaryButton
             testID="s04-continue"
             label={saving ? t('s04.saving') : onboarding ? t('s04.continue') : t('s04.save')}
@@ -288,16 +292,19 @@ function MeasureRow<U extends string>({
   const unitLabel = (u: string) => t(`s04.unit.${u}` as 's04.unit.cm');
   const optionLabel = (u: string) => (ftIn && u === 'in' ? t('s04.unit.ftin') : unitLabel(u));
   const split = ftIn && unit === 'in';
+  // T09-05: beside the unit switch on a 320 dp phone the placeholder was cut: the switch goes under the field.
+  const stacked = useCrampedRow();
   return (
     <View style={styles.measure}>
       <OptionalLabel label={label} />
-      <View style={styles.measureRow}>
+      <View testID={`${testID}-row`} style={[styles.measureRow, stacked && styles.measureRowStacked]}>
         {split ? (
-          <FeetInches testID={testID} text={text} onText={onText} invalid={Boolean(error)} />
+          <FeetInches stacked={stacked} testID={testID} text={text} onText={onText} invalid={Boolean(error)} />
         ) : (
         <View
           style={[
             styles.measureBox,
+            stacked && styles.measureBoxStacked,
             { backgroundColor: c.bg.surface, borderColor: error ? c.text.error : c.bg.divider },
           ]}
         >
@@ -344,7 +351,7 @@ function MeasureRow<U extends string>({
  * Feet and inches, two small fields. The form keeps total inches (the API's unit "in", api.md), so what is typed is
  * turned into total inches as it changes, and cm → ft/in → cm still goes through the exact centimetres.
  */
-function FeetInches({ testID, text, onText, invalid }: { testID: string; text: string; onText: (text: string) => void; invalid: boolean }) {
+function FeetInches({ testID, text, onText, invalid, stacked }: { testID: string; text: string; onText: (text: string) => void; invalid: boolean; stacked: boolean }) {
   const { color: c } = useTheme();
   const initial = splitFeetInches(text);
   const [ft, setFt] = useState(initial.feet);
@@ -363,7 +370,7 @@ function FeetInches({ testID, text, onText, invalid }: { testID: string; text: s
   };
   const box = [styles.ftBox, { backgroundColor: c.bg.surface, borderColor: invalid ? c.text.error : c.bg.divider }];
   return (
-    <View style={styles.ftRow}>
+    <View style={[styles.ftRow, stacked && styles.measureBoxStacked]}>
       <View style={box}>
         <TextInput
           maxFontSizeMultiplier={maxFontScaleFor('body')}
@@ -434,7 +441,7 @@ function BloodGroupPicker({ value, onChange }: { value: BloodGroup | null; onCha
           },
         ]}
       >
-        <Text variant="bodyStrong" numberOfLines={1} style={{ color: selected ? c.action.blue : c.text.primary }}>
+        <Text variant="bodyStrong" numberOfLines={1} style={{ color: selected ? c.text.link : c.text.primary }}>
           {label}
         </Text>
       </Pressable>
@@ -512,7 +519,7 @@ function AllergiesBlock(props: S04Props) {
           style={[styles.addAnother, { borderColor: c.action.blue }]}
         >
           <Icon name="add" size="md" color={c.action.blue} />
-          <Text variant="bodyStrong" style={{ color: c.action.blue }}>
+          <Text variant="bodyStrong" style={{ color: c.text.link }}>
             {t('s04.addAnother')}
           </Text>
         </Pressable>
@@ -566,7 +573,7 @@ function SavedAllergy({ allergy, ...props }: S04Props & { allergy: Allergy }) {
           <Text variant="caption" style={{ color: c.text.secondary }}>
             {t('s04.removeBody')}
           </Text>
-          {props.removeFailed ? <ErrorNote testID="s04-remove-failed" body={t('s04.allergyRemoveFailed')} /> : null}
+          {props.removeFailed ? <ErrorNote testID="s04-remove-failed" body={saveErrorText('s04.allergyRemoveFailed')} /> : null}
           <View style={styles.confirmButtons}>
             <View style={styles.flex}>
               <Button label={t('common.cancel')} variant="secondary" onPress={props.onCancelRemove} fullWidth testID={`s04-remove-cancel-${allergy.id}`} />
@@ -608,7 +615,7 @@ function AllergyForm(props: S04Props) {
           autoCapitalize="words"
           autoCorrect={false}
           maxLength={100}
-          error={props.unsavedAllergy ? t('s04.unsavedAllergy') : null}
+          error={props.unsavedAllergy ? t('s04.unsavedAllergy') : props.needAllergy ? t('s04.needAllergy') : null}
         />
         {draft.match ? (
           <Text variant="caption" style={{ color: c.text.secondary }} testID="s04-allergen-category">
@@ -677,7 +684,7 @@ function AllergyForm(props: S04Props) {
         />
       </View>
 
-      {allergySave === 'failed' ? <ErrorNote testID="s04-allergy-failed" body={t('s04.allergySaveFailed')} /> : null}
+      {allergySave === 'failed' ? <ErrorNote testID="s04-allergy-failed" body={saveErrorText('s04.allergySaveFailed')} /> : null}
 
       <Pressable
         testID="s04-save-allergy"
@@ -712,6 +719,9 @@ const styles = StyleSheet.create({
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space.sm },
   measure: { gap: space.xs },
   measureRow: { flexDirection: 'row', gap: space.sm, alignItems: 'center' },
+  measureRowStacked: { flexDirection: 'column', alignItems: 'stretch' },
+  // In a column, flex: 1 would squash the field: it keeps its 52 height.
+  measureBoxStacked: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
   measureBox: {
     flex: 1,
     minWidth: 0,

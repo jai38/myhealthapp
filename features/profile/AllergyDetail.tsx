@@ -1,6 +1,10 @@
 // PR-02 Screen B (one entry) and its Remove sheet (Plan v2 Phase 7 T3). A view: the container in
 // Allergies.tsx loads the entry and runs the changes. Medicines listed here were matched by the server
 // on the name; the app adds none. Nothing here says a medicine is safe.
+import { useHardwareBack } from '../shell/useHardwareBack';
+import { saveErrorText } from '../../services/api/save-error';
+import { useCanWrite } from '../family/CurrentProfileProvider';
+import { ViewOnlyNote } from '../family/ViewOnlyGate';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '../../design/components/Actions/Button';
@@ -55,6 +59,7 @@ export interface AllergyDetailViewProps {
 }
 
 export function AllergyDetailView(p: AllergyDetailViewProps) {
+  useHardwareBack(p.onBack);
   const { color: c } = useTheme();
   const d = p.detail;
   const title = d ? entryName(d) : t('pr2.title');
@@ -92,7 +97,7 @@ export function AllergyDetailView(p: AllergyDetailViewProps) {
             selected={p.removeReason ? [p.removeReason] : []}
             onChange={(next) => p.onReasonChange((next[0] as RemovalReason | undefined) ?? null)}
           />
-          {p.removeFailed ? <ErrorNote testID="allergy-remove-failed" body={t('s04.allergyRemoveFailed')} /> : null}
+          {p.removeFailed ? <ErrorNote testID="allergy-remove-failed" body={saveErrorText('s04.allergyRemoveFailed')} /> : null}
           <Button testID="allergy-remove-confirm" label={p.removing ? t('pr2.removing') : t('pr2.removeConfirm')} variant="danger" fullWidth onPress={p.onConfirmRemove} disabled={p.removing} />
           <Button testID="allergy-remove-cancel" label={t('common.cancel')} variant="secondary" fullWidth onPress={p.onCancelRemove} />
         </View>
@@ -113,6 +118,7 @@ export function AllergyDetailView(p: AllergyDetailViewProps) {
 
 function Body(p: AllergyDetailViewProps & { detail: AllergyDetail }) {
   const { color: c } = useTheme();
+  const canWrite = useCanWrite();
   const d = p.detail;
   const chips = chipWords(d);
   const reactions = newestFirst(reactionsOf(d));
@@ -127,7 +133,8 @@ function Body(p: AllergyDetailViewProps & { detail: AllergyDetail }) {
         {d.category ? <Pill testID="allergy-detail-type" label={t(`pr2.type.${d.category}` as StringKey)} quiet /> : null}
       </View>
 
-      {!howSureAnswered(d) ? (
+      {!canWrite ? <ViewOnlyNote /> : null}
+      {canWrite && !howSureAnswered(d) ? (
         <GlassCard testID="allergy-detail-howsure" style={styles.stack}>
           <Text variant="body" style={{ color: c.text.primary }}>
             {t('pr2.detail.howSurePrompt')}
@@ -146,6 +153,7 @@ function Body(p: AllergyDetailViewProps & { detail: AllergyDetail }) {
                 testID={`allergy-reaction-${r.id}`}
                 accessibilityRole="button"
                 accessibilityLabel={`${reactionHead(r)}, ${reactionWhenDone(r)}`}
+                disabled={!canWrite}
                 onPress={() => p.onEditReaction(r)}
                 style={styles.reactionRow}
               >
@@ -166,7 +174,7 @@ function Body(p: AllergyDetailViewProps & { detail: AllergyDetail }) {
             {legacy ? t('pr2.detail.legacyReaction', { text: legacy }) : t('pr2.detail.noReactions')}
           </Text>
         )}
-        <Button testID="allergy-detail-addreaction" label={t('pr2.detail.addReaction')} variant="secondary" fullWidth onPress={p.onAddReaction} />
+        {canWrite ? <Button testID="allergy-detail-addreaction" label={t('pr2.detail.addReaction')} variant="secondary" fullWidth onPress={p.onAddReaction} /> : null}
       </View>
 
       {d.notes?.trim() ? (
@@ -225,10 +233,10 @@ function Body(p: AllergyDetailViewProps & { detail: AllergyDetail }) {
         ))}
       </View>
 
-      <View style={styles.stack}>
+      {canWrite ? <View style={styles.stack}>
         <Button testID="allergy-detail-edit" label={t('pr2.detail.edit')} variant="secondary" fullWidth onPress={p.onEdit} />
         <LinkButton testID="allergy-detail-remove" label={t('pr2.remove')} tone="danger" onPress={p.onRemove} />
-      </View>
+      </View> : null}
     </>
   );
 }

@@ -10,7 +10,7 @@
 import { t } from '../../design/strings';
 import type { StringKey } from '../../design/strings';
 import type { DuplicateOf, HealthRecord, RecordLink, RecordLinkRelation } from '../../services/records/health-records-service';
-import { formatDocumentDate, recordStatus, recordStatusWords } from '../reading/readingModel';
+import { formatDocumentDate, isPending, recordStatus, recordStatusWords } from '../reading/readingModel';
 import type { DocumentType } from '../../services/records/reading-types';
 import type { IconName } from '../../design/components/Foundations/iconNames';
 import { TYPE_META } from '../reading/typeRegistry';
@@ -177,10 +177,10 @@ export function rowA11y(record: HealthRecord): string {
 
 export type DocumentsFilter = 'all' | 'pending' | 'verified';
 
-/** All / Pending Verification / Verified. Pending is the server's own meaning: saved and not Verified (RX-VER-09). */
+/** All / Needs checking / Verified. Needs checking is isPending: saved and not Verified, or left unfinished before saving (DA-19). */
 export function filterByStatus(records: HealthRecord[], filter: DocumentsFilter): HealthRecord[] {
   if (filter === 'all') return records;
-  if (filter === 'pending') return records.filter((r) => r.saved && r.verificationStatus !== 'verified');
+  if (filter === 'pending') return records.filter(isPending);
   return records.filter((r) => r.saved && r.verificationStatus === 'verified');
 }
 

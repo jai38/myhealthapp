@@ -1,4 +1,5 @@
 // Shared parts of the Records library screens (R-DOC-01, R-DOC-02), on the v4 theme.
+import { useCrampedRow } from '../../design/useFontScale';
 import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
 import React from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
@@ -14,7 +15,7 @@ import { t } from '../../design/strings';
 import type { HealthRecord } from '../../services/records/health-records-service';
 import { GlassCircleButton } from '../../design/components/Actions/GlassCircleButton';
 import { recordTitle, recordTypeIcon, rowA11y, rowLine2 } from './recordsModel';
-import { recordStatus, recordStatusWords, rowAction, showsReadingMarker, type RecordStatusView } from '../reading/readingModel';
+import { recordStatus, recordStatusWords, rowAction, rowActionLabel, showsReadingMarker, type RecordStatusView } from '../reading/readingModel';
 
 const STATUS_ICON: Record<RecordStatusView['kind'], IconName> = {
   reading: 'time-outline',
@@ -124,13 +125,13 @@ export function RecordRow({
         <Pressable
           testID={`${id}-continue`}
           accessibilityRole="button"
-          accessibilityLabel={action === 'continue' ? t('rstatus.continue') : t('rstatus.verify')}
+          accessibilityLabel={rowActionLabel(action)}
           onPress={() => onContinue(record)}
           hitSlop={8}
           style={({ pressed }) => [styles.pill, stacked && styles.pillStacked, { backgroundColor: c.bg.tintBlue }, pressed && styles.dim]}
         >
           <Text variant="chip" align="center" style={{ color: c.text.link }}>
-            {action === 'continue' ? t('rstatus.continue') : t('rstatus.verify')}
+            {rowActionLabel(action)}
           </Text>
         </Pressable>
       ) : null}
@@ -190,8 +191,10 @@ export function ScreenHeader({
   titleIcon?: IconName;
 }) {
   const { color: c } = useTheme();
+  // Large or narrow: the title wraps in full and the actions go under it, so nothing is cut (T10-06).
+  const cramped = useCrampedRow();
   return (
-    <View style={styles.header}>
+    <View style={[styles.header, cramped && styles.headerWraps]}>
       {onBack ? <HeaderIcon testID="records-back" icon="chevron-back" label={t('common.back')} onPress={onBack} /> : null}
       <View style={[styles.titleWrap, center && styles.titleCenter]}>
         {titleIcon ? (
@@ -199,11 +202,11 @@ export function ScreenHeader({
             <Icon name={titleIcon} size="sm" color={c.action.blue} />
           </View>
         ) : null}
-        <Text variant={large ? 'display' : center ? 'title3' : 'title2'} numberOfLines={center ? 1 : 2} accessibilityRole="header" style={[styles.headerTitle, { color: c.text.primary }]}>
+        <Text variant={large ? 'display' : center ? 'title3' : 'title2'} numberOfLines={cramped ? undefined : center ? 1 : 2} accessibilityRole="header" style={[styles.headerTitle, { color: c.text.primary }]}>
           {title}
         </Text>
       </View>
-      {center && !actions ? <View style={styles.circleSpacer} /> : actions}
+      {center && !actions ? <View style={styles.circleSpacer} /> : cramped && actions ? <View style={styles.headerActionsBelow}>{actions}</View> : actions}
     </View>
   );
 }
@@ -330,7 +333,8 @@ const styles = StyleSheet.create({
   row: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 68, paddingLeft: space.md, paddingRight: space.sm, paddingVertical: space.md },
   pill: { maxWidth: 112, minHeight: 32, justifyContent: 'center', paddingHorizontal: space.md, paddingVertical: space.xs, borderRadius: radius.full },
   rowWrapStacked: { flexDirection: 'column', alignItems: 'stretch' },
-  rowStacked: { flex: 0 },
+  // Not `flex: 0`: on web that is a zero-height row and the rows drew over each other.
+  rowStacked: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
   pillStacked: { alignSelf: 'flex-start', marginLeft: space.md, marginBottom: space.md, maxWidth: '100%' },
   titleWrap: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   titleCenter: { justifyContent: 'center' },
@@ -340,6 +344,8 @@ const styles = StyleSheet.create({
   divided: { borderTopWidth: StyleSheet.hairlineWidth * 2 },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: size.touchMin, paddingHorizontal: space.lg, paddingTop: space.sm },
   headerTitle: { flexShrink: 1 },
+  headerWraps: { flexWrap: 'wrap' },
+  headerActionsBelow: { width: '100%', flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: space.sm },
   iconButton: { width: size.touchMin, height: size.touchMin, borderRadius: radius.full, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: 0, right: 0, minWidth: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   addPill: {

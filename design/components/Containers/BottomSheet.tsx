@@ -1,4 +1,4 @@
-import React, { useSyncExternalStore } from 'react';
+import React, { createContext, useContext, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { STACK_AT_FONT_SCALE, useFontScale } from '../../useFontScale';
 import { KeyboardAvoider } from './KeyboardAvoider';
 import { LockAware } from './LockAware';
@@ -35,8 +35,26 @@ export interface BottomSheetProps {
   testID?: string;
 }
 
+const PinSlot = createContext<((node: React.ReactNode) => void) | null>(null);
+
+/**
+ * A sheet's main button, drawn under the scrolling body so the keyboard never hides it (T10-05). Used from inside
+ * the body, where its state lives; outside a sheet it draws in place.
+ */
+export function SheetActions({ children }: { children: React.ReactNode }) {
+  const pin = useContext(PinSlot);
+  // Every render, so the pinned button always holds the latest state. The sheet's own re-render does not re-render
+  // the body (same elements), so this does not loop.
+  useLayoutEffect(() => {
+    pin?.(children);
+  });
+  useLayoutEffect(() => () => pin?.(null), [pin]);
+  return pin ? null : <>{children}</>;
+}
+
 export function BottomSheet({ visible, onClose, title, children, confirm, dismissable = true, footer, testID }: BottomSheetProps) {
   const reduceMotion = useReduceMotion();
+  const [pinned, setPinned] = useState<React.ReactNode>(null);
   const { color: c } = useTheme();
   const { height } = useWindowDimensions();
   // PR-06: a sheet is a separate window, so while you act for someone else its status bar stays violet too.
@@ -62,7 +80,8 @@ export function BottomSheet({ visible, onClose, title, children, confirm, dismis
           accessible={false}
           importantForAccessibility="no"
           onPress={dismissable ? onClose : undefined}
-          style={[styles.backdrop, { backgroundColor: c.text.primary }]}
+          // Dark in both themes: text.primary is near white in dark and lightened the screen (T10-09).
+          style={[styles.backdrop, { backgroundColor: c.bg.viewer }]}
           testID={testID && `${testID}-backdrop`}
         />
         <View
@@ -131,9 +150,10 @@ export function BottomSheet({ visible, onClose, title, children, confirm, dismis
               ) : null}
             </View>
           )}
-          <ScrollView bounces={false} style={styles.body}>
-            {children}
+          <ScrollView bounces={false} style={styles.body} keyboardShouldPersistTaps="handled">
+            <PinSlot.Provider value={setPinned}>{children}</PinSlot.Provider>
           </ScrollView>
+          {pinned ? <View style={styles.pinned} testID={testID && `${testID}-pinned`}>{pinned}</View> : null}
           {footer}
         </View>
       </KeyboardAvoider>
@@ -214,5 +234,8 @@ const styles = StyleSheet.create({
   },
   body: {
     flexShrink: 1,
+  },
+  pinned: {
+    paddingTop: space.sm,
   },
 });

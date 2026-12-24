@@ -564,6 +564,10 @@ export function fakeReadingApi(scenario: ReadingScenario, opts: FakeOptions = {}
         it.state = 'removed';
         return change(it);
       }),
+    restoreRecord: (recordId) =>
+      later(() => {
+        log(`restoreRecord:${recordId}`);
+      }),
     restoreItem: (_id, itemId) =>
       later(() => {
         log(`restoreItem:${itemId}`);
@@ -596,12 +600,12 @@ export function fakeReadingApi(scenario: ReadingScenario, opts: FakeOptions = {}
         const skipped = r.items.filter((i) => i.group === group && i.kind === kind && i.state === 'needs_check').map((i) => i.id);
         return { confirmedItemIds: ids, skippedItemIds: skipped, reading: { verificationStatus: r.verificationStatus, progress: { ...r.progress } } };
       }),
-    decideSection: (_id, group, decision) =>
+    decideSection: (_id, group, decision, _ifMatch, kind) =>
       later(() => {
-        log(`decideSection:${group}:${decision}`);
+        log(`decideSection:${group}:${decision}${kind ? `:${kind}` : ''}`);
         const r = need();
         const section = r.sections[group] ?? { found: 'none' as const, decision: null };
-        r.sections[group] = { ...section, decision };
+        r.sections[group] = kind ? { ...section, kindDecisions: { ...section.kindDecisions, [kind]: decision } } : { ...section, decision };
         refresh();
         return { group, found: section.found, decision, reading: { verificationStatus: r.verificationStatus, progress: { ...r.progress } } };
       }),

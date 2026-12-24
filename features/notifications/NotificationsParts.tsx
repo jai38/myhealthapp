@@ -1,7 +1,8 @@
 // Shared parts for the PR-05 screens (Phase 8 T3). Views only: no data, no clock. Each reads useTheme(), so every
 // screen draws light or dark. Plain words; no colour is ever chosen from a health value.
 import React from 'react';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { TouchSwitch } from '../../design/components/Inputs/TouchSwitch';
 import { Icon } from '../../design/components/Foundations/Icon';
 import type { IconName } from '../../design/components/Foundations/iconNames';
 import { Text } from '../../design/components/Foundations/Text';
@@ -81,10 +82,11 @@ export function SwitchRow({
 }) {
   const { color: c } = useTheme();
   return (
-    <View style={[styles.row, disabled && styles.dim]}>
+    // The words stay at full strength when the switch is locked: they say why (T11-08). The switch itself looks off-limits.
+    <View style={styles.row}>
       {icon ? <IconChip icon={icon} /> : null}
       <View style={styles.flex}>
-        <Text variant="bodyStrong" style={{ color: c.text.primary }}>
+        <Text variant="bodyStrong" style={{ color: disabled ? c.text.secondary : c.text.primary }}>
           {title}
         </Text>
         {detail ? (
@@ -93,7 +95,7 @@ export function SwitchRow({
           </Text>
         ) : null}
       </View>
-      <Switch
+      <TouchSwitch
         testID={testID}
         accessibilityLabel={accessibilityLabel ?? title}
         accessibilityState={{ checked: value, disabled }}

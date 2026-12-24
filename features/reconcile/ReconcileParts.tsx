@@ -1,6 +1,7 @@
 // Shared parts of S-RX-04 on the v4 theme: the frame (header with the "saved" pill, body, pinned
 // footer), a status label (icon and word, never colour alone), a decision chip, a field row and a
 // row of action buttons. Views only: no data, no clock.
+import { useCrampedRow } from '../../design/useFontScale';
 import { KeyboardAvoider } from '../../design/components/Containers/KeyboardAvoider';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -99,14 +100,16 @@ export function Frame({
   testID?: string;
 }) {
   const { color: c } = useTheme();
+  const cramped = useCrampedRow();
   return (
     <KeyboardAvoider style={partStyles.fill} testID={testID}>
-      <View style={styles.header}>
+      {/* Large or narrow: the title keeps the row and the Saved pill goes under it (T10-06). */}
+      <View style={[styles.header, cramped && styles.headerWraps]}>
         {onBack ? <RoundButton testID="rx4-back" icon="chevron-back" label={t('common.back')} onPress={onBack} /> : <View style={styles.headerSpacer} />}
-        <Text variant="title3" numberOfLines={1} accessibilityRole="header" style={[styles.headerTitle, { color: c.text.primary }]}>
+        <Text variant="title3" numberOfLines={3} accessibilityRole="header" style={[styles.headerTitle, { color: c.text.primary }]}>
           {title}
         </Text>
-        {right ?? (saved ? <SavedPill text={saved} short testID="rx4-saved" /> : <View style={styles.headerSpacer} />)}
+        {right ?? (saved ? <View style={cramped ? styles.headerBelow : undefined}><SavedPill text={saved} short testID="rx4-saved" /></View> : <View style={styles.headerSpacer} />)}
       </View>
       <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
         {sub ? (
@@ -243,6 +246,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.sm, minHeight: 56 },
   headerTitle: { flex: 1, textAlign: 'center' },
   headerSpacer: { width: 44 },
+  headerWraps: { flexWrap: 'wrap' },
+  headerBelow: { width: '100%', alignItems: 'flex-end' },
   page: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.xl, gap: space.lg },
   footer: { gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.lg, borderTopWidth: StyleSheet.hairlineWidth },
   chip: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.xxs, paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.full, maxWidth: '100%' },

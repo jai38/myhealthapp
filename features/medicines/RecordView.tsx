@@ -1,6 +1,7 @@
 // M04 Record a Medicine Taken: one screen. A past dose is recorded as the person says it: exact or
 // approximate, never in the future, never a time they did not give. It makes no schedule and no
 // reminder. `reactionSlot` is the Phase 7 hook for the reaction warning; it is empty here.
+import { useCrampedRow } from '../../design/useFontScale';
 import { KeyboardAvoider } from '../../design/components/Containers/KeyboardAvoider';
 import { MedicineIcon } from '../../design/components/Foundations/MedicineIcon';
 import React from 'react';
@@ -58,6 +59,7 @@ export interface RecordViewProps {
 }
 
 export function RecordView(p: RecordViewProps) {
+  const stacked = useCrampedRow();
   const { color: c } = useTheme();
   const d = p.draft;
   const set = (patch: Partial<RecordDraft>) => p.onDraft({ ...d, ...patch });
@@ -178,11 +180,11 @@ export function RecordView(p: RecordViewProps) {
           {t('med.m04.noFuture.note')}
         </Text>
 
-        <View style={styles.pair}>
-          <View style={styles.half}>
+        <View style={[styles.pair, stacked && styles.pairStacked]}>
+          <View style={stacked ? null : styles.half}>
             <TextField testID="rec-strength" label={t('med.f.strength')} value={d.strength} onChangeText={(strength) => set({ strength })} placeholder={t('med.m04.strengthPlaceholder')} maxLength={100} />
           </View>
-          <View style={styles.half}>
+          <View style={stacked ? null : styles.half}>
             <TextField testID="med-amount" label={t('med.f.amountOptional')} value={d.amount} onChangeText={(amount) => set({ amount })} placeholder={t('med.m04.amountPlaceholder')} maxLength={40} />
           </View>
         </View>
@@ -248,6 +250,7 @@ export function RecordView(p: RecordViewProps) {
 const styles = StyleSheet.create({
   gap: { gap: space.md },
   pair: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
+  pairStacked: { flexDirection: 'column', alignItems: 'stretch' },
   half: { flex: 1 },
   info: { padding: space.md, borderRadius: 14 },
 });

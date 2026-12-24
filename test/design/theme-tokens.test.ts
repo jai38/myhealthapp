@@ -40,7 +40,7 @@ describe('v4 themes (Calm Glass UI v4)', () => {
     expect([l.bg.surface, d.bg.surface]).toEqual(['#FFFFFF', '#0C1B2D']);
     expect([l.bg.glass, d.bg.glass]).toEqual(['rgba(255,255,255,0.72)', 'rgba(16,37,58,0.72)']);
     expect([l.text.primary, d.text.primary]).toEqual(['#0F172A', '#F7FAFF']);
-    expect([l.text.secondary, d.text.secondary]).toEqual(['#5B6B7F', '#B7C4D6']);
+    expect([l.text.secondary, d.text.secondary]).toEqual(['#46556A', '#B7C4D6']);
     expect(d.text.tertiary).toBe('#8EA0B5');
     expect([l.action.blue, d.action.blue]).toEqual(['#0062DB', '#2E90FF']);
     expect([l.text.error, d.text.error]).toEqual(['#D0101F', '#FF6B76']);
@@ -125,8 +125,9 @@ describe.each(['light', 'dark'] as const)('bg.viewer in the %s theme (Phase 9 D1
 describe("the designer's contrast fix (19 November 2026)", () => {
   it('uses the fixed light values, with no interim tokens left', () => {
     const l = themes.light.color;
-    expect(l.text.tertiary).toBe('#647387');
-    expect([l.action.blue, l.text.link]).toEqual(['#0062DB', '#0062DB']);
+    // Darkened for the mesh behind content (T10-08, 24 December 2026).
+    expect(l.text.tertiary).toBe('#4F5D70');
+    expect([l.action.blue, l.text.link]).toEqual(['#0062DB', '#0050B8']);
     expect([l.action.primaryFrom, l.action.primaryTo]).toEqual(['#006AE6', '#0058E8']);
     expect([l.hero.from, l.hero.mid, l.hero.to]).toEqual(['#0058E6', '#0068EE', '#00B894']);
     expect(l.hero.pill).toBe('rgba(0,20,70,0.18)');

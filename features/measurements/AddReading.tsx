@@ -16,6 +16,7 @@ import {
   createBody,
   draftFromReading,
   hasEntries,
+  hasFixedUnit,
   isDirtyDraft,
   isReadingType,
   newDraft,
@@ -50,16 +51,19 @@ export function AddReadingScreen({ onClose, onOpenUnits, api = measurementsApi, 
   const [original, setOriginal] = useState<ReadingDraft>(draft);
   const [load, setLoad] = useState<'ready' | 'loading' | 'failed'>(editId ? 'loading' : 'ready');
   const [units, setUnits] = useState<Units | null>(null);
+  const [unitsFailed, setUnitsFailed] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
   const [work, setWork] = useState<'idle' | 'saving'>('idle');
   const [discardOpen, setDiscardOpen] = useState(false);
 
   const loadUnits = useCallback(async () => {
+    setUnitsFailed(false);
     try {
       const u = await api.units();
       if (live.current) setUnits(u);
     } catch {
-      // The first-time defaults stand; the server says if a unit is wrong.
+      // Nothing is assumed: a fixed-unit reading cannot be saved until the person's unit is known (T06-04).
+      if (live.current) setUnitsFailed(true);
     }
   }, [api]);
   useEffect(() => {
@@ -86,9 +90,12 @@ export function AddReadingScreen({ onClose, onOpenUnits, api = measurementsApi, 
   }, [loadReading]);
 
   const editing = Boolean(editId);
+  // An edit keeps the reading's own unit; a new weight, sugar or temperature needs the person's.
+  const unitsPending = !editing && draft.type !== null && hasFixedUnit(draft.type) && units === null;
+  const canSave = canSaveDraft(draft) && !unitsPending;
 
   const save = async (opts: { another?: boolean; saveAnyway?: boolean; addAnyway?: boolean } = {}) => {
-    if (!canSaveDraft(draft) || work === 'saving') return;
+    if (!canSave || work === 'saving') return;
     const at = now();
     setWork('saving');
     setNotice(null);
@@ -150,7 +157,10 @@ export function AddReadingScreen({ onClose, onOpenUnits, api = measurementsApi, 
       work={work}
       notice={notice}
       load={load}
-      canSave={canSaveDraft(draft)}
+      canSave={canSave}
+      unitsPending={unitsPending}
+      unitsFailed={unitsFailed}
+      onRetryUnits={() => void loadUnits()}
       onSave={() => pressSave(false)}
       onSaveAndAnother={() => pressSave(true)}
       onSaveAnyway={() => void save({ saveAnyway: true, another: lastAnother.current })}

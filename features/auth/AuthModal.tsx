@@ -110,7 +110,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 <LockAware>
         <View style={styles.overlay}>
           {/* Scrim: a token-coloured layer behind the sheet. Not pressable, as before. */}
-          <View style={[styles.scrim, { backgroundColor: c.text.primary }]} pointerEvents="none" />
+          <View style={[styles.scrim, { backgroundColor: c.bg.viewer }]} pointerEvents="none" />
           <KeyboardAvoidingView
             behavior={keyboardBehavior(Platform.OS)}
             style={styles.sheetLayer}

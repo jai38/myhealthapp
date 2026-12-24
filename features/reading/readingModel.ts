@@ -51,6 +51,49 @@ export function valueOf(item: ReadingItem, key: string): string | null {
 
 export const hasUnclear = (item: ReadingItem) => item.fields.some((x) => x.unclear);
 
+/**
+ * DA-17 (rule 13): a field the reading was not sure of. The server's own per-field `unclear` mark, a field it could
+ * not verify, or a literal or read value holding a "?" (the page or the model showing doubt, as in "6?5 mg"). A value
+ * the person typed, or marked not on the document, is settled.
+ */
+export function isUnsure(field: ReadingField | undefined): boolean {
+  if (!field) return false;
+  if (field.source === 'edited' || field.source === 'not_on_document') return false;
+  if (field.unclear || field.source === 'unable') return true;
+  return (field.asWritten ?? '').includes('?') || (field.readValue ?? '').includes('?');
+}
+
+/** The fields each kind's card flags one by one (DA-17): for a medicine, at least name, strength, amount and how often. */
+const KEY_FIELDS: Record<string, readonly string[]> = {
+  medicine: ['medicineName', 'strength', 'amount', 'frequency'],
+};
+
+export type FieldFlagKind = 'unsure' | 'notRead';
+export interface FieldFlag {
+  key: string;
+  flag: FieldFlagKind;
+  /** The value as read, for an unsure field; null when nothing was read. */
+  value: string | null;
+}
+
+/**
+ * The key fields of an item still to check that need a look, each on its own: "unsure" (see isUnsure) or "notRead"
+ * (nothing read, and not marked absent). An empty value is never shown as a clean one. Checked items have none.
+ */
+export function fieldFlags(item: ReadingItem): FieldFlag[] {
+  if (!isUnresolved(item.state)) return [];
+  const out: FieldFlag[] = [];
+  for (const key of KEY_FIELDS[item.kind] ?? []) {
+    const field = fieldOf(item, key);
+    const value = valueOf(item, key);
+    if (isUnsure(field)) out.push({ key, flag: 'unsure', value });
+    else if (value === null && field?.source !== 'not_on_document') out.push({ key, flag: 'notRead', value: null });
+  }
+  return out;
+}
+
+const hasUnsure = (item: ReadingItem) => item.fields.some(isUnsure);
+
 /** The chip an item card carries: icon and word, never colour alone. */
 export type ItemChipKind = 'needsCheck' | 'needsAttention' | 'confirmed' | 'edited' | 'unable' | 'notOnDocument' | 'addedByYou';
 
@@ -67,7 +110,8 @@ export function itemChip(item: ReadingItem): ItemChipKind {
     case 'added_by_you':
       return 'addedByYou';
     default:
-      return hasUnclear(item) ? 'needsAttention' : 'needsCheck';
+      // DA-17: anything the reading was unsure of makes the card "Needs attention", not the plain "Needs check".
+      return hasUnclear(item) || hasUnsure(item) ? 'needsAttention' : 'needsCheck';
   }
 }
 
@@ -111,8 +155,9 @@ export function itemSubtitle(item: ReadingItem): string {
       const strength = fieldOf(item, 'strength');
       const parts: string[] = [];
       const s = valueOf(item, 'strength');
-      if (s) parts.push([s, valueOf(item, 'form')].filter(Boolean).join(' '));
-      else if (strength?.unclear) parts.push(t('reading.item.strengthUnclear'));
+      // DA-17: an unsure strength is never shown as a clean value here; its own amber line shows what was read.
+      if (s && !isUnsure(strength)) parts.push([s, valueOf(item, 'form')].filter(Boolean).join(' '));
+      else if (strength?.unclear || isUnsure(strength)) parts.push(t('reading.item.strengthUnclear'));
       else if (valueOf(item, 'form')) parts.push(valueOf(item, 'form')!);
       const dose = [valueOf(item, 'amount'), valueOf(item, 'frequency')].filter(Boolean).join(' ');
       if (dose) parts.push(dose);
@@ -130,6 +175,11 @@ export function itemSubtitle(item: ReadingItem): string {
       return join([formatDocumentDate(valueOf(item, 'date')) ?? valueOf(item, 'date'), valueOf(item, 'surgeon')]);
     case 'vital':
       return join([valueOf(item, 'value'), valueOf(item, 'unit')], ' ');
+    case 'dose': {
+      // T07-11: the date as written; a partial date stays partial.
+      const date = valueOf(item, 'dateGiven');
+      return date ? formatDocumentDate(date) ?? date : '';
+    }
     case 'extra': {
       const v = valueOf(item, 'value');
       return v ? `“${v}”` : '';
@@ -214,6 +264,8 @@ export type SectionView =
   | { kind: 'unreadable' }
   /** The person marked the empty section Unable to Verify. */
   | { kind: 'unable' }
+  /** Never read (saved without AI reading): nothing found and nothing failed. */
+  | { kind: 'notRead' }
   /** The person removed every item that was read. */
   | { kind: 'removedAll' }
   /** A section with no items that nothing says is a problem. */
@@ -226,6 +278,8 @@ export function sectionView(reading: Reading, group: string): SectionView {
   if (section?.decision === 'none') return { kind: 'noneConfirmed' };
   if (section?.decision === 'unable') return { kind: 'unable' };
   if (reading.items.some((i) => i.group === group && isRemoved(i))) return { kind: 'removedAll' };
+  // Nothing was read, so nothing "couldn't be read": the section is just empty, waiting to be typed.
+  if (reading.readingStatus === 'failed' && !reading.failureCode) return { kind: 'notRead' };
   if (section?.found === 'none') return { kind: 'none' };
   if (section?.found === 'unreadable') return { kind: 'unreadable' };
   return { kind: 'empty' };
@@ -365,7 +419,21 @@ export function recordStatusWords(view: RecordStatusView): string {
 }
 
 /** The small line beside an unverified chip: "Not checked yet" (ST-01 §3). */
-export const isPending = (record: Pick<HealthRecord, 'saved' | 'verificationStatus'>) => record.saved && record.verificationStatus !== 'verified';
+/**
+ * "Needs checking", the server's `?pending=true`: a saved record not yet Verified, or one not saved yet whose reading has
+ * finished. Unsaved records still being read, not read or failed are left out; their row still offers a way on.
+ */
+export const isPending = (record: Pick<HealthRecord, 'saved' | 'verificationStatus' | 'readingStatus'>) =>
+  record.saved ? record.verificationStatus !== 'verified' : record.readingStatus === 'read';
+
+/**
+ * Never read, on purpose or because it was never queued: no reading and `not_read`, or a `failed` reading with no
+ * failureCode (saved without AI reading, then given a type). A real failure always carries a code.
+ */
+export function isNotRead(record: Pick<HealthRecord, 'readingStatus'>, reading: Pick<Reading, 'readingStatus' | 'failureCode'> | null | undefined): boolean {
+  if (reading) return reading.readingStatus === 'failed' && !reading.failureCode;
+  return record.readingStatus === 'not_read';
+}
 
 /** Reading is still running under a confirmed type: the "Reading…" marker rides beside the status. */
 export const showsReadingMarker = (record: Pick<HealthRecord, 'readingStatus' | 'typeConfirmed'>) => record.typeConfirmed && record.readingStatus === 'reading';
@@ -373,11 +441,34 @@ export const showsReadingMarker = (record: Pick<HealthRecord, 'readingStatus' | 
 /**
  * The button on a row: Continue Verification for a record already part-checked (or one left
  * half-way before saving), Verify Record for one nothing was checked in. Verified rows have none.
+ * DA-19: a record left before it was saved always has a way on: Continue checking once the reading
+ * is done (the type still to confirm), Open to finish when it failed or was never read (a list row
+ * can't tell which). Only a reading still running has none ("Reading…" shows instead).
  */
-export function rowAction(record: Pick<HealthRecord, 'saved' | 'typeConfirmed' | 'verificationStatus' | 'readingStatus'>): 'continue' | 'verify' | null {
-  if (!record.saved) return record.typeConfirmed && record.readingStatus !== 'reading' ? 'continue' : null;
+export type RowAction = 'continue' | 'verify' | 'check' | 'open';
+
+export function rowAction(record: Pick<HealthRecord, 'saved' | 'typeConfirmed' | 'verificationStatus' | 'readingStatus'>): RowAction | null {
+  if (!record.saved) {
+    if (record.readingStatus === 'reading') return null;
+    if (record.readingStatus === 'failed' || record.readingStatus === 'not_read') return 'open';
+    return record.typeConfirmed ? 'continue' : 'check';
+  }
   if (record.verificationStatus === 'verified') return null;
   return record.verificationStatus === 'partially_verified' ? 'continue' : 'verify';
+}
+
+/** The words on a row's button. */
+export function rowActionLabel(action: RowAction): string {
+  switch (action) {
+    case 'continue':
+      return t('rstatus.continue');
+    case 'verify':
+      return t('rstatus.verify');
+    case 'check':
+      return t('rstatus.continueChecking');
+    case 'open':
+      return t('rstatus.openToFinish');
+  }
 }
 
 export function verifyActionLabel(status: VerificationStatus): string {

@@ -1,9 +1,11 @@
 // S-RX-01 Add Health Record (LOCKED 2026-11-22, designes/design/specs/S-RX-01-add-health-record.md;
 // canvas R01 in docs/phases/v2-04-screens/). A view: CaptureFlow owns the data. Nothing is read
 // or classified here; Continue uploads the pages and creates the record (Plan v2 Phase 4).
+import { useCurrentProfile } from '../family/CurrentProfileProvider';
 import { KeyboardAvoider } from '../../design/components/Containers/KeyboardAvoider';
 import React from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Button } from '../../design/components/Actions/Button';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
 import { UndoToast } from '../../design/components/Actions/UndoToast';
 import { Skeleton } from '../../design/components/Feedback/Skeleton';
@@ -15,6 +17,7 @@ import { Text } from '../../design/components/Foundations/Text';
 import { radius, size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
+import { SHOW_AI_READING_SWITCH } from '../../services/config/features';
 import type { StringKey } from '../../design/strings';
 import { HeaderIcon } from '../recordsLibrary/RecordsParts';
 import { canAddPhotos, canContinue, countsText, formatSize, isPdf, pageTotal, type CaptureCounts, type CapturedPage, type Selection } from './captureModel';
@@ -60,6 +63,8 @@ export interface AddHealthRecordProps {
   onOpenTips: () => void;
   onCloseTips: () => void;
   onContinue: () => void;
+  /** "Save without AI reading": absent when AI reading is off (Continue already saves without it). */
+  onSaveWithoutReading?: () => void;
   onTryAgain: () => void;
   onCancelWaiting: () => void;
   onBack: () => void;
@@ -76,6 +81,7 @@ export interface AddHealthRecordProps {
 }
 
 export function AddHealthRecord(p: AddHealthRecordProps) {
+  const { isManaged } = useCurrentProfile();
   const { color: c } = useTheme();
   const pdf = isPdf(p.selection);
   const has = p.selection.pages.length > 0;
@@ -97,7 +103,7 @@ export function AddHealthRecord(p: AddHealthRecordProps) {
             <Icon name="person-outline" size="sm" color={c.action.blue} />
           </View>
           <Text variant="callout" style={{ color: c.text.primary }}>
-            {p.name ? t('srx01.for', { name: p.name }) : t('srx01.forNoName')}
+            {isManaged && p.name ? t('fam.forName', { name: p.name }) : p.name ? t('srx01.for', { name: p.name }) : t('srx01.forNoName')}
           </Text>
         </View>
 
@@ -245,9 +251,11 @@ export function AddHealthRecord(p: AddHealthRecordProps) {
             <Text variant="caption" style={{ color: c.text.secondary }} testID="srx01-ai-line">
               {p.aiReading === false ? t('srx01.aiOffLine') : t('srx01.aiOnLine')}
             </Text>
-            <Text variant="caption" style={{ color: c.text.secondary }} testID="srx01-noai-line">
-              {t('srx01.noAiLine')}
-            </Text>
+            {p.aiReading !== false || SHOW_AI_READING_SWITCH ? (
+              <Text variant="caption" style={{ color: c.text.secondary }} testID="srx01-noai-line">
+                {t('srx01.noAiLine')}
+              </Text>
+            ) : null}
           </View>
         ) : null}
         {p.upload.kind === 'failed' ? (
@@ -285,7 +293,12 @@ export function AddHealthRecord(p: AddHealthRecordProps) {
             </Text>
           </Pressable>
         ) : p.upload.kind === 'uploading' ? null : (
-          <PrimaryButton testID="srx01-continue" label={t('srx01.continue')} onPress={p.onContinue} disabled={!canContinue(p.selection) || p.preparing} />
+          <>
+            <PrimaryButton testID="srx01-continue" label={t('srx01.continue')} onPress={p.onContinue} disabled={!canContinue(p.selection) || p.preparing} />
+            {p.onSaveWithoutReading && canContinue(p.selection) ? (
+              <Button testID="srx01-save-no-ai" label={t('srx01.saveNoAi')} variant="secondary" fullWidth disabled={p.preparing} onPress={p.onSaveWithoutReading} />
+            ) : null}
+          </>
         )}
       </View>
 

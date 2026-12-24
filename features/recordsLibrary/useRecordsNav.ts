@@ -12,7 +12,7 @@ export function useRecordsNav(): RecordsNav {
       router.push({ pathname: '/documents', params });
     },
     openRecord: (id) => router.push({ pathname: '/records/[id]', params: { id } }),
-    openReview: (id) => router.push({ pathname: '/review/[id]', params: { id } }),
+    openReview: (id, opts) => router.push({ pathname: '/review/[id]', params: opts?.manual ? { id, manual: '1' } : { id } }),
     openReconcile: (id) => router.push({ pathname: '/reconcile/[id]', params: { id } }),
     openTimeline: () => router.push('/timeline'),
     openConditions: () => router.push('/conditions'),

@@ -48,7 +48,8 @@ export function LinkSettingsScreen({ nav, profileId }: { nav: FamilyNav; profile
     let handover: HandoverStatus = { status: 'NONE' };
     let receipt: ConsentReceipt | null = null;
     if (profile && isChildProfile(profile) && canOpenProfile(profile)) {
-      guardians = (await api.listAccess(profileId).catch(() => null))?.entries ?? [];
+      // A waiting invite is drawn from the sent requests only (T07-07): guardians are the active ones.
+      guardians = ((await api.listAccess(profileId).catch(() => null))?.entries ?? []).filter((e) => e.status === undefined || e.status === 'ACTIVE');
       handover = await api.handoverStatus(profileId).catch((): HandoverStatus => ({ status: 'NONE' }));
       receipt = await api.consentReceipt(profileId).catch(() => null);
     }

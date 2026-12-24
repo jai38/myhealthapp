@@ -36,3 +36,19 @@ export async function retryThrottled(
   }
   return res;
 }
+
+// T08-07: whether the server's last answer was "slow down" (429). The screens' "couldn't save" lines read it, so a
+// 429 is never worded as a connection problem. Any other answer clears it.
+let lastThrottled = false;
+export const noteThrottled = (status: number): void => {
+  lastThrottled = status === 429;
+  lastRefusal = null;
+};
+export const wasThrottled = (): boolean => lastThrottled;
+
+// The last answer's error code, for the refusals a save line words itself (400 DATE_BEFORE_BIRTH, backend #98).
+let lastRefusal: string | null = null;
+export const noteRefusal = (code: string): void => {
+  lastRefusal = code;
+};
+export const lastRefusalCode = (): string | null => lastRefusal;

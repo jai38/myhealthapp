@@ -3,6 +3,7 @@
 // open (EmergencyCardScreen). Every section has a one-line subtitle and an empty line that is the server's own
 // words (never blank). Only confirmed facts, as the server sent them: nothing is guessed (rules 10, 13).
 // Nothing here logs, and the card never appears in a notification (rule 8, D15).
+import { useCrampedRow } from '../../design/useFontScale';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -44,6 +45,8 @@ export interface EmergencyCardViewProps {
   card: EmergencyCard;
   /** The card on screen is the phone's copy: say when it was updated, and offer no changes. */
   fromPhone: boolean;
+  /** A profile open with View only: the card is read, shared and called from, never changed. */
+  viewOnly?: boolean;
   receivedAt: string | null;
   onClose: () => void;
   /** PR-06: whose card this is when it is not your own ("Emergency card · Mom"). */
@@ -78,6 +81,7 @@ function CardBody(p: EmergencyCardViewProps) {
   const insets = useSafeAreaInsets();
   const { card } = p;
   const contact = contactOf(card);
+  const cramped = useCrampedRow();
   const born = bornLine(card);
   const footer = reviewedFooter(card, p.timeZone);
   return (
@@ -112,8 +116,8 @@ function CardBody(p: EmergencyCardViewProps) {
           </View>
         ) : null}
 
-        {!p.fromPhone && card.checklist.needed ? <Checklist card={card} onSetup={p.onSetup} /> : null}
-        {!p.fromPhone && showsReviewLine(card) ? <ReviewLine {...p} /> : null}
+        {!p.fromPhone && !p.viewOnly && card.checklist.needed ? <Checklist card={card} onSetup={p.onSetup} /> : null}
+        {!p.fromPhone && !p.viewOnly && showsReviewLine(card) ? <ReviewLine {...p} /> : null}
 
         <View testID="ecard-card" style={styles.card}>
           <View testID="ecard-header" accessible accessibilityLabel={[card.person.name, born, bloodGroupLine(card)].filter(Boolean).join(', ')} style={styles.header}>
@@ -227,8 +231,8 @@ function CardBody(p: EmergencyCardViewProps) {
 
           <Section id="contact" title={t('ecard.section.contact')} help={t('ecard.section.contactHelp')}>
             {contact ? (
-              <View testID="ecard-contact" style={styles.contactRow}>
-                <View style={styles.contactText} accessible accessibilityLabel={[contact.name, contact.relationship, contact.phone].filter(Boolean).join(', ')}>
+              <View testID="ecard-contact" style={[styles.contactRow, cramped && styles.contactStacked]}>
+                <View style={cramped ? styles.contactFull : styles.contactText} accessible accessibilityLabel={[contact.name, contact.relationship, contact.phone].filter(Boolean).join(', ')}>
                   {contact.name ? (
                     <CardText variant="title3" style={{ color: c.text.primary }}>
                       {contact.name}
@@ -258,8 +262,8 @@ function CardBody(p: EmergencyCardViewProps) {
                 <CardText variant="body" style={{ color: c.text.secondary, flex: 1 }}>
                   {t('ecard.contact.none')}
                 </CardText>
-                {!p.fromPhone ? (
-                  <Pressable testID="ecard-contact-add" accessibilityRole="button" accessibilityLabel={t('ecard.contact.add')} onPress={p.onAddContact} style={[styles.addPill, { backgroundColor: c.bg.tintBlue }]}>
+                {!p.fromPhone && !p.viewOnly ? (
+                  <Pressable testID="ecard-contact-add" accessibilityRole="button" accessibilityLabel={t('ecard.contact.add')} onPress={p.onAddContact} hitSlop={ADD_HIT_SLOP} style={[styles.addPill, { backgroundColor: c.bg.tintBlue }]}>
                     <CardText variant="bodyStrong" style={{ color: c.text.link }}>
                       {t('ecard.contact.add')}
                     </CardText>
@@ -297,7 +301,7 @@ function CardBody(p: EmergencyCardViewProps) {
             </CardText>
           </Pressable>
         ) : null}
-        {!p.fromPhone ? (
+        {!p.fromPhone && !p.viewOnly ? (
           <Pressable testID="ecard-edit" accessibilityRole="button" accessibilityLabel={t('ecard.action.edit')} onPress={p.onEdit} style={[styles.editButton, { backgroundColor: c.bg.tintBlue }]}>
             <Icon name="create-outline" size="md" color={c.text.link} />
             <CardText variant="button" style={{ color: c.text.link }}>
@@ -357,7 +361,7 @@ function Checklist({ card, onSetup }: { card: EmergencyCard; onSetup: (key: Chec
               accessibilityRole="button"
               accessibilityLabel={`${t('ecard.setup.add')} ${t(CHECKLIST_LABEL[item.key])}`}
               onPress={() => onSetup(item.key)}
-              style={[styles.addPill, { backgroundColor: c.bg.tintBlue }]}
+              hitSlop={ADD_HIT_SLOP} style={[styles.addPill, { backgroundColor: c.bg.tintBlue }]}
             >
               <CardText variant="bodyStrong" style={{ color: c.text.link }}>
                 {t('ecard.setup.add')}
@@ -406,6 +410,9 @@ function ReviewLine(p: EmergencyCardViewProps) {
   );
 }
 
+/** The Add pills are 40 pt tall: 4 pt each side makes the touch target 48 (T11-13). */
+const ADD_HIT_SLOP = { top: 4, bottom: 4, left: 4, right: 4 };
+
 const styles = StyleSheet.create({
   root: { flex: 1 },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, minHeight: 56 },
@@ -428,6 +435,9 @@ const styles = StyleSheet.create({
   itemTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space.md },
   contactRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap' },
   contactText: { flex: 1, minWidth: 160, gap: space.xxs },
+  // Large or narrow: the name and number take the whole row, so the number stays in one piece (T11-12).
+  contactStacked: { flexDirection: 'column', alignItems: 'stretch' },
+  contactFull: { gap: space.xxs },
   call: { minHeight: size.touchMin, borderRadius: radius.full, paddingHorizontal: space.xl, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   footer: { borderTopWidth: 1, paddingTop: space.lg, gap: space.xs },
   shareBlock: { gap: space.sm },

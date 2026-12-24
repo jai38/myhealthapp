@@ -2,6 +2,7 @@
 // item cards, lab result rows, dose cards, verbatim text blocks and the section notes. Every piece
 // shows what was read as written and says plainly when something was not read clearly. None of
 // them interprets, converts, expands or adds up anything.
+import { useCrampedRow } from '../../design/useFontScale';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '../../design/components/Actions/Button';
@@ -14,7 +15,7 @@ import { t } from '../../design/strings';
 import type { StringKey } from '../../design/strings';
 import type { ReadingItem } from '../../services/records/reading-types';
 import { Chip, InlineNote, ItemChip, QuietConfirm } from './ReadingParts';
-import { fieldOf, formatDocumentDate, hasUnclear, isChecked, isUnresolved, itemChip, itemSubtitle, itemTitle, valueOf } from './readingModel';
+import { fieldFlags, fieldOf, formatDocumentDate, hasUnclear, isChecked, isUnresolved, itemChip, itemSubtitle, itemTitle, unresolvedFields, valueOf } from './readingModel';
 import { doseFlags, hasCriticalNote, maskedValue, printedFlag, safePaymentMode } from './typedModel';
 import type { FieldDef, GroupDef } from './typeRegistry';
 import type { SectionView } from './readingModel';
@@ -28,6 +29,7 @@ export const parts = StyleSheet.create({
   noteCard: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   itemCard: { gap: space.xs },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  cardHeadStacked: { flexDirection: 'column', alignItems: 'flex-start' },
   cardFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginTop: space.xs },
   detailRow: { gap: 2, minHeight: 44, justifyContent: 'center' },
   twoCol: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.md, rowGap: 2, minHeight: 44, paddingVertical: space.xs },
@@ -74,22 +76,27 @@ export function DetailsCard({
 }) {
   const { color: c } = useTheme();
   const [shown, setShown] = useState<Record<string, boolean>>({});
+  const cramped = useCrampedRow();
   const chip = itemChip(item);
   const open = isUnresolved(item.state);
   const missing = required.filter((key) => {
     const f = fieldOf(item, key);
     return valueOf(item, key) === null && f?.source !== 'not_on_document';
   });
+  // An unclear detail is skipped by the group confirm, so the button is off and the card says why (T05-11).
+  const unclearOpen = unresolvedFields(item, {}).length > 0;
+  const blocked = missing.length > 0 || unclearOpen;
   // The essentials always show; the rest only when the document gave something or it was unclear.
   const rows = defs.filter((d) => d.essential || valueOf(item, d.key) !== null || fieldOf(item, d.key)?.unclear);
   return (
     <GlassCard testID={testID} style={styles.card}>
-      <View style={styles.cardHead}>
-        <Text variant="title3" accessibilityRole="header" style={[styles.flex, { color: c.text.primary }]}>
+      {/* Large or narrow: the chip goes under the heading, so no word is split (T10-07). */}
+      <View style={[styles.cardHead, cramped && styles.cardHeadStacked]}>
+        <Text variant="title3" accessibilityRole="header" style={[!cramped && styles.flex, { color: c.text.primary }]}>
           {t(titleKey)}
         </Text>
         {open && confirmInHeader ? (
-          <QuietConfirm testID={`${testID}-confirm`} label={t('reading.confirmDetails')} loading={busy} disabled={missing.length > 0} onPress={onConfirm} />
+          <QuietConfirm testID={`${testID}-confirm`} label={t('reading.confirmDetails')} loading={busy} disabled={blocked} onPress={onConfirm} />
         ) : (
           <ItemChip kind={chip} testID={`${testID}-chip`} />
         )}
@@ -139,7 +146,12 @@ export function DetailsCard({
           {t('reading.details.typeThem')}
         </Text>
       ) : null}
-      {open && !confirmInHeader ? <QuietConfirm testID={`${testID}-confirm`} label={t('reading.confirmDetails')} loading={busy} disabled={missing.length > 0} onPress={onConfirm} /> : null}
+      {open && unclearOpen ? (
+        <Text variant="caption" style={{ color: c.text.secondary }} testID={`${testID}-settle`}>
+          {t('reading.details.settleUnclear')}
+        </Text>
+      ) : null}
+      {open && !confirmInHeader ? <QuietConfirm testID={`${testID}-confirm`} label={t('reading.confirmDetails')} loading={busy} disabled={blocked} onPress={onConfirm} /> : null}
     </GlassCard>
   );
 }
@@ -176,6 +188,7 @@ export function ItemCard({ item, onOpen, caption }: { item: ReadingItem; onOpen:
             {subtitle}
           </Text>
         ) : null}
+        <FieldFlags item={item} />
         <View style={styles.cardFoot}>
           <ItemChip kind={chip} testID={`item-${item.id}-chip`} />
           {item.sourcePage ? (
@@ -186,6 +199,35 @@ export function ItemCard({ item, onOpen, caption }: { item: ReadingItem; onOpen:
         </View>
       </GlassCard>
     </Pressable>
+  );
+}
+
+const FLAG_LABEL: Record<string, StringKey> = {
+  medicineName: 'field.medicineName',
+  strength: 'field.strength',
+  amount: 'field.amount',
+  frequency: 'field.frequency',
+};
+
+/**
+ * DA-17 (rule 13): each key field the reading was unsure of, or did not read, on its own line, in amber with an icon and
+ * words: "Strength: 675 mg · Unsure — check this", "Amount each time: Not read — check this".
+ */
+function FieldFlags({ item }: { item: ReadingItem }) {
+  const { color: c } = useTheme();
+  const flags = fieldFlags(item);
+  if (flags.length === 0) return null;
+  return (
+    <View style={styles.itemCard} testID={`item-${item.id}-flags`}>
+      {flags.map((f) => (
+        <View key={f.key} style={styles.unclearLine} testID={`item-${item.id}-flag-${f.key}`}>
+          <Icon name="alert-circle-outline" size="sm" color={c.dose.notConfirmed.fg} />
+          <Text variant="caption" style={[styles.flex, { color: c.dose.notConfirmed.fg }]}>
+            {t(f.flag === 'unsure' ? 'reading.flag.unsure' : 'reading.flag.notRead', { field: t(FLAG_LABEL[f.key] ?? 'field.medicineName'), value: f.value ?? '—' })}
+          </Text>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -505,8 +547,11 @@ export function SectionNote({
   busy,
   onDecide,
   onAdd,
+  canAdd = true,
 }: {
   group: GroupDef;
+  /** False for a part nothing can be typed into (bill amounts, payment). */
+  canAdd?: boolean;
   required: boolean;
   view: SectionView;
   copy?: RequiredCopy;
@@ -521,8 +566,24 @@ export function SectionNote({
 
   if (!required) {
     if (view.kind === 'none') return <InlineNote testID={`group-${group.group}-none`} text={t('reading.section.none')} />;
-    if (view.kind === 'unreadable') return <InlineNote testID={`group-${group.group}-unreadable`} text={t('reading.section.unreadable')} />;
-    return null;
+    if (view.kind !== 'unreadable' && view.kind !== 'unable') return null;
+    // An optional part that could not be read can be marked Unable to Verify or typed in (T05-01); never "none".
+    return (
+      <GlassCard testID={`group-${group.group}-${view.kind}`} style={styles.card}>
+        <View style={styles.cardHead}>
+          <Icon name="alert-circle-outline" size="md" color={c.dose.notConfirmed.fg} />
+          <Text variant="bodyStrong" style={[styles.flex, { color: c.text.primary }]}>
+            {t(view.kind === 'unable' ? 'reading.section.unable' : 'reading.section.unreadable')}
+          </Text>
+        </View>
+        {view.kind === 'unreadable' ? <Button testID={`group-${group.group}-unable-btn`} label={t('reading.meds.unableBtn')} variant="secondary" loading={busy} fullWidth onPress={() => onDecide(group.group, 'unable')} /> : null}
+        {canAdd ? <Button testID={`group-${group.group}-add-it`} label={addLabel} variant="text" disabled={busy} fullWidth onPress={onAdd} /> : null}
+      </GlassCard>
+    );
+  }
+
+  if (view.kind === 'notRead') {
+    return <Button testID={`${testID}-add-by-hand`} label={t(`notread.addByHand.${copy}` as StringKey)} variant="secondary" disabled={busy} fullWidth onPress={onAdd} />;
   }
 
   // "None" only when the document clearly has none (RX-MAT-17); a section that could not be read never says it.

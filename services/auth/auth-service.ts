@@ -28,6 +28,8 @@ export interface UserSession {
   profileComplete?: boolean;
   /** Phone sessions: 'pending' until S03, A01 and A02 are finished (the gate keeps the flow up). */
   onboarding?: 'pending' | 'done';
+  /** DA-04: a new phone account is on S04 (health profile) and hasn't answered it yet; a reload comes back to it. */
+  onboardingStep?: 'S04';
   fullName?: string;
   patientProfileId: string;
   accessToken: string;
@@ -266,7 +268,7 @@ class AuthService {
 
   async login(email: string, password: string): Promise<UserSession> {
     const url = `${this.getBaseUrl()}/auth/login`;
-    const res = await fetch(url, {
+    const res = await fetchWithTimeout(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...appHeaders() },
       body: JSON.stringify({ email: email.trim(), password }),
@@ -296,7 +298,7 @@ class AuthService {
 
   async signup(email: string, password: string, fullName?: string): Promise<UserSession> {
     const url = `${this.getBaseUrl()}/auth/signup`;
-    const res = await fetch(url, {
+    const res = await fetchWithTimeout(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...appHeaders() },
       body: JSON.stringify({
@@ -385,6 +387,14 @@ class AuthService {
     const current = this.currentSession;
     if (!current) return;
     await this.saveSession({ ...current, onboarding: 'done' });
+  }
+
+  /** DA-04: marks (or clears) the sign-up step still to answer, so reopening the app comes back to it. */
+  async setOnboardingStep(step: 'S04' | null): Promise<void> {
+    const current = this.currentSession;
+    if (!current) return;
+    const { onboardingStep: _old, ...rest } = current;
+    await this.saveSession(step ? { ...rest, onboardingStep: step } : rest);
   }
 
   /** P01: the number changed on the server; this phone stays signed in on the new one. */
@@ -495,7 +505,7 @@ class AuthService {
     await cancelEverything();
     if (refreshToken) {
       // Best effort: sign-out never waits on, or fails because of, the server.
-      void fetch(`${this.getBaseUrl()}/auth/logout`, {
+      void fetchWithTimeout(`${this.getBaseUrl()}/auth/logout`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...appHeaders() },
         body: JSON.stringify({ refreshToken }),

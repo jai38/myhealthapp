@@ -20,6 +20,8 @@ export interface SettingsViewProps {
   onWeightUnit?: (unit: WeightPreference) => void;
   onAppearance: (appearance: AppearancePreference) => void;
   /** HM-01 H4: the Units screen for readings (weight, blood sugar, temperature). */
+  /** The units the person has set, "kg · mg/dL"; absent while unknown. */
+  unitsText?: string;
   onUnits?: () => void;
   /** PR-05: the Notifications row, with its second line (names setting, or amber when blocked). */
   notifications?: { subtitle: string; tone: 'plain' | 'amber'; onOpen: () => void };
@@ -40,7 +42,7 @@ export interface SettingsViewProps {
 
 const none = () => {};
 
-export function SettingsView({ preferences: p, onAppearance, onUnits, notifications, account, initialSection, onBack }: SettingsViewProps) {
+export function SettingsView({ preferences: p, onAppearance, onUnits, unitsText, notifications, account, initialSection, onBack }: SettingsViewProps) {
   const { color: c } = useTheme();
   const [dataY, setDataY] = useState<number | null>(null);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
@@ -49,7 +51,7 @@ export function SettingsView({ preferences: p, onAppearance, onUnits, notificati
       <View style={styles.group} testID="settings-group-preferences">
         <SectionLabel>{t('settings.groupPreferences')}</SectionLabel>
         <RowGroup testID="settings-preferences">
-          {onUnits ? <NavRow testID="settings-row-units" icon="swap-horizontal-outline" title={t('settings.units')} value={t('settings.unitsSubtitle')} onPress={onUnits} /> : null}
+          {onUnits ? <NavRow testID="settings-row-units" icon="swap-horizontal-outline" title={t('settings.units')} value={unitsText} onPress={onUnits} /> : null}
           {notifications ? (
             <NavRow testID="settings-row-notifications" icon="notifications-outline" title={t('settings.notifications')} subtitle={notifications.subtitle} subtitleTone={notifications.tone} onPress={notifications.onOpen} />
           ) : null}

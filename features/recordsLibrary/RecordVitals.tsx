@@ -4,6 +4,7 @@
 // the type (a vital's name is never mapped to a type by guess) and confirms. The reading is made by the server
 // as "Recorded by Dr …", dated at the checked visit date. Nothing is created without that tap (rule 10), the
 // patient id is never sent (rule 3), and no value is logged (rule 8).
+import { saveErrorText } from '../../services/api/save-error';
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
@@ -233,7 +234,7 @@ export function RecordVitals({ vitals, api = fromRecordApi, now = () => new Date
             ) : null}
             {notice?.kind === 'failed' ? (
               <Text variant="callout" style={{ color: c.text.error }} accessibilityRole="alert" testID="rec02-vital-failed">
-                {t('rec.vitals.failed')}
+                {saveErrorText('rec.vitals.failed')}
               </Text>
             ) : null}
           </View>

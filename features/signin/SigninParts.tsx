@@ -277,7 +277,7 @@ export function CheckRow({
   onToggle: () => void;
   /** The plain sentence: the screen reader name. */
   label: string;
-  /** The sentence as drawn, when it holds links (S01 Terms and Privacy, S03 "Learn how we use it"). */
+  /** The sentence as drawn, when it holds links (a LinkedSentence). */
   children?: React.ReactNode;
   testID?: string;
 }) {
@@ -289,37 +289,89 @@ export function CheckRow({
       accessibilityLabel={label}
       accessibilityState={{ checked }}
       onPress={onToggle}
-      style={styles.check}
+      style={[styles.check, children ? styles.checkLinks : null]}
     >
       <View
         style={[
           styles.box,
+          children ? styles.boxLinks : null,
           checked ? { backgroundColor: c.action.blue, borderColor: c.action.blue } : { borderColor: c.text.tertiary },
         ]}
       >
         {checked ? <Icon name="checkmark" size="sm" color={c.text.inverse} /> : null}
       </View>
-      <Text variant={large ? 'body' : 'caption'} style={[styles.checkText, { color: large ? c.text.primary : c.text.secondary }]}>
-        {children ?? label}
-      </Text>
+      {children ?? (
+        <Text variant={large ? 'body' : 'caption'} style={[styles.checkText, { color: large ? c.text.primary : c.text.secondary }]}>
+          {label}
+        </Text>
+      )}
     </Pressable>
   );
 }
 
-/** A word or two inside a sentence that opens a document: action blue, tappable (A-S01-02). Nested in a Text. */
-export function InlineLink({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) {
+export interface SentenceLink {
+  label: string;
+  onPress: () => void;
+  testID?: string;
+}
+
+/**
+ * A checkbox sentence holding document links (A-S01-02). The sentence is laid out word by word and each word of a link
+ * is pressable. A line holding a link is 44 high: the link's touch area is its own line box, with no hitSlop, so it
+ * never covers the words above or below, and a tap on any other word ticks the box (T09-07). It reads and wraps as one
+ * sentence; a screen reader hears each link once.
+ */
+export function LinkedSentence({ parts }: { parts: (string | SentenceLink)[] }) {
   const { color: c } = useTheme();
+  const words: { text: string; space: boolean; link?: SentenceLink; first?: boolean; after?: string }[] = [];
+  for (const part of parts) {
+    const link = typeof part === 'string' ? undefined : part;
+    let text = typeof part === 'string' ? part : part.label;
+    // Punctuation straight after a link stays on its line.
+    const stop = !link ? /^[.,]/.exec(text)?.[0] : undefined;
+    const last = words[words.length - 1];
+    if (stop && last?.link) {
+      last.after = stop;
+      last.space = false;
+      text = text.slice(1);
+    }
+    text.split(' ').filter(Boolean).forEach((word, i) => words.push({ text: word, space: true, link, first: i === 0 }));
+  }
   return (
-    <Text
-      testID={testID}
-      accessibilityRole="link"
-      accessibilityLabel={label}
-      onPress={onPress}
-      variant="caption"
-      style={{ color: c.text.link, fontWeight: '600', textDecorationLine: 'underline' }}
-    >
-      {label}
-    </Text>
+    <View style={styles.sentence}>
+      {words.map((w, i) => {
+        const space = w.space && i < words.length - 1 ? ' ' : '';
+        const link = w.link;
+        if (!link) {
+          return (
+            <Text key={i} variant="caption" style={[styles.word, { color: c.text.secondary }]}>
+              {w.text + space}
+            </Text>
+          );
+        }
+        // The underline runs on between the words of one link, and stops at its end.
+        const inside = words[i + 1]?.link === link;
+        return (
+          <Pressable
+            key={i}
+            testID={w.first ? link.testID : undefined}
+            accessible={w.first}
+            focusable={w.first}
+            accessibilityRole={w.first ? 'link' : undefined}
+            accessibilityLabel={w.first ? link.label : undefined}
+            onPress={link.onPress}
+            style={styles.wordLink}
+          >
+            <Text variant="caption" style={{ color: c.text.secondary }}>
+              <Text variant="caption" style={{ color: c.text.link, fontWeight: '600', textDecorationLine: 'underline' }}>
+                {w.text + (inside ? space : '')}
+              </Text>
+              {(w.after ?? '') + (inside ? '' : space)}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
@@ -413,7 +465,8 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   pill: { minHeight: size.touchMin, borderRadius: radius.full, paddingHorizontal: space.lg, paddingVertical: space.sm, flexDirection: 'row', gap: space.xs, alignItems: 'center', justifyContent: 'center' },
   pillFill: { alignSelf: 'stretch' },
-  pillGrow: { flex: 1 },
+  // Shares the row, but never narrower than its words: the row wraps instead (T11-12).
+  pillGrow: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
   pillFit: { alignSelf: 'center' },
   // One approach for every code-entry and sign-in screen: the content scrolls (it is never squeezed to fit
   // above the keyboard), and no child grows or shrinks to fill the page: each keeps its own size.
@@ -426,7 +479,7 @@ const styles = StyleSheet.create({
   backButton: { width: 44, height: 44, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
   lockup: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   heroIcon: { alignSelf: 'flex-start', width: 56, height: 56, borderRadius: 18, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginTop: space.sm },
-  labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  labelRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.sm },
   stepBar: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 28 },
   stepTrack: { flex: 1, height: 5, borderRadius: radius.full, overflow: 'hidden' },
   fieldWrap: { gap: space.xs, alignSelf: 'stretch' },
@@ -437,6 +490,13 @@ const styles = StyleSheet.create({
   check: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, minHeight: size.touchMin, paddingVertical: space.sm },
   box: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   checkText: { flex: 1 },
+  // Words sit at the top of their line, so the box stays level with the first one however tall that line is.
+  sentence: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start' },
+  word: { paddingTop: space.sm },
+  wordLink: { minHeight: size.touchMin, paddingTop: space.sm },
+  // The words bring their own top space, so the row gives its up and the box takes it.
+  checkLinks: { paddingTop: 0 },
+  boxLinks: { marginTop: space.sm },
   note: { flexDirection: 'row', gap: space.sm, padding: space.md, borderRadius: 14, alignItems: 'flex-start' },
   noteWords: { flex: 1, gap: 2 },
   link: { minHeight: size.touchMin, alignItems: 'center', justifyContent: 'center' },

@@ -1,5 +1,5 @@
-# T02 P0: fresh sign-up, Allow reminders -> Allow (PERM-002), back from Alarms & reminders without turning it on (PERM-007),
-# a new scheduled medicine has reminders on (PERM-011). Synthetic account in the lane block.
+# T02 run 3: fresh sign-up, Allow path. Where the Allow reminders step comes (T02-10), Allow (PERM-002), back from Android's
+# Alarms page without turning it on (PERM-007), what follows Create Your Account (T02-22), reminders on for a new medicine (PERM-011).
 appId: com.ayoreni.app.dev
 env:
   OTP: ${OTP}
@@ -11,98 +11,82 @@ env:
 - runFlow:
     file: signin.yaml
     env:
-      NUM: '9999900704'
+      NUM: "9999900705"
 - extendedWaitUntil:
     visible:
-      id: allow-reminders-allow|s03
+      id: "allow-reminders-allow|s03"
     timeout: 60000
 - takeScreenshot: p0-01-first-screen-after-code
-- assertVisible:
-    id: allow-reminders-notify
-    optional: true
-- assertVisible:
-    id: allow-reminders-alarm
-    optional: true
-- assertVisible:
-    id: allow-reminders-not-now
-    optional: true
-- tapOn:
-    id: allow-reminders-allow
-    optional: true
-- extendedWaitUntil:
-    visible: Allow
-    timeout: 15000
-    optional: true
-- takeScreenshot: p0-02-system-prompt
-- tapOn:
-    text: Allow
-    optional: true
-- extendedWaitUntil:
-    visible: Alarms & reminders|.*alarms and reminders.*|.*set alarms.*
-    timeout: 20000
-    optional: true
-- takeScreenshot: p0-03-after-allow-alarm-page
 - runFlow:
-    when:
-      visible: Alarms & reminders|.*alarms and reminders.*|.*set alarms.*
-    commands:
-    - back
-- extendedWaitUntil:
-    visible:
-      id: s03
-    timeout: 30000
-    optional: true
-- takeScreenshot: p0-04-after-allow-step
+    file: allow-step.yaml
+    env:
+      CHOICE: allow
+      P: p0-02-before-s03
 - runFlow:
     file: s03.yaml
     env:
-      NAME: Kiran Allow Test
-      P: p0
+      NAME: "Kiran Allow Test"
+      P: "p0"
 - extendedWaitUntil:
     visible:
-      id: s04|allow-reminders-allow
+      id: "s04|allow-reminders-allow|a01-not-now|a02-skip|tab-bar"
     timeout: 45000
-- takeScreenshot: p0-04b-after-s03
+- takeScreenshot: p0-03-first-screen-after-s03
+- runFlow:
+    file: allow-step.yaml
+    env:
+      CHOICE: allow
+      P: p0-04-after-s03
+- extendedWaitUntil:
+    visible:
+      id: "s04|a01-not-now|a02-skip|tab-bar"
+    timeout: 30000
+- takeScreenshot: p0-05-next-onboarding-step
 - runFlow: finish-onboarding.yaml
 - runFlow:
     file: add-med.yaml
     env:
-      MED: Testmed Allow
-      P: p0-05
+      MED: "Testmed Allow"
+      P: "p0-06"
 - tapOn:
-    id: tab-bar-medicines
+    id: "tab-bar-medicines"
     optional: true
 - tapOn:
-    text: Testmed Allow
+    text: "Testmed Allow"
     optional: true
 - extendedWaitUntil:
     visible:
-      id: med-detail-reminders-row|med-detail-reminders
+      id: "med-detail-reminders-row|med-detail-reminders"
     timeout: 20000
     optional: true
-- takeScreenshot: p0-06-med-detail
+- takeScreenshot: p0-07-med-detail
 - scrollUntilVisible:
     element:
-      id: med-detail-reminders-switch
+      id: "med-detail-reminders-switch"
     direction: DOWN
     optional: true
-- takeScreenshot: p0-07-med-detail-reminders
+- takeScreenshot: p0-08-med-detail-reminders
 - runFlow: home.yaml
-- takeScreenshot: p0-08-today
+- takeScreenshot: p0-09-today
 - tapOn:
-    id: tab-bar-profile
+    id: "tab-bar-profile"
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: "profile-row-settings"
+    direction: DOWN
     optional: true
 - tapOn:
-    id: profile-row-settings
+    id: "profile-row-settings"
     optional: true
 - tapOn:
-    id: settings-row-notifications
+    id: "settings-row-notifications"
     optional: true
 - extendedWaitUntil:
     visible:
-      id: pn-reminders
+      id: "pn-reminders"
     timeout: 20000
     optional: true
-- takeScreenshot: p0-09-settings-notifications
+- takeScreenshot: p0-10-settings-notifications
 - scroll
-- takeScreenshot: p0-10-settings-notifications-lower
+- takeScreenshot: p0-11-settings-notifications-lower

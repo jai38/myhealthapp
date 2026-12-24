@@ -20,7 +20,7 @@ import { EMPTY_DRAFT, SKIP_REASONS, buildDoseUpdate, canSave, latestTakenTime, m
 import type { DoseChoice, DoseUpdateDraft, TakenWhen } from './todayModel';
 
 export interface DoseUpdateSheetProps {
-  /** The dose to update, or null when the sheet is closed. Only canOpenDoseUpdate doses. */
+  /** The dose to update, or null when the sheet is closed. Only canOpenDoseUpdate or canRecordEarly doses. */
   dose: Dose | null;
   nowMs: number;
   offline: boolean;
@@ -134,6 +134,8 @@ export function DoseUpdateSheet({
   const time = shown ? shown.time : clock(dose.displayTime);
   const strength = (dose.strength ?? '').trim();
   const supplement = dose.kind === 'supplement';
+  // DA-11: an Upcoming dose recorded early: taken now or skipped; no "As scheduled" time (it is still ahead), no Missed.
+  const early = dose.status === 'UPCOMING';
 
   const choose = (choice: DoseChoice) => {
     setFailed(false);
@@ -203,6 +205,11 @@ export function DoseUpdateSheet({
           </View>
         </GlassCard>
 
+        {early ? (
+          <Text variant="callout" style={{ color: c.text.secondary }} testID="dose-update-early-note">
+            {t('doseUpdate.earlyNote', { time })}
+          </Text>
+        ) : null}
         <Text variant="title2" style={{ color: c.text.primary }}>
           {t('doseUpdate.question')}
         </Text>
@@ -214,7 +221,12 @@ export function DoseUpdateSheet({
             onPress={() => choose('took')}
           />
           {/* The follow-up sits directly under the answer it belongs to (A-S07-01). */}
-          {draft.choice === 'took' ? (
+          {draft.choice === 'took' && early ? (
+            <Text variant="callout" tabular style={{ color: c.text.secondary }} testID="dose-update-early-now">
+              {formatTime ? t('doseUpdate.earlyNowAt', { time: formatTime(new Date(nowMs)) }) : t('doseUpdate.earlyNow')}
+            </Text>
+          ) : null}
+          {draft.choice === 'took' && !early ? (
             <View style={styles.section} testID="dose-update-took-detail">
               <Overline>{t('doseUpdate.whenTitle')}</Overline>
               <WhenSegments
@@ -254,13 +266,15 @@ export function DoseUpdateSheet({
               />
             </View>
           ) : null}
-          <RadioOptionRow
-            testID="dose-update-missed"
-            label={t('doseUpdate.missed')}
-            detail={t('doseUpdate.missedDetail')}
-            selected={draft.choice === 'missed'}
-            onPress={() => choose('missed')}
-          />
+          {early ? null : (
+            <RadioOptionRow
+              testID="dose-update-missed"
+              label={t('doseUpdate.missed')}
+              detail={t('doseUpdate.missedDetail')}
+              selected={draft.choice === 'missed'}
+              onPress={() => choose('missed')}
+            />
+          )}
         </View>
 
         {failed ? (

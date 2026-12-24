@@ -104,7 +104,6 @@ export function NotificationRow({ row, busy = false, onOpen, onMenu, onAction, o
 
   const small = row.done;
   const tile = tileColors(toneFor(row.type, row.done), c);
-  const dim = small ? 0.7 : 1;
   const label = [row.unread ? t('nb.unread') : null, row.title, row.detail, row.time].filter(Boolean).join(', ');
 
   return (
@@ -121,7 +120,8 @@ export function NotificationRow({ row, busy = false, onOpen, onMenu, onAction, o
           !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.bg.divider },
           // The card behind is translucent: a row being swiped gets a solid fill so the red does not show through its words.
           dragging && { backgroundColor: c.bg.surface },
-          { opacity: dim, transform: [{ translateX: x }] },
+          // Done rows are told apart by their smaller, grey words and tick: no fading, which lost contrast (T11-09).
+          { transform: [{ translateX: x }] },
         ]}
       >
         {/* The unread dot sits at the left edge of the row (A-NB-02). */}

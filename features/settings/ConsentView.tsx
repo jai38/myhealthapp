@@ -2,7 +2,8 @@
 // the server gives them, never guessed), Withdraw, the AI reading switch (only when SHOW_AI_READING_SWITCH) and the phone's permissions with Open
 // Settings. Views only: the container owns the calls.
 import React from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { TouchSwitch } from '../../design/components/Inputs/TouchSwitch';
 import { Text } from '../../design/components/Foundations/Text';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
 import { PrimaryButton } from '../../design/components/Glass';
@@ -143,7 +144,7 @@ export function ConsentView(p: ConsentViewProps) {
                       {aiText}
                     </Text>
                   </View>
-                  <Switch
+                  <TouchSwitch
                     testID="consent-ai-switch"
                     accessibilityLabel={t('consentPrefs.aiReading')}
                     value={aiOn}

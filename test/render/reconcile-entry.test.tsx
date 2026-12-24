@@ -130,7 +130,7 @@ describe('Record detail', () => {
         <ConnectivityContext.Provider value={{ status: 'online', refresh: async () => {}, refreshing: false }}>
         <RecordDetailScreen
           id="rec-1"
-          api={fixtureHealthRecordsApi({ detail: { ...DETAIL_ONE_PAGE, saved, documentType: documentType as never, typeConfirmed: true } })}
+          api={fixtureHealthRecordsApi({ detail: { ...DETAIL_ONE_PAGE, readingStatus: 'read', saved, documentType: documentType as never, typeConfirmed: true } })}
           store={new PendingDeleteStore({ deleteRecord: vi.fn(async () => {}) }, 5000)}
           nav={{ back: () => {}, openReconcile }}
          

@@ -2,6 +2,8 @@
 // Conditions.tsx owns the data and the saves. Nothing is preselected: the person answers "Do you have it
 // now?" and "Did a doctor confirm it?" (rule 13), and Since is never prefilled. Save stays grey until
 // Name and both answers are given (AT-CON-18). A condition exists only after Save (rule 10).
+import { useHardwareBack } from '../shell/useHardwareBack';
+import { saveErrorText } from '../../services/api/save-error';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '../../design/components/Actions/Button';
@@ -66,6 +68,7 @@ export interface ConditionFormViewProps {
 }
 
 export function ConditionFormView(p: ConditionFormViewProps) {
+  useHardwareBack(p.onBack);
   const { color: c } = useTheme();
   const { draft } = p;
   const editing = draft.editingId !== null;
@@ -88,7 +91,7 @@ export function ConditionFormView(p: ConditionFormViewProps) {
         footer={
           <View style={styles.footer}>
             {p.refusal?.kind === 'private_not_shared' ? <ErrorNote testID="con-private-not-shared" body={t('con.privateNotShared')} /> : null}
-            {p.work === 'failed' && !listed ? <ErrorNote testID="con-save-failed" body={t('con.form.saveFailed')} /> : null}
+            {p.work === 'failed' && !listed ? <ErrorNote testID="con-save-failed" body={saveErrorText('con.form.saveFailed')} /> : null}
             {p.offline ? <InfoNote testID="con-form-offline" body={t('con.form.offline')} /> : null}
             <PrimaryButton testID="con-save" label={saving ? t('con.form.saving') : t('con.form.save')} onPress={p.onSave} disabled={!enabled} />
           </View>

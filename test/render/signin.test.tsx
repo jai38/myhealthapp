@@ -376,6 +376,35 @@ describe('S03 → S04 → A01', () => {
   });
 });
 
+// DA-04: reopening the app on S04 skipped it (the session only knew "onboarding pending", which resumed at A01).
+describe('DA-04: a reload on S04 comes back to S04', () => {
+  it('S03 marks S04 as the step still to answer; Continue on S04 clears it', async () => {
+    const { deps, auth } = makeDeps();
+    const setOnboardingStep = vi.fn(async () => {});
+    (auth as Record<string, unknown>).setOnboardingStep = setOnboardingStep;
+    await toS04(deps);
+    expect(setOnboardingStep).toHaveBeenCalledWith('S04');
+    await fireEvent.press(screen.getByTestId('s04-continue'));
+    await screen.findByTestId('a01-offer');
+    expect(setOnboardingStep).toHaveBeenLastCalledWith(null);
+  });
+
+  it('resuming a pending sign-up whose step is S04 opens S04, not the app lock offer', async () => {
+    const { deps, auth } = makeDeps();
+    auth.getSession.mockReturnValue({ accessToken: 'a', phone: '+919876543210', onboarding: 'pending', profileComplete: true, onboardingStep: 'S04' } as never);
+    await render(<SigninFlow deps={deps} resume />);
+    expect(await screen.findByTestId('s04')).toBeTruthy();
+    expect(screen.queryByTestId('a01-offer')).toBeNull();
+  });
+
+  it('without the S04 mark, resume still goes to the app lock offer (T3-27)', async () => {
+    const { deps, auth } = makeDeps();
+    auth.getSession.mockReturnValue({ accessToken: 'a', phone: '+919876543210', onboarding: 'pending', profileComplete: true } as never);
+    await render(<SigninFlow deps={deps} resume />);
+    expect(await screen.findByTestId('a01-offer')).toBeTruthy();
+  });
+});
+
 describe('S03 one consent, AI reading included', () => {
   async function fill(deps: Partial<SigninDeps>) {
     await toS02(deps);
@@ -393,7 +422,7 @@ describe('S03 one consent, AI reading included', () => {
     const { deps, client } = makeDeps();
     await fill(deps);
     expect(screen.queryByTestId('s03-ai')).toBeNull();
-    expect(screen.getByText(/including reading the documents I add with Google’s AI outside India/)).toBeTruthy();
+    expect(screen.getByTestId('s03-consent').props.accessibilityLabel).toMatch(/including reading the documents I add with Google’s AI outside India/);
     await fireEvent.press(screen.getByTestId('s03-continue'));
     await waitFor(() => expect(client.saveAccount).toHaveBeenCalled());
     expect(sentBody(client).healthDataConsentVersion).toBe('2026-12-health-data-v2');
@@ -779,7 +808,7 @@ describe('Release review A02 and A03', () => {
     for (const id of ['s01-terms-link', 's01-privacy-link']) {
       const link = screen.getByTestId(id);
       expect(link.props.accessibilityRole).toBe('link');
-      expect(JSON.stringify(link.props.style)).toContain('underline');
+      expect(link.queryAll((n) => JSON.stringify(n.props.style ?? null).includes('underline')).length).toBeGreaterThan(0);
     }
   });
 });

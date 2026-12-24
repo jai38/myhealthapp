@@ -77,6 +77,23 @@ export function canOpenDoseUpdate(d: Dose): boolean {
   return (d.status === 'DUE_NOW' || d.status === 'NOT_CONFIRMED') && d.entry === null;
 }
 
+/**
+ * DA-11: how long before its time an Upcoming dose can be recorded (taken early, or skipped on purpose).
+ * Two hours, as the devil's-advocate review suggested; the clinician sets the final window.
+ */
+export const EARLY_RECORD_WINDOW_MS = 2 * 60 * 60 * 1000;
+
+/**
+ * An Upcoming dose with no entry, due within EARLY_RECORD_WINDOW_MS: the person may say they already took it
+ * (recorded at the time they tap, never the scheduled time) or are skipping it. Never Missed: it is not due yet.
+ * Only the person's explicit tap records it (rule 14).
+ */
+export function canRecordEarly(d: Dose, nowMs: number): boolean {
+  if (d.status !== 'UPCOMING' || d.entry !== null) return false;
+  const at = Date.parse(d.scheduledAt);
+  return !Number.isNaN(at) && at > nowMs && at - nowMs <= EARLY_RECORD_WINDOW_MS;
+}
+
 /** The body for Mark as Taken: the dose, and no time, so the server logs now. */
 export function markTakenBody(d: Dose): IntakeBody {
   return { status: 'taken', scheduledDate: d.scheduledDate, scheduledTime: d.scheduledTime };
@@ -267,6 +284,13 @@ export function latestTakenTime(nowMs: number): Date {
 export function buildDoseUpdate(draft: DoseUpdateDraft, dose: Dose, nowMs: number): IntakeBody | null {
   if (!canSave(draft)) return null;
   const named = { scheduledDate: dose.scheduledDate, scheduledTime: dose.scheduledTime };
+  // DA-11: an Upcoming dose recorded early. Taken is logged at the time of the tap (now), never the scheduled time,
+  // which is still ahead; a dose not yet due can't be Missed.
+  if (dose.status === 'UPCOMING') {
+    if (draft.choice === 'took') return { status: 'taken', ...named, actualAt: new Date(nowMs).toISOString() };
+    if (draft.choice === 'skipped') return draft.reason ? { status: 'skipped', ...named, skipReason: draft.reason } : { status: 'skipped', ...named };
+    return null;
+  }
   switch (draft.choice) {
     case 'took': {
       const chosenMs =
@@ -393,4 +417,19 @@ export function advanceStatuses(today: Today, nowMs: number): Today {
 /** The doses (by doseKey) that have an update waiting to send. */
 export function unsentDoseKeys(items: readonly QueuedDose[]): Set<string> {
   return new Set(items.map((i) => doseKey(i)));
+}
+
+// ---- DA-09: one notice card at a time ----------------------------------------------------------------
+
+export type TodayNoticeCard = 'reminders' | 'scheduleBack' | 'recovery';
+
+/**
+ * Today answers "what do I take now?" first: at most one notice card, shown under the doses. The most urgent wins:
+ * reminders that can't reach this phone, then reminders to turn back on, then saving a recovery code.
+ */
+export function pickTodayNotice(shown: { reminders: boolean; scheduleBack: boolean; recovery: boolean }): TodayNoticeCard | null {
+  if (shown.reminders) return 'reminders';
+  if (shown.scheduleBack) return 'scheduleBack';
+  if (shown.recovery) return 'recovery';
+  return null;
 }

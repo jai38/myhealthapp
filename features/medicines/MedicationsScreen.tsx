@@ -1,5 +1,6 @@
 // M01 container: loads the tab from GET /courses, keeps the filter, tab and search, and sends each
 // row and Add choice to its route. Writes nothing. Nothing here logs medicine names (rule 8).
+import { profilePauses } from '../../services/account/pauses';
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { UndoToast } from '../../design/components/Actions/UndoToast';
@@ -8,7 +9,6 @@ import { t } from '../../design/strings';
 import { medicinesApi, type MedicinesApi } from '../../services/medicines/medicines-service';
 import type { Course, CourseList, CourseTab, KindFilter } from '../../services/medicines/medicine-types';
 import { authService } from '../../services/auth/auth-service';
-import { accountSecurity } from '../../services/auth/account-security-client';
 import type { AccountPause } from '../../services/auth/phone-auth-client';
 import { courseListCache } from '../../services/medicines/course-list-cache';
 import { useConnectivity } from '../../services/network/useConnectivity';
@@ -54,7 +54,7 @@ export function MedicationsContainer({
   notices = medicineNotice,
   now = systemNow,
   initialTab = 'scheduled',
-  pausesApi = () => accountSecurity.pauses(),
+  pausesApi = () => profilePauses(),
 }: {
   nav: MedicinesNav;
   api?: Pick<MedicinesApi, 'listCourses' | 'deleteCourse'>;

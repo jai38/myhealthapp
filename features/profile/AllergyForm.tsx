@@ -1,6 +1,8 @@
 // PR-02 Screen C (add or edit an entry) and the one-reaction form (Plan v2 Phase 7 T3). Views only:
 // the container in Allergies.tsx owns the data and the saves. Nothing is preselected: the person
 // chooses what kind and how sure (rule 13), and a reaction's date stays empty unless they give it.
+import { useHardwareBack } from '../shell/useHardwareBack';
+import { saveErrorText } from '../../services/api/save-error';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '../../design/components/Actions/Button';
@@ -152,6 +154,7 @@ export interface AllergyFormViewProps {
 }
 
 export function AllergyFormView(p: AllergyFormViewProps) {
+  useHardwareBack(p.onBack);
   const { color: c } = useTheme();
   const { draft } = p;
   const editing = draft.editingId !== null;
@@ -173,7 +176,7 @@ export function AllergyFormView(p: AllergyFormViewProps) {
         onBack={p.onBack}
         footer={
           <View style={styles.footer}>
-            {p.work === 'failed' && !listed ? <ErrorNote testID="allergy-save-failed" body={t('pr2.form.saveFailed')} /> : null}
+            {p.work === 'failed' && !listed ? <ErrorNote testID="allergy-save-failed" body={saveErrorText('pr2.form.saveFailed')} /> : null}
             {p.offline ? <InfoNote testID="allergy-offline" body={t('pr2.form.offline')} /> : null}
             {missing ? (
               <Text variant="caption" style={{ color: c.text.secondary }} testID="allergy-missing">
@@ -358,6 +361,7 @@ export interface ReactionFormViewProps {
 }
 
 export function ReactionFormView(p: ReactionFormViewProps) {
+  useHardwareBack(p.onBack);
   const { color: c } = useTheme();
   const editing = p.draft.id !== null;
   const saving = p.work === 'saving';
@@ -370,7 +374,7 @@ export function ReactionFormView(p: ReactionFormViewProps) {
         onBack={p.onBack}
         footer={
           <View style={styles.footer}>
-            {p.work === 'failed' ? <ErrorNote testID="reaction-save-failed" body={t('pr2.rx.failed')} /> : null}
+            {p.work === 'failed' ? <ErrorNote testID="reaction-save-failed" body={saveErrorText('pr2.rx.failed')} /> : null}
             {p.offline ? <InfoNote testID="reaction-offline" body={t('pr2.form.offline')} /> : null}
             {!reactionHasContent(p.draft) ? (
               <Text variant="caption" style={{ color: c.text.secondary }} testID="reaction-empty">
@@ -403,7 +407,7 @@ export function ReactionFormView(p: ReactionFormViewProps) {
         visible={p.deleteOpen}
         testID="reaction-delete-dialog"
         title={t('pr2.rx.delete') + '?'}
-        body={p.deleteFailed ? t('pr2.rx.deleteFailed') : undefined}
+        body={p.deleteFailed ? saveErrorText('pr2.rx.deleteFailed') : undefined}
         primaryLabel={p.deleting ? t('pr2.removing') : t('pr2.removeConfirm')}
         onPrimary={p.onConfirmDelete}
         secondaryLabel={t('common.cancel')}

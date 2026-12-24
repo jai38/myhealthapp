@@ -23,9 +23,14 @@ env:
     id: "s01-number"
 - inputText: "9999900001"
 - hideKeyboard
+# The box itself: the row's centre is inside the Terms link's touch area (just under its words), which opens the Terms.
 - tapOn:
     id: "s01-terms"
+    point: "3%,50%"
 - takeScreenshot: 02-s01-filled
+- assertVisible:
+    id: "s01-continue"
+    enabled: true
 - tapOn:
     id: "s01-continue"
 - extendedWaitUntil:
@@ -52,9 +57,7 @@ env:
       visible: "isn't responding"
     commands:
       - tapOn: "Wait"
-- takeScreenshot: 03-s02-code
-# The code field is a hidden input that focuses itself; type straight into it.
-- inputText: ${OTP}
+- runFlow: enter-code.yaml
 - runFlow:
     when:
       visible:

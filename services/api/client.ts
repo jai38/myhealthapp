@@ -1,6 +1,6 @@
 import { z, ZodSchema } from 'zod';
 import { fetchWithTimeout } from './fetchWithTimeout';
-import { retryThrottled, THROTTLED } from './throttle';
+import { noteRefusal, noteThrottled, retryThrottled, THROTTLED } from './throttle';
 import { sharedReads, type SharedReads } from './shared-read';
 import { t } from '../../design/strings';
 import { CONSENT_REQUIRED, reportConsentRequired } from '../consent/consentSignal';
@@ -178,6 +178,8 @@ export class ApiClient {
       throw new ApiError(401, 'UNAUTHORIZED', t('api.sessionExpired'));
     }
 
+    noteThrottled(response.status);
+
     let json: unknown;
     try {
       json = await response.json();
@@ -196,6 +198,7 @@ export class ApiClient {
       };
       // A 429 still without a code after the retries is the gateway's (see throttle.ts).
       const code = errorPayload?.error?.code || (response.status === 429 ? THROTTLED : 'UNKNOWN_ERROR');
+      noteRefusal(code);
       const message =
         code === THROTTLED ? t('api.throttled') : errorPayload?.error?.message || `Request failed with status ${response.status}`;
       // 426 and 503 MAINTENANCE put the whole app behind its gate screen (D11, ED-01 §2, §3).

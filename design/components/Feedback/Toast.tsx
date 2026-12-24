@@ -6,6 +6,7 @@ import { elevation, radius, space } from '../../tokens';
 import { useTheme } from '../../theme';
 import { TOAST_DURATION_MS } from './feedbackStyle';
 import { useKeyboardHeight } from '../../useKeyboardHeight';
+import { useTabBarClearance } from '../Navigation/TabBarClearance';
 
 export interface ToastProps {
   message: string;
@@ -21,6 +22,8 @@ export function Toast({ message, visible, onHide, testID }: ToastProps) {
   const toastBg = name === 'light' ? c.text.primary : c.bg.surface;
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
+  // On a tab screen it sits above the floating tab bar, as UndoToast does (T11-14).
+  const clearance = useTabBarClearance();
 
   // Keep the latest callback in a ref so a parent re-render does not restart the timer.
   const hideRef = useRef(onHide);
@@ -39,7 +42,7 @@ export function Toast({ message, visible, onHide, testID }: ToastProps) {
       testID={testID}
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
-      style={[styles.toast, elevation.raised, { bottom: (keyboard > 0 ? keyboard : insets.bottom) + space.lg, backgroundColor: toastBg, borderColor: c.bg.glassEdge }]}
+      style={[styles.toast, elevation.raised, { bottom: keyboard > 0 ? keyboard + space.lg : clearance > 0 ? clearance - space.sm : insets.bottom + space.lg, backgroundColor: toastBg, borderColor: c.bg.glassEdge }]}
     >
       <Text variant="body" tone="inverse" testID={testID && `${testID}-message`}>
         {message}

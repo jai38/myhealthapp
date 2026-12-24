@@ -58,6 +58,8 @@ export function HealthProfileFlow({ mode, onDone, onBack, store = healthProfileS
   const [adding, setAdding] = useState(false);
   const [allergySave, setAllergySave] = useState<AllergySaveStatus>('idle');
   const [unsavedAllergy, setUnsavedAllergy] = useState(false);
+  // DA-04: "Yes, I have known allergies" with none saved is never dropped silently: Continue asks for one.
+  const [needAllergy, setNeedAllergy] = useState(false);
   const [confirmingRemoveId, setConfirmingRemoveId] = useState<string | null>(null);
   const [removeFailed, setRemoveFailed] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
@@ -104,6 +106,7 @@ export function HealthProfileFlow({ mode, onDone, onBack, store = healthProfileS
     touched.current = true;
     setDraft(next);
     setUnsavedAllergy(false);
+    setNeedAllergy(false);
     if (allergySave === 'failed') setAllergySave('idle');
   };
 
@@ -162,6 +165,10 @@ export function HealthProfileFlow({ mode, onDone, onBack, store = healthProfileS
       setUnsavedAllergy(true);
       return;
     }
+    if (form.allergyStatus === 'HAS_ALLERGIES' && allergies.length === 0) {
+      setNeedAllergy(true);
+      return;
+    }
     const patch = profilePatch(form, saved);
     if (isEmptyPatch(patch)) return finish(saved);
     setStatus('saving');
@@ -208,6 +215,7 @@ export function HealthProfileFlow({ mode, onDone, onBack, store = healthProfileS
       onChange={(next) => {
         touched.current = true;
         setForm(next);
+        if (next.allergyStatus !== 'HAS_ALLERGIES') setNeedAllergy(false);
         if (status === 'saveFailed') setStatus('idle');
       }}
       visible={visibleItems(mode === 'missing' ? 'missing' : 'all', missing)}
@@ -232,6 +240,7 @@ export function HealthProfileFlow({ mode, onDone, onBack, store = healthProfileS
       }}
       allergySave={allergySave}
       unsavedAllergy={unsavedAllergy}
+      needAllergy={needAllergy}
       onEditAllergy={(a) => {
         touched.current = true;
         setDraft(draftFromAllergy(a));

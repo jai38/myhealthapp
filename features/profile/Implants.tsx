@@ -7,6 +7,10 @@
 // Suggestions (D16): "Your hospital record mentions 1 implant · Review" lists what a checked hospital record
 // says, as written, each with Add or This Isn't an Implant. Nothing is added without a tap (rule 10); where in
 // the body and the date are never prefilled (rule 13). Taking one out asks "When?", optional.
+import { useHardwareBack } from '../shell/useHardwareBack';
+import { saveErrorText } from '../../services/api/save-error';
+import { useCanWrite } from '../family/CurrentProfileProvider';
+import { ViewOnlyNote } from '../family/ViewOnlyGate';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
@@ -91,6 +95,7 @@ export function ImplantsView(p: ImplantsViewProps) {
     const masked = maskSerial(i.serialNumber);
     return masked === null ? null : t('pr3.serialMasked', { serial: masked });
   };
+  const canWrite = useCanWrite();
   return (
     <DetailLayout testID="implants" title={t('pr3.implantsTitle')} lead={t('pr3.implantsLead')} onBack={p.onBack}>
       {stale ? <StaleNote onRetry={p.onRetry} /> : null}
@@ -112,13 +117,13 @@ export function ImplantsView(p: ImplantsViewProps) {
                   testID={`implant-${i.id}`}
                   title={i.name}
                   subtitle={[implantLine(i), serialLine(i)].filter(Boolean).join('\n')}
-                  onPress={() => p.onEdit(i)}
+                  onPress={() => (canWrite ? p.onEdit(i) : undefined)}
                 />
               ))}
             </RowGroup>
           )}
-          <AddBar testID="implants-add" label={t('pr3.implantsAdd')} onPress={p.onAdd} />
-          {p.suggestions && p.suggestions.count > 0 ? (
+          {canWrite ? <AddBar testID="implants-add" label={t('pr3.implantsAdd')} onPress={p.onAdd} /> : <ViewOnlyNote />}
+          {canWrite && p.suggestions && p.suggestions.count > 0 ? (
             <GlassCard testID="implants-suggest">
               <View style={styles.suggestRow}>
                 <Text variant="bodyStrong" style={[styles.suggestText, { color: c.text.primary }]} testID="implants-suggest-text">
@@ -139,7 +144,7 @@ export function ImplantsView(p: ImplantsViewProps) {
               {removedOpen ? (
                 <>
                   <SectionLabel>{t('pr3.removedTitle')}</SectionLabel>
-                  {p.restoreFailed ? <ErrorNote testID="implants-restore-failed" body={t('pr3.restoreFailed')} /> : null}
+                  {p.restoreFailed ? <ErrorNote testID="implants-restore-failed" body={saveErrorText('pr3.restoreFailed')} /> : null}
                   <GlassCard padding={0} style={styles.removedCard}>
                     {p.list.removed.map((i) => (
                       <View key={i.id} style={styles.removedRow} testID={`implant-removed-${i.id}`}>
@@ -151,7 +156,7 @@ export function ImplantsView(p: ImplantsViewProps) {
                             {i.removalReason === 'TAKEN_OUT' ? takenOutText(i) : i.removalReason ? t(REASON_KEYS[i.removalReason]) : t('pr3.reason.none')}
                           </Text>
                         </View>
-                        <LinkButton testID={`implant-restore-${i.id}`} label={t('pr3.restore')} onPress={() => p.onRestore(i)} />
+                        {canWrite ? <LinkButton testID={`implant-restore-${i.id}`} label={t('pr3.restore')} onPress={() => p.onRestore(i)} /> : null}
                       </View>
                     ))}
                   </GlassCard>
@@ -195,6 +200,7 @@ export interface ImplantFormViewProps {
 }
 
 export function ImplantFormView(p: ImplantFormViewProps) {
+  useHardwareBack(p.onBack);
   const { color: c } = useTheme();
   const { draft } = p;
   const editing = draft.editingId !== null;
@@ -221,7 +227,7 @@ export function ImplantFormView(p: ImplantFormViewProps) {
         onBack={p.onBack}
         footer={
           <View style={styles.footer}>
-            {p.work === 'failed' ? <ErrorNote testID="implant-save-failed" body={t('pr3.saveFailed')} /> : null}
+            {p.work === 'failed' ? <ErrorNote testID="implant-save-failed" body={saveErrorText('pr3.saveFailed')} /> : null}
             <PrimaryButton testID="implant-save" label={saving ? t('s04.savingAllergy') : t('pr3.save')} onPress={p.onSave} disabled={!canSaveImplant(draft) || saving} />
           </View>
         }
@@ -366,7 +372,7 @@ export function ImplantFormView(p: ImplantFormViewProps) {
           <Text variant="caption" style={{ color: c.text.secondary }}>
             {t('pr3.removeKept')}
           </Text>
-          {p.removeWork === 'failed' ? <ErrorNote testID="implant-remove-failed" body={t('pr3.removeFailed')} /> : null}
+          {p.removeWork === 'failed' ? <ErrorNote testID="implant-remove-failed" body={saveErrorText('pr3.removeFailed')} /> : null}
         </View>
       </BottomSheet>
     </>
@@ -414,6 +420,7 @@ function SuggestionCard({ s, busy, children }: { s: ImplantSuggestion; busy: boo
 }
 
 export function ImplantSuggestionsView(p: ImplantSuggestionsViewProps) {
+  useHardwareBack(p.onBack);
   const waiting = p.data?.suggestions ?? [];
   const dismissed = p.data?.dismissed ?? [];
   return (

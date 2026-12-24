@@ -1,6 +1,7 @@
 // The sheets on a condition's detail (Plan v2 Phase 9 T8): Link a Record, Link a Medicine, and Merge
 // with another condition. Views only: useDetailLinking runs them. Plain words; a link is information
 // only and Ayoreni never suggests which medicine treats what (CON-OD-4).
+import { saveErrorText } from '../../services/api/save-error';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '../../design/components/Actions/Button';
@@ -89,7 +90,7 @@ function Picker<T extends { id: string }>({
             })}
           </RowGroup>
         )}
-        {view.failed ? <ErrorNote testID={`${testID}-failed`} body={t('con.link.failed')} /> : null}
+        {view.failed ? <ErrorNote testID={`${testID}-failed`} body={saveErrorText('con.link.failed')} /> : null}
         <Button testID={`${testID}-cancel`} label={t('common.cancel')} variant="secondary" fullWidth onPress={onClose} />
       </View>
     </BottomSheet>
@@ -182,7 +183,7 @@ export function LinkSheets({ l }: { l: DetailLinking }) {
               ) : null}
             </View>
           ) : null}
-          {m.failed ? <ErrorNote testID="con-merge-failed" body={t('con.merge.failed')} /> : null}
+          {m.failed ? <ErrorNote testID="con-merge-failed" body={saveErrorText('con.merge.failed')} /> : null}
           <Button
             testID="con-merge-confirm-button"
             label={m.working ? t('con.merge.merging') : t('con.merge.confirm')}
