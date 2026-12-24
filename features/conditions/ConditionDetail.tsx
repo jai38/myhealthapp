@@ -3,6 +3,7 @@
 // Nothing here diagnoses, explains, grades or advises. Wordings are shown exactly as written.
 // T8 adds Link a Record, Link a Medicine, Merge with Undo, and the See on Timeline button (shown only once
 // the timeline screen exists).
+import { useHardwareBack } from '../shell/useHardwareBack';
 import { saveErrorText } from '../../services/api/save-error';
 import { useCanWrite } from '../family/CurrentProfileProvider';
 import { ViewOnlyNote } from '../family/ViewOnlyGate';
@@ -94,6 +95,7 @@ export interface ConditionDetailViewProps {
 }
 
 export function ConditionDetailView(p: ConditionDetailViewProps) {
+  useHardwareBack(p.onBack);
   const { color: c } = useTheme();
   const d = p.detail;
   return (

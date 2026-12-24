@@ -1,9 +1,10 @@
 // "Add an item we missed" (S-RX-03 §6): the person types a line from the original. The line is
 // marked as added by the person, and the main field can't be empty, so no placeholder row is ever
 // sent (D5, B4).
-import React, { useState } from 'react';
+import { Dialog } from '../../design/components/Containers/Dialog';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { BottomSheet } from '../../design/components/Containers/BottomSheet';
+import { BottomSheet, SheetActions } from '../../design/components/Containers/BottomSheet';
 import { SegmentedControl } from '../../design/components/Containers/SegmentedControl';
 import { Button } from '../../design/components/Actions/Button';
 import { TextField } from '../../design/components/Inputs/TextField';
@@ -28,14 +29,34 @@ export interface AddItemSheetProps {
 }
 
 export function AddItemSheet(p: AddItemSheetProps) {
+  // Typed words are never dropped without asking: Back, the ✕ and the backdrop all come here (T10-02).
+  const [typed, setTyped] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const close = () => (typed ? setAsking(true) : p.onClose());
+  const discard = () => {
+    setAsking(false);
+    setTyped(false);
+    p.onClose();
+  };
   return (
-    <BottomSheet visible={p.group !== null} onClose={p.onClose} title={t('reading.addsheet.title')} testID="add-sheet">
-      {p.group ? <AddBody key={`${p.group.group}:${p.section ?? ''}:${p.initial ? 'p' : ''}`} {...p} group={p.group} /> : null}
+    <BottomSheet visible={p.group !== null} onClose={close} title={t('reading.addsheet.title')} testID="add-sheet">
+      {p.group ? <AddBody key={`${p.group.group}:${p.section ?? ''}:${p.initial ? 'p' : ''}`} {...p} group={p.group} onTyped={setTyped} /> : null}
+      <Dialog
+        visible={asking && p.group !== null}
+        testID="discard-changes"
+        title={t('form.discard.title')}
+        body={t('form.discard.body')}
+        primaryLabel={t('form.discard.keep')}
+        onPrimary={() => setAsking(false)}
+        secondaryLabel={t('form.discard.confirm')}
+        onSecondary={discard}
+        onClose={() => setAsking(false)}
+      />
     </BottomSheet>
   );
 }
 
-function AddBody({ group, section, initial, busy, error, onAdd }: AddItemSheetProps & { group: GroupDef }) {
+function AddBody({ group, section, initial, busy, error, onAdd, onTyped }: AddItemSheetProps & { group: GroupDef; onTyped: (typed: boolean) => void }) {
   const { color: c } = useTheme();
   const [kind, setKind] = useState(initial?.kind ?? group.kinds[0]!.kind);
   const [values, setValues] = useState<Record<string, string>>(initial?.values ?? {});
@@ -45,6 +66,13 @@ function AddBody({ group, section, initial, busy, error, onAdd }: AddItemSheetPr
   // Every field the kind needs, and a date the person types for a separate result (never copied).
   const missing = [def.mainField, ...(def.alsoRequired ?? []), ...(initial?.requireDate ? [initial.requireDate] : [])].filter((key) => (values[key] ?? '').trim() === '');
   const missingDef = def.fields.find((f) => f.key === missing[0]);
+
+  const dirty = Object.entries(values).some(([key, v]) => v.trim() !== (initial?.values[key] ?? '').trim());
+  useEffect(() => {
+    onTyped(dirty);
+  }, [dirty, onTyped]);
+  // Added (or closed by the screen): the next sheet starts clean.
+  useEffect(() => () => onTyped(false), [onTyped]);
 
   const submit = () => {
     const fields: Record<string, string> = {};
@@ -82,7 +110,10 @@ function AddBody({ group, section, initial, busy, error, onAdd }: AddItemSheetPr
         </Text>
       ) : null}
       {error ? <InlineNote testID="add-sheet-error" tone="error" icon="warning-outline" text={error} /> : null}
-      <Button testID="add-sheet-save" label={t('reading.addsheet.save')} loading={busy} disabled={main === '' || missing.length > 0} fullWidth onPress={submit} />
+      {/* Pinned under the fields, so the keyboard never hides it (T10-05). */}
+      <SheetActions>
+        <Button testID="add-sheet-save" label={t('reading.addsheet.save')} loading={busy} disabled={main === '' || missing.length > 0} fullWidth onPress={submit} />
+      </SheetActions>
     </View>
   );
 }

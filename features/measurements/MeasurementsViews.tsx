@@ -1,5 +1,7 @@
 // HM-01 H1 (readings by type) and H2 (one type: the chart and its history). Views only; the container
 // is Measurements.tsx. Nothing here says high, low or normal, and no colour is chosen from a value.
+import { useCrampedRow } from '../../design/useFontScale';
+import { useHardwareBack } from '../shell/useHardwareBack';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SegmentedControl } from '../../design/components/Containers/SegmentedControl';
@@ -13,7 +15,6 @@ import { t } from '../../design/strings';
 import { ErrorNote, LinkButton } from '../signin/SigninParts';
 import { DetailLayout, EmptyBlock, LoadFailed, LoadingBlock, RowGroup, SectionLabel, StaleNote } from '../profile/ProfileParts';
 import type { History, MeasurementsList, Range, Reading, ReadingType, Units } from '../../services/measurements/measurements-types';
-import { useTabBarClearance } from '../../design/components/Navigation/TabBarClearance';
 import { ReadingChart } from './ReadingChart';
 import { DetailsSheet, ReadingRow, TypeIcon, type DetailsSheetProps } from './MeasurementsParts';
 import { buildChart } from './chartModel';
@@ -39,12 +40,11 @@ const RANGE_LABELS: Record<Range, 'hm.detail.chartRange1M' | 'hm.detail.chartRan
   ALL: 'hm.detail.chartRangeAll',
 };
 
-/** "+ Add Reading", floating at the right above the tab bar (board HM list). */
+/** "+ Add Reading", at the right under the readings. It scrolls with them: a fixed footer squeezed the list (T10-03). */
 function AddReadingPill({ onPress }: { onPress: () => void }) {
   const { color: c, shadow } = useTheme();
-  const clearance = useTabBarClearance();
   return (
-    <View style={[styles.pillWrap, { paddingBottom: clearance > 0 ? clearance : space.lg }]} pointerEvents="box-none">
+    <View style={styles.pillWrap}>
       <Pressable
         testID="hm-add"
         accessibilityRole="button"
@@ -79,13 +79,13 @@ export interface ListViewProps {
 
 export function MeasurementsListView(p: ListViewProps) {
   const { color: c } = useTheme();
+  const cramped = useCrampedRow();
   const stale = p.failed && p.list !== null;
   return (
     <DetailLayout
       testID="hm-list"
       title={t('hm.title')}
       onBack={p.onBack}
-      footer={p.list && p.list.types.length > 0 ? <AddReadingPill onPress={p.onAdd} /> : undefined}
     >
       {p.offline && p.list !== null ? (
         <Text variant="caption" style={{ color: c.text.secondary }} testID="hm-offline">
@@ -125,9 +125,9 @@ export function MeasurementsListView(p: ListViewProps) {
                     onPress={() => p.onOpenType(row.type)}
                   >
                     <GlassCard padding={space.md}>
-                      <View style={styles.card}>
+                      <View style={[styles.card, cramped && styles.cardStacked]}>
                         <TypeIcon type={row.type} />
-                        <View style={styles.cardText}>
+                        <View style={cramped ? styles.cardTextFull : styles.cardText}>
                           <Text variant="bodyStrong" style={{ color: c.text.primary }}>
                             {typeTitle(row.latest)}
                           </Text>
@@ -140,7 +140,7 @@ export function MeasurementsListView(p: ListViewProps) {
                         </View>
                         {/* The value and its unit at the right, as on the board (HM list). */}
                         <View style={styles.valueCol}>
-                          <Text variant="title3" tabular align="right" style={{ color: c.text.primary }} testID={`hm-type-${row.type}-value`}>
+                          <Text variant="title3" tabular align={cramped ? 'left' : 'right'} style={{ color: c.text.primary }} testID={`hm-type-${row.type}-value`}>
                             {valueText(row.latest)}
                           </Text>
                         </View>
@@ -149,6 +149,7 @@ export function MeasurementsListView(p: ListViewProps) {
                   </Pressable>
                 ))}
               </View>
+              <AddReadingPill onPress={p.onAdd} />
             </>
           )}
           {p.labSection ?? null}
@@ -191,6 +192,7 @@ export interface TypeViewProps {
 }
 
 export function MeasurementTypeView(p: TypeViewProps) {
+  useHardwareBack(p.onBack);
   const { color: c } = useTheme();
   const visible = (r: Reading) => !p.hiddenIds.has(r.id);
   const list = (p.history?.readings ?? []).filter(visible);
@@ -320,8 +322,10 @@ const styles = StyleSheet.create({
   cards: { gap: space.md },
   card: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   cardText: { flex: 1, minWidth: 0, gap: 2 },
+  cardStacked: { flexDirection: 'column', alignItems: 'flex-start' },
+  cardTextFull: { alignSelf: 'stretch', gap: 2 },
   valueCol: { maxWidth: 130, alignItems: 'flex-end' },
-  pillWrap: { alignItems: 'flex-end', paddingHorizontal: space.lg, paddingTop: space.sm },
+  pillWrap: { alignItems: 'flex-end' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, paddingHorizontal: space.xl, borderRadius: 9999 },
   chartBlock: { gap: space.sm },
   timing: { gap: space.xs },

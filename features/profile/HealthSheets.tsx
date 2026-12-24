@@ -214,7 +214,7 @@ export function BloodGroupSheet({ visible, profile, now = new Date(), status, on
           { backgroundColor: selected ? c.bg.tintBlue : c.bg.surface, borderColor: selected ? c.action.blue : c.bg.divider },
         ]}
       >
-        <Text variant="bodyStrong" numberOfLines={1} style={{ color: selected ? c.action.blue : c.text.primary }}>
+        <Text variant="bodyStrong" numberOfLines={1} style={{ color: selected ? c.text.link : c.text.primary }}>
           {label}
         </Text>
       </Pressable>
