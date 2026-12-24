@@ -63,3 +63,7 @@ appId: com.ayoreni.app.dev
     timeout: 45000
 - takeScreenshot: ${N}-signed-in
 - runFlow: ../maestro/allow-screenshots.yaml
+- tapOn:
+    id: "tab-bar-today"
+    optional: true
+- takeScreenshot: ${N}-today-after-allowing-screenshots
