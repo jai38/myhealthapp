@@ -65,7 +65,13 @@ describe('device check: failure capture', () => {
     const saved = script.split('\n').filter((line) => / >>? "?(\$out|screens)\//.test(line) && !line.includes('screencap') && !/settings get|wm size|wm density|uimode/.test(line) && !line.startsWith('echo '));
     expect(saved.length).toBeGreaterThanOrEqual(6);
     for (const line of saved) expect(line).toContain('| scrub >');
-    expect(workflow).toContain("! -name 'device-logcat.txt'");
+    // Captures go through redact.py, which drops Maestro's device log, then the code guard, then a one-day artifact;
+    // nothing is attached to a release (the repository is public).
+    expect(workflow).toContain('python3 -I e2e/scripts/redact.py build screens upload');
+    expect(read('e2e/scripts/redact.py')).toContain("name == 'device-logcat.txt'");
+    expect(workflow).toContain('bash e2e/scripts/assert-no-code.sh upload');
+    expect(workflow).toContain('retention-days: 1');
+    expect(workflow).not.toMatch(/gh release (upload|create)|softprops\/action-gh-release|releases\/.*assets/);
   });
 
   it('the scrub removes the sign-in code and short digit-only texts', () => {

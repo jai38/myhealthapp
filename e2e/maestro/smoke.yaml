@@ -52,9 +52,7 @@ env:
       visible: "isn't responding"
     commands:
       - tapOn: "Wait"
-- takeScreenshot: 03-s02-code
-# The code field is a hidden input that focuses itself; type straight into it.
-- inputText: ${OTP}
+- runFlow: enter-code.yaml
 - runFlow:
     when:
       visible:
