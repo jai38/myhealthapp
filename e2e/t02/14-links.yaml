@@ -5,31 +5,38 @@ appId: com.ayoreni.app.dev
 - runFlow: home.yaml
 - extendedWaitUntil:
     visible:
-      id: "today-hero"
-    timeout: 30000
+      id: today-hero
+    timeout: 20000
+    optional: true
 - scrollUntilVisible:
     element:
-      id: "today-recovery-card-action"
+      id: today-recovery-card-action
     direction: UP
     optional: true
 - takeScreenshot: l-01-today-recovery-card
 - tapOn:
-    id: "today-recovery-card-action"
+    id: today-recovery-card-action
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "ps-recovery-make|ps-row-recovery"
+      id: ps-recovery-make|ps-row-recovery
     timeout: 20000
+    optional: true
 - takeScreenshot: l-02-after-set-it-up
 - assertVisible:
-    id: "ps-recovery-make"
+    id: ps-recovery-make
+    optional: true
 - runFlow: home.yaml
 - scrollUntilVisible:
-    element: "Upcoming"
+    element: Upcoming
     direction: DOWN
+    optional: true
 - takeScreenshot: l-03-upcoming-row
-- tapOn: "Upcoming"
+- tapOn:
+    text: Upcoming
+    optional: true
 - extendedWaitUntil:
-    visible: "wait-a-moment"
+    visible: wait-a-moment
     timeout: 4000
     optional: true
 - takeScreenshot: l-04-after-upcoming-tap

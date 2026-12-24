@@ -4,6 +4,8 @@ appId: com.ayoreni.app.dev
 - launchApp:
     clearState: false
     stopApp: true
+    permissions:
+      notifications: deny
 - extendedWaitUntil:
     visible:
       id: "s01-number|tab-bar|today-screen"

@@ -1,0 +1,14 @@
+# T02 TODAY-031: the phone zone is America/New_York (run.sh). Today shows phone-local times and the zone note.
+appId: com.ayoreni.app.dev
+---
+- runFlow: home.yaml
+- extendedWaitUntil:
+    visible:
+      id: "today-hero"
+    timeout: 30000
+    optional: true
+- takeScreenshot: z-01-today-new-york
+- scroll
+- takeScreenshot: z-02-today-new-york-2
+- scroll
+- takeScreenshot: z-03-today-new-york-3

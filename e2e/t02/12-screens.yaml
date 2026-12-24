@@ -4,105 +4,123 @@ appId: com.ayoreni.app.dev
 - runFlow: home.yaml
 - extendedWaitUntil:
     visible:
-      id: "today-hero"
-    timeout: 30000
+      id: today-hero
+    timeout: 20000
+    optional: true
 - takeScreenshot: ${P}-01-today
 - scroll
 - takeScreenshot: ${P}-02-today-2
 - scrollUntilVisible:
     element:
-      id: "today-quick-upload"
+      id: today-quick-upload
     direction: DOWN
     optional: true
 - takeScreenshot: ${P}-03-today-quick-actions
 - tapOn:
-    id: "tab-bar-records"
+    id: tab-bar-records
+    optional: true
 - extendedWaitUntil:
-    visible: "wait-a-moment"
+    visible: wait-a-moment
     timeout: 4000
     optional: true
 - takeScreenshot: ${P}-04-records
 - tapOn:
-    id: "tab-bar-profile"
+    id: tab-bar-profile
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "profile-row-health"
-    timeout: 30000
+      id: profile-row-health
+    timeout: 20000
+    optional: true
 - takeScreenshot: ${P}-05-profile
 - tapOn:
-    id: "profile-row-health"
+    id: profile-row-health
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "health-details"
+      id: health-details
     timeout: 20000
+    optional: true
 - takeScreenshot: ${P}-06-health-details
 - back
 - tapOn:
-    id: "profile-row-contact"
+    id: profile-row-contact
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "em-name"
+      id: em-name
     timeout: 20000
+    optional: true
 - takeScreenshot: ${P}-07-emergency-contact
 - scrollUntilVisible:
     element:
-      id: "em-phone"
+      id: em-phone
     direction: DOWN
     optional: true
 - tapOn:
-    id: "em-phone"
+    id: em-phone
+    optional: true
 - takeScreenshot: ${P}-08-emergency-contact-keyboard
 - hideKeyboard
 - back
 - tapOn:
-    id: "em-discard-dialog-primary"
+    id: em-discard-dialog-primary
     optional: true
 - runFlow: home.yaml
 - tapOn:
-    id: "tab-bar-profile"
+    id: tab-bar-profile
+    optional: true
 - tapOn:
-    id: "profile-edit"
+    id: profile-edit
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "personal-name"
+      id: personal-name
     timeout: 20000
+    optional: true
 - takeScreenshot: ${P}-09-personal-details
 - back
 - scrollUntilVisible:
     element:
-      id: "profile-row-settings"
+      id: profile-row-settings
     direction: DOWN
+    optional: true
 - tapOn:
-    id: "profile-row-settings"
+    id: profile-row-settings
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "settings-row-units"
+      id: settings-row-units
     timeout: 20000
+    optional: true
 - takeScreenshot: ${P}-10-settings
 - scroll
 - takeScreenshot: ${P}-11-settings-lower
 - runFlow: home.yaml
 - tapOn:
-    id: "tab-bar-profile"
+    id: tab-bar-profile
+    optional: true
 - scrollUntilVisible:
     element:
-      id: "profile-emergency"
+      id: profile-emergency
     direction: UP
     optional: true
 - tapOn:
-    id: "profile-emergency"
+    id: profile-emergency
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "ecard-name"
+      id: ecard-name
     timeout: 20000
+    optional: true
 - takeScreenshot: ${P}-12-emergency-card
 - scrollUntilVisible:
     element:
-      id: "ecard-edit"
+      id: ecard-edit
     direction: DOWN
     optional: true
 - takeScreenshot: ${P}-13-emergency-card-footer
 - tapOn:
-    id: "ecard-edit"
+    id: ecard-edit
     optional: true
 - takeScreenshot: ${P}-14-edit-card

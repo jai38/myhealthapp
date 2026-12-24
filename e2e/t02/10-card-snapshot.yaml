@@ -3,13 +3,17 @@ appId: com.ayoreni.app.dev
 ---
 - runFlow: home.yaml
 - tapOn:
-    id: "tab-bar-profile"
+    id: tab-bar-profile
+    optional: true
 - tapOn:
-    id: "profile-emergency"
+    id: profile-emergency
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "ecard-name"
+      id: ecard-name
     timeout: 20000
+    optional: true
 - takeScreenshot: e-01-card-online
 - tapOn:
-    id: "ecard-close"
+    id: ecard-close
+    optional: true

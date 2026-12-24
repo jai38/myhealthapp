@@ -1,0 +1,14 @@
+# Lane T02: restart the signed-in app at Today, keeping notifications denied (launchApp would otherwise allow everything).
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+    permissions:
+      notifications: deny
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 60000
+- tapOn:
+    id: "tab-bar-today"

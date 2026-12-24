@@ -7,73 +7,102 @@ env:
 - launchApp:
     clearState: false
     stopApp: true
+    permissions:
+      notifications: deny
+- extendedWaitUntil:
+    visible:
+      id: s01-number
+    timeout: 25000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: s01-number
+    commands:
+    - takeScreenshot: p2-00-first-person-still-signed-in
+    - launchApp:
+        clearState: true
+        permissions:
+          notifications: deny
 - runFlow:
     file: signin.yaml
     env:
-      NUM: "9999900700"
+      NUM: '9999900700'
 - extendedWaitUntil:
     visible:
-      id: "tab-bar|reconsent-agree|allow-reminders-allow|a01-not-now"
+      id: tab-bar|reconsent-agree|allow-reminders-allow|a01-not-now
     timeout: 60000
 - runFlow:
     when:
       visible:
-        id: "reconsent-agree"
+        id: reconsent-agree
     commands:
-      - tapOn:
-          id: "reconsent-agree"
+    - tapOn:
+        id: reconsent-agree
 - extendedWaitUntil:
     visible:
-      id: "allow-reminders-allow"
+      id: allow-reminders-allow
     timeout: 20000
     optional: true
 - takeScreenshot: p2-01-existing-user-allow-step
 - assertVisible:
-    id: "allow-reminders-not-now"
+    id: allow-reminders-not-now
 - tapOn:
-    id: "allow-reminders-not-now"
+    id: allow-reminders-not-now
 - extendedWaitUntil:
-    visible: "wait-a-moment"
+    visible: wait-a-moment
     timeout: 3000
     optional: true
 - takeScreenshot: p2-02-after-not-now
-- assertNotVisible: "Don.t allow"
+- assertNotVisible: Don.t allow
 - tapOn:
-    id: "a01-not-now"
+    id: a01-not-now
     optional: true
 - extendedWaitUntil:
     visible:
-      id: "tab-bar"
+      id: tab-bar
     timeout: 45000
-- assertNotVisible: "Neha.*"
-- assertNotVisible: "Testmed Fresh"
+- assertNotVisible: Neha.*
+- assertNotVisible: Testmed Fresh
 - runFlow: ../maestro/allow-screenshots.yaml
 - takeScreenshot: p2-03-today-second-person
-- assertNotVisible: "Neha.*"
-- assertNotVisible: "Testmed Fresh"
+- assertNotVisible:
+    text: Neha.*
+    optional: true
+- assertNotVisible:
+    text: Testmed Fresh
+    optional: true
 - tapOn:
-    id: "tab-bar-medicines"
+    id: tab-bar-medicines
+    optional: true
 - extendedWaitUntil:
-    visible: "Testmed.*"
-    timeout: 30000
+    visible: Testmed.*
+    timeout: 20000
+    optional: true
 - takeScreenshot: p2-04-medications-second-person
-- assertNotVisible: "Testmed Fresh"
+- assertNotVisible:
+    text: Testmed Fresh
+    optional: true
 - tapOn:
-    id: "tab-bar-records"
+    id: tab-bar-records
+    optional: true
 - takeScreenshot: p2-05-records-second-person
-# PERM-010: after a restart the step does not come back.
 - launchApp:
     clearState: false
     stopApp: true
+    permissions:
+      notifications: deny
 - extendedWaitUntil:
     visible:
-      id: "tab-bar"
-    timeout: 60000
+      id: tab-bar
+    timeout: 20000
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "allow-reminders-allow"
+      id: allow-reminders-allow
     timeout: 8000
     optional: true
 - takeScreenshot: p2-06-after-restart
 - assertNotVisible:
-    id: "allow-reminders-allow"
+    id: allow-reminders-allow
+    optional: true

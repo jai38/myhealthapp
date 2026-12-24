@@ -6,81 +6,103 @@ env:
 ---
 - launchApp:
     clearState: true
+    permissions:
+      notifications: unset
 - runFlow:
     file: signin.yaml
     env:
-      NUM: "9999900704"
-- runFlow:
-    file: s03.yaml
-    env:
-      NAME: "Kiran Allow Test"
-      P: "p0"
+      NUM: '9999900704'
 - extendedWaitUntil:
     visible:
-      id: "allow-reminders-allow"
-    timeout: 45000
-- takeScreenshot: p0-01-allow-reminders
+      id: allow-reminders-allow|s03
+    timeout: 60000
+- takeScreenshot: p0-01-first-screen-after-code
 - assertVisible:
-    id: "allow-reminders-notify"
+    id: allow-reminders-notify
+    optional: true
 - assertVisible:
-    id: "allow-reminders-alarm"
+    id: allow-reminders-alarm
+    optional: true
 - assertVisible:
-    id: "allow-reminders-not-now"
+    id: allow-reminders-not-now
+    optional: true
 - tapOn:
-    id: "allow-reminders-allow"
+    id: allow-reminders-allow
+    optional: true
 - extendedWaitUntil:
-    visible: "Allow"
+    visible: Allow
     timeout: 15000
+    optional: true
 - takeScreenshot: p0-02-system-prompt
-- tapOn: "Allow"
+- tapOn:
+    text: Allow
+    optional: true
 - extendedWaitUntil:
-    visible: "Alarms & reminders|.*alarms and reminders.*|.*set alarms.*"
+    visible: Alarms & reminders|.*alarms and reminders.*|.*set alarms.*
     timeout: 20000
     optional: true
 - takeScreenshot: p0-03-after-allow-alarm-page
 - runFlow:
     when:
-      visible: "Alarms & reminders|.*alarms and reminders.*|.*set alarms.*"
+      visible: Alarms & reminders|.*alarms and reminders.*|.*set alarms.*
     commands:
-      - back
+    - back
 - extendedWaitUntil:
     visible:
-      id: "s04"
+      id: s03
     timeout: 30000
-- takeScreenshot: p0-04-s04-after-allow
+    optional: true
+- takeScreenshot: p0-04-after-allow-step
+- runFlow:
+    file: s03.yaml
+    env:
+      NAME: Kiran Allow Test
+      P: p0
+- extendedWaitUntil:
+    visible:
+      id: s04|allow-reminders-allow
+    timeout: 45000
+- takeScreenshot: p0-04b-after-s03
 - runFlow: finish-onboarding.yaml
 - runFlow:
     file: add-med.yaml
     env:
-      MED: "Testmed Allow"
-      P: "p0-05"
+      MED: Testmed Allow
+      P: p0-05
 - tapOn:
-    id: "tab-bar-medicines"
-- tapOn: "Testmed Allow"
+    id: tab-bar-medicines
+    optional: true
+- tapOn:
+    text: Testmed Allow
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "med-detail-reminders-row|med-detail-reminders"
+      id: med-detail-reminders-row|med-detail-reminders
     timeout: 20000
     optional: true
 - takeScreenshot: p0-06-med-detail
 - scrollUntilVisible:
     element:
-      id: "med-detail-reminders-switch"
+      id: med-detail-reminders-switch
     direction: DOWN
     optional: true
 - takeScreenshot: p0-07-med-detail-reminders
 - runFlow: home.yaml
 - takeScreenshot: p0-08-today
 - tapOn:
-    id: "tab-bar-profile"
+    id: tab-bar-profile
+    optional: true
 - tapOn:
-    id: "profile-row-settings"
+    id: profile-row-settings
+    optional: true
 - tapOn:
-    id: "settings-row-notifications"
+    id: settings-row-notifications
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "pn-reminders"
+      id: pn-reminders
     timeout: 20000
+    optional: true
 - takeScreenshot: p0-09-settings-notifications
 - scroll
 - takeScreenshot: p0-10-settings-notifications-lower

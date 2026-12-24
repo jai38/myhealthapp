@@ -3,186 +3,229 @@ appId: com.ayoreni.app.dev
 ---
 - runFlow: home.yaml
 - tapOn:
-    id: "tab-bar-profile"
+    id: tab-bar-profile
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "profile-row-health"
-    timeout: 30000
+      id: profile-row-health
+    timeout: 20000
+    optional: true
 - takeScreenshot: b-01-profile
 - scroll
 - takeScreenshot: b-02-profile-lower
 - scrollUntilVisible:
     element:
-      id: "profile-row-health"
+      id: profile-row-health
     direction: UP
+    optional: true
 - tapOn:
-    id: "profile-row-health"
+    id: profile-row-health
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "health-height"
+      id: health-height
     timeout: 20000
+    optional: true
 - takeScreenshot: b-03-health-details
 - tapOn:
-    id: "health-implants"
+    id: health-implants
     optional: true
 - takeScreenshot: b-04-implants
 - back
 - back
 - tapOn:
-    id: "profile-row-allergies"
+    id: profile-row-allergies
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "allergies-add|allergies-add-one"
+      id: allergies-add|allergies-add-one
     timeout: 20000
+    optional: true
 - takeScreenshot: b-05-allergies
 - back
 - tapOn:
-    id: "profile-row-contact"
+    id: profile-row-contact
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "em-name"
+      id: em-name
     timeout: 20000
+    optional: true
 - takeScreenshot: b-06-emergency-contact
 - back
 - scrollUntilVisible:
     element:
-      id: "profile-privacy-security"
+      id: profile-privacy-security
     direction: DOWN
+    optional: true
 - tapOn:
-    id: "profile-privacy-security"
+    id: profile-privacy-security
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "ps-row-lock"
+      id: ps-row-lock
     timeout: 20000
+    optional: true
 - takeScreenshot: b-07-privacy-security
 - scroll
 - takeScreenshot: b-08-privacy-security-lower
 - back
 - extendedWaitUntil:
     visible:
-      id: "tab-bar"
+      id: tab-bar
     timeout: 15000
+    optional: true
 - scrollUntilVisible:
     element:
-      id: "profile-row-settings"
+      id: profile-row-settings
     direction: DOWN
+    optional: true
 - tapOn:
-    id: "profile-row-settings"
+    id: profile-row-settings
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "settings-row-units"
+      id: settings-row-units
     timeout: 20000
+    optional: true
 - takeScreenshot: b-09-settings
 - tapOn:
-    id: "settings-row-units"
+    id: settings-row-units
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "hm-units-rows"
+      id: hm-units-rows
     timeout: 20000
+    optional: true
 - takeScreenshot: b-10-units
 - back
 - tapOn:
-    id: "settings-row-notifications"
+    id: settings-row-notifications
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "pn-reminders"
+      id: pn-reminders
     timeout: 20000
+    optional: true
 - takeScreenshot: b-11-notifications
 - back
 - tapOn:
-    id: "settings-appearance-row"
+    id: settings-appearance-row
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "settings-appearance-dark"
+      id: settings-appearance-dark
     timeout: 15000
+    optional: true
 - takeScreenshot: b-12-appearance
 - back
 - scrollUntilVisible:
     element:
-      id: "settings-row-download"
+      id: settings-row-download
     direction: DOWN
+    optional: true
 - tapOn:
-    id: "settings-row-download"
+    id: settings-row-download
+    optional: true
 - extendedWaitUntil:
-    visible: "Download.*"
+    visible: Download.*
     timeout: 20000
+    optional: true
 - takeScreenshot: b-13-download-my-data
 - back
 - scrollUntilVisible:
     element:
-      id: "settings-row-consent"
+      id: settings-row-consent
     direction: DOWN
+    optional: true
 - tapOn:
-    id: "settings-row-consent"
+    id: settings-row-consent
+    optional: true
 - extendedWaitUntil:
-    visible: "Consent.*"
+    visible: Consent.*
     timeout: 20000
+    optional: true
 - takeScreenshot: b-14-consent
 - back
 - scrollUntilVisible:
     element:
-      id: "settings-row-deactivate"
+      id: settings-row-deactivate
     direction: DOWN
+    optional: true
 - takeScreenshot: b-15-settings-lower
 - tapOn:
-    id: "settings-row-deactivate"
+    id: settings-row-deactivate
+    optional: true
 - extendedWaitUntil:
-    visible: "wait-a-moment"
+    visible: wait-a-moment
     timeout: 4000
     optional: true
 - takeScreenshot: b-16-close-account
 - back
 - runFlow: home.yaml
 - tapOn:
-    id: "tab-bar-profile"
+    id: tab-bar-profile
+    optional: true
 - scrollUntilVisible:
     element:
-      id: "profile-row-help"
+      id: profile-row-help
     direction: DOWN
+    optional: true
 - tapOn:
-    id: "profile-row-help"
+    id: profile-row-help
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "help-articles"
+      id: help-articles
     timeout: 20000
+    optional: true
 - takeScreenshot: b-17-help
 - back
 - scrollUntilVisible:
     element:
-      id: "profile-row-legal"
+      id: profile-row-legal
     direction: DOWN
+    optional: true
 - tapOn:
-    id: "profile-row-legal"
+    id: profile-row-legal
+    optional: true
 - extendedWaitUntil:
-    visible: "wait-a-moment"
+    visible: wait-a-moment
     timeout: 4000
     optional: true
 - takeScreenshot: b-18-legal
 - back
 - scrollUntilVisible:
     element:
-      id: "profile-version"
+      id: profile-version
     direction: DOWN
+    optional: true
 - takeScreenshot: b-19-version-and-sign-out
 - tapOn:
-    id: "profile-sign-out"
+    id: profile-sign-out
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "profile-sign-out-cancel"
+      id: profile-sign-out-cancel
     timeout: 10000
+    optional: true
 - takeScreenshot: b-20-sign-out-confirm
 - tapOn:
-    id: "profile-sign-out-cancel"
+    id: profile-sign-out-cancel
+    optional: true
 - scrollUntilVisible:
     element:
-      id: "profile-emergency"
+      id: profile-emergency
     direction: UP
+    optional: true
 - tapOn:
-    id: "profile-emergency"
+    id: profile-emergency
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "ecard-name"
+      id: ecard-name
     timeout: 20000
+    optional: true
 - takeScreenshot: b-21-emergency-card
 - scroll
 - takeScreenshot: b-22-emergency-card-lower

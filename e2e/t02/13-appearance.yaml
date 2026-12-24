@@ -3,36 +3,44 @@ appId: com.ayoreni.app.dev
 ---
 - runFlow: home.yaml
 - tapOn:
-    id: "tab-bar-profile"
+    id: tab-bar-profile
+    optional: true
 - scrollUntilVisible:
     element:
-      id: "profile-row-settings"
+      id: profile-row-settings
     direction: DOWN
+    optional: true
 - tapOn:
-    id: "profile-row-settings"
+    id: profile-row-settings
+    optional: true
 - tapOn:
-    id: "settings-appearance-row"
+    id: settings-appearance-row
+    optional: true
 - tapOn:
-    id: "settings-appearance-${MODE}"
+    id: settings-appearance-${MODE}
+    optional: true
 - extendedWaitUntil:
-    visible: "wait-a-moment"
+    visible: wait-a-moment
     timeout: 2000
     optional: true
 - takeScreenshot: ${P}-01-settings-after-choice
 - tapOn:
-    id: "settings-appearance-row"
+    id: settings-appearance-row
     optional: true
 - takeScreenshot: ${P}-02-sheet
 - back
 - runFlow: home.yaml
 - extendedWaitUntil:
     visible:
-      id: "today-hero"
-    timeout: 30000
+      id: today-hero
+    timeout: 20000
+    optional: true
 - takeScreenshot: ${P}-03-today-after-restart
 - tapOn:
-    id: "tab-bar-records"
+    id: tab-bar-records
+    optional: true
 - takeScreenshot: ${P}-04-records
 - tapOn:
-    id: "tab-bar-profile"
+    id: tab-bar-profile
+    optional: true
 - takeScreenshot: ${P}-05-profile

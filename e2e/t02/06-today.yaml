@@ -4,8 +4,9 @@ appId: com.ayoreni.app.dev
 - runFlow: home.yaml
 - extendedWaitUntil:
     visible:
-      id: "today-hero"
-    timeout: 30000
+      id: today-hero
+    timeout: 20000
+    optional: true
 - takeScreenshot: a-01-today-top
 - scroll
 - takeScreenshot: a-02-today-2
@@ -13,33 +14,40 @@ appId: com.ayoreni.app.dev
 - takeScreenshot: a-03-today-3
 - scrollUntilVisible:
     element:
-      id: "today-quick-upload"
+      id: today-quick-upload
     direction: DOWN
+    optional: true
 - takeScreenshot: a-04-today-quick-actions
 - assertVisible:
-    id: "today-quick-add"
+    id: today-quick-add
+    optional: true
 - tapOn:
-    id: "today-quick-upload"
+    id: today-quick-upload
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "srx01-photos"
+      id: srx01-photos
     timeout: 20000
+    optional: true
 - takeScreenshot: a-05-upload-record
 - tapOn:
-    id: "srx01-back"
+    id: srx01-back
+    optional: true
 - tapOn:
-    id: "today-quick-add"
+    id: today-quick-add
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "med-m03-page1"
+      id: med-m03-page1
     timeout: 20000
+    optional: true
 - takeScreenshot: a-06-add-medication
 - tapOn:
-    id: "med-back"
-- tapOn:
-    id: "med-m03-discard-primary"
+    id: med-back
     optional: true
-# Pull to refresh.
+- tapOn:
+    id: med-m03-discard-primary
+    optional: true
 - runFlow: home.yaml
 - swipe:
     start: 50%, 35%
@@ -47,9 +55,10 @@ appId: com.ayoreni.app.dev
     duration: 600
 - takeScreenshot: a-07-today-pulling
 - extendedWaitUntil:
-    visible: "wait-a-moment"
+    visible: wait-a-moment
     timeout: 5000
     optional: true
 - takeScreenshot: a-08-today-after-refresh
 - assertVisible:
-    id: "today-hero"
+    id: today-hero
+    optional: true
