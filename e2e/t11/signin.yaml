@@ -1,0 +1,84 @@
+# T11 lane account (+91 99999 05600, synthetic). One sign-in per run.
+appId: com.ayoreni.app.dev
+env:
+  OTP: ${OTP}
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - tapOn: "Wait"
+- extendedWaitUntil:
+    visible:
+      id: "s01-number"
+    timeout: 60000
+- takeScreenshot: 00-s01
+- tapOn:
+    id: "s01-number"
+- inputText: "9999905600"
+- hideKeyboard
+- tapOn:
+    id: "s01-terms"
+- tapOn:
+    id: "s01-continue"
+- extendedWaitUntil:
+    visible: "Enter verification code|.*try again in .*|Please wait .* before asking.*"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: ".*[0-9]+ seconds?[ .].*"
+    commands:
+      - extendedWaitUntil:
+          visible: "wait-out-the-throttle"
+          timeout: 61000
+          optional: true
+      - tapOn:
+          id: "s01-continue"
+- extendedWaitUntil:
+    visible: "Enter verification code"
+    timeout: 30000
+- inputText: ${OTP}
+- runFlow:
+    when:
+      visible:
+        id: "s02-verify"
+    commands:
+      - tapOn:
+          id: "s02-verify"
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar|reconsent-agree|allow-reminders-allow|a01-not-now|a02-skip"
+    timeout: 45000
+- repeat:
+    times: 8
+    while:
+      visible:
+        id: "reconsent-agree|allow-reminders-allow|a01-not-now|a02-skip|a02-skip-confirm"
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: "a02-skip"
+          commands:
+            - tapOn:
+                id: "a02-skip"
+      - runFlow:
+          when:
+            visible:
+              id: "a02-skip-confirm"
+          commands:
+            - tapOn:
+                id: "a02-skip-confirm"
+      - runFlow: ../maestro/onboarding-prompts.yaml
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- runFlow: ../maestro/allow-screenshots.yaml
