@@ -85,11 +85,18 @@ export function addedGroup(records: HealthRecord[]): RecordGroup[] {
   return [{ key: 'added', title: t('documents.sortedByAdded'), records: sorted }];
 }
 
-/** Search by title: case-insensitive, whole query as one piece, blank means no search. */
+/**
+ * Search by title, doctor or provider, and type name (T04-29): case-insensitive, whole query as one piece, blank means
+ * no search. A restricted record names nothing, so only the words it shows can find it.
+ */
 export function filterByTitle(records: HealthRecord[], query: string): HealthRecord[] {
   const q = query.trim().toLowerCase();
   if (!q) return records;
-  return records.filter((r) => r.title.toLowerCase().includes(q));
+  return records.filter((r) => {
+    const type = !r.isRestricted && r.typeConfirmed && r.documentType ? [typeShortName(r.documentType), t(TYPE_META[r.documentType].titleKey)] : [];
+    const words = [r.title, recordTitle({ ...r, provider: r.provider ?? null }), ...(r.isRestricted ? [] : [r.provider ?? '']), ...type];
+    return words.some((w) => w.toLowerCase().includes(q));
+  });
 }
 
 /** "3 pages", "1 page", "PDF · 4 pages". */

@@ -207,7 +207,11 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
   const notRead = record ? isNotRead(record, reading) : false;
   // Never read: the choice screen, until the person chooses to type (or already has).
   const typing = notRead && !!reading && !!type && (manual || activeItems(reading).length > 0);
-  const stage = !record ? 'type' : notRead ? (typing ? 'check' : 'notRead') : flowStage(reading, record);
+  // A restricted record comes back 'read' with nothing read, whatever its type: it is typed by hand, like a record that
+  // was never read, and there is no "Read this document" for it. (A genetic report has its own typed form.)
+  const withheld = !notRead && !!record?.isRestricted && reading?.readingStatus === 'read' && !reading.contentRead && type !== 'genetic_report' && flowStage(reading, record) === 'check';
+  const withheldTyped = withheld && (manual || activeItems(reading!).some((i) => i.group !== 'details' || i.fields.some((f) => !!f.value)));
+  const stage = !record ? 'type' : notRead ? (typing ? 'check' : 'notRead') : withheld && !withheldTyped ? 'notRead' : flowStage(reading, record);
   const saved = record?.saved ?? false;
   const isPdf = record?.fileType === 'PDF';
   const thumb = firstPage ? images.thumbs[firstPage.id] : undefined;
@@ -739,7 +743,8 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
       {stage === 'reading' || stage === 'failed' || stage === 'notRead' ? (
         <ReadingView
           phase={stage === 'notRead' ? 'notRead' : stage === 'failed' ? 'failed' : offline ? 'waiting' : 'reading'}
-          onRead={canWrite ? () => void tryAgain() : undefined}
+          onRead={canWrite && !withheld ? () => void tryAgain() : undefined}
+          withheld={withheld}
           onAddDetails={canWrite ? startTyping : undefined}
           readingOff={reading?.failureCode === 'AI_READING_OFF'}
           managed={isManaged}
@@ -781,9 +786,10 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
           type={type}
           reading={reading}
           record={record}
-          verify={saved && !notRead}
-          notRead={notRead}
-          onRead={canWrite ? () => void tryAgain() : undefined}
+          verify={saved && !notRead && !withheld}
+          notRead={notRead || withheld}
+          withheld={withheld}
+          onRead={canWrite && !withheld ? () => void tryAgain() : undefined}
           showAll={showAll}
           busy={groupBusy || !canWrite}
           saved={saved}

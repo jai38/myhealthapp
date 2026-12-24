@@ -27,3 +27,11 @@ export function toConnectivityStatus(state: NetInfoLike | null | undefined): Con
 export function shouldShowOfflineBanner(status: ConnectivityStatus): boolean {
   return status === 'offline';
 }
+
+/**
+ * T04-07: what the web build asks to know it is online. The library's default is the site root, which answers 404 on
+ * GitHub Pages, so every screen read "offline". The API's own health check is outside its /api/v1 prefix.
+ */
+export function healthUrl(apiBaseUrl: string): string {
+  return `${apiBaseUrl.replace(/\/+$/, '').replace(/\/api\/v\d+$/, '')}/healthz`;
+}

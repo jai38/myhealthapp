@@ -199,7 +199,8 @@ export function RecordDetail(p: RecordDetailProps) {
         center
         titleIcon={r.isRestricted ? 'lock-closed-outline' : recordTypeIcon(r)}
         onBack={p.onBack}
-        actions={<HeaderIcon testID="rec02-more" icon="ellipsis-horizontal" label={t('record.menu')} onPress={p.onOpenMenu} />}
+        // T04-38: a locked restricted record offers nothing (share, rename, change type, delete) until the device check.
+        actions={p.locked ? undefined : <HeaderIcon testID="rec02-more" icon="ellipsis-horizontal" label={t('record.menu')} onPress={p.onOpenMenu} />}
       />
       <ScrollView contentContainerStyle={recordsStyles.page}>
         {p.offline ? <OfflineLine testID="rec02-offline" text={t('rec02.offline')} /> : null}
@@ -271,7 +272,7 @@ export function RecordDetail(p: RecordDetailProps) {
       </ScrollView>
 
       <DetailMenuSheet
-        visible={p.menuOpen}
+        visible={p.menuOpen && !p.locked}
         onClose={p.onCloseMenu}
         canSave={!r.isRestricted}
         viewOnly={!canWrite}
@@ -291,7 +292,8 @@ export function RecordDetail(p: RecordDetailProps) {
         onCancel={p.onCancelType ?? (() => undefined)}
       />
       <OriginalSheet
-        mode={p.originalMode ?? null}
+        mode={p.locked ? null : (p.originalMode ?? null)}
+        restricted={r.isRestricted}
         scope={p.originalMode ? shareScope(r) : null}
         previewPages={r.pages.map((page) => {
           const thumb = p.thumbs[page.id];

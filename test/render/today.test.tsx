@@ -164,6 +164,8 @@ describe('S06 Today', () => {
   });
 
   it('loading: skeleton hero and rows', async () => {
+    // Nothing saved on the phone yet: with a saved day from today, Today draws that instead (T02-26).
+    await (await import('@react-native-async-storage/async-storage')).default.clear();
     await renderPreview('today', 'loading');
     expect(await screen.findByTestId('today-loading')).toBeTruthy();
     expect(screen.queryByTestId('today-hero')).toBeNull();

@@ -42,6 +42,8 @@ export interface SetupViewProps {
   forLine: string;
   onBack: () => void;
   onAdd: () => void;
+  /** Several lines as one medicine (T04-12): what each slot came from, and what is still missing. */
+  combined?: { hints: string[]; missing: string | null };
 }
 
 const TITLE: Partial<Record<Decision, StringKey>> = {
@@ -64,7 +66,7 @@ export function SetupView(p: SetupViewProps) {
   // M01: a weekly, alternate-day or unclear prescription starts with no pattern; Track stays off until one is chosen.
   const [showDays, setShowDays] = useState(d.how === 'weekdays' && d.weekdays.length > 0);
   const chosen: 'weekdays' | 'interval' | null = d.how === 'interval' ? 'interval' : d.how === 'weekdays' && (showDays || d.weekdays.length > 0) ? 'weekdays' : null;
-  const missing = pattern === 'unsupported' ? t('rx4.b.unsupported') : choose && chosen === null ? t('rx4.b.needPattern') : trackingMissing(d, p.today);
+  const missing = pattern === 'unsupported' ? t('rx4.b.unsupported') : choose && chosen === null ? t('rx4.b.needPattern') : (trackingMissing(d, p.today) ?? p.combined?.missing ?? null);
   const changing = p.decision === 'change' || p.decision === 'restart';
   const timing = verifiedValue(line.fields, 'timing');
   const freq = verifiedValue(line.fields, 'frequency');
@@ -153,7 +155,11 @@ export function SetupView(p: SetupViewProps) {
               <View key={`${removed}-${i}`} style={styles.slot}>
                 <View style={styles.flex}>
                   <TimeField testID={`rx4-time-${i}`} label={t('rx4.b.doseN', { n: i + 1 })} value={tm} onChange={(v: Time24 | null) => set({ times: d.times.map((x, j) => (j === i ? v : x)) })} />
-                  {timing ? (
+                  {p.combined ? (
+                    <Text variant="caption" style={{ color: c.text.secondary }} testID={`rx4-hint-${i}`}>
+                      {p.combined.hints[i] ?? ''}
+                    </Text>
+                  ) : timing ? (
                     <Text variant="caption" style={{ color: c.text.secondary }} testID={`rx4-hint-${i}`}>
                       {t('rx4.b.hint', { timing })}
                     </Text>

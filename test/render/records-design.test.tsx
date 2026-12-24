@@ -1,6 +1,7 @@
 // Side track D5, render tests: R-DOC-01 (Filter Documents, Pending count, ST-01 words, trailing pill), R-DOC-02 on the
 // board's data (sections, menu, Change Type, reminder sheet, restricted view, Share Original) over the real container
 // and fakes. Synthetic data only; nothing touches a network, a file or a notification.
+import { pdfViewRange } from '../../features/recordsLibrary/viewerMath';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
@@ -298,25 +299,20 @@ describe('Release review V04: Share Original says what is shared', () => {
   const split = { ...DETAIL_ONE_PAGE, id: 'rec-split', saved: true, typeConfirmed: true, documentType: 'prescription' as const, fileType: 'PDF' as const, pageCount: 6, pages: [{ ...DETAIL_ONE_PAGE.pages[0]!, mimeType: 'application/pdf', pdfPageCount: 6, pdfPageFrom: 1, pdfPageTo: 2 }] };
   const whole = { ...split, id: 'rec-whole', pages: [{ ...split.pages[0]!, pdfPageFrom: undefined, pdfPageTo: undefined }] };
 
-  it('shareScope: a part of a longer file is a split part; the whole file is not', () => {
-    expect(shareScope(split)).toMatchObject({ splitPart: true, range: { from: 1, to: 2, total: 6 }, isPdf: true });
-    expect(shareScope(whole).splitPart).toBe(false);
-    expect(shareScope({ ...split, pages: [{ ...split.pages[0]!, pdfPageFrom: 1, pdfPageTo: 6 }] }).splitPart).toBe(false);
-  });
-
-  it('a split part says the whole file goes, that other parts may be in it, and offers no page choice', async () => {
+  it('a split part is shared as its own pages: no warning about other parts, and no offset into the viewer range (T04-09)', async () => {
     const api = { ...fixtureHealthRecordsApi(), getRecord: async () => split } as HealthRecordsApi;
     await render(online(<RecordDetailScreen id="rec-split" nav={nav} api={api} store={quiet()} onDeleted={() => {}} />));
     await fireEvent.press(await screen.findByTestId('rec02-more'));
     await fireEvent.press(screen.getByTestId('rec02-share'));
-    expect(await screen.findByTestId('rec02-original-split')).toHaveTextContent(/pages 1–2 of 6.*other parts.*shared too/);
-    expect(screen.getByTestId('rec02-original-split')).toHaveTextContent(/isn’t available yet\. You can share the whole file, or cancel\./);
-    expect(screen.getByTestId('rec02-original-pdf')).toHaveTextContent('A PDF with 6 pages');
-    expect(screen.getByTestId('rec02-original-go')).toHaveProp('accessibilityLabel', 'Share Whole File');
-    expect(screen.getByTestId('rec02-original-sheet')).toHaveTextContent(/The whole original file is shared/);
+    await screen.findByTestId('rec02-original-preview');
+    expect(screen.queryByTestId('rec02-original-split')).toBeNull();
+    expect(screen.getByTestId('rec02-original-go')).toHaveProp('accessibilityLabel', 'Share');
+    expect(shareScope(split)).toEqual({ pageCount: 6, isPdf: true });
+    // The viewer draws pages through the render route, which still takes the upload's page numbers.
+    expect(pdfViewRange({ ...split, pages: [{ ...split.pages[0]!, pdfPageFrom: 3, pdfPageTo: 4 }] })).toEqual({ from: 3, to: 4 });
   });
 
-  it('a whole file shows no split note', async () => {
+  it('a whole file is offered the same way', async () => {
     const api = { ...fixtureHealthRecordsApi(), getRecord: async () => whole } as HealthRecordsApi;
     await render(online(<RecordDetailScreen id="rec-whole" nav={nav} api={api} store={quiet()} onDeleted={() => {}} />));
     await fireEvent.press(await screen.findByTestId('rec02-more'));

@@ -1,6 +1,13 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import NetInfo from '@react-native-community/netinfo';
-import { ConnectivityStatus, toConnectivityStatus } from './connectivity';
+import { Platform } from 'react-native';
+import { resolveApiBaseUrl } from '../config/environment';
+import { ConnectivityStatus, healthUrl, toConnectivityStatus } from './connectivity';
+
+// Web only: a phone asks its operating system whether it is connected.
+if (Platform.OS === 'web') {
+  NetInfo.configure?.({ reachabilityUrl: healthUrl(resolveApiBaseUrl()), reachabilityTest: async (r) => r.status === 200, useNativeReachability: false });
+}
 
 interface ConnectivityValue {
   status: ConnectivityStatus;

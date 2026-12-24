@@ -293,22 +293,14 @@ export function trackingNotes(reading: Reading, rec: Pick<Reconcile, 'ready' | '
 }
 
 /**
- * V04: what a Share Original sends. The whole original file, always: a record made by splitting a mixed PDF has
- * no file of its own, only a page range of the original (there is no request that cuts the pages out, and the
- * phone does not cut PDFs). `range` is that page range, when the record is one part of a split file.
+ * V04: what a Share Original sends. For a record split out of a mixed PDF the server sends a file of its own pages
+ * only (T04-09), so there is nothing else to warn about.
  */
 export interface ShareScope {
-  splitPart: boolean;
-  range: { from: number; to: number; total: number | null } | null;
   pageCount: number;
   isPdf: boolean;
 }
 
-export function shareScope(record: Pick<HealthRecordDetail, 'pages' | 'pageCount' | 'fileType'>): ShareScope {
-  const part = record.pages.find((p) => p.pdfPageFrom !== undefined && p.pdfPageTo !== undefined);
-  const total = record.pages.reduce<number | null>((m, p) => (p.pdfPageCount !== null && (m === null || p.pdfPageCount > m) ? p.pdfPageCount : m), null);
-  const range = part && part.pdfPageFrom !== undefined && part.pdfPageTo !== undefined ? { from: part.pdfPageFrom, to: part.pdfPageTo, total } : null;
-  // A part that covers the whole file is not a part.
-  const splitPart = range !== null && !(range.from === 1 && range.total !== null && range.to >= range.total);
-  return { splitPart, range: splitPart ? range : null, pageCount: record.pageCount, isPdf: record.fileType === 'PDF' };
+export function shareScope(record: Pick<HealthRecordDetail, 'pageCount' | 'fileType'>): ShareScope {
+  return { pageCount: record.pageCount, isPdf: record.fileType === 'PDF' };
 }

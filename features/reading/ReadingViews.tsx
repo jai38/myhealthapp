@@ -44,6 +44,8 @@ export interface ReadingViewProps {
   /** Not read: "Read this document" and "Add details yourself". Absent for someone who can only view. */
   onRead?: () => void;
   onAddDetails?: () => void;
+  /** Not read because the record is restricted: it can't be read, only typed. */
+  withheld?: boolean;
 }
 
 export function ReadingView(p: ReadingViewProps) {
@@ -60,7 +62,7 @@ export function ReadingView(p: ReadingViewProps) {
               {t('notread.title')}
             </Text>
             <Text variant="body" align="center" style={{ color: c.text.secondary }}>
-              {t('notread.body')}
+              {t(p.withheld ? 'notread.restrictedBody' : 'notread.body')}
             </Text>
           </View>
         ) : p.phase === 'failed' ? (

@@ -44,6 +44,8 @@ export interface CheckScreenProps extends Omit<CheckViewProps, 'type'> {
   onSaveContinue?: () => void;
   /** Saved without AI reading: the person is typing the details. */
   notRead?: boolean;
+  /** Not read because the record is restricted. */
+  withheld?: boolean;
   onRead?: () => void;
 }
 
@@ -83,7 +85,7 @@ export function CheckScreen(p: CheckScreenProps) {
       <ScrollView ref={scrollRef} contentContainerStyle={readingStyles.page} keyboardShouldPersistTaps="handled">
         {p.note ? <InlineNote testID="check-note" text={p.note} /> : null}
         <Text variant="callout" style={{ color: c.text.secondary }} testID="check-lead">
-          {p.notRead ? t('notread.checkLead') : p.verify && !p.showAll ? t('reading.check.leadVerify') : t(review.leadKey)}
+          {p.notRead ? t(p.withheld ? 'notread.restrictedBody' : 'notread.checkLead') : p.verify && !p.showAll ? t('reading.check.leadVerify') : t(review.leadKey)}
         </Text>
 
         <View style={styles.typeRow} testID="check-type-row">
@@ -105,7 +107,7 @@ export function CheckScreen(p: CheckScreenProps) {
         ) : null}
         {p.notRead ? (
           <View style={{ gap: space.sm }} testID="check-notread">
-            <InlineNote text={t('notread.body')} />
+            {p.withheld ? null : <InlineNote text={t('notread.body')} />}
             {p.onRead ? <Button testID="check-read-document" label={t('notread.read')} variant="secondary" fullWidth disabled={p.offline} onPress={p.onRead} /> : null}
           </View>
         ) : (

@@ -32,6 +32,12 @@ import {
   actionDisabled,
   buildDecisions,
   changeCount,
+  combinedDraft,
+  combinedLines,
+  combinedMissing,
+  hasLabel,
+  lineTitle,
+  toDecision,
   decidableChanges,
   isNote,
   isSettled,
@@ -85,6 +91,8 @@ interface Setup {
   draft: ScheduleDraft;
   courseId?: string;
   currentUse?: 'yes' | 'no' | 'not_sure';
+  /** T04-12: the other lines this schedule covers. */
+  withLineIds?: string[];
 }
 interface StopDraft {
   lineId: string;
@@ -167,7 +175,8 @@ export default function ReconcileFlow({ recordId, nav, api = reconcileApi, medic
   // Sheets
   const [compareFor, setCompareFor] = useState<{ lineId: string; state: 'loading' | 'ready' | 'failed' } | null>(null);
   const [samePick, setSamePick] = useState<{ lineId: string; state: 'loading' | 'ready' | 'failed'; courses: CourseRef[] } | null>(null);
-  const [askUse, setAskUse] = useState<{ lineId: string; decision: Decision } | null>(null);
+  const [askUse, setAskUse] = useState<{ lineId: string; decision: Decision; combine?: boolean } | null>(null);
+  const [resolveFailed, setResolveFailed] = useState(false);
   const [reactionFor, setReactionFor] = useState<string | null>(null);
   const [whichFor, setWhichFor] = useState<string | null>(null);
   const [planFor, setPlanFor] = useState<string | null>(null);
@@ -329,6 +338,71 @@ export default function ReconcileFlow({ recordId, nav, api = reconcileApi, medic
     [choices, compared, lineOf, sameAs, today]
   );
 
+  // T04-12: one setup for every line of this medicine.
+  const beginCombined = useCallback(
+    (lineId: string, currentUse?: 'yes' | 'no' | 'not_sure') => {
+      const line = lineOf(lineId);
+      if (!line || !data) return;
+      const lines = combinedLines(data, line);
+      if (lines.length === 0) return;
+      const draft = choices[lineId]?.draft ?? combinedDraft(lines, today).draft;
+      setSetup({ lineId, decision: 'track', draft, currentUse, withLineIds: lines.map((l) => l.lineId).filter((id) => id !== lineId) });
+      setScreen('setup');
+    },
+    [choices, data, lineOf, today]
+  );
+
+  const combine = useCallback(
+    (lineId: string) => {
+      const line = lineOf(lineId);
+      if (busy.current || !line) return;
+      if (needsCurrentUse(line, 'track', choices[lineId])) setAskUse({ lineId, decision: 'track', combine: true });
+      else beginCombined(lineId, choices[lineId]?.currentUse);
+    },
+    [beginCombined, choices, lineOf]
+  );
+
+  // T04-14: Same links it (only when the server offers that); otherwise nothing is added for this line, so there is
+  // never a second copy. Different puts the line back as it was.
+  const answerSame = useCallback(
+    (lineId: string, same: boolean) => {
+      const courseId = sameAs[lineId];
+      setCompareFor(null);
+      if (!courseId) return;
+      if (same) {
+        const linkable = lineOf(lineId)?.allowedDecisions.includes('link');
+        setChoice(lineId, linkable ? { decision: 'link', courseId } : { decision: 'decide_later' });
+        return;
+      }
+      setSameAs(({ [lineId]: _, ...rest }) => rest);
+      setCompared(({ [lineId]: _, ...rest }) => rest);
+      setChoice(lineId, null);
+    },
+    [lineOf, sameAs, setChoice]
+  );
+
+  // T04-04: "I've checked with my doctor" with Keep Existing or Record Only settles the disagreement on the server at
+  // once, then the list is read again so the medicine line offers what it can. It changes no medicine.
+  const resolveDisagreement = useCallback(
+    async (change: Change, decision: Decision) => {
+      if (busy.current) return;
+      busy.current = true;
+      setSaving(true);
+      setResolveFailed(false);
+      try {
+        const res = await api.confirm(recordId, { idempotencyKey: newKey(), decisions: [toDecision(change, { decision, checkedWithDoctor: true }, tz)] });
+        if (!res.allApplied) setResolveFailed(true);
+        await fetch({ quiet: true });
+      } catch {
+        if (alive.current) setResolveFailed(true);
+      } finally {
+        busy.current = false;
+        if (alive.current) setSaving(false);
+      }
+    },
+    [api, fetch, recordId, tz]
+  );
+
   const act = useCallback(
     (lineId: string, decision: Decision) => {
       if (busy.current) return;
@@ -341,6 +415,10 @@ export default function ReconcileFlow({ recordId, nav, api = reconcileApi, medic
         return;
       }
       if (change) {
+        if ((decision === 'keep_existing' || decision === 'record_only') && doctorChecked[lineId] && hasLabel(change.labels, 'instructions_disagree')) {
+          void resolveDisagreement(change, decision);
+          return;
+        }
         if (decision === 'stop' || decision === 'pause') {
           const course = change.course ?? change.candidates.find((c) => c.courseId === picked[lineId]) ?? null;
           if (!course) {
@@ -355,6 +433,11 @@ export default function ReconcileFlow({ recordId, nav, api = reconcileApi, medic
         return;
       }
       if (!line) return;
+      // T04-15: an injection is planned from the same sheet as a test.
+      if (decision === 'add_to_plan') {
+        setPlanFor(lineId);
+        return;
+      }
       if (decision === 'record_only' || decision === 'decide_later' || decision === 'keep_existing') {
         setChoice(lineId, { decision, ...(choices[lineId]?.currentUse ? { currentUse: choices[lineId]?.currentUse } : {}) });
         return;
@@ -372,7 +455,7 @@ export default function ReconcileFlow({ recordId, nav, api = reconcileApi, medic
         beginSetup(lineId, decision, choices[lineId]?.currentUse);
       }
     },
-    [beginSetup, changeOf, choices, compared, lineOf, picked, setChoice, testOf, today]
+    [beginSetup, changeOf, choices, compared, doctorChecked, lineOf, picked, resolveDisagreement, setChoice, testOf, today]
   );
 
   const answerUse = useCallback(
@@ -380,11 +463,12 @@ export default function ReconcileFlow({ recordId, nav, api = reconcileApi, medic
       const pending = askUse;
       setAskUse(null);
       if (!pending) return;
-      if (answer === 'yes') beginSetup(pending.lineId, pending.decision, 'yes');
+      if (answer === 'yes' && pending.combine) beginCombined(pending.lineId, 'yes');
+      else if (answer === 'yes') beginSetup(pending.lineId, pending.decision, 'yes');
       else if (answer === 'no') setChoice(pending.lineId, { decision: 'record_only', currentUse: 'no' });
       else setChoice(pending.lineId, { decision: 'decide_later', currentUse: 'not_sure' });
     },
-    [askUse, beginSetup, setChoice]
+    [askUse, beginCombined, beginSetup, setChoice]
   );
 
   const addSetup = useCallback(() => {
@@ -394,15 +478,19 @@ export default function ReconcileFlow({ recordId, nav, api = reconcileApi, medic
     if (trackingMissing(setup.draft, today, true) !== null) return;
     // M01: a changing dose never becomes a course, and a non-daily prescription needs a chosen pattern.
     if (line && (dayPattern(line.fields) === 'unsupported' || (dayPattern(line.fields) === 'choose' && setup.draft.how === 'daily'))) return;
+    if (setup.withLineIds && data && line && combinedMissing(setup.draft, combinedLines(data, line)) !== null) return;
+    // Covered lines get no choice of their own.
+    for (const id of setup.withLineIds ?? []) setChoice(id, null);
     setChoice(setup.lineId, {
       decision: setup.decision,
       draft: setup.draft,
+      ...(setup.withLineIds ? { withLineIds: setup.withLineIds } : {}),
       ...(setup.courseId ? { courseId: setup.courseId } : {}),
       ...(setup.currentUse ? { currentUse: setup.currentUse } : line?.currentUse.answer === 'yes' ? { currentUse: 'yes' as const } : {}),
     });
     setSetup(null);
     setScreen('list');
-  }, [lineOf, setChoice, setup, today]);
+  }, [data, lineOf, setChoice, setup, today]);
 
   const addStop = useCallback(() => {
     if (!stop) return;
@@ -555,6 +643,8 @@ export default function ReconcileFlow({ recordId, nav, api = reconcileApi, medic
   const reactionLine = reactionFor ? lineOf(reactionFor) : null;
   const whichChange = whichFor ? changeOf(whichFor) : null;
   const planTest = planFor ? testOf(planFor) : null;
+  const planLine = planFor ? lineOf(planFor) : null;
+  const setupCombined = setup?.withLineIds && data ? combinedLines(data, lineOf(setup.lineId) ?? ({ labels: [] } as unknown as Line)) : [];
   const askLine = askUse ? lineOf(askUse.lineId) : null;
   const setupLine = setup ? lineOf(setup.lineId) : null;
   const stopChange = stop ? changeOf(stop.lineId) : null;
@@ -577,6 +667,7 @@ export default function ReconcileFlow({ recordId, nav, api = reconcileApi, medic
           setScreen('list');
         }}
         onAdd={addSetup}
+        combined={setup.withLineIds && setup.draft ? { hints: combinedDraft(setupCombined, today).hints, missing: combinedMissing(setup.draft, setupCombined) } : undefined}
       />
     );
   } else if (screen === 'stop' && stop && stopChange) {
@@ -664,10 +755,11 @@ export default function ReconcileFlow({ recordId, nav, api = reconcileApi, medic
         forLine={forLine}
         savedText={savedText}
         offline={offline}
+        resolveFailed={resolveFailed}
         busy={saving}
         handlers={{
           act,
-          clear: (id) => setChoice(id, null),
+          clear: (id) => setChoice(Object.keys(choices).find((k) => choices[k]?.withLineIds?.includes(id)) ?? id, null),
           compare: openCompare,
           sameAs: (id) => void openSame(id),
           doctor: (id, v) => setDoctorChecked((p) => ({ ...p, [id]: v })),
@@ -675,6 +767,8 @@ export default function ReconcileFlow({ recordId, nav, api = reconcileApi, medic
           viewCourse: nav.viewCourse,
           viewRecord: nav.viewRecord,
           which: (id) => setWhichFor(id),
+          combine,
+          same: answerSame,
           finishChecking: () => nav.viewRecord(recordId),
         }}
         onReview={() => setScreen('confirm')}
@@ -703,6 +797,7 @@ export default function ReconcileFlow({ recordId, nav, api = reconcileApi, medic
           setCompareFor(null);
           if (id) act(id, d);
         }}
+        onSame={compareFor && sameAs[compareFor.lineId] ? (same) => answerSame(compareFor.lineId, same) : undefined}
         onClose={() => setCompareFor(null)}
       />
       <SamePicker visible={!!samePick} state={samePick?.state ?? 'loading'} courses={samePick?.courses ?? []} today={today} onPick={(c) => void pickSame(c)} onClose={() => setSamePick(null)} />
@@ -746,8 +841,8 @@ export default function ReconcileFlow({ recordId, nav, api = reconcileApi, medic
         onClose={() => setWhichFor(null)}
       />
       <PlanSheet
-        visible={!!planTest}
-        title={planTest?.title ?? ''}
+        visible={!!planTest || !!planLine}
+        title={planTest?.title ?? (planLine ? lineTitle(planLine) : '')}
         onClose={() => setPlanFor(null)}
         onAdd={(v) => {
           if (planFor) setChoice(planFor, { decision: 'add_to_plan', ...(v.aroundDate ? { aroundDate: v.aroundDate } : {}), ...(v.reminder ? { reminder: true } : {}) });

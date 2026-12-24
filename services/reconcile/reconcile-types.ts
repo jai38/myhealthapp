@@ -50,6 +50,8 @@ export const LabelSchema = z
     newerRecordId: z.string().optional(),
     newerDocumentDate: z.string().optional(),
     lineIds: z.array(z.string()).optional(),
+    /** `several_instructions` (T04-12): the lines can be tracked as one medicine with several doses. */
+    combinable: z.boolean().optional(),
   })
   .passthrough();
 export type Label = z.infer<typeof LabelSchema>;
@@ -272,6 +274,8 @@ export interface ConfirmDecision {
   currentUse?: 'yes' | 'no' | 'not_sure';
   schedule?: ScheduleInput;
   checkedWithDoctor?: boolean;
+  /** `track` only: the other lines of the same medicine that this one schedule covers. */
+  withLineIds?: string[];
   fromDate?: string;
   reason?: string;
   aroundDate?: string;

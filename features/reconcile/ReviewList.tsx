@@ -28,6 +28,8 @@ import {
   labelViews,
   lineActions,
   cannotTrack,
+  combinedLines,
+  coveredLines,
   lineMeta,
   lineTitle,
   primaryCourse,
@@ -47,6 +49,10 @@ export interface CardHandlers {
   viewCourse: (courseId: string) => void;
   viewRecord: (recordId: string) => void;
   which: (lineId: string) => void;
+  /** T04-12: set up this line with the others of the same medicine. */
+  combine: (lineId: string) => void;
+  /** T04-14: the person's answer to "This is the same as…". */
+  same: (lineId: string, same: boolean) => void;
   finishChecking: () => void;
 }
 
@@ -64,6 +70,8 @@ export interface ReviewListProps {
   forLine: string;
   savedText: string;
   offline: boolean;
+  /** A "checked with my doctor" answer couldn't be saved (T04-04). */
+  resolveFailed?: boolean;
   handlers: CardHandlers;
   onReview: () => void;
   onNextTests: () => void;
@@ -83,7 +91,8 @@ function MedicineCard({ line, p }: { line: Line; p: ReviewListProps }) {
   const recordedOnly = line.decision?.decision === 'record_only';
   const labels = labelViews(line.labels, { maybeSame: p.sameAs[line.lineId] !== undefined });
   const now = primaryCourse(line);
-  const actions = lineActions(line);
+  // With the person's own pick, Same and Different answer it (T04-14).
+  const actions = lineActions(line).filter((a) => !(a.decision === 'link' && p.sameAs[line.lineId] !== undefined));
   const meta = lineMeta(line);
   const reaction = line.reaction;
   const paused = line.labels.find((l) => l.code === 'paused_earlier');
@@ -93,6 +102,9 @@ function MedicineCard({ line, p }: { line: Line; p: ReviewListProps }) {
   const needsDoctor = line.requires.checkedWithDoctor && actions.some((a) => a.decision === 'change');
   const doctorOk = p.doctorChecked[line.lineId] === true;
   const id = line.lineId;
+  const combined = combinedLines(p.data, line);
+  const covered = coveredLines(p.choices).has(id);
+  const disagrees = hasLabel(line.labels, 'instructions_disagree');
   return (
     <GlassCard testID={`rx4-card-${id}`} style={rxStyles.card}>
       <View style={rxStyles.row}>
@@ -124,7 +136,15 @@ function MedicineCard({ line, p }: { line: Line; p: ReviewListProps }) {
       {now ? (
         <NowBox testID={`rx4-now-${id}`} lead={t('rx4.card.nowLead')} line={describeCourse(now, p.today)} tail={hasLabel(line.labels, 'already_tracked') ? t('rx4.card.sameAsThis') : undefined} />
       ) : null}
-      {p.sameAs[id] ? <Note testID={`rx4-sameas-${id}`} text={t('rx4.card.sameAs', { name: p.sameAs[id] as string })} /> : null}
+      {p.sameAs[id] ? <Note testID={`rx4-sameas-${id}`} text={t('rx4.card.sameAs', { name: primaryCourse(line)?.nameAsWritten ?? line.name })} /> : null}
+      {p.sameAs[id] && !settled && !choice ? (
+        <ChipRow testID={`rx4-same-answer-${id}`}>
+          <ActionChip testID={`rx4-same-yes-${id}`} label={t('rx4.same.yes')} onPress={() => h.same(id, true)} />
+          <ActionChip testID={`rx4-same-no-${id}`} label={t('rx4.same.no')} onPress={() => h.same(id, false)} />
+        </ChipRow>
+      ) : null}
+      {p.sameAs[id] && choice?.decision === 'decide_later' && !line.allowedDecisions.includes('link') ? <Note testID={`rx4-same-cannot-${id}`} text={t('rx4.same.cannotLink')} /> : null}
+      {disagrees ? <Note testID={`rx4-disagree-${id}`} icon="warning-outline" tone="caution" text={t('rx4.card.disagree')} /> : null}
       {paused?.reason ? <Note text={t('rx4.card.pausedDetail', { date: paused.pausedOn ? shortDate(paused.pausedOn, p.today) : '', reason: t('rx4.card.reasonSuffix', { reason: paused.reason }) })} /> : null}
       {stopped?.reason ? <Note text={t('rx4.card.stoppedDetail', { word: stopped.status === 'COMPLETED' ? t('courseStatus.completed') : t('courseStatus.stopped'), date: stopped.on ? shortDate(stopped.on, p.today) : '', reason: t('rx4.card.reasonSuffix', { reason: stopped.reason }) })} /> : null}
       {newer ? <Note testID={`rx4-older-${id}`} text={t('rx4.card.olderLine')} /> : null}
@@ -136,17 +156,24 @@ function MedicineCard({ line, p }: { line: Line; p: ReviewListProps }) {
         </View>
       ) : null}
       {hasLabel(line.labels, 'different_instructions_other_doctor') ? <Note testID={`rx4-otherdoc-${id}`} icon="warning-outline" tone="caution" text={t('rx4.card.otherDoctor')} /> : null}
-      {hasLabel(line.labels, 'several_instructions') ? <Note testID={`rx4-several-${id}`} text={t('rx4.card.severalNote')} /> : null}
+      {hasLabel(line.labels, 'several_instructions') ? <Note testID={`rx4-several-${id}`} text={t(combined.length > 0 ? 'rx4.card.severalCombine' : 'rx4.card.severalNote')} /> : null}
       {hasLabel(line.labels, 'changing_dose') ? <Note testID={`rx4-taper-${id}`} icon="alert-circle-outline" tone="caution" text={t('rx4.card.taperNote')} /> : null}
       {hasLabel(line.labels, 'prescribed_not_given_yet') ? <Note testID={`rx4-injection-${id}`} text={t('rx4.card.injection')} /> : null}
 
       {settled ? <DecisionChip testID={`rx4-chip-${id}`} settled text={storedChip(line.decision!.decision)} /> : null}
       {!settled && recordedOnly && !choice ? <DecisionChip testID={`rx4-chip-${id}`} settled text={storedChip('record_only')} /> : null}
 
-      {choice ? (
+      {covered ? (
+        <DecisionChip testID={`rx4-chip-${id}`} text={t('rx4.chip.combined')} onChange={() => h.clear(id)} />
+      ) : choice ? (
         <DecisionChip testID={`rx4-chip-${id}`} text={choiceChip(choice, line, p.today)} onChange={() => h.clear(id)} />
       ) : (
         <>
+          {combined.length > 0 ? (
+            <ChipRow>
+              <ActionChip testID={`rx4-act-${id}-combine`} emphasis label={t('rx4.act.combine')} disabled={p.busy} onPress={() => h.combine(id)} />
+            </ChipRow>
+          ) : null}
           {needsDoctor ? <Checkbox testID={`rx4-doctor-${id}`} label={t('rx4.doctorChecked')} checked={doctorOk} onChange={(v) => h.doctor(id, v)} /> : null}
           {!settled && cannotTrack(line) ? (
             <Text variant="caption" style={{ color: c.text.secondary }} testID={`rx4-cannot-track-${id}`}>
@@ -156,7 +183,7 @@ function MedicineCard({ line, p }: { line: Line; p: ReviewListProps }) {
           {actions.length > 0 ? (
             <ChipRow testID={`rx4-actions-${id}`}>
               {actions.map((a, i) => (
-                <ActionChip key={a.decision} testID={`rx4-act-${id}-${a.decision}`} emphasis={i === 0} label={a.label} disabled={p.busy || actionDisabled(line, a.decision, doctorOk)} onPress={() => h.act(id, a.decision)} />
+                <ActionChip key={a.decision} testID={`rx4-act-${id}-${a.decision}`} emphasis={i === 0 && combined.length === 0} label={a.label} disabled={p.busy || actionDisabled(line, a.decision, doctorOk)} onPress={() => h.act(id, a.decision)} />
               ))}
             </ChipRow>
           ) : null}
@@ -190,7 +217,9 @@ function ChangeCard({ change, p, source }: { change: Change; p: ReviewListProps;
   const chosen = p.picked[id] ?? choice?.courseId;
   const chosenName = chosen ? [change.course, ...change.candidates].find((x) => x?.courseId === chosen)?.nameAsWritten : undefined;
   const info = change.matchState === 'not_tracked' || change.matchState === 'already_stopped' || change.matchState === 'already_paused';
-  const needsDoctor = change.requires.checkedWithDoctor;
+  // T04-04: settled only by checking with the doctor, then Keep Existing or Record Only; offered even for information.
+  const disagrees = hasLabel(change.labels, 'instructions_disagree');
+  const needsDoctor = change.requires.checkedWithDoctor || disagrees;
   const doctorOk = p.doctorChecked[id] === true;
   const stopOrPause: Decision = change.action === 'hold' ? 'pause' : 'stop';
   const live = change.matchState === 'matched' ? change.course : null;
@@ -218,7 +247,10 @@ function ChangeCard({ change, p, source }: { change: Change; p: ReviewListProps;
 
       {settled ? <DecisionChip testID={`rx4-chip-${id}`} settled text={storedChip(change.decision!.decision)} /> : null}
       {choice ? <DecisionChip testID={`rx4-chip-${id}`} text={choiceChip(choice, {}, p.today)} onChange={() => h.clear(id)} /> : null}
-      {!info && !settled && !choice ? (
+      {disagrees && !settled ? (
+        <Note testID={`rx4-change-disagree-${id}`} icon="warning-outline" tone="caution" text={t(change.decision?.checkedWithDoctor ? 'rx4.chg.disagreeChecked' : 'rx4.chg.disagree')} />
+      ) : null}
+      {(!info || disagrees) && !settled && !choice ? (
         <>
           {needsDoctor ? <Checkbox testID={`rx4-doctor-${id}`} label={t('rx4.doctorChecked')} checked={doctorOk} onChange={(v) => h.doctor(id, v)} /> : null}
           <ChipRow testID={`rx4-actions-${id}`}>
@@ -228,7 +260,7 @@ function ChangeCard({ change, p, source }: { change: Change; p: ReviewListProps;
               <ActionChip
                 testID={`rx4-act-${id}-${stopOrPause}`}
                 label={t(change.action === 'hold' ? 'rx4.act.pause' : 'rx4.act.stop')}
-                disabled={p.busy || !ready || (needsDoctor && !doctorOk)}
+                disabled={p.busy || !ready || (change.requires.checkedWithDoctor && !doctorOk)}
                 onPress={() => h.act(id, stopOrPause)}
               />
             ) : null}
@@ -303,6 +335,7 @@ export function ReviewListView(p: ReviewListProps) {
         </>
       }
     >
+      {p.resolveFailed ? <Note testID="rx4-resolve-failed" icon="warning-outline" tone="error" text={t('rx4.chg.resolveFailed')} /> : null}
       {p.offline ? <Note testID="rx4-offline" icon="cloud-offline-outline" text={t('rx4.offline')} /> : null}
       <Text variant="body" style={{ color: c.text.secondary }} testID="rx4-intro">
         {t('rx4.intro')}
