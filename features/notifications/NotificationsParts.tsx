@@ -81,10 +81,11 @@ export function SwitchRow({
 }) {
   const { color: c } = useTheme();
   return (
-    <View style={[styles.row, disabled && styles.dim]}>
+    // The words stay at full strength when the switch is locked: they say why (T11-08). The switch itself looks off-limits.
+    <View style={styles.row}>
       {icon ? <IconChip icon={icon} /> : null}
       <View style={styles.flex}>
-        <Text variant="bodyStrong" style={{ color: c.text.primary }}>
+        <Text variant="bodyStrong" style={{ color: disabled ? c.text.secondary : c.text.primary }}>
           {title}
         </Text>
         {detail ? (

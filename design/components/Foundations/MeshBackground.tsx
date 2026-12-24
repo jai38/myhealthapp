@@ -24,7 +24,8 @@ export function meshStops(mesh: ThemeColors['mesh']) {
 
 /** The emergency card is always light (ED-01), so the mesh behind its screens is too. */
 export function meshSchemeFor(routeName: string): 'light' | undefined {
-  return routeName.startsWith('emergency-card') ? 'light' : undefined;
+  // The card only: "Choose what shows" (emergency-card-edit) follows the theme, so its mesh must too (T11-04).
+  return routeName === 'emergency-card' ? 'light' : undefined;
 }
 
 export interface MeshBackgroundProps {

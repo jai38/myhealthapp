@@ -1,5 +1,6 @@
 // Container for Personal details (PR-01 §8): reads GET /auth/account, saves with PATCH /auth/account/profile and
 // sends If-Match with the updatedAt of the last read (D15). Phone sessions only. Nothing is logged here (rule 8).
+import { useDiscardGuard } from '../shell/useDiscardGuard';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { accountSecurity, type AccountSecurityClient } from '../../services/auth/account-security-client';
 import { authService } from '../../services/auth/auth-service';
@@ -121,7 +122,11 @@ export function PersonalDetailsScreen({ onBack, onContactSupport, client = accou
       });
   };
 
+  // Changed and not saved: Back asks first (T11-21).
+  const guard = useDiscardGuard(load === 'ready' && hasChanges(form, saved), onBack);
+
   return (
+    <>
     <PersonalDetailsView
       load={load}
       form={form}
@@ -135,7 +140,7 @@ export function PersonalDetailsScreen({ onBack, onContactSupport, client = accou
       refreshOpen={refreshOpen}
       onSave={save}
       onRetry={read}
-      onBack={onBack}
+      onBack={guard.back}
       onContactSupport={onContactSupport}
       // ED-01 §7: with unsaved changes a sheet asks first; with none the screen just refreshes.
       onRefresh={() => (hasChanges(form, saved) ? setRefreshOpen(true) : read())}
@@ -145,5 +150,7 @@ export function PersonalDetailsScreen({ onBack, onContactSupport, client = accou
       }}
       onKeepEditing={() => setRefreshOpen(false)}
     />
+    {guard.sheet}
+    </>
   );
 }

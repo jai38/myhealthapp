@@ -1,5 +1,6 @@
 {
   "expo": {
+    "web": { "favicon": "./assets/icon.png" },
     "name": "Ayoreni",
     "slug": "myhealthapp",
     "version": "1.0.0",

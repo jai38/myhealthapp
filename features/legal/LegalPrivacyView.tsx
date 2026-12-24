@@ -4,6 +4,7 @@
 import { LockAware } from '../../design/components/Containers/LockAware';
 import React, { useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
+import { MeshSurface } from '../../design/components/Foundations/MeshBackground';
 import { Text } from '../../design/components/Foundations/Text';
 import { space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
@@ -107,7 +108,10 @@ export function LegalPrivacySheet({
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
 <LockAware>
-      {visible ? <LegalPrivacyView onBack={onClose} initialDocumentId={initialDocumentId} /> : null}
+      {/* A Modal has no background of its own: without the themed one, dark text colours sat on white (T11-03). */}
+      <MeshSurface testID="legal-sheet-surface">
+        {visible ? <LegalPrivacyView onBack={onClose} initialDocumentId={initialDocumentId} /> : null}
+      </MeshSurface>
     </LockAware>
 </Modal>
   );

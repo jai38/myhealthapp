@@ -1,6 +1,6 @@
 // Shared pieces for the family screens (Calm Glass v4): a titled screen with loading and failure, a section with its
 // one-line subtitle (a design rule), person rows with an icon chip, and the access and alert pickers.
-import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
+import { useCrampedRow } from '../../design/useFontScale';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { GlassCard } from '../../design/components/Glass';
@@ -62,7 +62,7 @@ export function LoadGate<T>({ state, onRetry, children, testID }: { state: LoadS
 export function PersonRow({ name, subtitle, trailing, onPress, testID, tone = 'blue', icon = 'person-outline', avatar }: { name: string; subtitle?: string; avatar?: React.ReactNode; trailing?: React.ReactNode; onPress?: () => void; testID: string; tone?: 'blue' | 'teal' | 'amber' | 'red'; icon?: React.ComponentProps<typeof IconChip>['icon'] }) {
   const { color: c } = useTheme();
   // At large text an action beside the name squeezes it to a sliver (T4-02): it goes underneath.
-  const stacked = useFontScale() >= STACK_AT_FONT_SCALE && !onPress;
+  const stacked = useCrampedRow() && !onPress;
   const body = (
     <View style={styles.row}>
       {avatar ?? <IconChip icon={icon} tone={tone} />}

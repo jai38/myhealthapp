@@ -182,7 +182,8 @@ export function MedicalIdScreen({ store = emergencyCardStore, onBack, writeClipb
 const styles = StyleSheet.create({
   root: { flex: 1 },
   steps: { borderRadius: radius.md, padding: space.lg, gap: space.xs },
-  field: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderWidth: 1, borderRadius: radius.card, padding: space.lg },
-  fieldText: { flex: 1, gap: space.xs },
+  field: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md, borderWidth: 1, borderRadius: radius.card, padding: space.lg },
+  // The heading keeps room for whole words; Copy moves to the next line when it would squeeze it (T11-18).
+  fieldText: { flexGrow: 1, flexShrink: 1, flexBasis: 180, gap: space.xs },
   copy: { minHeight: size.touchMin, borderRadius: radius.full, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.xs },
 });

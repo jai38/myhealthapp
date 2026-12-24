@@ -315,6 +315,8 @@ export function InlineLink({ label, onPress, testID }: { label: string; onPress:
       accessibilityRole="link"
       accessibilityLabel={label}
       onPress={onPress}
+      // A browser's Tab and Enter must open it too (T11-17).
+      {...(Platform.OS === 'web' ? { tabIndex: 0, onKeyDown: (e: { key: string; preventDefault: () => void }) => { if (e.key === 'Enter') { e.preventDefault(); onPress(); } } } : null)}
       variant="caption"
       style={{ color: c.text.link, fontWeight: '600', textDecorationLine: 'underline' }}
     >
@@ -413,7 +415,8 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   pill: { minHeight: size.touchMin, borderRadius: radius.full, paddingHorizontal: space.lg, paddingVertical: space.sm, flexDirection: 'row', gap: space.xs, alignItems: 'center', justifyContent: 'center' },
   pillFill: { alignSelf: 'stretch' },
-  pillGrow: { flex: 1 },
+  // Shares the row, but never narrower than its words: the row wraps instead (T11-12).
+  pillGrow: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
   pillFit: { alignSelf: 'center' },
   // One approach for every code-entry and sign-in screen: the content scrolls (it is never squeezed to fit
   // above the keyboard), and no child grows or shrinks to fill the page: each keeps its own size.
@@ -426,7 +429,7 @@ const styles = StyleSheet.create({
   backButton: { width: 44, height: 44, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
   lockup: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   heroIcon: { alignSelf: 'flex-start', width: 56, height: 56, borderRadius: 18, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginTop: space.sm },
-  labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  labelRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.sm },
   stepBar: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 28 },
   stepTrack: { flex: 1, height: 5, borderRadius: radius.full, overflow: 'hidden' },
   fieldWrap: { gap: space.xs, alignSelf: 'stretch' },

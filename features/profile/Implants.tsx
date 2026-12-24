@@ -7,6 +7,7 @@
 // Suggestions (D16): "Your hospital record mentions 1 implant · Review" lists what a checked hospital record
 // says, as written, each with Add or This Isn't an Implant. Nothing is added without a tap (rule 10); where in
 // the body and the date are never prefilled (rule 13). Taking one out asks "When?", optional.
+import { useHardwareBack } from '../shell/useHardwareBack';
 import { saveErrorText } from '../../services/api/save-error';
 import { useCanWrite } from '../family/CurrentProfileProvider';
 import { ViewOnlyNote } from '../family/ViewOnlyGate';
@@ -199,6 +200,7 @@ export interface ImplantFormViewProps {
 }
 
 export function ImplantFormView(p: ImplantFormViewProps) {
+  useHardwareBack(p.onBack);
   const { color: c } = useTheme();
   const { draft } = p;
   const editing = draft.editingId !== null;

@@ -117,7 +117,7 @@ export function ChangeDone({ phone, onDone }: { phone: string; onDone: () => voi
 
 const styles = StyleSheet.create({
   center: { gap: space.xs },
-  numberRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space.lg, minHeight: 56 },
+  numberRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md, justifyContent: 'space-between', alignItems: 'center', paddingVertical: space.sm, paddingHorizontal: space.lg, minHeight: 56 },
   dontHave: { alignSelf: 'flex-start' },
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   optionIcon: { width: 40, height: 40, borderRadius: radius.iconChip, alignItems: 'center', justifyContent: 'center' },
