@@ -160,9 +160,9 @@ describe('touch targets (T09-07, T09-08)', () => {
   ])('%s stays inside its sentence, with a 44 dp touch area', async (id, view, row) => {
     await render(view);
     const link = within(screen.getByTestId(row)).getByTestId(id);
-    const slop = link.props.hitSlop as { top: number; bottom: number };
-    // The caption line is 18 high.
-    expect(18 + slop.top + slop.bottom).toBeGreaterThanOrEqual(44);
+    // Its own box is the target: hitSlop would reach the words on the line above or below.
+    expect(flat(id).minHeight).toBeGreaterThanOrEqual(44);
+    expect(link.props.hitSlop).toBeUndefined();
   });
 
   it('names each document once on S01', async () => {

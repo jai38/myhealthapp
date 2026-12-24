@@ -294,6 +294,7 @@ export function CheckRow({
       <View
         style={[
           styles.box,
+          children ? styles.boxLinks : null,
           checked ? { backgroundColor: c.action.blue, borderColor: c.action.blue } : { borderColor: c.text.tertiary },
         ]}
       >
@@ -314,12 +315,10 @@ export interface SentenceLink {
   testID?: string;
 }
 
-// The caption line is 18 high: 13 above and below makes a 44 touch area (T09-07).
-const LINE_LINK_HIT_SLOP = { top: 13, bottom: 13 } as const;
-
 /**
- * A checkbox sentence holding document links (A-S01-02). Text nested in Text can't take hitSlop, so the sentence is
- * laid out word by word and each word of a link is pressable, with a 44 high touch area. It reads and wraps as one
+ * A checkbox sentence holding document links (A-S01-02). The sentence is laid out word by word and each word of a link
+ * is pressable. A line holding a link is 44 high: the link's touch area is its own line box, with no hitSlop, so it
+ * never covers the words above or below, and a tap on any other word ticks the box (T09-07). It reads and wraps as one
  * sentence; a screen reader hears each link once.
  */
 export function LinkedSentence({ parts }: { parts: (string | SentenceLink)[] }) {
@@ -345,7 +344,7 @@ export function LinkedSentence({ parts }: { parts: (string | SentenceLink)[] }) 
         const link = w.link;
         if (!link) {
           return (
-            <Text key={i} variant="caption" style={{ color: c.text.secondary }}>
+            <Text key={i} variant="caption" style={[styles.word, { color: c.text.secondary }]}>
               {w.text + space}
             </Text>
           );
@@ -361,7 +360,7 @@ export function LinkedSentence({ parts }: { parts: (string | SentenceLink)[] }) 
             accessibilityRole={w.first ? 'link' : undefined}
             accessibilityLabel={w.first ? link.label : undefined}
             onPress={link.onPress}
-            hitSlop={LINE_LINK_HIT_SLOP}
+            style={styles.wordLink}
           >
             <Text variant="caption" style={{ color: c.text.secondary }}>
               <Text variant="caption" style={{ color: c.text.link, fontWeight: '600', textDecorationLine: 'underline' }}>
@@ -491,9 +490,13 @@ const styles = StyleSheet.create({
   check: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, minHeight: size.touchMin, paddingVertical: space.sm },
   box: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   checkText: { flex: 1 },
-  sentence: { flex: 1, flexDirection: 'row', flexWrap: 'wrap' },
-  // Android ignores a touch outside the parent: the row grows by 5 each way and gives it back, so nothing moves.
-  checkLinks: { paddingVertical: 13, marginVertical: space.sm - 13 },
+  // Words sit at the top of their line, so the box stays level with the first one however tall that line is.
+  sentence: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start' },
+  word: { paddingTop: space.sm },
+  wordLink: { minHeight: size.touchMin, paddingTop: space.sm },
+  // The words bring their own top space, so the row gives its up and the box takes it.
+  checkLinks: { paddingTop: 0 },
+  boxLinks: { marginTop: space.sm },
   note: { flexDirection: 'row', gap: space.sm, padding: space.md, borderRadius: 14, alignItems: 'flex-start' },
   noteWords: { flex: 1, gap: 2 },
   link: { minHeight: size.touchMin, alignItems: 'center', justifyContent: 'center' },
