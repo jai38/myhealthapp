@@ -15,7 +15,7 @@ import { canContinueS03, validateS03 } from './signinModel';
 import { maskMobile } from './phoneNumber';
 import type { Region } from './countries';
 import { genderFromChoice, genderToChoice, isOtherGender, otherGenderFor, OTHER_CHOICE, type GenderChoice, type S03Field, type S03Form } from './signinModel';
-import { CheckRow, DocLink, DocLinks, ErrorNote, Field, FieldError, FieldLabel, Lead, SigninLayout, StepBar, Title } from './SigninParts';
+import { CheckRow, ErrorNote, Field, FieldError, FieldLabel, Lead, LinkedSentence, SigninLayout, StepBar, Title } from './SigninParts';
 import { LegalPrivacySheet } from '../legal/LegalPrivacyView';
 
 export type S03Status = 'idle' | 'saving' | 'saveFailed' | 'updateApp';
@@ -213,10 +213,9 @@ export function S03CreateAccount({ region = 'IN', phone, form, onChange, showErr
           checked={form.healthDataConsent}
           onToggle={() => onChange({ ...form, healthDataConsent: !form.healthDataConsent })}
           label={t('s03.consent')}
-        />
-        <DocLinks>
-          <DocLink testID="s03-learn-more" label={t('s03.learnMore')} onPress={() => setLegalOpen(true)} />
-        </DocLinks>
+        >
+          <LinkedSentence parts={[t('s03.consent'), { testID: 's03-learn-more', label: t('s03.learnMore'), onPress: () => setLegalOpen(true) }]} />
+        </CheckRow>
         {err('healthDataConsent') ? (
           <FieldError message={err('healthDataConsent')!} testID="s03-consent-error" />
         ) : null}

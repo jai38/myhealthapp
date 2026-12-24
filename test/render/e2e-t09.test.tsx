@@ -9,6 +9,7 @@ import { SigninFlow } from '../../features/signin/SigninFlow';
 import type { SigninDeps } from '../../features/signin/SigninFlow';
 import { S02Code } from '../../features/signin/S02Code';
 import type { S02Props } from '../../features/signin/S02Code';
+import { S01MobileNumber } from '../../features/signin/S01MobileNumber';
 import { S03CreateAccount } from '../../features/signin/S03CreateAccount';
 import { EMPTY_S03 } from '../../features/signin/signinModel';
 import { TouchSwitch } from '../../design/components/Inputs/TouchSwitch';
@@ -87,6 +88,7 @@ describe('Android Back in sign-in (T09-03)', () => {
     const { deps } = makeDeps();
     await toS02(deps);
     await typeCode('123456');
+    await fireEvent.press(screen.getByTestId('s02-verify'));
     await screen.findByTestId('s03-consent', {}, { timeout: 3000 });
     expect(await androidBack()).toBe(true);
     expect(screen.getByTestId('s03-consent')).toBeTruthy();
@@ -103,12 +105,12 @@ describe('Android Back in sign-in (T09-03)', () => {
 });
 
 describe('the code screen (T09-04)', () => {
-  it('submits on the sixth typed digit, once', async () => {
+  it('submits only by Verify, never by the sixth digit (AUTH-039)', async () => {
     const { deps, client } = makeDeps();
     await toS02(deps);
-    await typeCode('12345');
+    await typeCode('123456');
     expect(client.verify).not.toHaveBeenCalled();
-    await fireEvent.changeText(screen.getByTestId('s02-code'), '123456');
+    await fireEvent.press(screen.getByTestId('s02-verify'));
     expect(client.verify).toHaveBeenCalledTimes(1);
     expect(client.verify).toHaveBeenCalledWith('req-1', '123456', expect.anything());
   });
@@ -144,12 +146,29 @@ describe('the code screen (T09-04)', () => {
 describe('touch targets (T09-07, T09-08)', () => {
   const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style) as { minHeight?: number; minWidth?: number };
 
-  it('the consent link is a 48 dp link of its own, not a word inside the checkbox', async () => {
-    await render(
-      <S03CreateAccount region="IN" phone="9876543210" form={EMPTY_S03} onChange={vi.fn()} showErrors={false} status="idle" onContinue={vi.fn()} today={{ year: 2026, month: 11, day: 27 }} dobOpen={false} onDobOpenChange={vi.fn()} />,
-    );
-    expect(flat('s03-learn-more').minHeight).toBeGreaterThanOrEqual(44);
-    expect(within(screen.getByTestId('s03-consent')).queryByTestId('s03-learn-more')).toBeNull();
+  const s03 = (
+    <S03CreateAccount region="IN" phone="9876543210" form={EMPTY_S03} onChange={vi.fn()} showErrors={false} status="idle" onContinue={vi.fn()} today={{ year: 2026, month: 11, day: 27 }} dobOpen={false} onDobOpenChange={vi.fn()} />
+  );
+  const s01 = (
+    <S01MobileNumber region="IN" phone="" onPhoneChange={vi.fn()} termsAccepted={false} onToggleTerms={vi.fn()} status="idle" onContinue={vi.fn()} />
+  );
+
+  it.each([
+    ['s01-terms-link', s01, 's01-terms'],
+    ['s01-privacy-link', s01, 's01-terms'],
+    ['s03-learn-more', s03, 's03-consent'],
+  ])('%s stays inside its sentence, with a 44 dp touch area', async (id, view, row) => {
+    await render(view);
+    const link = within(screen.getByTestId(row)).getByTestId(id);
+    const slop = link.props.hitSlop as { top: number; bottom: number };
+    // The caption line is 18 high.
+    expect(18 + slop.top + slop.bottom).toBeGreaterThanOrEqual(44);
+  });
+
+  it('names each document once on S01', async () => {
+    await render(s01);
+    expect(screen.getAllByText('Terms ')).toHaveLength(1);
+    expect(screen.getAllByText('Privacy ')).toHaveLength(1);
   });
 
   it('a small switch has a 48 dp area that toggles it once', async () => {

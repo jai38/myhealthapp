@@ -277,7 +277,7 @@ export function CheckRow({
   onToggle: () => void;
   /** The plain sentence: the screen reader name. */
   label: string;
-  /** The sentence as drawn, when it differs from the screen reader name. */
+  /** The sentence as drawn, when it holds links (a LinkedSentence). */
   children?: React.ReactNode;
   testID?: string;
 }) {
@@ -289,7 +289,7 @@ export function CheckRow({
       accessibilityLabel={label}
       accessibilityState={{ checked }}
       onPress={onToggle}
-      style={styles.check}
+      style={[styles.check, children ? styles.checkLinks : null]}
     >
       <View
         style={[
@@ -299,31 +299,81 @@ export function CheckRow({
       >
         {checked ? <Icon name="checkmark" size="sm" color={c.text.inverse} /> : null}
       </View>
-      <Text variant={large ? 'body' : 'caption'} style={[styles.checkText, { color: large ? c.text.primary : c.text.secondary }]}>
-        {children ?? label}
-      </Text>
+      {children ?? (
+        <Text variant={large ? 'body' : 'caption'} style={[styles.checkText, { color: large ? c.text.primary : c.text.secondary }]}>
+          {label}
+        </Text>
+      )}
     </Pressable>
   );
 }
+
+export interface SentenceLink {
+  label: string;
+  onPress: () => void;
+  testID?: string;
+}
+
+// The caption line is 18 high: 13 above and below makes a 44 touch area (T09-07).
+const LINE_LINK_HIT_SLOP = { top: 13, bottom: 13 } as const;
 
 /**
- * A link that opens a document (A-S01-02), on a row of its own under the checkbox it belongs to: a link nested in the
- * sentence was 16 dp high and can't take hitSlop (T09-07). 48 high.
+ * A checkbox sentence holding document links (A-S01-02). Text nested in Text can't take hitSlop, so the sentence is
+ * laid out word by word and each word of a link is pressable, with a 44 high touch area. It reads and wraps as one
+ * sentence; a screen reader hears each link once.
  */
-export function DocLink({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) {
+export function LinkedSentence({ parts }: { parts: (string | SentenceLink)[] }) {
   const { color: c } = useTheme();
+  const words: { text: string; space: boolean; link?: SentenceLink; first?: boolean; after?: string }[] = [];
+  for (const part of parts) {
+    const link = typeof part === 'string' ? undefined : part;
+    let text = typeof part === 'string' ? part : part.label;
+    // Punctuation straight after a link stays on its line.
+    const stop = !link ? /^[.,]/.exec(text)?.[0] : undefined;
+    const last = words[words.length - 1];
+    if (stop && last?.link) {
+      last.after = stop;
+      last.space = false;
+      text = text.slice(1);
+    }
+    text.split(' ').filter(Boolean).forEach((word, i) => words.push({ text: word, space: true, link, first: i === 0 }));
+  }
   return (
-    <Pressable testID={testID} accessibilityRole="link" accessibilityLabel={label} onPress={onPress} style={styles.docLink}>
-      <Text variant="caption" style={{ color: c.text.link, fontWeight: '600', textDecorationLine: 'underline' }}>
-        {label}
-      </Text>
-    </Pressable>
+    <View style={styles.sentence}>
+      {words.map((w, i) => {
+        const space = w.space && i < words.length - 1 ? ' ' : '';
+        const link = w.link;
+        if (!link) {
+          return (
+            <Text key={i} variant="caption" style={{ color: c.text.secondary }}>
+              {w.text + space}
+            </Text>
+          );
+        }
+        // The underline runs on between the words of one link, and stops at its end.
+        const inside = words[i + 1]?.link === link;
+        return (
+          <Pressable
+            key={i}
+            testID={w.first ? link.testID : undefined}
+            accessible={w.first}
+            focusable={w.first}
+            accessibilityRole={w.first ? 'link' : undefined}
+            accessibilityLabel={w.first ? link.label : undefined}
+            onPress={link.onPress}
+            hitSlop={LINE_LINK_HIT_SLOP}
+          >
+            <Text variant="caption" style={{ color: c.text.secondary }}>
+              <Text variant="caption" style={{ color: c.text.link, fontWeight: '600', textDecorationLine: 'underline' }}>
+                {w.text + (inside ? space : '')}
+              </Text>
+              {(w.after ?? '') + (inside ? '' : space)}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
-}
-
-/** The links under a checkbox, lined up with its sentence. */
-export function DocLinks({ children }: { children: React.ReactNode }) {
-  return <View style={styles.docLinks}>{children}</View>;
 }
 
 /** A calm blue note, not an error (S01/S02 "no WhatsApp", A03, A04). */
@@ -441,9 +491,9 @@ const styles = StyleSheet.create({
   check: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, minHeight: size.touchMin, paddingVertical: space.sm },
   box: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   checkText: { flex: 1 },
-  docLink: { minHeight: size.touchMin, minWidth: size.touchMin, justifyContent: 'center' },
-  // The box (22) and its gap.
-  docLinks: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, paddingLeft: 22 + space.md },
+  sentence: { flex: 1, flexDirection: 'row', flexWrap: 'wrap' },
+  // Android ignores a touch outside the parent: the row grows by 5 each way and gives it back, so nothing moves.
+  checkLinks: { paddingVertical: 13, marginVertical: space.sm - 13 },
   note: { flexDirection: 'row', gap: space.sm, padding: space.md, borderRadius: 14, alignItems: 'flex-start' },
   noteWords: { flex: 1, gap: 2 },
   link: { minHeight: size.touchMin, alignItems: 'center', justifyContent: 'center' },

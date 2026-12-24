@@ -3,7 +3,7 @@
 // Six boxes are drawn over one hidden input, so a screen reader hears one field.
 import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
 import { maxFontScaleFor } from '../../design/typography';
-import React, { useEffect, useRef } from 'react';
+import React, { useRef } from 'react';
 import { Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { PrimaryButton } from '../../design/components/Glass';
 import { Icon } from '../../design/components/Foundations/Icon';
@@ -97,8 +97,6 @@ export function S02Code({
   const compact = useKeyboardOpen() && fontScale >= STACK_AT_FONT_SCALE;
   const { color: c } = useTheme();
   const input = useRef<TextInput>(null);
-  // T09-04: the sixth typed digit submits. Paste submits for itself, so only typing sets this.
-  const typedFull = useRef(false);
   const sendingNow = status.kind === 'sending';
   const busy = status.kind === 'verifying' || status.kind === 'verified' || sendingNow;
   const noWhatsapp = status.kind === 'noWhatsapp';
@@ -117,14 +115,6 @@ export function S02Code({
     : channel === 'SMS'
       ? t('s02.sentToSms', { phone: full })
       : t('s02.sentTo', { phone: full });
-
-  useEffect(() => {
-    if (!typedFull.current) return;
-    typedFull.current = false;
-    if (code.length === CODE_LENGTH && !busy && !cooldown && status.kind !== 'expired' && status.kind !== 'locked') onVerify();
-    // Only a change of the typed code submits, never a change of status.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code]);
 
   const footerLink = copy?.footerLink ? (
     <LinkButton testID={copy.footerLink.testID} label={copy.footerLink.label} onPress={copy.footerLink.onPress} small />
@@ -215,12 +205,7 @@ export function S02Code({
               testID="s02-code"
               accessibilityLabel={t('s02.title')}
               value={code}
-              onChangeText={(text) => {
-                const next = codeFromTyped(text);
-                // Only a single typed digit that completes the code: a pasted or filled-in message waits for Verify (A02).
-                typedFull.current = code.length === CODE_LENGTH - 1 && next.length === CODE_LENGTH && next.startsWith(code);
-                onCodeChange(next);
-              }}
+              onChangeText={(text) => onCodeChange(codeFromTyped(text))}
               keyboardType="number-pad"
               textContentType="oneTimeCode"
               autoComplete="sms-otp"
