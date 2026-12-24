@@ -36,6 +36,7 @@ run 06-today
 run 07-profile-rows
 run 08-family-entry
 run 09-discard
+run 14-links
 run 10-card-snapshot
 air enable; run 11-card-offline; air disable; sleep 8
 # 360 x 640 dp.
