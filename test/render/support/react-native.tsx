@@ -230,7 +230,29 @@ export const Platform = Web.Platform;
 export const Easing = Web.Easing;
 export const PixelRatio = Web.PixelRatio;
 export const I18nManager = Web.I18nManager;
-export const Keyboard = { dismiss: () => {}, addListener: () => ({ remove: () => {} }) };
+// Tests raise and lower the keyboard with emitKeyboard('keyboardDidShow' | 'keyboardDidHide').
+const keyboardListeners = new Set<{ type: string; listener: () => void }>();
+export const Keyboard = {
+  dismiss: () => {},
+  addListener: (type: string, listener: () => void) => {
+    const entry = { type, listener };
+    keyboardListeners.add(entry);
+    return { remove: () => void keyboardListeners.delete(entry) };
+  },
+};
+export const emitKeyboard = (type: string): void => {
+  for (const e of [...keyboardListeners]) if (e.type === type) e.listener();
+};
+// Android Back, as React Native asks: the newest handler first, until one returns true. False means the app would
+// be left.
+const backListeners: (() => boolean | void)[] = [];
+export const BackHandler = {
+  addEventListener: (_type: string, listener: () => boolean | void) => {
+    backListeners.push(listener);
+    return { remove: () => void backListeners.splice(backListeners.indexOf(listener), 1) };
+  },
+};
+export const emitHardwareBack = (): boolean => [...backListeners].reverse().some((listener) => listener() === true);
 
 export type ViewStyle = Record<string, unknown>;
 export type TextStyle = Record<string, unknown>;

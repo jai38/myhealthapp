@@ -92,8 +92,9 @@ export function S02Code({
   const { width } = useWindowDimensions();
   const fontScale = useFontScale();
   const stackPills = fontScale >= STACK_AT_FONT_SCALE || width <= 360;
-  // T4-19: with large text and the keyboard up, the picture gives its room to the code boxes.
-  const hideHero = useKeyboardOpen() && fontScale >= STACK_AT_FONT_SCALE;
+  // T4-19, T09-04: with large text and the keyboard up, only what entering the code needs is drawn: where the code
+  // went, the boxes and Verify, so the number pad never covers the button.
+  const compact = useKeyboardOpen() && fontScale >= STACK_AT_FONT_SCALE;
   const { color: c } = useTheme();
   const input = useRef<TextInput>(null);
   const sendingNow = status.kind === 'sending';
@@ -136,9 +137,16 @@ export function S02Code({
     />
   );
 
+  const inCompact = compact && !noWhatsapp;
+  const wrongNote = status.kind === 'wrong' ? (
+    <FieldError
+      testID="s02-wrong"
+      message={status.attemptsLeft === 1 ? t('s02.wrongOne') : t('s02.wrongMany', { count: String(status.attemptsLeft) })}
+    />
+  ) : null;
   const footer = (
     <>
-      {buttons}
+      {inCompact ? null : buttons}
       {footerLink}
     </>
   );
@@ -148,14 +156,14 @@ export function S02Code({
     // number keyboard (device check, 22 Dec 2026), and then the code can't be submitted at all.
     <SigninLayout testID="s02" footer={footer} inlineFooter>
       <BackBar onBack={onBack} testID="s02-back" />
-      {hideHero ? null : <HeroIcon name="phone-portrait-outline" />}
+      {compact ? null : <HeroIcon name="phone-portrait-outline" />}
       <View style={styles.heading}>
-        {copy?.stepLabel ? (
+        {copy?.stepLabel && !compact ? (
           <StepLabel testID="s02-step">{copy.stepLabel}</StepLabel>
         ) : null}
-        <Title>{copy?.title ?? t('s02.title')}</Title>
+        {compact ? null : <Title>{copy?.title ?? t('s02.title')}</Title>}
         <Lead>{boldPart(copy?.subtitle ?? subtitle, full, c.text.primary)}</Lead>
-        {copy?.changeNumberLabel === null ? null : (
+        {copy?.changeNumberLabel === null || compact ? null : (
           <LinkButton testID="s02-change-number" align="left" label={copy?.changeNumberLabel ?? t('s02.changeNumber')} onPress={onChangeNumber} />
         )}
       </View>
@@ -208,6 +216,8 @@ export function S02Code({
               style={styles.hiddenInput}
             />
           </Pressable>
+          {inCompact ? wrongNote : null}
+          {inCompact ? buttons : null}
 
           <View style={styles.timerRow}>
             {canResend && offerSms ? (
@@ -270,12 +280,7 @@ export function S02Code({
               </Text>
             </View>
           ) : null}
-          {wrong ? (
-            <FieldError
-              testID="s02-wrong"
-              message={status.attemptsLeft === 1 ? t('s02.wrongOne') : t('s02.wrongMany', { count: String(status.attemptsLeft) })}
-            />
-          ) : null}
+          {inCompact ? null : wrongNote}
           {status.kind === 'expired' ? (
             <View style={styles.stack}>
               <ErrorNote testID="s02-expired" body={t('s02.expired')} />

@@ -422,7 +422,7 @@ describe('S03 one consent, AI reading included', () => {
     const { deps, client } = makeDeps();
     await fill(deps);
     expect(screen.queryByTestId('s03-ai')).toBeNull();
-    expect(screen.getByText(/including reading the documents I add with Google’s AI outside India/)).toBeTruthy();
+    expect(screen.getByTestId('s03-consent').props.accessibilityLabel).toMatch(/including reading the documents I add with Google’s AI outside India/);
     await fireEvent.press(screen.getByTestId('s03-continue'));
     await waitFor(() => expect(client.saveAccount).toHaveBeenCalled());
     expect(sentBody(client).healthDataConsentVersion).toBe('2026-12-health-data-v2');
@@ -808,7 +808,7 @@ describe('Release review A02 and A03', () => {
     for (const id of ['s01-terms-link', 's01-privacy-link']) {
       const link = screen.getByTestId(id);
       expect(link.props.accessibilityRole).toBe('link');
-      expect(JSON.stringify(link.props.style)).toContain('underline');
+      expect(link.queryAll((n) => JSON.stringify(n.props.style ?? null).includes('underline')).length).toBeGreaterThan(0);
     }
   });
 });

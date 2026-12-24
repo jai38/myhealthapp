@@ -5,6 +5,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as RN from 'react-native';
 import { View } from 'react-native';
+import { formatDocumentDate } from '../reading/readingModel';
 import { t } from '../../design/strings';
 import { ApiError } from '../../services/api/client';
 import { useCurrentProfile } from '../family/CurrentProfileProvider';
@@ -708,7 +709,7 @@ export default function ReconcileFlow({ recordId, nav, api = reconcileApi, medic
       <CurrentUseSheet
         visible={!!askUse && !!askLine}
         name={askLine?.name ?? ''}
-        olderDate={data.documentDate}
+        olderDate={formatDocumentDate(data.documentDate) ?? data.documentDate}
         onAnswer={answerUse}
         onClose={() => setAskUse(null)}
       />

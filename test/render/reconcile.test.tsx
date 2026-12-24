@@ -206,6 +206,8 @@ describe('S-RX-04 flows', () => {
     await screen.findByTestId('rx4-card-m1');
     await press('rx4-act-m1-track');
     expect(await screen.findByTestId('rx4-u-sheet')).toBeTruthy();
+    // T10-10: the date is written out, never 2026-12-01.
+    expect(screen.getByTestId('rx4-u-body')).not.toHaveTextContent(/\d{4}-\d{2}-\d{2}/);
     expect(has('rx4-setup')).toBe(false);
     await press('rx4-u-no');
     expect(await screen.findByTestId('rx4-chip-m1')).toBeTruthy();

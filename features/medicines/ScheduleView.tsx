@@ -3,6 +3,7 @@
 // Nothing is pre-filled that the person did not choose: dose times start empty (B1, D5), the
 // "every few hours" from and to start empty. The reminders switch starts on; permission is asked at Confirm. The reaction
 // warning for a recorded reaction is Phase 7; `reactionSlot` is its hook and is empty here.
+import { useCrampedRow } from '../../design/useFontScale';
 import { useCurrentProfile } from '../family/CurrentProfileProvider';
 import { KeyboardAvoider } from '../../design/components/Containers/KeyboardAvoider';
 import React, { useState } from 'react';
@@ -244,6 +245,8 @@ export function ForLine({ firstName }: { firstName: string }) {
 // ---- Page 1 ----------------------------------------------------------------------------------------
 
 function Page1(p: ScheduleViewProps) {
+  // T09-05: side by side on a 320 dp phone, "Select form" was cut.
+  const stacked = useCrampedRow();
   const d = p.draft;
   const set = (patch: Partial<ScheduleDraft>) => p.onDraft({ ...d, ...patch });
   return (
@@ -271,11 +274,11 @@ function Page1(p: ScheduleViewProps) {
         autoCapitalize="none"
         autoCorrect={false}
       />
-      <View style={styles.pair}>
-        <View style={styles.fill}>
+      <View testID="med-strength-form" style={[styles.pair, stacked && styles.pairStacked]}>
+        <View style={stacked ? null : styles.fill}>
           <TextField testID="med-strength" label={t('med.f.strength')} value={d.strength} onChangeText={(strength) => set({ strength })} placeholder={t('med.f.strengthHelper')} maxLength={100} />
         </View>
-        <View style={styles.fill}>
+        <View style={stacked ? null : styles.fill}>
           <SelectSheet
             testID="med-form"
             label={t('med.f.form')}
@@ -841,6 +844,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   forRow: { minHeight: 48, borderRadius: radius.input, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   pair: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
+  pairStacked: { flexDirection: 'column', alignItems: 'stretch' },
   timePick: { minHeight: fieldLayout.minHeight, borderWidth: 1, borderRadius: fieldLayout.borderRadius, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   sumHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg },
   sumTile: { width: 40, height: 40, borderRadius: radius.iconChip, alignItems: 'center', justifyContent: 'center' },

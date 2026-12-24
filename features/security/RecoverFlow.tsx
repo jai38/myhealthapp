@@ -3,8 +3,8 @@
 //   R1 recovery code (for the OLD number typed on S01) → R2 new number + code → R3 Move Account.
 // The new recovery code (R5) and the app lock offer (A01) follow in the sign-in flow once the
 // move has signed this phone in. The recovery code and numbers never reach a log (rule 8).
-import React, { useCallback, useRef, useState } from 'react';
-import { Linking, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { BackHandler, Linking, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { t } from '../../design/strings';
 import { accountSecurity } from '../../services/auth/account-security-client';
@@ -218,6 +218,22 @@ export function RecoverFlow({ oldPhone, onBack, onCreateNew, onMoved, deps: over
     setToast(t('rec.exitToast'));
     setTimeout(onBack, d.current.exitDelayMs);
   };
+
+  // T09-03: Android Back is each step's own back. Registered after the sign-in flow's handler, so it wins.
+  const hardwareBack = useRef<() => void>(() => {});
+  hardwareBack.current = () => {
+    if (step === 'code') onBack();
+    else if (step === 'cant' || step === 'new') setStep('code');
+    else if (step === 'codeNew') setStep('new');
+    else if (!moving && !toast) cancelMove();
+  };
+  useEffect(() => {
+    const sub = BackHandler?.addEventListener('hardwareBackPress', () => {
+      hardwareBack.current();
+      return true;
+    });
+    return () => sub?.remove();
+  }, []);
 
   switch (step) {
     case 'code':

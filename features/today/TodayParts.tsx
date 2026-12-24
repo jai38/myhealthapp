@@ -17,7 +17,7 @@ import { Text } from '../../design/components/Foundations/Text';
 import { layout, radius, space } from '../../design/tokens';
 import type { IconName } from '../../design/components/Foundations/iconNames';
 import { useTheme } from '../../design/theme';
-import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
+import { useCrampedRow } from '../../design/useFontScale';
 import { t } from '../../design/strings';
 import type { Dose, TodayCompact } from '../../services/medicines/medicine-types';
 import { clock, shownDoseTime } from '../medicines/medicineFormat';
@@ -250,8 +250,9 @@ export function TodayQuickActionsV4({
   onAddReading?: () => void;
   disabled: boolean;
 }) {
-  // 2×2 as the board draws it (Appointment is not built, so its place stays empty). One tile per row at large text.
-  const stacked = useFontScale() >= STACK_AT_FONT_SCALE;
+  // 2×2 as the board draws it (Appointment is not built, so its place stays empty). One tile per row at large text
+  // and on a 320 dp phone, where "Add Medication" runs past a half-width tile (T09-06).
+  const stacked = useCrampedRow();
   const cell = stacked ? styles.tileFull : styles.tileHalf;
   return (
     <View style={styles.group} testID="today-quick-actions">
