@@ -1,0 +1,22 @@
+# Offline. DOSE-103 queue two changes; run.sh then turns airplane mode off and on several times.
+appId: com.ayoreni.app.dev
+---
+- runFlow: today.yaml
+- scrollUntilVisible:
+    element:
+      id: "today-mark-taken"
+    timeout: 30000
+    centerElement: true
+- tapOn:
+    id: "today-mark-taken"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 8000
+- runFlow:
+    file: update.yaml
+    env:
+      NAME: "Testmed Flap"
+      ANSWER: "missed"
+      SHOT: "16-flap"
+- takeScreenshot: "16-queued"

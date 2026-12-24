@@ -1,0 +1,33 @@
+# Offline. DOSE-108 a dose becomes due while offline (Testmed Tick has a dose every ten minutes) and can be recorded.
+appId: com.ayoreni.app.dev
+---
+- runFlow:
+    file: find.yaml
+    env:
+      NAME: "Testmed Tick"
+- takeScreenshot: "17-tick-start"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 660000
+- runFlow: today.yaml
+- runFlow:
+    file: find.yaml
+    env:
+      NAME: "Testmed Tick"
+- takeScreenshot: "17-tick-after-11-min"
+- tapOn: "Testmed Tick.*Due now"
+- extendedWaitUntil:
+    visible:
+      id: "dose-update-took"
+    timeout: 15000
+- tapOn:
+    id: "dose-update-took"
+- takeScreenshot: "17-sheet"
+- tapOn:
+    id: "dose-update-confirm"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 3000
+- takeScreenshot: "17-taken-offline"

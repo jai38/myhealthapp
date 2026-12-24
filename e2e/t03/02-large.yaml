@@ -1,0 +1,28 @@
+# Font scale 1.3 (set by run.sh): MED-003 tab label, MED-072 strength placeholder.
+appId: com.ayoreni.app.dev
+---
+- runFlow: relaunch.yaml
+- takeScreenshot: "02-tabbar-130"
+- tapOn:
+    id: "tab-bar-medicines"
+- extendedWaitUntil:
+    visible:
+      id: "med-tabs"
+    timeout: 45000
+- takeScreenshot: "02-med-title-130"
+- tapOn:
+    id: "med-add"
+- tapOn:
+    id: "med-add-schedule"
+- extendedWaitUntil:
+    visible:
+      id: "med-m03-page1"
+    timeout: 30000
+- takeScreenshot: "02-m03-page1-130"
+- scrollUntilVisible:
+    element:
+      id: "med-strength"
+    optional: true
+    timeout: 10000
+- takeScreenshot: "02-m03-strength-130"
+- back

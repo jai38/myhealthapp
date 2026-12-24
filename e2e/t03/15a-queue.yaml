@@ -1,0 +1,22 @@
+# Offline again. DOSE-102 queue two changes; run.sh then kills the app.
+appId: com.ayoreni.app.dev
+---
+- runFlow: today.yaml
+- scrollUntilVisible:
+    element:
+      id: "today-mark-taken"
+    timeout: 30000
+    centerElement: true
+- tapOn:
+    id: "today-mark-taken"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 8000
+- runFlow:
+    file: update.yaml
+    env:
+      NAME: "Testmed Kill"
+      ANSWER: "skipped"
+      SHOT: "15-kill"
+- takeScreenshot: "15-queued"

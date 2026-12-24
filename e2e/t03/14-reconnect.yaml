@@ -1,0 +1,15 @@
+# Airplane mode is off again (run.sh). DOSE-101 the queue is sent and "Not sent yet" clears.
+appId: com.ayoreni.app.dev
+---
+- runFlow: today.yaml
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 25000
+- takeScreenshot: "14-after-reconnect"
+- runFlow:
+    file: find.yaml
+    env:
+      NAME: "Testmed Skip"
+- takeScreenshot: "14-skip-row"
+- assertNotVisible: "Not sent yet"

@@ -1,0 +1,78 @@
+# Airplane mode is on (run.sh). DOSE-097 Mark as Taken offline, DOSE-115 the offline note and banner, DOSE-116 what cannot be done.
+appId: com.ayoreni.app.dev
+---
+- runFlow: today.yaml
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 5000
+- takeScreenshot: "11-today-offline-top"
+- scrollUntilVisible:
+    element:
+      id: "today-mark-taken"
+    timeout: 30000
+    centerElement: true
+- tapOn:
+    id: "today-mark-taken"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 2500
+- takeScreenshot: "11-taken-offline"
+- assertVisible: "Not sent yet"
+- tapOn:
+    id: "tab-bar-medicines"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 3000
+- takeScreenshot: "11-medications-offline"
+- tapOn:
+    id: "med-add"
+    optional: true
+- takeScreenshot: "11-add-sheet-offline"
+- tapOn:
+    id: "med-add-schedule"
+    optional: true
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 3000
+- takeScreenshot: "11-add-medication-offline"
+- runFlow:
+    when:
+      visible:
+        id: "med-m03-page1"
+    commands:
+      - back
+- runFlow:
+    when:
+      visible:
+        id: "med-add-cancel"
+    commands:
+      - tapOn:
+          id: "med-add-cancel"
+- tapOn:
+    id: "tab-bar-records"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 3000
+- takeScreenshot: "11-records-offline"
+- tapOn:
+    text: "Add Record|Add a Record|Add"
+    optional: true
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 2500
+- takeScreenshot: "11-add-record-offline"
+- back
+- tapOn:
+    id: "tab-bar-profile"
+    optional: true
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 2500
+- takeScreenshot: "11-profile-offline"

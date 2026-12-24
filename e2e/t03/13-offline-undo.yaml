@@ -1,0 +1,23 @@
+# Still offline. DOSE-099 Undo before sending takes the change out of the queue.
+appId: com.ayoreni.app.dev
+---
+- runFlow: today.yaml
+- scrollUntilVisible:
+    element:
+      id: "today-mark-taken"
+    timeout: 30000
+    centerElement: true
+- takeScreenshot: "13-before"
+- tapOn:
+    id: "today-mark-taken"
+- extendedWaitUntil:
+    visible:
+      id: "today-undo-toast"
+    timeout: 8000
+- takeScreenshot: "13-toast"
+- tapOn: "Undo"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 3000
+- takeScreenshot: "13-after-undo"

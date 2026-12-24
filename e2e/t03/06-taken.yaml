@@ -1,0 +1,31 @@
+# DOSE-001 Mark as Taken on the Due now dose, DOSE-003 the Undo toast is still there after five seconds.
+appId: com.ayoreni.app.dev
+---
+- runFlow: relaunch.yaml
+- runFlow: today.yaml
+- takeScreenshot: "06-today"
+- scrollUntilVisible:
+    element:
+      id: "today-mark-taken"
+    timeout: 30000
+    centerElement: true
+- takeScreenshot: "06-before"
+- tapOn:
+    id: "today-mark-taken"
+- extendedWaitUntil:
+    visible:
+      id: "today-undo-toast"
+    timeout: 8000
+- takeScreenshot: "06-toast"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 4500
+- assertVisible:
+    id: "today-undo-toast"
+- takeScreenshot: "06-toast-after-5s"
+- extendedWaitUntil:
+    notVisible:
+      id: "today-undo-toast"
+    timeout: 30000
+- takeScreenshot: "06-after-toast"

@@ -1,0 +1,23 @@
+# MED-117 the reminders switch on the detail: off (run.sh lists the phone's alarms before and after).
+appId: com.ayoreni.app.dev
+---
+- runFlow: relaunch.yaml
+- tapOn:
+    id: "tab-bar-medicines"
+- scrollUntilVisible:
+    element: "Testmed Detail.*"
+    timeout: 30000
+- tapOn: "Testmed Detail.*"
+- scrollUntilVisible:
+    element:
+      id: "med-detail-reminders-switch"
+    timeout: 20000
+    centerElement: true
+- takeScreenshot: "05-before"
+- tapOn:
+    id: "med-detail-reminders-switch"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 6000
+- takeScreenshot: "05-off"

@@ -1,0 +1,7 @@
+# Maestro has no sleep: an optional wait for something that never appears. ${MS} milliseconds.
+appId: com.ayoreni.app.dev
+---
+- extendedWaitUntil:
+    visible: "t03-wait-for-nothing"
+    timeout: ${MS}
+    optional: true

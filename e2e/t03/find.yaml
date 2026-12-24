@@ -1,0 +1,26 @@
+# Scrolls Today to the row of ${NAME}, opening "show all" on the way.
+appId: com.ayoreni.app.dev
+---
+- runFlow: today.yaml
+- repeat:
+    times: 3
+    commands:
+      - scrollUntilVisible:
+          element: "${NAME}.*"
+          direction: DOWN
+          timeout: 12000
+          centerElement: true
+          optional: true
+      - runFlow:
+          when:
+            notVisible: "${NAME}.*"
+          commands:
+            - scrollUntilVisible:
+                element:
+                  id: "today-group-.*-toggle"
+                direction: UP
+                timeout: 8000
+                optional: true
+            - tapOn:
+                id: "today-group-.*-toggle"
+                optional: true

@@ -1,0 +1,9 @@
+appId: com.ayoreni.app.dev
+---
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 25000
+- runFlow: today.yaml
+- takeScreenshot: "15-after-reconnect"
+- assertNotVisible: "Not sent yet"

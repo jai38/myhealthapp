@@ -1,0 +1,29 @@
+# DOSE-046 past doses nobody recorded read "Not confirmed" on Today and in the medicine's history.
+appId: com.ayoreni.app.dev
+---
+- runFlow: relaunch.yaml
+- runFlow:
+    file: find.yaml
+    env:
+      NAME: "Testmed Past"
+- takeScreenshot: "09-today-past"
+- tapOn:
+    id: "tab-bar-medicines"
+- scrollUntilVisible:
+    element: "Testmed Past.*"
+    timeout: 30000
+- tapOn: "Testmed Past.*"
+- extendedWaitUntil:
+    visible:
+      id: "med-detail-name"
+    timeout: 30000
+- takeScreenshot: "09-detail-1"
+- scrollUntilVisible:
+    element:
+      id: "med-detail-history"
+    timeout: 20000
+    centerElement: true
+    optional: true
+- takeScreenshot: "09-detail-history"
+- scroll
+- takeScreenshot: "09-detail-history-2"

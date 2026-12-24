@@ -1,0 +1,9 @@
+appId: com.ayoreni.app.dev
+---
+- tapOn:
+    id: "med-detail-reminders-switch"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 6000
+- takeScreenshot: "05-on"
