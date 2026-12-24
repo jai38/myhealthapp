@@ -1,7 +1,7 @@
-# AUTH-132 and AUTH-038: sign out, sign in again on the same phone: straight to Today, no S03 and no onboarding.
+# AUTH-132: sign out (the confirmation is scrolled into view) and sign in again on the same phone: Today, nothing repeated.
 appId: com.ayoreni.app.dev
 env:
-  PHONE: "9999900420"
+  PHONE: "9999900401"
 ---
 - launchApp:
     clearState: false
@@ -12,33 +12,35 @@ env:
     timeout: 45000
 - tapOn:
     id: "tab-bar-profile"
-- takeScreenshot: 09-profile-before-signout
 - scrollUntilVisible:
     element:
       id: "profile-sign-out"
     direction: DOWN
 - tapOn:
     id: "profile-sign-out"
-- takeScreenshot: 09-signout-sheet
+- takeScreenshot: b7-right-after-sign-out-tap
+- scrollUntilVisible:
+    element:
+      id: "profile-sign-out-confirm-button"
+    direction: DOWN
+- takeScreenshot: b7-signout-confirm-scrolled
 - tapOn:
     id: "profile-sign-out-confirm-button"
 - extendedWaitUntil:
     visible:
       id: "s01-number"
     timeout: 30000
-- takeScreenshot: 09-s01-after-signout
 - tapOn:
     id: "s01-number"
 - inputText: ${PHONE}
 - hideKeyboard
-- runFlow:
-    when:
-      visible:
-        id: "s01-continue"
-        enabled: false
-    commands:
-      - tapOn:
-          id: "s01-terms"
+- takeScreenshot: b7-s01
+- tapOn:
+    id: "s01-terms"
+- scrollUntilVisible:
+    element:
+      id: "s01-continue"
+    direction: DOWN
 - tapOn:
     id: "s01-continue"
 - extendedWaitUntil:
@@ -64,14 +66,20 @@ env:
     visible:
       id: "tab-bar|s03-name|a03-check|a02-set-up|a01-not-now|allow-reminders-allow|reconsent-agree|s04"
     timeout: 45000
-- takeScreenshot: 09-after-signin-again
+- takeScreenshot: b7-after-signin-again
 - assertNotVisible:
     id: "s03-name"
 - assertNotVisible:
     id: "a02-set-up"
 - assertNotVisible:
     id: "s04"
-- runFlow: prompts.yaml
-- takeScreenshot: 09-today-again
-- assertVisible:
-    id: "s05"
+- assertNotVisible:
+    id: "a01-not-now"
+- assertNotVisible:
+    id: "reconsent-agree"
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 30000
+- takeScreenshot: b7-today-again
+- assertVisible: "Welcome, Bina.*"

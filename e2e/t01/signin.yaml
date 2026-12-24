@@ -18,6 +18,10 @@ appId: com.ayoreni.app.dev
 - hideKeyboard
 - tapOn:
     id: "s01-terms"
+- scrollUntilVisible:
+    element:
+      id: "s01-continue"
+    direction: DOWN
 - tapOn:
     id: "s01-continue"
 - extendedWaitUntil:

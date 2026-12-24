@@ -24,31 +24,14 @@ flow() {
 # A synthetic "prescription" picture for the photo picker (CONS-008).
 convert -size 1080x1400 xc:white -fill black -pointsize 44 -annotate +60+140 'Dr Test Clinic (synthetic)' -annotate +60+260 'Patient: Esha Test    Date: 24 Dec 2026' -annotate +60+420 'Rx' -annotate +60+520 '1. Testmed A 500 mg  -  1 tablet twice a day' -annotate +60+620 '   after food, for 5 days' -annotate +60+820 'Dr Test' /tmp/t01-rx.png 2>/dev/null && adb push /tmp/t01-rx.png /sdcard/Pictures/t01-rx.png >/dev/null && adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/t01-rx.png >/dev/null
 
-flow 01-s01
+flow b1-s01
+flow b2-s03-a02-kill
+flow b3-existing
+flow b4-change-number
 air enable
-flow 02-offline-continue
+flow b5-legal-offline
 air disable 20
-flow 03-s02-leave-kill
-flow 04a-code-typed
-air enable
-flow 04b-verify-offline
-air disable 20
-flow 04c-verify-s03
-flow 05-onboard
-flow 06-recovery-screen
-bash e2e/scripts/assert-above.sh a02-continue tab-bar > screens/06-assert-above.txt 2>&1 || true
-flow 07-change-number
-air enable
-flow 08-legal-offline
-air disable 20
-flow 09-signout-in
-flow 10-reconsent
-flow 11-deactivated
-flow 12-pending
-flow 13a-meds-signin
-air enable
-flow 13b-offline-signout
-air disable 20
-flow 14-first-document
+flow b6-document
+flow b7-signout-in
 cat screens/results.txt
 exit 0

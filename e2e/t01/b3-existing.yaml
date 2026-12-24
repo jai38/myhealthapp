@@ -1,0 +1,20 @@
+# AUTH-038: an existing complete account (00401) signs in on a new phone with no recovery code set: straight to Today, no S03.
+appId: com.ayoreni.app.dev
+env:
+  PHONE: "9999900401"
+---
+- runFlow: signin.yaml
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar|s03-name|a03-check|a02-set-up|a01-not-now|allow-reminders-allow|reconsent-agree|s04"
+    timeout: 45000
+- assertNotVisible:
+    id: "s03-name"
+- assertNotVisible:
+    id: "s04"
+- runFlow: prompts.yaml
+- runFlow: ../maestro/allow-screenshots.yaml
+- tapOn:
+    id: "tab-bar-today"
+- takeScreenshot: b3-today-existing
+- assertVisible: "Welcome, Bina.*"

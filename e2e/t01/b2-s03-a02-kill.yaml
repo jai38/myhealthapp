@@ -1,0 +1,123 @@
+# AUTH-105 (month names), AUTH-129 (app closed on Save recovery code, then the Today prompt makes a code) on 00420.
+appId: com.ayoreni.app.dev
+env:
+  PHONE: "9999900420"
+---
+- runFlow: signin.yaml
+- extendedWaitUntil:
+    visible:
+      id: "s03-name|allow-reminders-allow"
+    timeout: 30000
+- runFlow:
+    when:
+      visible:
+        id: "allow-reminders-allow"
+    commands:
+      - runFlow: ../maestro/allow-reminders.yaml
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+- extendedWaitUntil:
+    visible:
+      id: "s03-name"
+    timeout: 30000
+- tapOn:
+    id: "s03-name"
+- inputText: "Devika Test"
+- hideKeyboard
+- tapOn:
+    id: "s03-dob"
+- extendedWaitUntil:
+    visible:
+      id: "s03-dob-month"
+    timeout: 10000
+- swipe:
+    start: "50%,84%"
+    end: "50%,60%"
+    duration: 900
+- takeScreenshot: b2-wheel-months-1
+- swipe:
+    start: "50%,84%"
+    end: "50%,66%"
+    duration: 900
+- takeScreenshot: b2-wheel-months-2
+- swipe:
+    start: "50%,84%"
+    end: "50%,72%"
+    duration: 900
+- takeScreenshot: b2-wheel-months-3
+- tapOn: "Done"
+- takeScreenshot: b2-s03-dob-set
+- scrollUntilVisible:
+    element: "Female"
+- tapOn: "Female"
+- scrollUntilVisible:
+    element:
+      id: "s03-consent"
+- tapOn:
+    id: "s03-consent"
+- tapOn:
+    id: "s03-continue"
+- extendedWaitUntil:
+    visible:
+      id: "s04"
+    timeout: 45000
+- tapOn:
+    id: "s04-skip"
+- extendedWaitUntil:
+    visible:
+      id: "a01-not-now"
+    timeout: 30000
+- tapOn:
+    id: "a01-not-now"
+- extendedWaitUntil:
+    visible:
+      id: "a02-set-up"
+    timeout: 30000
+- stopApp
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar|a02-set-up|allow-reminders-allow|a01-not-now|s03-name"
+    timeout: 60000
+- takeScreenshot: b2-reopened-after-kill-on-a02
+- runFlow:
+    when:
+      visible:
+        id: "allow-reminders-allow|a01-not-now"
+    commands:
+      - runFlow: prompts.yaml
+- runFlow:
+    when:
+      visible:
+        id: "today-recovery-card-action"
+    commands:
+      - tapOn:
+          id: "today-recovery-card-action"
+- extendedWaitUntil:
+    visible:
+      id: "a02-set-up|ps-recovery-make|a02-code"
+    timeout: 30000
+- tapOn:
+    id: "a02-set-up|ps-recovery-make"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "a02-code"
+    timeout: 30000
+- assertNotVisible: ".*heck your connection.*"
+- scrollUntilVisible:
+    element:
+      id: "a02-saved"
+- tapOn:
+    id: "a02-saved"
+- tapOn:
+    id: "a02-continue"
+- extendedWaitUntil:
+    notVisible:
+      id: "a02-code"
+    timeout: 30000
+- takeScreenshot: b2-after-code-made

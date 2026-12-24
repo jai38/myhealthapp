@@ -1,0 +1,76 @@
+# CONS-043: each legal page in airplane mode (run.sh turned it on). Uses the on-screen back button.
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- tapOn:
+    id: "tab-bar-profile"
+- scrollUntilVisible:
+    element:
+      id: "profile-row-legal"
+    direction: DOWN
+- tapOn:
+    id: "profile-row-legal"
+- extendedWaitUntil:
+    visible:
+      id: "legal-list"
+    timeout: 20000
+- tapOn:
+    id: "legal-doc-terms-of-use"
+- extendedWaitUntil:
+    visible:
+      id: "legal-document"
+    timeout: 15000
+- takeScreenshot: b5-terms-offline
+- assertVisible: "Terms of Use"
+- tapOn:
+    id: "legal-document-back"
+- extendedWaitUntil:
+    visible:
+      id: "legal-list"
+    timeout: 15000
+- takeScreenshot: b5-list-after-onscreen-back
+- tapOn:
+    id: "legal-doc-health-data-consent"
+- extendedWaitUntil:
+    visible:
+      id: "legal-document"
+    timeout: 15000
+- takeScreenshot: b5-consent-offline
+- back
+- takeScreenshot: b5-after-hardware-back-from-document
+- runFlow:
+    when:
+      notVisible:
+        id: "legal-list"
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: "profile-row-legal"
+          direction: DOWN
+      - tapOn:
+          id: "profile-row-legal"
+- scrollUntilVisible:
+    element:
+      id: "legal-doc-open-source-licences"
+    direction: DOWN
+- tapOn:
+    id: "legal-doc-open-source-licences"
+- takeScreenshot: b5-licences-offline
+- tapOn:
+    id: "legal-document-back"
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: "legal-doc-contact-privacy-team"
+    direction: UP
+    optional: true
+- tapOn:
+    id: "legal-doc-contact-privacy-team"
+    optional: true
+- takeScreenshot: b5-contact-offline

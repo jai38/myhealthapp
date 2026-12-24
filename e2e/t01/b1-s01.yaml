@@ -1,0 +1,64 @@
+# Run 2. AUTH-074/075 on 00420 (account waiting on S03), and a retype check of the number field (T01 finding).
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - tapOn: "Wait"
+- extendedWaitUntil:
+    visible:
+      id: "s01-number"
+    timeout: 60000
+- tapOn:
+    id: "s01-number"
+- inputText: "9999900420"
+- takeScreenshot: b1-typed-once
+- eraseText: 12
+- takeScreenshot: b1-erased
+- inputText: "9999900420"
+- takeScreenshot: b1-retyped
+- eraseText: 12
+- inputText: "9876501234"
+- takeScreenshot: b1-retyped-9876501234
+- eraseText: 12
+- inputText: "9999900420"
+- hideKeyboard
+- takeScreenshot: b1-final
+- assertVisible: "99999 00420"
+- tapOn:
+    id: "s01-terms"
+- scrollUntilVisible:
+    element:
+      id: "s01-continue"
+    direction: DOWN
+- tapOn:
+    id: "s01-continue"
+- extendedWaitUntil:
+    visible: "Enter verification code"
+    timeout: 30000
+- pressKey: Home
+- extendedWaitUntil:
+    visible: "wait-thirty-seconds"
+    timeout: 30000
+    optional: true
+- launchApp:
+    stopApp: false
+    clearState: false
+- extendedWaitUntil:
+    visible: "Enter verification code"
+    timeout: 15000
+- assertVisible:
+    id: "s02-resend"
+- assertVisible: ".*0420"
+- stopApp
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible:
+      id: "s01-number"
+    timeout: 60000
+- takeScreenshot: b1-s01-after-kill
+- assertNotVisible: "Enter verification code"

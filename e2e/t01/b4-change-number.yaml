@@ -1,0 +1,73 @@
+# AUTH-170: change of number on Android, hardware Back at each step (00401).
+appId: com.ayoreni.app.dev
+---
+- tapOn:
+    id: "tab-bar-profile"
+- scrollUntilVisible:
+    element: "Privacy & Security"
+    direction: DOWN
+- tapOn: "Privacy & Security"
+- extendedWaitUntil:
+    visible:
+      id: "ps-row-phone"
+    timeout: 20000
+- tapOn:
+    id: "ps-row-recovery"
+- extendedWaitUntil:
+    visible:
+      id: "ps-recovery"
+    timeout: 20000
+- back
+- takeScreenshot: b4-back-from-recovery-screen
+- runFlow:
+    when:
+      notVisible:
+        id: "ps-row-phone"
+    commands:
+      - tapOn: "Privacy & Security"
+- tapOn:
+    id: "ps-row-phone"
+- extendedWaitUntil:
+    visible:
+      id: "cn-send|cn-step|cn-masked"
+    timeout: 20000
+- takeScreenshot: b4-cn-step1
+- back
+- takeScreenshot: b4-cn-step1-after-back
+- assertNotVisible:
+    id: "s01-number"
+- runFlow:
+    when:
+      notVisible:
+        id: "ps-row-phone"
+    commands:
+      - tapOn: "Privacy & Security"
+- tapOn:
+    id: "ps-row-phone"
+- extendedWaitUntil:
+    visible:
+      id: "cn-send"
+    timeout: 20000
+- tapOn:
+    id: "cn-send"
+- extendedWaitUntil:
+    visible:
+      id: "cn-verify|s02-code|s02-box-0|cn-rate-limited|cn-failed|cn-unavailable"
+    timeout: 30000
+- hideKeyboard
+- back
+- takeScreenshot: b4-cn-code-after-back
+- assertNotVisible:
+    id: "s01-number"
+- back
+- takeScreenshot: b4-cn-after-back2
+- assertNotVisible:
+    id: "s01-number"
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- takeScreenshot: b4-still-signed-in
