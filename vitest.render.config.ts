@@ -9,6 +9,10 @@ export default defineConfig({
   },
   test: {
     name: 'render',
+    // Tests that draw many screens take about 0.6 s here and several times that on a loaded CI runner, where Vitest's
+    // 5 s default timed them out. Assertions are unchanged; a test that really hangs still fails.
+    testTimeout: 20_000,
+    hookTimeout: 20_000,
     environment: 'node',
     // RNTL registers its matchers and its after-each cleanup on the global `expect`/`afterEach`.
     globals: true,
