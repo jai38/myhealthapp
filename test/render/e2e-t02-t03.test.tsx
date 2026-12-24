@@ -15,6 +15,7 @@ import { ReadingView } from '../../features/reading/ReadingViews';
 import { S03CreateAccount } from '../../features/signin/S03CreateAccount';
 import { SigninFlow, type SigninDeps } from '../../features/signin/SigninFlow';
 import { MedicineRow } from '../../design/components/Glass/MedicineRow';
+import { TodayQuickActionsV4 } from '../../features/today/TodayParts';
 import { EMPTY_S03 } from '../../features/signin/signinModel';
 import { EMPTY_S04, totalInchesText, validateS04 } from '../../features/healthProfile/healthProfileModel';
 import { amountIsValid, page2Missing, emptyDraft } from '../../features/medicines/scheduleModel';
@@ -240,5 +241,21 @@ describe('backend #102: reading stopped, and account not finished', () => {
   it('an email account has no number to show on S03', async () => {
     await render(<S03CreateAccount phone="" form={EMPTY_S03} onChange={noop} showErrors={false} status="idle" onContinue={noop} today={{ year: 2026, month: 12, day: 24 }} />);
     expect(screen.queryByTestId('s03-phone')).toBeNull();
+  });
+});
+
+describe('T02-25: quick actions at 360 dp', () => {
+  it('put the icon above the words, so no label breaks inside a word', async () => {
+    const tile = () => JSON.stringify(screen.getByTestId('today-quick-add').children);
+    const show = async (width: number) => {
+      (globalThis as { __rnWindow?: { width: number } }).__rnWindow = { width };
+      await render(<TodayQuickActionsV4 onAdd={noop} disabled={false} />);
+      const out = tile().includes('"flexDirection":"row"');
+      await cleanup();
+      return out;
+    };
+    expect(await show(360)).toBe(false);
+    expect(await show(430)).toBe(true);
+    (globalThis as { __rnWindow?: unknown }).__rnWindow = undefined;
   });
 });
