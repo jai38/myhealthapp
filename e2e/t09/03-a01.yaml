@@ -3,6 +3,19 @@ appId: com.ayoreni.app.dev
 - launchApp:
     clearState: false
     stopApp: false
+- runFlow:
+    when:
+      visible:
+        id: s03-continue
+    commands:
+    - tapOn:
+        id: s03-continue
+        optional: true
+    - extendedWaitUntil:
+        visible:
+          id: s04
+        timeout: 30000
+        optional: true
 - scrollUntilVisible:
     element:
       id: s04-skip

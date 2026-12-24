@@ -8,6 +8,17 @@ appId: com.ayoreni.app.dev
       id: s03
     timeout: 30000
     optional: true
+- back
+- takeScreenshot: on-04-s03-after-back
+- launchApp:
+    clearState: false
+    stopApp: false
+- takeScreenshot: on-04-s03-resumed
+- extendedWaitUntil:
+    visible:
+      id: s03
+    timeout: 20000
+    optional: true
 - scrollUntilVisible:
     element:
       id: s03-name

@@ -18,11 +18,12 @@ appId: com.ayoreni.app.dev
     timeout: 30000
     optional: true
 - scrollUntilVisible:
-    element: Health record.*
+    element:
+      id: doc-row-.*-title
     optional: true
     timeout: 15000
 - tapOn:
-    text: Health record.*
+    id: doc-row-.*-title
     optional: true
 - scrollUntilVisible:
     element:

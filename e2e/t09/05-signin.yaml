@@ -75,6 +75,16 @@ appId: com.ayoreni.app.dev
 - tapOn:
     text: Privacy & Security
     optional: true
+- takeScreenshot: ps-00
+- scrollUntilVisible:
+    element:
+      id: ps-row-lock
+    centerElement: true
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: ps-row-lock
+    optional: true
 - scrollUntilVisible:
     element:
       id: ps-screenshots-switch

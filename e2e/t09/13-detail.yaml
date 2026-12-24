@@ -22,35 +22,46 @@ appId: com.ayoreni.app.dev
     optional: true
 - takeScreenshot: md-01
 - tapOn:
-    id: med-detail-menu
+    id: med-more
     optional: true
 - takeScreenshot: md-02-menu
 - back
 - takeScreenshot: md-02-menu-after-back
-- scrollUntilVisible:
-    element:
-      id: med-detail-manage
-    optional: true
-    timeout: 15000
-- takeScreenshot: md-03-manage
-- tapOn:
-    text: Pause.*
-    optional: true
-- takeScreenshot: md-04-pause-sheet
-- back
-- takeScreenshot: md-04-after-back
-- tapOn:
-    text: Stop.*
-    optional: true
-- takeScreenshot: md-05-stop-sheet
-- back
-- tapOn:
-    text: Delete.*
-    optional: true
-- takeScreenshot: md-06-delete-dialog
-- back
-- takeScreenshot: md-06-after-back
 - runFlow:
     file: end.yaml
     env:
       P: md-07
+- scrollUntilVisible:
+    element:
+      id: med-action-pause
+    centerElement: true
+    timeout: 20000
+    optional: true
+- takeScreenshot: md-03-manage
+- tapOn:
+    id: med-action-pause
+    optional: true
+- takeScreenshot: md-04-pause-sheet
+- back
+- takeScreenshot: md-04-after-back
+- scrollUntilVisible:
+    element:
+      id: med-action-stop
+    centerElement: true
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: med-action-stop
+    optional: true
+- takeScreenshot: md-05-stop-sheet
+- back
+- takeScreenshot: md-05-after-back
+- tapOn:
+    id: med-more
+    optional: true
+- tapOn:
+    text: Delete Medicine
+    optional: true
+- takeScreenshot: md-06-delete-dialog
+- back
+- takeScreenshot: md-06-after-back

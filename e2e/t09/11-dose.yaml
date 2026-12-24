@@ -7,12 +7,14 @@ appId: com.ayoreni.app.dev
     timeout: 45000
     optional: true
 - scrollUntilVisible:
-    element: Testmed A.*
+    element:
+      id: today-row-.*-0015-open
     timeout: 30000
     optional: true
+    centerElement: true
 - takeScreenshot: ds-00-before
 - tapOn:
-    text: Testmed A.*
+    id: today-row-.*-0015-open
     optional: true
 - takeScreenshot: ds-01
 - runFlow:

@@ -123,5 +123,3 @@ appId: com.ayoreni.app.dev
     file: end.yaml
     env:
       P: on-04-s03
-- back
-- takeScreenshot: on-04-s03-after-back

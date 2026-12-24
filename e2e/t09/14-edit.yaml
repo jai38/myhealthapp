@@ -20,19 +20,25 @@ appId: com.ayoreni.app.dev
       id: med-detail-header|med-detail
     timeout: 30000
     optional: true
-- scrollUntilVisible:
-    element: Edit.*
-    optional: true
-    timeout: 15000
 - tapOn:
-    text: Edit.*
+    id: med-more
+    optional: true
+- tapOn:
+    id: med-menu-editDetails
     optional: true
 - takeScreenshot: me-01-edit
+- scrollUntilVisible:
+    element:
+      id: med-edit-strength
+    centerElement: true
+    timeout: 20000
+    optional: true
 - tapOn:
     id: med-edit-strength
     optional: true
 - takeScreenshot: me-02-edit-kb
 - inputText: '9'
+- takeScreenshot: me-02b-edit-typed
 - hideKeyboard
 - back
 - takeScreenshot: me-03-after-back-with-change
