@@ -1,0 +1,44 @@
+# Add Reading on a 360 x 640 dp phone with the keyboard up: Save stays on screen above it (MEAS-119). Saves nothing.
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- tapOn:
+    id: "tab-bar-records"
+- tapOn:
+    id: "r00-row-measurements"
+- extendedWaitUntil:
+    visible:
+      id: "hm-add"
+    timeout: 20000
+- tapOn:
+    id: "hm-add"
+- extendedWaitUntil:
+    visible:
+      id: "hm-add-type-WEIGHT"
+    timeout: 15000
+- takeScreenshot: add-reading-360x640
+- tapOn:
+    id: "hm-add-type-WEIGHT"
+- tapOn:
+    id: "hm-add-value"
+- inputText: "71.5"
+- takeScreenshot: add-reading-keyboard-weight
+- assertVisible:
+    id: "hm-add-save"
+- hideKeyboard
+- tapOn:
+    id: "hm-add-type-BLOOD_PRESSURE"
+- tapOn:
+    id: "hm-add-systolic"
+- inputText: "120"
+- takeScreenshot: add-reading-keyboard-bp
+- assertVisible:
+    id: "hm-add-save"
+- hideKeyboard
+- takeScreenshot: add-reading-keyboard-hidden

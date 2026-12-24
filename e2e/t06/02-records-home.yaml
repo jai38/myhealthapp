@@ -1,0 +1,21 @@
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- tapOn:
+    id: "tab-bar-records"
+- extendedWaitUntil:
+    visible:
+      id: "r00-row-conditions"
+    timeout: 30000
+# Let the summary lines arrive, so the tap that follows starts from a settled screen.
+- extendedWaitUntil:
+    visible: "never-shown-wait"
+    timeout: 4000
+    optional: true
+- takeScreenshot: records-home

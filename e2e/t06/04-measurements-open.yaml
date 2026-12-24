@@ -1,0 +1,12 @@
+# After the tap made by run.sh: Health Measurements is up and Records home is no longer showing under it (MEAS-001).
+appId: com.ayoreni.app.dev
+---
+- extendedWaitUntil:
+    visible:
+      id: "hm-list"
+    timeout: 20000
+- takeScreenshot: measurements-home
+- assertNotVisible:
+    id: "r00-row-timeline"
+- assertVisible:
+    id: "hm-add"

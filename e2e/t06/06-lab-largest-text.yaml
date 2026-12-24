@@ -1,0 +1,40 @@
+# Largest system text on a 360 dp phone: the lab list and a lab test screen (MEAS-138). Screenshots are the check.
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- tapOn:
+    id: "tab-bar-records"
+- scrollUntilVisible:
+    element:
+      id: "r00-row-measurements"
+    direction: DOWN
+- tapOn:
+    id: "r00-row-measurements"
+- extendedWaitUntil:
+    visible:
+      id: "hm-list"
+    timeout: 20000
+- takeScreenshot: xl-measurements-home
+- scrollUntilVisible:
+    element:
+      id: "lab-test-fasting glucose"
+    direction: DOWN
+    timeout: 40000
+- takeScreenshot: xl-lab-list
+- tapOn:
+    id: "lab-test-fasting glucose"
+- extendedWaitUntil:
+    visible:
+      id: "lab-test-screen"
+    timeout: 20000
+- takeScreenshot: xl-lab-test-1
+- scroll
+- takeScreenshot: xl-lab-test-2
+- scroll
+- takeScreenshot: xl-lab-test-3

@@ -1,0 +1,14 @@
+# After the tap made by run.sh: the conditions list is up and Records home is no longer showing under it (ALG-070).
+appId: com.ayoreni.app.dev
+---
+- extendedWaitUntil:
+    visible:
+      id: "con-list"
+    timeout: 20000
+- takeScreenshot: conditions-list
+- assertNotVisible:
+    id: "r00-row-timeline"
+- assertNotVisible:
+    id: "r00-row-documents"
+- scroll
+- takeScreenshot: conditions-list-scrolled
