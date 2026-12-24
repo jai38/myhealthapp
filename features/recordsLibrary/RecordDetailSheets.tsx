@@ -128,8 +128,8 @@ export interface OriginalPreviewPage {
 }
 
 /**
- * Share Original and Save to Files, after a confirmation (§7). The whole original file leaves the app, so the
- * sheet says so, previews every page, and for one part of a split file says the other parts go too (V04).
+ * Share Original and Save to Files, after a confirmation (§7). The record's original file leaves the app, so the
+ * sheet says so, previews every page, and names a restricted record as one (T04-38).
  */
 export function OriginalSheet({
   mode,
@@ -140,7 +140,9 @@ export function OriginalSheet({
   onPreviewPdf,
   onConfirm,
   onCancel,
+  restricted = false,
 }: {
+  restricted?: boolean;
   mode: 'share' | 'save' | null;
   busy: boolean;
   error: string | null;
@@ -151,14 +153,18 @@ export function OriginalSheet({
   onCancel: () => void;
 }) {
   const { color: c } = useTheme();
-  const split = !!scope?.splitPart;
-  const goKey = mode === 'save' ? (split ? 'rec02.save.goWhole' : 'rec02.save.go') : split ? 'rec02.share.goWhole' : 'rec02.share.go';
+  const goKey = mode === 'save' ? 'rec02.save.go' : 'rec02.share.go';
   return (
     <BottomSheet visible={mode !== null} onClose={onCancel} title={t(mode === 'save' ? 'rec02.save.title' : 'rec02.share.title')} testID="rec02-original-sheet">
       <View style={styles.body}>
         <Text variant="body" style={{ color: c.text.secondary }}>
           {t(mode === 'save' ? 'rec02.save.body' : 'rec02.share.body')}
         </Text>
+        {restricted ? (
+          <Text variant="bodyStrong" style={{ color: c.text.primary }} testID="rec02-original-restricted">
+            {t('rec02.share.restricted')}
+          </Text>
+        ) : null}
         {scope ? (
           <View testID="rec02-original-preview" style={styles.body}>
             <Text variant="bodyStrong" style={{ color: c.text.primary }}>
@@ -183,18 +189,6 @@ export function OriginalSheet({
                 ))}
               </View>
             )}
-            {split && scope.range ? (
-              <View testID="rec02-original-split" style={[styles.consequences, { backgroundColor: c.bg.tintBlue }]}>
-                <Text variant="callout" style={{ color: c.text.primary }}>
-                  {scope.range.total !== null
-                    ? t('rec02.share.splitNoteTotal', { from: scope.range.from, to: scope.range.to, total: scope.range.total })
-                    : t('rec02.share.splitNote', { from: scope.range.from, to: scope.range.to })}
-                </Text>
-                <Text variant="callout" style={{ color: c.text.primary }}>
-                  {t('rec02.share.splitNoPick')}
-                </Text>
-              </View>
-            ) : null}
           </View>
         ) : null}
         {error ? (

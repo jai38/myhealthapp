@@ -5,7 +5,8 @@
 import type { HealthRecordDetail, HealthRecordsApi } from './health-records-service';
 import { withAyoreniOpenedUi } from '../security/app-lock';
 
-export type OriginalResult = 'done' | 'cancelled' | 'unavailable' | 'failed';
+/** 'preparing': the server could not make the part's own file just now (503 RENDER_UNAVAILABLE); try again. */
+export type OriginalResult = 'done' | 'cancelled' | 'unavailable' | 'preparing' | 'failed';
 
 export interface OriginalDeps {
   /** A temporary path in the cache directory, with the right extension for the type. */
@@ -48,7 +49,8 @@ export async function runOriginal(
         const out = await deps.saveToFolder(uri, originalFileName(mime, i + 1), mime);
         if (out === 'cancelled') return 'cancelled';
       }
-    } catch {
+    } catch (e) {
+      if ((e as { code?: unknown } | null)?.code === 'RENDER_UNAVAILABLE') return 'preparing';
       return 'failed';
     } finally {
       if (uri) await deps.remove(uri).catch(() => {});

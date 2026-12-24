@@ -106,6 +106,19 @@ export function useToday(
     const mine = ++seq.current;
     setNowMs(now());
     try {
+      // T02-26: on a cold start the day saved on the phone is drawn before the network is asked, so opening with no
+      // connection never waits on a request (or its retries) to show it. Only today's copy: an older one waits for the
+      // failed load below, which labels it with its date.
+      if (!todayCache.get('today')) {
+        const saved = await loadToday();
+        if (mine !== seq.current) return;
+        if (saved && saved.today.date === dateInZone(now(), timeZone)) {
+          todayCache.set('today', { today: saved.today, at: saved.at });
+          setToday(saved.today);
+          setLastUpdatedAt(saved.at);
+          setHasCourses(saved.hasCourses);
+        }
+      }
       const res = await api.getToday(timeZone);
       if (mine !== seq.current) return;
       const at = now();

@@ -88,6 +88,7 @@ export const notificationStrings = {
   'pn.c.alarmsOk': 'Alarms & reminders allowed',
   'pn.c.alarmsOff': 'Alarms & reminders not allowed',
   'pn.c.alarmsOffBody': 'Reminders may arrive late.',
+  'pn.alarms.unread': 'Ayoreni can’t read this setting. If it is off, reminders can ring late.',
   'pn.c.alarmsCheck': 'Check Alarms & reminders',
   'pn.c.alarmsCheckBody': 'In your phone’s settings, make sure Ayoreni may set alarms and reminders.',
   'pn.c.phoneOk': 'Reminders on this phone',

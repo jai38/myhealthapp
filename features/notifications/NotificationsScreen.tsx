@@ -1,6 +1,7 @@
 // PR-05 containers (Phase 8 T3): Screen A Notifications, Screen B Medicine reminders, Screen C Reminders not
 // arriving?. They own the reads and writes; the views are stateless. Nothing here marks a dose or writes an
 // intake (rules 14 and 15), and no medicine name is logged.
+import { EXACT_ALARM_OFF_BY_DEFAULT_API } from '../../services/reminders/exactAlarm';
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Linking, Platform } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -104,6 +105,7 @@ export function NotificationsContainer({ nav, api = medicinesApi }: { nav: Notif
       onMedicines={nav.openMedicines}
       onTest={() => void onTest()}
       onHelp={nav.openHelp}
+      onCheckAlarms={Platform.OS === 'android' && Number(Platform.Version) >= EXACT_ALARM_OFF_BY_DEFAULT_API ? () => void allowExactAlarms() : undefined}
       // Turning names on asks first (anyone who sees the phone or watch could see the medicines). Off needs no confirm.
       peopleNames={lockNames.on === null || familyEnabled !== true ? undefined : { on: lockNames.on, failed: lockNames.failed, onChange: lockNames.change }}
       onNames={(on) => (on ? setConfirm(true) : void setShowMedicineNames(false))}

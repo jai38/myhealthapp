@@ -28,6 +28,8 @@ export interface CompareSheetProps {
   /** The same choices as the card, at the bottom. */
   onChoose: (decision: LineAction['decision']) => void;
   disabledDecisions: LineAction['decision'][];
+  /** T04-14: set when the person picked the medicine ("This is the same as…"): they then say Same or Different. */
+  onSame?: (same: boolean) => void;
   onClose: () => void;
 }
 
@@ -119,6 +121,12 @@ export function CompareSheet(p: CompareSheetProps) {
             </Text>
           </View>
         )}
+        {p.onSame && !p.loading && !p.failed ? (
+          <ButtonStack testID="rx4-compare-same">
+            <ActionButton testID="rx4-compare-same-yes" variant="primary" label={t('rx4.same.yes')} onPress={() => p.onSame?.(true)} />
+            <ActionButton testID="rx4-compare-same-no" label={t('rx4.same.no')} onPress={() => p.onSame?.(false)} />
+          </ButtonStack>
+        ) : null}
         {actions.length > 0 && !p.loading ? (
           <ButtonStack testID="rx4-compare-actions">
             {actions.map((a) => (

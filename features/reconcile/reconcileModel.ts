@@ -23,6 +23,8 @@ export interface Choice {
   /** Sheet U: the person's own answer in this session (the server keeps it with its time). */
   currentUse?: 'yes' | 'no' | 'not_sure';
   checkedWithDoctor?: boolean;
+  /** `track`: the other lines this one schedule covers (T04-12). */
+  withLineIds?: string[];
   /** 4B: the person's own times and dates. */
   draft?: ScheduleDraft;
   /** 4E: stop from this date, and why. */
@@ -234,6 +236,47 @@ export function needsCurrentUse(line: Line, decision: Decision, choice?: Choice)
 /** Change is held until "I've checked with my doctor" when another doctor's instructions differ (RX-MAT-16). */
 export function actionDisabled(line: Line, decision: Decision, doctorChecked: boolean): boolean {
   return decision === 'change' && line.requires.checkedWithDoctor && !doctorChecked;
+}
+
+// ---- Several lines of one medicine (T04-12) ----------------------------------------------------------------
+
+/** The line with the others the server says can be one schedule with it, in screen order; empty when they can't. */
+export function combinedLines(data: Reconcile, line: Line): Line[] {
+  const label = line.labels.find((l) => l.code === 'several_instructions');
+  if (!label?.combinable) return [];
+  const ids = new Set([line.lineId, ...(label.lineIds ?? [])]);
+  const lines = data.medicines.filter((m) => ids.has(m.lineId) && !isSettled(m) && m.allowedDecisions.includes('track'));
+  return lines.length > 1 && lines.some((l) => l.lineId === line.lineId) ? lines : [];
+}
+
+/** Line ids another line's schedule already covers: they get no decision of their own. */
+export function coveredLines(choices: Choices): Set<string> {
+  return new Set(Object.values(choices).flatMap((c) => c.withLineIds ?? []));
+}
+
+/** The lines' amounts differ, so the person must say which amount is at which time. */
+export function amountsDiffer(lines: readonly Line[]): boolean {
+  return new Set(lines.map((l) => fold(verifiedValue(l.fields, 'amount') ?? ''))).size > 1;
+}
+
+/** One slot per dose of each line, times empty (D4). `hints` says which line each slot came from, as written. */
+export function combinedDraft(lines: readonly Line[], today: string): { draft: ScheduleDraft; hints: string[] } {
+  const draft = newTrackingDraft(lines[0]!, today);
+  if (lines.some((l) => dayPattern(l.fields) === 'choose')) draft.how = 'weekdays';
+  const slots = lines.flatMap((l) => Array.from({ length: slotCount(verifiedValue(l.fields, 'frequency')) ?? 1 }, () => l));
+  draft.times = slots.map(() => null);
+  // Amounts as the document gives them, for the person to check against the time they pick.
+  draft.amounts = slots.map((l) => (amountsDiffer(lines) ? (verifiedValue(l.fields, 'amount') ?? '') : ''));
+  const hints = slots.map((l) => [verifiedValue(l.fields, 'amount'), verifiedValue(l.fields, 'timing') ?? verifiedValue(l.fields, 'frequency')].filter(Boolean).join(' · '));
+  return { draft, hints };
+}
+
+/** What a combined schedule still needs, on top of the usual form; null when nothing. */
+export function combinedMissing(d: ScheduleDraft, lines: readonly Line[]): string | null {
+  if (d.how === 'whenNeeded' || d.times.length < 2) return t('rx4.b.needTwoTimes');
+  if (!amountsDiffer(lines)) return null;
+  const i = d.times.findIndex((_, j) => (d.amounts[j] ?? '').trim() === '');
+  return i < 0 ? null : t('rx4.b.needAmount', { n: i + 1 });
 }
 
 // ---- A current medicine, in words ------------------------------------------------------------------------
@@ -492,7 +535,9 @@ export function decidableChanges(changes: Change[]): Change[] {
 export function progressOf(data: Reconcile, choices: Choices): { total: number; decided: number } {
   const ids = [...data.medicines.map((m) => m.lineId), ...decidableChanges(data.changes).map((c) => c.lineId)];
   const lineOf = (id: string) => data.medicines.find((m) => m.lineId === id) ?? data.changes.find((c) => c.lineId === id);
+  const covered = coveredLines(choices);
   const decided = ids.filter((id) => {
+    if (covered.has(id)) return true;
     const c = choices[id];
     if (c) return c.decision !== 'decide_later';
     const stored = lineOf(id)?.decision?.decision;
@@ -536,6 +581,7 @@ export function toDecision(line: AnyLine, choice: Choice, timeZone: string): Con
     case 'new_course':
       if (choice.courseId) out.courseId = choice.courseId;
       if (choice.draft) out.schedule = scheduleFor(choice.draft, timeZone);
+      if (choice.decision === 'track' && choice.withLineIds?.length) out.withLineIds = choice.withLineIds;
       break;
     case 'stop':
       if (choice.courseId) out.courseId = choice.courseId;
@@ -573,9 +619,10 @@ function openLineIds(data: Reconcile): string[] {
  */
 export function buildDecisions(data: Reconcile, choices: Choices, timeZone: string, opts: { onlyNotes?: boolean } = {}): ConfirmDecision[] {
   const out: ConfirmDecision[] = [];
+  const covered = coveredLines(choices);
   for (const id of openLineIds(data)) {
     const found = lineById(data, id);
-    if (!found) continue;
+    if (!found || covered.has(id)) continue;
     const choice = choices[id];
     if (choice && (!opts.onlyNotes || isNote(choice.decision))) out.push(toDecision(found.line, choice, timeZone));
     else if (!choice && found.line.decision === null) out.push({ lineId: id, decision: 'decide_later' });
@@ -605,9 +652,10 @@ export function confirmGroups(data: Reconcile, choices: Choices, today: string):
   const groups: Record<string, SummaryGroup['lines']> = {};
   const add = (g: string, id: string, text: string) => (groups[g] ??= []).push({ id, text });
   const reminderSuffix = (c: Choice) => ` ${c.draft?.remindersOn ? t('rx4.d.line.reminderOn') : t('rx4.d.line.reminderOff')}`;
+  const covered = coveredLines(choices);
   for (const id of openLineIds(data)) {
     const found = lineById(data, id);
-    if (!found) continue;
+    if (!found || covered.has(id)) continue;
     const c = choices[id];
     const line = found.line;
     if (!c) {
@@ -720,7 +768,7 @@ export function resultView(data: Reconcile, choices: Choices, results: LineResul
       continue;
     }
     if (r.status === 'rejected' || r.status === 'failed') {
-      out.failed.push({ lineId: r.lineId, name, what: r.code !== 'DATE_TOO_EARLY' && r.message?.trim() ? r.message : codeText(r.code), retryable: r.status === 'failed' });
+      out.failed.push({ lineId: r.lineId, name, what: r.code !== 'DATE_TOO_EARLY' && r.code !== 'INSTRUCTIONS_DISAGREE' && r.message?.trim() ? r.message : codeText(r.code), retryable: r.status === 'failed' });
       continue;
     }
     // applied or unchanged

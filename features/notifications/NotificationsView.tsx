@@ -41,6 +41,8 @@ export interface NotificationsViewProps {
   onMedicines: () => void;
   onTest: () => void;
   onHelp: () => void;
+  /** T02-27: Android 14 or later, where "Alarms & reminders" starts off and can't be read: opens that page. */
+  onCheckAlarms?: () => void;
   /** The names switch: turning on asks first (the container shows the confirm). */
   onNames: (on: boolean) => void;
   /** Phase 12: the family switch is on and the server answered: whether a family alert may name the person on the lock screen. */
@@ -116,6 +118,9 @@ export function NotificationsView(p: NotificationsViewProps) {
           ) : null}
           <NavRow testID="pn-medicines" icon="notifications-outline" title={t('pn.medicines.title')} subtitle={medicinesSubtitle(p.courses)} onPress={p.onMedicines} />
           {a.showTest ? <ActionRow testID="pn-test" icon="notifications-outline" title={t('pn.test.row')} onPress={p.onTest} disabled={phoneOff} /> : null}
+          {p.onCheckAlarms && p.status?.exactAlarm === 'unknown' ? (
+            <NavRow testID="pn-alarms" icon="time-outline" title={t('pn.c.alarmsCheck')} subtitle={t('pn.alarms.unread')} onPress={p.onCheckAlarms} />
+          ) : null}
           <NavRow testID="pn-help" icon="information-circle-outline" title={t('pn.help.row')} onPress={p.onHelp} />
         </RowGroup>
       </View>

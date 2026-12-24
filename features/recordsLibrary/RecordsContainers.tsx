@@ -515,7 +515,7 @@ export function RecordDetailScreen({
     void runOriginal(originalMode, record, api, originalDeps)
       .then((result) => {
         if (result === 'done' || result === 'cancelled') setOriginalMode(null);
-        else setOriginalError(t(result === 'unavailable' ? 'rec02.share.unavailable' : 'rec02.share.failed'));
+        else setOriginalError(t(result === 'unavailable' ? 'rec02.share.unavailable' : result === 'preparing' ? 'rec02.share.preparing' : 'rec02.share.failed'));
       })
       .finally(() => setOriginalBusy(false));
   };

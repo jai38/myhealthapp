@@ -28,6 +28,7 @@ import { FamilyApiProvider } from '../../features/family/FamilyApiContext';
 import { createFakeFamilyApi } from '../../services/family/family-fake';
 import { DownloadDataScreen } from '../../features/account/DownloadDataScreen';
 import { DoseRow } from '../../features/today/TodayParts';
+import HomeScreen from '../../features/today/HomeScreen';
 import { SectionNote } from '../../features/reading/checkParts';
 import { WhoCanSeeView } from '../../features/family/WhoCanSeeScreen';
 import { FAKE_ACCESS } from '../../services/family/family-fake';
@@ -88,6 +89,17 @@ describe('T08-06: the saved Today survives a restart', () => {
     expect(await loadToday()).toEqual({ today, at: 5, hasCourses: true });
     setActingProfile({ ...me, profileId: 'p-mom', kind: 'managed', accessLevel: 'FULL' });
     expect(await loadToday()).toBeNull();
+  });
+
+  it('T02-26: a cold start draws it before the network has answered', async () => {
+    setActingProfile(me);
+    const at = Date.parse('2026-12-24T09:00:00+05:30');
+    await saveToday({ today: { ...today, hero: { ...today.hero, total: 0 } }, at, hasCourses: true });
+    const getToday = vi.fn(() => new Promise<Today>(() => {}));
+    await light(<HomeScreen api={{ getToday, listCourses: vi.fn(), recordIntake: vi.fn(), deleteIntake: vi.fn() } as never} now={() => at} />);
+    await waitFor(() => expect(screen.getByTestId('today-hero')).toBeTruthy());
+    expect(screen.queryByTestId('today-loading')).toBeNull();
+    expect(getToday).toHaveBeenCalled();
   });
 });
 
