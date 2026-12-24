@@ -26,6 +26,7 @@ convert -size 1080x1400 xc:white -fill black -pointsize 44 -annotate +60+140 'Dr
 
 flow b1-s01
 flow b2-s03-a02-kill
+flow b2b-replace
 flow b3-existing
 flow b4-change-number
 air enable

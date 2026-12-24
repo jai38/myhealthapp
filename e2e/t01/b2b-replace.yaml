@@ -1,0 +1,43 @@
+# AUTH-135 and AUTH-133: with a code set (00420), Make a New Code asks for a code sent to the current number first.
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- runFlow: ../maestro/allow-screenshots.yaml
+- tapOn:
+    id: "tab-bar-today"
+- takeScreenshot: b2b-today-card-gone
+- assertNotVisible:
+    id: "today-recovery-card"
+- tapOn:
+    id: "tab-bar-profile"
+- scrollUntilVisible:
+    element: "Privacy & Security"
+    direction: DOWN
+- tapOn: "Privacy & Security"
+- extendedWaitUntil:
+    visible:
+      id: "ps-row-recovery"
+    timeout: 20000
+- takeScreenshot: b2b-privacy-security
+- tapOn:
+    id: "ps-row-recovery"
+- extendedWaitUntil:
+    visible:
+      id: "ps-recovery-make"
+    timeout: 20000
+- tapOn:
+    id: "ps-recovery-make"
+- extendedWaitUntil:
+    visible:
+      id: "ps-recovery-sheet|cn-send|cn-verify|s02-box-0|a02-code"
+    timeout: 20000
+- takeScreenshot: b2b-after-make-new
+- assertNotVisible:
+    id: "a02-code"
+- back
