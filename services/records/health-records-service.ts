@@ -89,7 +89,7 @@ export const HealthRecordSchema = z.object({
   checkedBy: z.object({ name: z.string(), isYou: z.boolean(), isProfileOwner: z.boolean() }).nullish(),
   /** The same as readingStatus, upper case, for older clients. */
   status: z.string().optional(),
-  /** not_read only for a record made before Phase 5. */
+  /** not_read: never read (made before Phase 5, AI reading off, or saved without AI reading). */
   readingStatus: z.enum(['not_read', 'reading', 'read', 'failed']).default('not_read'),
   /** Computed on the server (RX-VER-01); the app never works it out. */
   verificationStatus: VerificationStatusSchema.default('unverified'),
@@ -183,8 +183,8 @@ export interface HealthRecordsApi {
   uploadIntent(file: { filename: string; mimeType: UploadMimeType; fileSizeBytes: number }): Promise<UploadIntent>;
   /** POST /documents/confirm-upload with the SHA-256 the phone computed. Returns the document id, and `duplicateOf` when the person already saved these bytes. */
   confirmUpload(input: { storageKey: string; mimeType: UploadMimeType; clientChecksum: string }): Promise<ConfirmedUpload>;
-  /** POST /records: the confirmed documents in page order. */
-  createRecord(documentIds: string[]): Promise<HealthRecordDetail>;
+  /** POST /records: the confirmed documents in page order. `read: false` saves them without AI reading. */
+  createRecord(documentIds: string[], opts?: { read?: boolean }): Promise<HealthRecordDetail>;
   /** GET /records/:id/links: the person's own records linked to this one. A 404 or any failure is an empty list: the section just hides. */
   getRecordLinks(id: string): Promise<RecordLink[]>;
   /** GET /records: newest first, without pages. Deleted records are left out. `pending` is Records to Review. */
@@ -243,7 +243,8 @@ export function createHealthRecordsApi(client: ApiClient = api): HealthRecordsAp
       const confirmed = await data(client.post('/documents/confirm-upload', input), ConfirmedDocumentSchema);
       return confirmed.duplicateOf ? { id: confirmed.id, duplicateOf: confirmed.duplicateOf } : { id: confirmed.id };
     },
-    createRecord: (documentIds) => data(client.post('/records', { documentIds }), HealthRecordDetailSchema),
+    // `read` is sent only when false: an API without it answers 400 to the field.
+    createRecord: (documentIds, opts) => data(client.post('/records', opts?.read === false ? { documentIds, read: false } : { documentIds }), HealthRecordDetailSchema),
     async getRecordLinks(id) {
       try {
         // A link with a relation this app doesn't know is left out, not shown wrongly.

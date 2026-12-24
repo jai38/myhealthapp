@@ -19,7 +19,8 @@ import { DOCUMENT_TYPES, TYPE_META } from './typeRegistry';
 
 // ---- 3A -------------------------------------------------------------------------------------------
 
-export type ReadingPhase = 'reading' | 'failed' | 'waiting';
+/** `notRead`: saved without AI reading. Nothing failed, so there is no Try Again. */
+export type ReadingPhase = 'reading' | 'failed' | 'waiting' | 'notRead';
 
 export interface ReadingViewProps {
   phase: ReadingPhase;
@@ -37,6 +38,9 @@ export interface ReadingViewProps {
   onSaveLater: () => void;
   onTryAgain: () => void;
   onLeave: () => void;
+  /** Not read: "Read this document" and "Add details yourself". Absent for someone who can only view. */
+  onRead?: () => void;
+  onAddDetails?: () => void;
 }
 
 export function ReadingView(p: ReadingViewProps) {
@@ -46,7 +50,17 @@ export function ReadingView(p: ReadingViewProps) {
       <ScreenHeader title={t('reading.header')} onBack={p.onBack} />
       <ScrollView contentContainerStyle={[readingStyles.page, styles.centered]}>
         <PageThumb thumb={p.thumb} isPdf={p.isPdf} label={t('reading.thumbA11y')} testID="reading-thumb" />
-        {p.phase === 'failed' ? (
+        {p.phase === 'notRead' ? (
+          <View style={readingStyles.center} testID="reading-notread-copy">
+            <Icon name="document-text-outline" size="lg" color={c.text.secondary} />
+            <Text variant="title2" align="center" style={{ color: c.text.primary }}>
+              {t('notread.title')}
+            </Text>
+            <Text variant="body" align="center" style={{ color: c.text.secondary }}>
+              {t('notread.body')}
+            </Text>
+          </View>
+        ) : p.phase === 'failed' ? (
           <View style={readingStyles.center} testID="reading-failed-copy">
             <Icon name="alert-circle-outline" size="lg" color={c.text.secondary} />
             <Text variant="title2" align="center" style={{ color: c.text.primary }}>
@@ -68,7 +82,7 @@ export function ReadingView(p: ReadingViewProps) {
           </View>
         )}
         {p.error ? <InlineNote testID="reading-error" tone="error" icon="warning-outline" text={p.error} /> : null}
-        {p.phase !== 'reading' && !p.saved ? <InlineNote testID="reading-offline-save" text={t('reading.offlineSave')} /> : null}
+        {p.phase !== 'reading' && p.phase !== 'notRead' && !p.saved ? <InlineNote testID="reading-offline-save" text={t('reading.offlineSave')} /> : null}
         {p.phase === 'reading' && !p.saved ? (
           <Text variant="caption" align="center" style={{ color: c.text.secondary }} testID="reading-later-hint">
             {t('reading.checkLaterHint')}
@@ -76,6 +90,8 @@ export function ReadingView(p: ReadingViewProps) {
         ) : null}
       </ScrollView>
       <Footer>
+        {p.phase === 'notRead' && p.onRead ? <FooterButton testID="reading-read-document" label={t('notread.read')} loading={p.busy} onPress={p.onRead} /> : null}
+        {p.phase === 'notRead' && p.onAddDetails ? <FooterButton testID="reading-add-details" label={t('notread.add')} variant="secondary" disabled={p.busy} onPress={p.onAddDetails} /> : null}
         {p.phase === 'failed' && !p.readingOff ? <FooterButton testID="reading-try-again" label={t('reading.tryAgain')} loading={p.busy} onPress={p.onTryAgain} /> : null}
         {p.saved ? (
           <FooterButton testID="reading-leave" label={t('reading.notNow')} variant="secondary" onPress={p.onLeave} />

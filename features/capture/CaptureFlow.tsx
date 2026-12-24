@@ -90,6 +90,8 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
   // The first exact copy the server named while confirming pages; kept across Try Again like `confirmed`.
   const exact = useRef<DuplicateOf | null>(null);
   const running = useRef(false);
+  // The choice made at Continue or "Save without AI reading": Try Again and a wait for the network keep it.
+  const readIt = useRef(true);
   // Re-render when pages are confirmed so the counts follow (the map itself is a ref, kept across Try Again).
   const [, setConfirmedTick] = useState(0);
   const counts = captureCounts(selection, new Set(confirmed.current.keys()));
@@ -147,6 +149,7 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
         api,
         deps: uploadDeps,
         confirmed: confirmed.current,
+        read: readIt.current,
         onProgress: (done, total) => mounted.current && (setConfirmedTick((n) => n + 1), setUpload({ kind: 'uploading', done, total })),
         isStopped: () => stopped.current,
         onDuplicate: (d) => {
@@ -173,9 +176,18 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
     }
   };
 
-  const onContinue = () => {
+  const send = (read: boolean) => {
+    readIt.current = read;
     if (offline) setUpload({ kind: 'waiting' });
     else void start();
+  };
+  const onContinue = () => send(true);
+  // Review is where progress, a failure and the exact-copy question are shown, so saving from S-RX-01 goes there too.
+  const onSaveWithoutReading = () => {
+    setIndex(0);
+    setUndo(null);
+    setStage('review');
+    send(false);
   };
 
   // Offline after Continue: the upload starts when the connection returns.
@@ -330,6 +342,7 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
         onTakePhoto={() => void addPageFrom(pickers.takePhoto, 'camera')}
         onChoosePhotos={() => void addPageFrom(() => pickers.choosePhotos(MAX_PAGES - selection.pages.length), 'photos')}
         onContinue={onContinue}
+        onSaveWithoutReading={aiReading === false ? undefined : () => send(false)}
         onTryAgain={() => void start()}
         onCancelWaiting={() => setUpload({ kind: 'idle' })}
         onBack={backFromReview}
@@ -375,6 +388,7 @@ export function CaptureFlow({ name, pickers, uploadDeps, api = healthRecordsApi,
         setUndo(null);
         setStage('review');
       }}
+      onSaveWithoutReading={aiReading === false ? undefined : onSaveWithoutReading}
       onTryAgain={() => void start()}
       onCancelWaiting={() => setUpload({ kind: 'idle' })}
       onBack={backFromAdd}

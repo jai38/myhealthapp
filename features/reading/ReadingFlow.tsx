@@ -38,6 +38,7 @@ import {
   fieldLabel,
   formatDocumentDate,
   flowStage,
+  isNotRead,
   isUnresolved,
   needsSaveSheet,
   valueOf,
@@ -70,9 +71,11 @@ export interface ReadingFlowProps {
   pollMs?: number;
   /** A split made this record: how many documents the file had. */
   split?: number;
+  /** "Add details yourself" from the record: go straight to typing. */
+  addDetails?: boolean;
 }
 
-type TypePurpose = 'choose' | 'change' | 'later';
+type TypePurpose = 'choose' | 'change' | 'later' | 'manual';
 
 /** The document's date as Ayoreni read it or the person typed it: the first date field of the details. Null when none. */
 function thisDocumentDate(reading: Reading | null): string | null {
@@ -94,7 +97,7 @@ function SummaryReminder({ recordId }: { recordId: string }) {
   return <ReminderChips reminder={reminder} testID="rec-reminder" />;
 }
 
-export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 3000, split }: ReadingFlowProps) {
+export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 3000, split, addDetails }: ReadingFlowProps) {
   const offline = useConnectivity().status === 'offline';
   // Phase 12: View only reads a record but confirms and edits nothing.
   const canWrite = useCanWrite();
@@ -110,6 +113,8 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
   const [pendingType, setPendingType] = useState<{ type: DocumentType; removeRestriction?: boolean } | null>(null);
   const [restrictedFor, setRestrictedFor] = useState<DocumentType | null>(null);
   const [readAgainAsk, setReadAgainAsk] = useState(false);
+  // "Add details yourself" on a record that was never read.
+  const [manual, setManual] = useState(false);
 
   const [itemId, setItemId] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Drafts>>({});
@@ -195,8 +200,11 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
 
   // ---- Derived --------------------------------------------------------------------------------------
 
-  const stage = record ? flowStage(reading, record) : 'type';
   const type: DocumentType | null = reading?.documentType ?? record?.documentType ?? null;
+  const notRead = record ? isNotRead(record, reading) : false;
+  // Never read: the choice screen, until the person chooses to type (or already has).
+  const typing = notRead && !!reading && !!type && (manual || activeItems(reading).length > 0);
+  const stage = !record ? 'type' : notRead ? (typing ? 'check' : 'notRead') : flowStage(reading, record);
   const saved = record?.saved ?? false;
   const isPdf = record?.fileType === 'PDF';
   const thumb = firstPage ? images.thumbs[firstPage.id] : undefined;
@@ -268,7 +276,8 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
   const chooseType = (next: DocumentType, purpose: TypePurpose) => {
     setTypeSheet(null);
     const fromGenetic = (reading?.documentType === 'genetic_report' || record?.isRestricted) && next !== 'genetic_report';
-    const changing = purpose === 'change' && reading?.typeConfirmed && reading.progress.checked > 0 && next !== reading.documentType;
+    // Nothing was read, so nothing is thrown away and nothing is read again: no question to ask.
+    const changing = purpose === 'change' && !notRead && reading?.typeConfirmed && reading.progress.checked > 0 && next !== reading.documentType;
     if (fromGenetic && reading?.typeConfirmed) {
       setRestrictedFor(next);
       return;
@@ -277,8 +286,23 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
       setPendingType({ type: next });
       return;
     }
-    void confirmType(next, undefined, purpose === 'later' ? () => doSave({}) : undefined);
+    void confirmType(next, undefined, purpose === 'later' ? () => doSave({}) : purpose === 'manual' ? async () => setManual(true) : undefined);
   };
+
+  /** "Add details yourself": the type first (nothing is read for it), then the empty form. */
+  const startTyping = () => {
+    if (!canWrite) return setError(t('family.viewOnly'));
+    if (reading?.typeConfirmed && reading.documentType) setManual(true);
+    else if (record?.typeConfirmed && record.documentType) chooseType(record.documentType, 'manual');
+    else setTypeSheet('manual');
+  };
+  const startedTyping = useRef(false);
+  useEffect(() => {
+    if (!addDetails || startedTyping.current || load !== 'ready' || !notRead) return;
+    startedTyping.current = true;
+    startTyping();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addDetails, load, notRead]);
 
   const tryAgain = async (discard = false) => {
     setBusy(true);
@@ -286,6 +310,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
     setReadAgainAsk(false);
     try {
       setReading(await api.readAgain(id, discard ? { discardChecked: true } : undefined));
+      setManual(false);
       void refreshStamp();
     } catch (e) {
       if (e instanceof ApiError && e.code === 'READING_HAS_CHECKED_ITEMS') setReadAgainAsk(true);
@@ -546,7 +571,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
   };
 
   /** Save & Continue to Medicines / Save & Review Follow-ups. */
-  const entry = reading && stage === 'check' && !saved ? reconcileEntry(type, activeItems(reading)) : null;
+  const entry = reading && stage === 'check' && !saved && !notRead ? reconcileEntry(type, activeItems(reading)) : null;
   const onSaveContinue = () => {
     if (!entry) return;
     continueTo.current = entry.kind;
@@ -706,9 +731,11 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
 
   return (
     <View style={styles.fill} testID="reading-flow">
-      {stage === 'reading' || stage === 'failed' ? (
+      {stage === 'reading' || stage === 'failed' || stage === 'notRead' ? (
         <ReadingView
-          phase={stage === 'failed' ? 'failed' : offline ? 'waiting' : 'reading'}
+          phase={stage === 'notRead' ? 'notRead' : stage === 'failed' ? 'failed' : offline ? 'waiting' : 'reading'}
+          onRead={canWrite ? () => void tryAgain() : undefined}
+          onAddDetails={canWrite ? startTyping : undefined}
           readingOff={reading?.failureCode === 'AI_READING_OFF'}
           thumb={thumb}
           isPdf={isPdf}
@@ -748,7 +775,9 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
           type={type}
           reading={reading}
           record={record}
-          verify={saved}
+          verify={saved && !notRead}
+          notRead={notRead}
+          onRead={canWrite ? () => void tryAgain() : undefined}
           showAll={showAll}
           busy={groupBusy || !canWrite}
           saved={saved}
@@ -802,7 +831,7 @@ export default function ReadingFlow({ id, nav, api = healthRecordsApi, pollMs = 
         }}
         onCancel={() => setRestrictedFor(null)}
       />
-      <ReadAgainDialog visible={readAgainAsk} onConfirm={() => void tryAgain(true)} onCancel={() => setReadAgainAsk(false)} />
+      <ReadAgainDialog notRead={notRead} visible={readAgainAsk} onConfirm={() => void tryAgain(true)} onCancel={() => setReadAgainAsk(false)} />
 
       {type ? (
         <ItemSheet

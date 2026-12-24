@@ -103,6 +103,16 @@ export function SummaryView({ model, detailsFailed, onDone, onViewRecord, onFini
             </Text>
           </GlassCard>
         ) : null}
+        {model.notRead ? (
+          <GlassCard testID="summary-notread" style={styles.card}>
+            <Text variant="bodyStrong" style={{ color: c.text.primary }}>
+              {t('notread.title')}
+            </Text>
+            <Text variant="callout" style={{ color: c.text.secondary }}>
+              {t('notread.body')}
+            </Text>
+          </GlassCard>
+        ) : null}
         {model.readingFailed ? (
           <GlassCard testID="summary-failed" style={styles.card}>
             <Text variant="bodyStrong" style={{ color: c.text.primary }}>

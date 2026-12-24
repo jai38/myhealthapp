@@ -7,7 +7,7 @@ import type { StringKey } from '../../design/strings';
 import type { HealthRecordDetail } from '../../services/records/health-records-service';
 import type { DocumentType, Reading, ReadingItem, VerificationStatus } from '../../services/records/reading-types';
 import { pagesText } from '../recordsLibrary/recordsModel';
-import { activeItems, formatDocumentDate, isChecked, itemSubtitle, itemTitle, valueOf } from './readingModel';
+import { activeItems, formatDocumentDate, isChecked, itemSubtitle, itemTitle, valueOf, isNotRead } from './readingModel';
 import { TYPE_META } from './typeRegistry';
 import { reconcileEntry } from '../reconcile/entryModel';
 
@@ -30,6 +30,8 @@ export interface SummaryModel {
   kept: Array<{ id: string; title: string; lines: SummaryLine[] }>;
   stillReading: boolean;
   readingFailed: boolean;
+  /** Saved without AI reading: not a failure. */
+  notRead: boolean;
   /** Not Verified and the reading is usable: Finish Checking opens 3C again. */
   canFinish: boolean;
   /** S-RX-04 has something to review: the confirmed medicines, or only the follow-ups. */
@@ -39,8 +41,11 @@ export interface SummaryModel {
 export function summaryModel(record: HealthRecordDetail, reading: Reading | null): SummaryModel {
   const type: DocumentType | null = record.documentType;
   const stillReading = reading?.readingStatus === 'reading';
-  const readingFailed = reading?.readingStatus === 'failed';
-  const usable = reading !== null && reading.readingStatus === 'read';
+  const notRead = isNotRead(record, reading);
+  const readingFailed = reading?.readingStatus === 'failed' && !notRead;
+  const read = reading !== null && reading.readingStatus === 'read';
+  // Items typed by hand on a record that was never read are listed like any others.
+  const usable = read || (notRead && reading !== null && activeItems(reading).length > 0);
   const status = record.verificationStatus;
 
   const items = usable ? activeItems(reading) : [];
@@ -83,13 +88,14 @@ export function summaryModel(record: HealthRecordDetail, reading: Reading | null
     meta,
     record: recordLines,
     medicines: meds.map((m) => ({ id: m.id, title: itemTitle(m), sub: itemSubtitle(m) || undefined })),
-    showMedicines: usable && (type === 'prescription' || type === 'consultation' || type === 'hospitalization'),
+    showMedicines: (read || meds.length > 0) && (type === 'prescription' || type === 'consultation' || type === 'hospitalization'),
     tests: tests.map((x) => ({ id: x.id, title: itemTitle(x), sub: t('summary.tests.line') })),
     kept,
     stillReading,
     readingFailed,
-    canFinish: status !== 'verified' && usable,
-    review: usable ? (reconcileEntry(type, items)?.kind ?? null) : null,
+    notRead,
+    canFinish: status !== 'verified' && (read || notRead),
+    review: read ? (reconcileEntry(type, items)?.kind ?? null) : null,
   };
 }
 

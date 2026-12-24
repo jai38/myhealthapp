@@ -74,6 +74,8 @@ export interface ReviewDocumentProps {
   onTakePhoto: () => void;
   onChoosePhotos: () => void;
   onContinue: () => void;
+  /** "Save without AI reading": absent when AI reading is off. */
+  onSaveWithoutReading?: () => void;
   onTryAgain: () => void;
   onCancelWaiting: () => void;
   onBack: () => void;
@@ -241,7 +243,12 @@ export function ReviewDocument(p: ReviewDocumentProps) {
         ) : p.upload.kind === 'failed' && !p.upload.rejected ? (
           <Button testID="srx02-try-again" label={t('srx01.tryAgain')} fullWidth onPress={p.onTryAgain} />
         ) : (
-          <Button testID="srx02-continue" label={p.offline ? t('srx02.continueOnline') : t('srx02.continue')} fullWidth disabled={pages.length === 0} onPress={p.onContinue} />
+          <>
+            <Button testID="srx02-continue" label={p.offline ? t('srx02.continueOnline') : t('srx02.continue')} fullWidth disabled={pages.length === 0} onPress={p.onContinue} />
+            {p.onSaveWithoutReading ? (
+              <Button testID="srx02-save-no-ai" label={t('srx01.saveNoAi')} variant="secondary" fullWidth disabled={pages.length === 0} onPress={p.onSaveWithoutReading} />
+            ) : null}
+          </>
         )}
       </View>
 

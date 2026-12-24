@@ -233,13 +233,13 @@ export function ChangeTypeDialog({ visible, onConfirm, onCancel }: { visible: bo
   );
 }
 
-export function ReadAgainDialog({ visible, onConfirm, onCancel }: { visible: boolean; onConfirm: () => void; onCancel: () => void }) {
+export function ReadAgainDialog({ visible, onConfirm, onCancel, notRead }: { visible: boolean; onConfirm: () => void; onCancel: () => void; notRead?: boolean }) {
   return (
     <Dialog
       visible={visible}
-      title={t('reading.readAgainTitle')}
-      body={t('reading.readAgainBody')}
-      primaryLabel={t('reading.readAgainConfirm')}
+      title={t(notRead ? 'notread.readTitle' : 'reading.readAgainTitle')}
+      body={t(notRead ? 'notread.readBody' : 'reading.readAgainBody')}
+      primaryLabel={t(notRead ? 'notread.readConfirm' : 'reading.readAgainConfirm')}
       onPrimary={onConfirm}
       secondaryLabel={t('common.cancel')}
       onSecondary={onCancel}
