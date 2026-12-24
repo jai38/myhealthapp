@@ -14,7 +14,9 @@ import { useConnectivity } from '../../services/network/useConnectivity';
 import { healthRecordsApi, type HealthRecord, type HealthRecordDetail, type HealthRecordPage, type HealthRecordsApi } from '../../services/records/health-records-service';
 import { DocumentsList } from './DocumentsList';
 import { useFinishReminder } from '../notifications/FinishReminder';
-import { KeepRestrictedSheet } from '../reading/ReadingSheets';
+import { KeepRestrictedSheet, ReadAgainDialog } from '../reading/ReadingSheets';
+import { errorText } from '../reading/ReadingFlow';
+import { useCanWrite } from '../family/CurrentProfileProvider';
 import { RECONCILE_TYPES } from '../reconcile/entryModel';
 import { reconcileApi, type ReconcileApi } from '../../services/reconcile/reconcile-service';
 import { deviceOriginalDeps, runOriginal, type OriginalDeps } from '../../services/records/original-file';
@@ -42,7 +44,7 @@ export interface RecordsNav {
   openDocuments: (opts?: { sort?: 'added'; search?: boolean }) => void;
   openRecord: (id: string) => void;
   /** The reading flow: Continue Verification, or finishing a record left half-checked. */
-  openReview: (id: string) => void;
+  openReview: (id: string, opts?: { manual?: boolean }) => void;
   /** S-RX-04 Review medicines. */
   openReconcile?: (id: string) => void;
   /** R-00: the Medical Timeline row (Plan v2 Phase 9 T10). */
@@ -339,7 +341,8 @@ export function RecordDetailScreen({
   }, [api, record, isConsultation]);
   // The saved reading tells What you checked, the medicines and History. Only for a saved record that is open
   // (a restricted record stays locked until the device confirms; nothing is read before).
-  const canRead = !!record && record.saved && record.typeConfirmed && !locked;
+  // A failed reading is also asked for on an unsaved record: only the reading says whether it failed or was never read.
+  const canRead = !!record && ((record.saved && record.typeConfirmed) || record.readingStatus === 'failed') && !locked;
   const readingKey = record ? `${record.id}|${record.updatedAt}|${record.documentType ?? ''}` : '';
   useEffect(() => {
     if (!record || !canRead) {
@@ -354,7 +357,7 @@ export function RecordDetailScreen({
       .then(async (rd) => {
         if (!live) return;
         setReading(rd);
-        if (rd && record.documentType && RECONCILE_TYPES.includes(record.documentType) && !record.isRestricted) {
+        if (rd && rd.readingStatus === 'read' && record.documentType && RECONCILE_TYPES.includes(record.documentType) && !record.isRestricted) {
           try {
             const rec = await reconcile.get(record.id);
             if (live) {
@@ -482,6 +485,29 @@ export function RecordDetailScreen({
       .finally(() => setTypeBusy(false));
   };
 
+  const canWrite = useCanWrite();
+  const [readBusy, setReadBusy] = useState(false);
+  const [readError, setReadError] = useState<string | null>(null);
+  const [readAsk, setReadAsk] = useState(false);
+  // "Read this document": only a tap asks for a reading; the review screen then shows it.
+  const readDocument = (discard = false) => {
+    if (readBusy) return;
+    setReadBusy(true);
+    setReadError(null);
+    setReadAsk(false);
+    api
+      .readAgain(id, discard ? { discardChecked: true } : undefined)
+      .then(() => {
+        void fetchRecord();
+        nav.openReview?.(id);
+      })
+      .catch((e) => {
+        if (e instanceof ApiError && e.code === 'READING_HAS_CHECKED_ITEMS') setReadAsk(true);
+        else setReadError(errorText(e));
+      })
+      .finally(() => setReadBusy(false));
+  };
+
   const confirmOriginal = () => {
     if (!record || !originalMode || originalBusy) return;
     setOriginalBusy(true);
@@ -555,6 +581,10 @@ export function RecordDetailScreen({
         onCancelOriginal={() => setOriginalMode(null)}
         vitalsSlot={vitals.length > 0 && !locked ? <RecordVitals vitals={vitals} api={vitalsApi} /> : undefined}
         onContinue={nav.openReview ? () => nav.openReview?.(id) : undefined}
+        onRead={canWrite && nav.openReview ? () => readDocument() : undefined}
+        onAddDetails={canWrite && nav.openReview ? () => nav.openReview?.(id, { manual: true }) : undefined}
+        readBusy={readBusy}
+        readError={readError}
         onReviewMedicines={nav.openReconcile ? () => nav.openReconcile?.(id) : undefined}
         menuOpen={menuOpen}
         onOpenMenu={() => setMenuOpen(true)}
@@ -588,6 +618,7 @@ export function RecordDetailScreen({
           onDeleted();
         }}
       />
+      <ReadAgainDialog notRead visible={readAsk} onConfirm={() => readDocument(true)} onCancel={() => setReadAsk(false)} />
       <KeepRestrictedSheet
         visible={keepAsk !== null}
         onKeep={() => {

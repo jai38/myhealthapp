@@ -43,12 +43,9 @@ describe.each(THEMES)('S-RX-01 states (%s)', (theme) => {
     expect(id('srx01-ai-line')).toHaveTextContent(/Read with AI: the pages are sent to Google Gemini to read them\./);
   });
 
-  // DA-01: the API reads every new record while AI reading is on, so there is no per-document "Save without AI". Until
-  // it exists, Add Health Record neither offers nor promises one.
-  it('DA-01: promises no "Save without AI" choice that does not exist', async () => {
+  it('offers "Save without AI reading" beside Continue and says what it does', async () => {
     await show('srx01-pages');
-    expect(screen.queryByTestId('srx01-noai-line')).toBeNull();
-    expect(screen.queryByText(/Save without AI/)).toBeNull();
+    expect(id('srx01-noai-line')).toHaveTextContent(/Save without AI reading: kept in your account only\./);
   });
 
   it('10 photos: Add Page is off and the limit is said', async () => {

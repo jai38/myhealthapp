@@ -25,6 +25,9 @@ export function StatusCard({
   onAction,
   reminder,
   showRemind,
+  actionBusy,
+  secondary,
+  error,
 }: {
   view: RecordStatusView;
   detail: string;
@@ -33,6 +36,10 @@ export function StatusCard({
   reminder?: FinishReminderApi;
   /** Remind Me appears on a pending record only (§3.3). */
   showRemind: boolean;
+  actionBusy?: boolean;
+  /** A second way on, under the main button. */
+  secondary?: { label: string; onPress: () => void };
+  error?: string | null;
 }) {
   const { color: c } = useTheme();
   return (
@@ -45,7 +52,7 @@ export function StatusCard({
       {actionLabel && onAction ? (
         <View style={styles.actions}>
           <View style={styles.primary}>
-            <Button testID="rec02-continue" label={actionLabel} onPress={onAction} fullWidth />
+            <Button testID="rec02-continue" label={actionLabel} onPress={onAction} disabled={actionBusy} fullWidth />
           </View>
           {showRemind && reminder && !reminder.at ? (
             <Pressable testID="rec02-remind" accessibilityRole="button" accessibilityLabel={t('rec02.remindMe')} onPress={reminder.openSheet} style={[styles.remind, { backgroundColor: c.bg.tintBlue }]}>
@@ -55,6 +62,18 @@ export function StatusCard({
             </Pressable>
           ) : null}
         </View>
+      ) : null}
+      {secondary ? (
+        <View style={styles.actions}>
+          <View style={styles.primary}>
+            <Button testID="rec02-add-details" label={secondary.label} variant="secondary" onPress={secondary.onPress} fullWidth />
+          </View>
+        </View>
+      ) : null}
+      {error ? (
+        <Text variant="callout" style={{ color: c.text.error }} accessibilityRole="alert" testID="rec02-read-error">
+          {error}
+        </Text>
       ) : null}
       {showRemind && reminder ? <ReminderLine reminder={reminder} testID="rec02-reminder" /> : null}
     </GlassCard>

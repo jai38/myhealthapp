@@ -518,7 +518,7 @@ describe('Documents, record detail and Today', () => {
   });
 
   it('record detail: Continue Verification opens the review', async () => {
-    const detail = { ...DETAIL_ONE_PAGE, saved: true, typeConfirmed: true, documentType: 'prescription' as const, verificationStatus: 'partially_verified' as const };
+    const detail = { ...DETAIL_ONE_PAGE, readingStatus: 'read' as const, saved: true, typeConfirmed: true, documentType: 'prescription' as const, verificationStatus: 'partially_verified' as const };
     await render(online(<RecordDetailScreen id="rec-1" nav={dnav} api={fixtureHealthRecordsApi({ detail })} store={quiet()} onDeleted={vi.fn()} />));
     await fireEvent.press(await find('rec02-continue'));
     expect(dnav.openReview).toHaveBeenCalledWith('rec-1');

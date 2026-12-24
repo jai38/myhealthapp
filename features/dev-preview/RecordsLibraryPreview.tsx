@@ -308,9 +308,9 @@ export const LIBRARY_PREVIEW_STATES: Record<string, () => React.ReactElement> = 
     />
   ),
   'rec02-board-restricted': () => <BoardDetail scenario="geneticTyped" over={{ isRestricted: true, verificationStatus: 'verified', documentDate: '2026-10-12', progress: { total: 1, checked: 1, needAttention: 0 }, savedAt: '2026-10-12T09:00:00Z' }} props={() => ({})} />,
-  'rec02-unverified': () => detail({ ...DETAIL_ONE_PAGE, saved: true, typeConfirmed: true, documentType: 'prescription', verificationStatus: 'unverified' }, { onContinue: noop }),
-  'rec02-partial': () => detail({ ...DETAIL_ONE_PAGE, saved: true, typeConfirmed: true, documentType: 'prescription', verificationStatus: 'partially_verified', progress: { total: 4, checked: 3, needAttention: 1 } }, { onContinue: noop }),
-  'rec02-verified': () => detail({ ...DETAIL_ONE_PAGE, saved: true, typeConfirmed: true, documentType: 'prescription', verificationStatus: 'verified' }, { onContinue: noop }),
+  'rec02-unverified': () => detail({ ...DETAIL_ONE_PAGE, readingStatus: 'read', saved: true, typeConfirmed: true, documentType: 'prescription', verificationStatus: 'unverified' }, { onContinue: noop }),
+  'rec02-partial': () => detail({ ...DETAIL_ONE_PAGE, readingStatus: 'read', saved: true, typeConfirmed: true, documentType: 'prescription', verificationStatus: 'partially_verified', progress: { total: 4, checked: 3, needAttention: 1 } }, { onContinue: noop }),
+  'rec02-verified': () => detail({ ...DETAIL_ONE_PAGE, readingStatus: 'read', saved: true, typeConfirmed: true, documentType: 'prescription', verificationStatus: 'verified' }, { onContinue: noop }),
   'rec02-reading': () => detail({ ...DETAIL_ONE_PAGE, readingStatus: 'reading' }),
   'rec02-not-saved': () => detail({ ...DETAIL_ONE_PAGE, readingStatus: 'read', typeConfirmed: true, documentType: 'prescription' }, { onContinue: noop }),
   'rec02-locked': () => detail({ ...DETAIL_ONE_PAGE, saved: true, typeConfirmed: true, documentType: 'genetic_report', isRestricted: true }, { locked: true, onUnlock: noop }),

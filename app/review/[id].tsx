@@ -8,13 +8,13 @@ import { useReadingNav } from '../../features/reading/useReadingNav';
 // S-RX-05 summary. S-RX-01 lands here after Continue; Continue Verification opens a saved record
 // here with only what is outstanding.
 export default function ReviewRoute() {
-  const { id, split } = useLocalSearchParams<{ id?: string; split?: string }>();
+  const { id, split, manual } = useLocalSearchParams<{ id?: string; split?: string; manual?: string }>();
   const nav = useReadingNav();
   if (typeof id !== 'string') return <Redirect href="/" />;
   const parts = typeof split === 'string' ? Number(split) : undefined;
   return (
     <RecordsFrame edges={['top', 'bottom']}>
-      <ReadingFlow id={id} nav={nav} split={parts && Number.isFinite(parts) ? parts : undefined} />
+      <ReadingFlow id={id} nav={nav} split={parts && Number.isFinite(parts) ? parts : undefined} addDetails={manual === '1'} />
     </RecordsFrame>
   );
 }
