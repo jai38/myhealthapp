@@ -7,7 +7,7 @@
 // Light values from the designer's contrast fix (colour-shape-spec.md, "Contrast fix
 // (2026-11-19)", 04b task 6). Every text pair meets 4.5:1, disabled labels included.
 const fixedLight = {
-  textTertiary: '#647387',
+  textTertiary: '#4F5D70',
   actionBlue: '#0062DB',
   primaryFrom: '#006AE6',
   primaryTo: '#0058E8',
@@ -144,10 +144,11 @@ const lightColors: ThemeColors = {
   },
   text: {
     primary: '#0F172A',
-    secondary: '#5B6B7F',
+    // Grey words and links sit on the teal and blue blobs too: 4.5:1 there, not only on the screen (T10-08).
+    secondary: '#46556A',
     tertiary: fixedLight.textTertiary,
     inverse: '#FFFFFF',
-    link: fixedLight.actionBlue,
+    link: '#0050B8',
     teal: fixedLight.tealText,
     error: '#D0101F',
     disabled: fixedLight.disabledText,
@@ -290,7 +291,6 @@ function legacyColorFor(L: ThemeColors, dark: boolean) {
   text: {
     primary: L.text.primary,
     secondary: L.text.secondary,
-    // Not on bg.subtle (see forbiddenPairs).
     tertiary: L.text.tertiary,
     inverse: L.text.inverse,
     link: L.text.link,
@@ -464,7 +464,7 @@ export const textToneColor: Record<TextTone, string> = {
  * PR-06 v1.3: the Viewing bar. A violet used nowhere else, the same in both themes, with white words on it (contrast
  * about 6.9:1). The status bar above it turns this colour too.
  */
-export const viewingBar = { bg: '#5B3FD6', text: '#FFFFFF', chipBg: 'rgba(255,255,255,0.22)', pillBg: '#FFFFFF', pillText: '#5B3FD6' } as const;
+export const viewingBar = { bg: '#5B3FD6', text: '#FFFFFF', chipBg: 'rgba(255,255,255,0.14)', pillBg: '#FFFFFF', pillText: '#5B3FD6' } as const;
 
 /** PR-06 avatar colours: you are blue, adults you manage are teal, children amber, pending requests grey. White initials. */
 export const avatarTone = { you: '#0062DB', adult: '#007358', child: '#9A5B00', pending: '#5B6B7F' } as const;

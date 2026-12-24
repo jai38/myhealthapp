@@ -51,7 +51,7 @@ export function DetailLayout({
         {onBack ? (
           <GlassCircleButton testID={`${testID}-back`} icon="chevron-back" accessibilityLabel={t('common.back')} onPress={onBack} />
         ) : null}
-        <Text variant="title1" numberOfLines={2} accessibilityRole="header" style={[styles.titleFlex, { color: c.text.primary }]}>
+        <Text variant="title1" accessibilityRole="header" style={[styles.titleFlex, { color: c.text.primary }]}>
           {title}
         </Text>
         {action && !actionBelow ? <View style={styles.topAction}>{action}</View> : null}
@@ -131,7 +131,7 @@ export function NavRow({ tone = 'blue', title, subtitle, value, valueMissing, ic
   const { width } = useWindowDimensions();
   const stacked = useCrampedRow();
   // A value beside an "Add" pill leaves the label too little on a phone: the value goes under it.
-  const valueBelow = stacked || (addPill !== undefined && width < NARROW_ROW_WIDTH);
+  const valueBelow = stacked || ((addPill !== undefined || (value?.length ?? 0) > 8) && width < NARROW_ROW_WIDTH);
   const { color: c } = useTheme();
   const spoken = accessibilityLabel ?? [title, subtitle ?? value].filter(Boolean).join(', ');
   return (
@@ -242,7 +242,7 @@ export function AddBar({ label, onPress, testID }: { label: string; onPress: () 
       style={[styles.addBar, { borderColor: c.action.blue }]}
     >
       <Icon name="add" size="md" color={c.action.blue} />
-      <Text variant="bodyStrong" style={{ color: c.action.blue }}>
+      <Text variant="bodyStrong" style={{ color: c.text.link }}>
         {label}
       </Text>
     </Pressable>

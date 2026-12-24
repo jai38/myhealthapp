@@ -2,6 +2,7 @@
 // item cards, lab result rows, dose cards, verbatim text blocks and the section notes. Every piece
 // shows what was read as written and says plainly when something was not read clearly. None of
 // them interprets, converts, expands or adds up anything.
+import { useCrampedRow } from '../../design/useFontScale';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '../../design/components/Actions/Button';
@@ -28,6 +29,7 @@ export const parts = StyleSheet.create({
   noteCard: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   itemCard: { gap: space.xs },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  cardHeadStacked: { flexDirection: 'column', alignItems: 'flex-start' },
   cardFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginTop: space.xs },
   detailRow: { gap: 2, minHeight: 44, justifyContent: 'center' },
   twoCol: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.md, rowGap: 2, minHeight: 44, paddingVertical: space.xs },
@@ -74,6 +76,7 @@ export function DetailsCard({
 }) {
   const { color: c } = useTheme();
   const [shown, setShown] = useState<Record<string, boolean>>({});
+  const cramped = useCrampedRow();
   const chip = itemChip(item);
   const open = isUnresolved(item.state);
   const missing = required.filter((key) => {
@@ -87,8 +90,9 @@ export function DetailsCard({
   const rows = defs.filter((d) => d.essential || valueOf(item, d.key) !== null || fieldOf(item, d.key)?.unclear);
   return (
     <GlassCard testID={testID} style={styles.card}>
-      <View style={styles.cardHead}>
-        <Text variant="title3" accessibilityRole="header" style={[styles.flex, { color: c.text.primary }]}>
+      {/* Large or narrow: the chip goes under the heading, so no word is split (T10-07). */}
+      <View style={[styles.cardHead, cramped && styles.cardHeadStacked]}>
+        <Text variant="title3" accessibilityRole="header" style={[!cramped && styles.flex, { color: c.text.primary }]}>
           {t(titleKey)}
         </Text>
         {open && confirmInHeader ? (

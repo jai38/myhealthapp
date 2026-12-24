@@ -3,7 +3,6 @@ import {
   contrastRatio,
   contrastPairs,
   themeContrastPairs,
-  forbiddenPairs,
   meetsTouchTarget,
   MIN_TOUCH,
 } from '../../design/contrast';
@@ -35,16 +34,6 @@ describe('contrastPairs', () => {
         throw new Error(`${p.name}: measured ${ratio.toFixed(2)}, need ${p.min}`);
       }
       expect(ratio).toBeGreaterThanOrEqual(p.min);
-    },
-  );
-});
-
-describe('forbiddenPairs', () => {
-  it.each(forbiddenPairs.map((p) => [p.name, p] as const))(
-    '%s stays below its minimum',
-    (_name, p) => {
-      const ratio = contrastRatio(p.fg, p.bg);
-      expect(ratio).toBeLessThan(p.min);
     },
   );
 });

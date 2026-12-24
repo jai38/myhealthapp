@@ -420,6 +420,7 @@ function SuggestionCard({ s, busy, children }: { s: ImplantSuggestion; busy: boo
 }
 
 export function ImplantSuggestionsView(p: ImplantSuggestionsViewProps) {
+  useHardwareBack(p.onBack);
   const waiting = p.data?.suggestions ?? [];
   const dismissed = p.data?.dismissed ?? [];
   return (

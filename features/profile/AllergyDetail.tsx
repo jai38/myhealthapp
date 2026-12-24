@@ -1,6 +1,7 @@
 // PR-02 Screen B (one entry) and its Remove sheet (Plan v2 Phase 7 T3). A view: the container in
 // Allergies.tsx loads the entry and runs the changes. Medicines listed here were matched by the server
 // on the name; the app adds none. Nothing here says a medicine is safe.
+import { useHardwareBack } from '../shell/useHardwareBack';
 import { saveErrorText } from '../../services/api/save-error';
 import { useCanWrite } from '../family/CurrentProfileProvider';
 import { ViewOnlyNote } from '../family/ViewOnlyGate';
@@ -58,6 +59,7 @@ export interface AllergyDetailViewProps {
 }
 
 export function AllergyDetailView(p: AllergyDetailViewProps) {
+  useHardwareBack(p.onBack);
   const { color: c } = useTheme();
   const d = p.detail;
   const title = d ? entryName(d) : t('pr2.title');

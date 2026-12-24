@@ -128,6 +128,12 @@ export function themeContrastPairs(name: ThemeName): ContrastPair[] {
 
   const chip = (label: string, s: { fg: string; bg: string }) =>
     p(`${label}.fg`, s.fg, `${label}.bg on glass`, flatten(s.bg, glass));
+  // The mesh blobs behind content, at their strongest (MeshBackground draws each at 1.6 times the token's alpha).
+  for (const [bn, blob] of [['mesh.teal', c.mesh.teal], ['mesh.blue', c.mesh.blue]] as const) {
+    const bg = flatten(blob.replace(/([\d.]+)\)$/, (_m, a: string) => `${Math.min(1, Number(a) * 1.6)})`), screen);
+    for (const [fn, fg] of texts.slice(0, 4)) pairs.push(p(fn, fg, bn, bg));
+  }
+
   pairs.push(
     // Inactive tab label; the active one is link on the blue-tint pill.
     p('text.tertiary', c.text.tertiary, 'bg.tabBar', tabBar),
@@ -160,12 +166,6 @@ export function themeContrastPairs(name: ThemeName): ContrastPair[] {
   );
   return pairs;
 }
-
-// These must fail. They keep a rule enforced: tertiary text never sits on bg.subtle.
-// (Since the designer's contrast fix, action blue is also the link colour and passes as text.)
-export const forbiddenPairs: ContrastPair[] = [
-  pair('text.tertiary', color.text.tertiary, 'bg.subtle', color.bg.subtle, MIN_TEXT),
-];
 
 export interface TouchStyle {
   minHeight?: number;

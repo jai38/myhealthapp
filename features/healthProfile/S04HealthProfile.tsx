@@ -437,7 +437,7 @@ function BloodGroupPicker({ value, onChange }: { value: BloodGroup | null; onCha
           },
         ]}
       >
-        <Text variant="bodyStrong" numberOfLines={1} style={{ color: selected ? c.action.blue : c.text.primary }}>
+        <Text variant="bodyStrong" numberOfLines={1} style={{ color: selected ? c.text.link : c.text.primary }}>
           {label}
         </Text>
       </Pressable>
@@ -515,7 +515,7 @@ function AllergiesBlock(props: S04Props) {
           style={[styles.addAnother, { borderColor: c.action.blue }]}
         >
           <Icon name="add" size="md" color={c.action.blue} />
-          <Text variant="bodyStrong" style={{ color: c.action.blue }}>
+          <Text variant="bodyStrong" style={{ color: c.text.link }}>
             {t('s04.addAnother')}
           </Text>
         </Pressable>

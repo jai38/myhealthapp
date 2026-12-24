@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
   originalPill: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 32, paddingHorizontal: space.md, borderRadius: 9999 },
   progressCard: { gap: space.xs, paddingVertical: space.sm },
   flex: { flex: 1 },
-  typeRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  typeRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md },
   linkButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.sm },
   tools: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
   dim: { opacity: 0.7 },

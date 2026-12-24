@@ -6,7 +6,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
-import { BottomSheet } from '../../design/components/Containers/BottomSheet';
+import { BottomSheet, SheetActions } from '../../design/components/Containers/BottomSheet';
 import { Accordion } from '../../design/components/Containers/Accordion';
 import { Button } from '../../design/components/Actions/Button';
 import { TextField } from '../../design/components/Inputs/TextField';
@@ -170,7 +170,10 @@ function SheetBody(p: ItemSheetProps & { item: ReadingItem }) {
         </Text>
       ) : null}
 
-      <Button testID="item-sheet-confirm" label={t('reading.sheet.confirm')} loading={p.busy} disabled={blocked} fullWidth onPress={() => p.onConfirm(cleanDrafts(drafts))} />
+      {/* Pinned under the fields, so the keyboard never hides it (T10-05). */}
+      <SheetActions>
+        <Button testID="item-sheet-confirm" label={t('reading.sheet.confirm')} loading={p.busy} disabled={blocked} fullWidth onPress={() => p.onConfirm(cleanDrafts(drafts))} />
+      </SheetActions>
       <Button testID="item-sheet-unable" label={t('reading.sheet.unable')} variant="secondary" disabled={p.busy} fullWidth onPress={() => p.onUnable(cleanDrafts(drafts), unresolved)} />
       {removable ? <Button testID="item-sheet-remove" label={t('reading.sheet.remove')} variant="text" disabled={p.busy} fullWidth onPress={p.onRemove} /> : null}
     </View>
