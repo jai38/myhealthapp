@@ -1,0 +1,35 @@
+# T04: restarts the app (session kept), opens tab TAB, then taps the ids A and B in turn ("-" for none) and waits for id WAIT.
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 60000
+- tapOn:
+    id: ${TAB}
+- runFlow:
+    when:
+      true: ${A != '-'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: ${A}
+          timeout: 20000
+      - tapOn:
+          id: ${A}
+- runFlow:
+    when:
+      true: ${B != '-'}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: ${B}
+          timeout: 20000
+      - tapOn:
+          id: ${B}
+- extendedWaitUntil:
+    visible:
+      id: ${WAIT}
+    timeout: 30000

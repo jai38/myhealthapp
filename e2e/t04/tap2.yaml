@@ -1,0 +1,19 @@
+# T04: on the screen that is open, taps the ids A then B (B optional: "-"), waiting for each.
+appId: com.ayoreni.app.dev
+---
+- scrollUntilVisible:
+    element:
+      id: ${A}
+    timeout: 25000
+- tapOn:
+    id: ${A}
+- runFlow:
+    when:
+      true: ${B != '-'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: ${B}
+          timeout: 25000
+      - tapOn:
+          id: ${B}
