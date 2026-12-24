@@ -113,15 +113,15 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
       { kind: "paragraph", text: "If you withdraw this consent, Ayoreni can’t keep your health records. Your account is deactivated straight away, and your data is deleted after 30 days unless you give consent again before then." },
       { kind: "heading", text: "AI reading" },
       { kind: "paragraph", text: "Your consent includes reading the documents you add with AI. This is how Ayoreni scans a prescription or report." },
-      { kind: "list", items: ["What is read: the pages of the documents you add. Genetic reports are never sent. Anything printed on a page is read with it.", "Who reads it and where: Google’s Gemini AI service, today outside India. We plan to move this to Google’s Vertex AI in Mumbai and will update this page when we do.", "What you get: a draft. Nothing is added to your record until you check and confirm it."] },
-      { kind: "paragraph", text: SHOW_AI_READING_SWITCH ? "You can turn AI reading off on its own, in Settings, under Consent and permissions. Scanning then stops working: documents are saved without AI reading, and you type the details yourself." : "Every document you add is read this way. To stop AI reading, withdraw this consent, as described above." },
+      { kind: "list", items: ["What is read: the pages of the documents you add for reading. Genetic reports are never sent. Anything printed on a page is read with it.", "Who reads it and where: Google’s Gemini AI service, today outside India. We plan to move this to Google’s Vertex AI in Mumbai and will update this page when we do.", "What you get: a draft. Nothing is added to your record until you check and confirm it."] },
+      { kind: "paragraph", text: SHOW_AI_READING_SWITCH ? "You can turn AI reading off on its own, in Settings, under Consent and permissions. Scanning then stops working: documents are saved without AI reading, and you type the details yourself." : "If you don’t want a document read, choose “Save without AI reading” when you add it. To stop AI reading altogether, withdraw this consent, as described above." },
   ],
   },
   {
     id: "how-ai-reading-works",
     title: "How AI reading works",
     version: "0.1 (draft)",
-    updated: "12 December 2026",
+    updated: "24 December 2026",
     blocks: [
       { kind: "paragraph", text: "When you upload a prescription, report or other document, Ayoreni can use an AI service to read it and suggest details, such as a medicine name, dose or date." },
       { kind: "heading", text: "What the AI reads" },
@@ -135,7 +135,7 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
       { kind: "heading", text: "When it can be wrong" },
       { kind: "paragraph", text: "AI can misread handwriting, blurred photos and unusual layouts. If a value is missing or unclear, Ayoreni leaves it blank or marks it. Check every detail against the original document." },
       { kind: "heading", text: "Turning it off" },
-      { kind: "paragraph", text: SHOW_AI_READING_SWITCH ? "You can turn AI reading off in Settings, under Consent and permissions. Scanning then stops working: your documents are saved without AI reading, and you type the details yourself." : "Every document you add is read this way. To stop AI reading, withdraw your health data consent in Settings, under Consent and permissions. Your account is then deactivated." },
+      { kind: "paragraph", text: SHOW_AI_READING_SWITCH ? "You can turn AI reading off in Settings, under Consent and permissions. Scanning then stops working: your documents are saved without AI reading, and you type the details yourself." : "If you don’t want a document read, choose “Save without AI reading” when you add it. It is kept in your account and is not sent to the AI service unless you later choose “Read this document”. To stop AI reading altogether, withdraw your health data consent in Settings, under Consent and permissions. Your account is then deactivated." },
   ],
   },
   {

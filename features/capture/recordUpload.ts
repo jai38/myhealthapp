@@ -64,6 +64,8 @@ export interface RecordUploadRun {
   onProgress: (done: number, total: number) => void;
   /** A page was an exact copy of a record the person already saved (S-RX-02 section 7). Called at most once per page. */
   onDuplicate?: (duplicate: DuplicateOf) => void;
+  /** False: "Save without AI reading". */
+  read?: boolean;
   /** Checked between steps; true ends the run with UploadStopped. */
   isStopped?: () => boolean;
 }
@@ -105,7 +107,8 @@ export async function runRecordUpload(run: RecordUploadRun): Promise<HealthRecor
       run.onProgress(confirmed.size, pages.length);
     }
     stopIfDone();
-    return await api.createRecord(pages.map((p) => confirmed.get(p.key)!));
+    const ids = pages.map((p) => confirmed.get(p.key)!);
+    return await (run.read === false ? api.createRecord(ids, { read: false }) : api.createRecord(ids));
   } catch (error) {
     if (error instanceof ApiError) {
       // An upload already used (or lost) can't be reused: start the pages over on the next try.

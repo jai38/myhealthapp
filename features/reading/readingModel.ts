@@ -259,6 +259,8 @@ export type SectionView =
   | { kind: 'unreadable' }
   /** The person marked the empty section Unable to Verify. */
   | { kind: 'unable' }
+  /** Never read (saved without AI reading): nothing found and nothing failed. */
+  | { kind: 'notRead' }
   /** The person removed every item that was read. */
   | { kind: 'removedAll' }
   /** A section with no items that nothing says is a problem. */
@@ -271,6 +273,8 @@ export function sectionView(reading: Reading, group: string): SectionView {
   if (section?.decision === 'none') return { kind: 'noneConfirmed' };
   if (section?.decision === 'unable') return { kind: 'unable' };
   if (reading.items.some((i) => i.group === group && isRemoved(i))) return { kind: 'removedAll' };
+  // Nothing was read, so nothing "couldn't be read": the section is just empty, waiting to be typed.
+  if (reading.readingStatus === 'failed' && !reading.failureCode) return { kind: 'notRead' };
   if (section?.found === 'none') return { kind: 'none' };
   if (section?.found === 'unreadable') return { kind: 'unreadable' };
   return { kind: 'empty' };
@@ -411,11 +415,20 @@ export function recordStatusWords(view: RecordStatusView): string {
 
 /** The small line beside an unverified chip: "Not checked yet" (ST-01 §3). */
 /**
- * "Needs checking": saved and not Verified (RX-VER-09), and (DA-19) a record left unfinished before it was saved, whose
- * reading is over or failed. Only a reading still running is left out.
+ * "Needs checking", the server's `?pending=true`: a saved record not yet Verified, or one not saved yet whose reading has
+ * finished. Unsaved records still being read, not read or failed are left out; their row still offers a way on.
  */
 export const isPending = (record: Pick<HealthRecord, 'saved' | 'verificationStatus' | 'readingStatus'>) =>
-  record.verificationStatus !== 'verified' && (record.saved || record.readingStatus !== 'reading');
+  record.saved ? record.verificationStatus !== 'verified' : record.readingStatus === 'read';
+
+/**
+ * Never read, on purpose or because it was never queued: no reading and `not_read`, or a `failed` reading with no
+ * failureCode (saved without AI reading, then given a type). A real failure always carries a code.
+ */
+export function isNotRead(record: Pick<HealthRecord, 'readingStatus'>, reading: Pick<Reading, 'readingStatus' | 'failureCode'> | null | undefined): boolean {
+  if (reading) return reading.readingStatus === 'failed' && !reading.failureCode;
+  return record.readingStatus === 'not_read';
+}
 
 /** Reading is still running under a confirmed type: the "Reading…" marker rides beside the status. */
 export const showsReadingMarker = (record: Pick<HealthRecord, 'readingStatus' | 'typeConfirmed'>) => record.typeConfirmed && record.readingStatus === 'reading';
@@ -424,15 +437,15 @@ export const showsReadingMarker = (record: Pick<HealthRecord, 'readingStatus' | 
  * The button on a row: Continue Verification for a record already part-checked (or one left
  * half-way before saving), Verify Record for one nothing was checked in. Verified rows have none.
  * DA-19: a record left before it was saved always has a way on: Continue checking once the reading
- * is done (the type still to confirm), Read again when the reading failed. Only a reading still
- * running has none ("Reading…" shows instead).
+ * is done (the type still to confirm), Open to finish when it failed or was never read (a list row
+ * can't tell which). Only a reading still running has none ("Reading…" shows instead).
  */
-export type RowAction = 'continue' | 'verify' | 'check' | 'reread';
+export type RowAction = 'continue' | 'verify' | 'check' | 'open';
 
 export function rowAction(record: Pick<HealthRecord, 'saved' | 'typeConfirmed' | 'verificationStatus' | 'readingStatus'>): RowAction | null {
   if (!record.saved) {
     if (record.readingStatus === 'reading') return null;
-    if (record.readingStatus === 'failed') return 'reread';
+    if (record.readingStatus === 'failed' || record.readingStatus === 'not_read') return 'open';
     return record.typeConfirmed ? 'continue' : 'check';
   }
   if (record.verificationStatus === 'verified') return null;
@@ -448,8 +461,8 @@ export function rowActionLabel(action: RowAction): string {
       return t('rstatus.verify');
     case 'check':
       return t('rstatus.continueChecking');
-    case 'reread':
-      return t('rstatus.readAgain');
+    case 'open':
+      return t('rstatus.openToFinish');
   }
 }
 

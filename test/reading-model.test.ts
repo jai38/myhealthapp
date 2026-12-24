@@ -136,13 +136,14 @@ describe('status and the Documents filter (ST-01, D3)', () => {
     expect(rowAction(left)).toBe('check');
     expect(rowActionLabel('check')).toBe('Continue checking');
     const failed = { ...by('st-reading'), readingStatus: 'failed' as const };
-    expect(rowAction(failed)).toBe('reread');
-    expect(rowActionLabel('reread')).toBe('Read again');
+    expect(rowAction(failed)).toBe('open');
+    expect(rowActionLabel('open')).toBe('Open to finish');
     expect(isPending(left)).toBe(true);
-    expect(isPending(failed)).toBe(true);
+    // The server's ?pending=true leaves out an unsaved record whose reading failed.
+    expect(isPending(failed)).toBe(false);
     expect(isPending(by('st-reading'))).toBe(false);
     expect(isPending(by('st-verified'))).toBe(false);
-    expect(filterByStatus([left, failed, by('st-reading')], 'pending')).toHaveLength(2);
+    expect(filterByStatus([left, failed, by('st-reading')], 'pending')).toHaveLength(1);
   });
 });
 

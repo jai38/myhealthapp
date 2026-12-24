@@ -555,6 +555,10 @@ export function SectionNote({
     return null;
   }
 
+  if (view.kind === 'notRead') {
+    return <Button testID={`${testID}-add-by-hand`} label={t(`notread.addByHand.${copy}` as StringKey)} variant="secondary" disabled={busy} fullWidth onPress={onAdd} />;
+  }
+
   // "None" only when the document clearly has none (RX-MAT-17); a section that could not be read never says it.
   if (view.kind === 'none' || view.kind === 'noneConfirmed') {
     return (

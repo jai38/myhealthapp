@@ -127,6 +127,8 @@ export function billTitleKey(billType: string | null): StringKey {
  */
 export function isUnreadableOther(type: DocumentType, reading: Reading): boolean {
   if (type !== 'other_document') return false;
+  // Never read is not "couldn't read": no title is demanded.
+  if (reading.readingStatus === 'failed' && !reading.failureCode) return false;
   if (!reading.contentRead) return true;
   const details = activeItems(reading).find((i) => i.group === 'details');
   if (!details) return true;

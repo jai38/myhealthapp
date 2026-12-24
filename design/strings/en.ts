@@ -1075,10 +1075,8 @@ export const en = {
   'srx01.aiOffLine': SHOW_AI_READING_SWITCH
     ? 'AI reading is off, so the pages are not sent to Google. To have them read, switch it on in Settings, under Consent & permissions.'
     : 'AI reading is off for your account, so the pages are not sent to Google.',
-  // DA-01: shown only with the AI reading switch; without it there is no per-document choice to promise.
-  'srx01.noAiLine': SHOW_AI_READING_SWITCH
-    ? 'Save without AI: kept in your account only. You can turn AI reading on or off in Settings, under Consent & permissions.'
-    : 'Save without AI: kept in your account only.',
+  'srx01.saveNoAi': 'Save without AI reading',
+  'srx01.noAiLine': 'Save without AI reading: kept in your account only. Nothing is sent to Google unless you later choose “Read this document”.',
   'srx01.preparing': 'Preparing pages…',
   'srx01.cameraOff': 'Camera access is off. Turn it on in Settings, or choose a photo or file instead.',
   'srx01.photosOff': 'Photo access is off. Turn it on in Settings, or take a photo or choose a file instead.',
@@ -1574,7 +1572,7 @@ export const en = {
   'rstatus.notSaved': 'Not saved yet',
   'rstatus.continue': 'Continue Verification',
   'rstatus.continueChecking': 'Continue checking',
-  'rstatus.readAgain': 'Read again',
+  'rstatus.openToFinish': 'Open to finish',
   'rstatus.verify': 'Verify Record',
 
   'documents.filterAll': 'All',
@@ -1608,6 +1606,19 @@ export const en = {
   'review.mayBeOld': '· may not be up to date',
   'review.stale': '{text} · may not be up to date',
   'review.a11y': 'Records to Review, {sub}, button',
+
+  // A record saved without AI reading (or never read): not a failure, so no "couldn't read" and no Try Again.
+  'notread.title': 'Not read',
+  'notread.body': 'This document hasn’t been read with AI. You can have it read now, or add the details yourself.',
+  'notread.read': 'Read this document',
+  'notread.add': 'Add details yourself',
+  'notread.checkLead': 'Type the details from your document. It hasn’t been read with AI.',
+  'notread.addByHand.meds': 'Add Medicines by Hand',
+  'notread.addByHand.results': 'Add Results by Hand',
+  'notread.addByHand.doses': 'Add Doses by Hand',
+  'notread.readTitle': 'Read this document?',
+  'notread.readBody': 'Ayoreni reads it with AI. What you typed isn’t carried over to the new reading.',
+  'notread.readConfirm': 'Read This Document',
 
   'reading.header': 'Add Health Record',
   'reading.back': 'Back',

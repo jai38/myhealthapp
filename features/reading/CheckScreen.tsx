@@ -41,6 +41,9 @@ export interface CheckScreenProps extends Omit<CheckViewProps, 'type'> {
   /** S-RX-03 "Save & Continue to Medicines" / "Save & Review Follow-ups": the confirmed items can be reviewed next. */
   reconcile?: ReconcileEntry;
   onSaveContinue?: () => void;
+  /** Saved without AI reading: the person is typing the details. */
+  notRead?: boolean;
+  onRead?: () => void;
 }
 
 export function CheckScreen(p: CheckScreenProps) {
@@ -61,7 +64,7 @@ export function CheckScreen(p: CheckScreenProps) {
   return (
     <KeyboardAvoider style={styles.fill} testID="check-screen">
       <ScreenHeader
-        title={t(titleKey)}
+        title={p.notRead ? t('notread.add') : t(titleKey)}
         onBack={p.onBack}
         actions={
           // The board has "Original" as a small pill at the top right of the header (R03 check).
@@ -79,7 +82,7 @@ export function CheckScreen(p: CheckScreenProps) {
       <ScrollView ref={scrollRef} contentContainerStyle={readingStyles.page} keyboardShouldPersistTaps="handled">
         {p.note ? <InlineNote testID="check-note" text={p.note} /> : null}
         <Text variant="callout" style={{ color: c.text.secondary }} testID="check-lead">
-          {p.verify && !p.showAll ? t('reading.check.leadVerify') : t(review.leadKey)}
+          {p.notRead ? t('notread.checkLead') : p.verify && !p.showAll ? t('reading.check.leadVerify') : t(review.leadKey)}
         </Text>
 
         <View style={styles.typeRow} testID="check-type-row">
@@ -99,6 +102,13 @@ export function CheckScreen(p: CheckScreenProps) {
             <Button testID="check-toggle-all" label={p.showAll ? t('reading.check.showLeft') : t('reading.check.showAll')} variant="text" onPress={p.onToggleShowAll} />
           </View>
         ) : null}
+        {p.notRead ? (
+          <View style={{ gap: space.sm }} testID="check-notread">
+            <InlineNote text={t('notread.body')} />
+            {p.onRead ? <Button testID="check-read-document" label={t('notread.read')} variant="secondary" fullWidth disabled={p.offline} onPress={p.onRead} /> : null}
+          </View>
+        ) : (
+          <>
         {/* A progress card with a bar, not a plain line (board R03 check, B-SRX03-01). */}
         <GlassCard testID="check-progress-card" style={styles.progressCard}>
           <Text variant="callout" tabular style={{ color: c.text.primary }} testID="check-progress" accessibilityLiveRegion="polite">
@@ -106,6 +116,8 @@ export function CheckScreen(p: CheckScreenProps) {
           </Text>
           <ProgressBar testID="check-progress-bar" progress={progressFraction(p.type, p.reading)} />
         </GlassCard>
+          </>
+        )}
 
         {p.notice ? <InlineNote testID="check-notice" tone="error" icon="warning-outline" text={p.notice} /> : null}
         {readingNow ? <InlineNote testID="check-reading-again" text={t('reading.readingTitle')} /> : null}

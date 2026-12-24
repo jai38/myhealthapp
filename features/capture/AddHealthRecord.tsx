@@ -4,6 +4,7 @@
 import { KeyboardAvoider } from '../../design/components/Containers/KeyboardAvoider';
 import React from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Button } from '../../design/components/Actions/Button';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
 import { UndoToast } from '../../design/components/Actions/UndoToast';
 import { Skeleton } from '../../design/components/Feedback/Skeleton';
@@ -61,6 +62,8 @@ export interface AddHealthRecordProps {
   onOpenTips: () => void;
   onCloseTips: () => void;
   onContinue: () => void;
+  /** "Save without AI reading": absent when AI reading is off (Continue already saves without it). */
+  onSaveWithoutReading?: () => void;
   onTryAgain: () => void;
   onCancelWaiting: () => void;
   onBack: () => void;
@@ -246,9 +249,7 @@ export function AddHealthRecord(p: AddHealthRecordProps) {
             <Text variant="caption" style={{ color: c.text.secondary }} testID="srx01-ai-line">
               {p.aiReading === false ? t('srx01.aiOffLine') : t('srx01.aiOnLine')}
             </Text>
-            {/* DA-01: there is no per-document "Save without AI" yet (the server reads every new record while AI reading is
-                on), so nothing here promises one. The line comes back with the switch, or with the button once the API has it. */}
-            {SHOW_AI_READING_SWITCH ? (
+            {p.aiReading !== false || SHOW_AI_READING_SWITCH ? (
               <Text variant="caption" style={{ color: c.text.secondary }} testID="srx01-noai-line">
                 {t('srx01.noAiLine')}
               </Text>
@@ -290,7 +291,12 @@ export function AddHealthRecord(p: AddHealthRecordProps) {
             </Text>
           </Pressable>
         ) : p.upload.kind === 'uploading' ? null : (
-          <PrimaryButton testID="srx01-continue" label={t('srx01.continue')} onPress={p.onContinue} disabled={!canContinue(p.selection) || p.preparing} />
+          <>
+            <PrimaryButton testID="srx01-continue" label={t('srx01.continue')} onPress={p.onContinue} disabled={!canContinue(p.selection) || p.preparing} />
+            {p.onSaveWithoutReading && canContinue(p.selection) ? (
+              <Button testID="srx01-save-no-ai" label={t('srx01.saveNoAi')} variant="secondary" fullWidth disabled={p.preparing} onPress={p.onSaveWithoutReading} />
+            ) : null}
+          </>
         )}
       </View>
 

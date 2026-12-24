@@ -155,7 +155,7 @@ describe('Legal & privacy replaces the old Legal & Compliance copy (B-PR01-01)',
 // DA-02: "Learn how we use it" (S03) opens the health data consent page, which a person reads before agreeing. It was
 // past tense ("the consent you gave"), showed internal bracketed notes, and said "Nothing is deleted when you withdraw"
 // while the withdraw sheet says the data is deleted after 30 days.
-// DA-01: no page promises a per-document "Save without AI" choice the app doesn't have.
+// The pages name the per-document choice by the button's own words.
 describe('DA-02 and DA-01: the health data consent page', () => {
   const doc = LEGAL_DOCUMENTS.find((d) => d.id === 'health-data-consent')!;
   const words = doc.blocks.map((b) => (b.kind === 'list' ? b.items.join('\n') : b.text)).join('\n');
@@ -176,9 +176,9 @@ describe('DA-02 and DA-01: the health data consent page', () => {
     expect(en['consentPrefs.healthWithdrawBody']).toMatch(/deleted after 30 days unless you give consent again/);
   });
 
-  it('promises no "Save without AI" choice on the consent page, the AI reading page or the FAQ', () => {
+  it('names the "Save without AI reading" choice on the consent page, the AI reading page and the FAQ', () => {
     const all = (blocks: readonly { kind: string; text?: string; items?: readonly string[] }[]) => blocks.map((b) => b.text ?? (b.items ?? []).join('\n')).join('\n');
-    for (const d of LEGAL_DOCUMENTS) expect(all(d.blocks)).not.toMatch(/choose Save without AI/i);
-    for (const a of FAQ_ARTICLES) expect(all(a.blocks)).not.toMatch(/Save without AI/i);
+    for (const docId of ['health-data-consent', 'how-ai-reading-works']) expect(all(LEGAL_DOCUMENTS.find((d) => d.id === docId)!.blocks)).toContain(`“${en['srx01.saveNoAi']}”`);
+    expect(FAQ_ARTICLES.some((a) => all(a.blocks).includes(`“${en['srx01.saveNoAi']}”`))).toBe(true);
   });
 });
