@@ -1,0 +1,27 @@
+appId: com.ayoreni.app.dev
+---
+- runFlow: relaunch.yaml
+- tapOn:
+    id: "tab-bar-medicines"
+- extendedWaitUntil:
+    visible: "Testmed.*"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Testmed A.*"
+- tapOn: "Testmed A.*"
+- extendedWaitUntil:
+    visible:
+      id: "med-detail-header|med-detail"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Edit.*"
+- tapOn: "Edit.*"
+- takeScreenshot: me-01-edit
+- tapOn:
+    id: "med-edit-strength"
+    optional: true
+- takeScreenshot: me-02-edit-kb
+- inputText: "9"
+- hideKeyboard
+- back
+- takeScreenshot: me-03-after-back-with-change

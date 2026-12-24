@@ -1,0 +1,13 @@
+appId: com.ayoreni.app.dev
+---
+- runFlow: relaunch.yaml
+- tapOn:
+    id: "tab-bar-records"
+- extendedWaitUntil:
+    visible: "Medical Timeline"
+    timeout: 30000
+- takeScreenshot: rh-01
+- runFlow:
+    file: end.yaml
+    env:
+      P: rh-01

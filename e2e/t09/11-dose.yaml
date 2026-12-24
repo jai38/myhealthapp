@@ -1,0 +1,19 @@
+appId: com.ayoreni.app.dev
+---
+- runFlow: relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: "today-hero"
+    timeout: 45000
+- scrollUntilVisible:
+    element: "Testmed A.*"
+    timeout: 30000
+- takeScreenshot: ds-00-before
+- tapOn: "Testmed A.*"
+- takeScreenshot: ds-01
+- runFlow:
+    file: end.yaml
+    env:
+      P: ds-01
+- back
+- takeScreenshot: ds-02-after-back

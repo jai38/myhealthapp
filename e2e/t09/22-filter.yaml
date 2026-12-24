@@ -1,0 +1,23 @@
+appId: com.ayoreni.app.dev
+---
+- runFlow: relaunch.yaml
+- tapOn:
+    id: "tab-bar-records"
+- scrollUntilVisible:
+    element:
+      id: "r00-row-documents"
+- tapOn:
+    id: "r00-row-documents"
+- extendedWaitUntil:
+    visible:
+      id: "rdoc-list|rdoc"
+    timeout: 30000
+- tapOn:
+    id: "rdoc-filter-open|rdoc-filter"
+- takeScreenshot: df-01
+- runFlow:
+    file: end.yaml
+    env:
+      P: df-01
+- back
+- takeScreenshot: df-02-after-back

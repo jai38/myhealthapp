@@ -1,0 +1,15 @@
+appId: com.ayoreni.app.dev
+---
+- runFlow: relaunch.yaml
+- tapOn:
+    id: "tab-bar-records"
+- tapOn:
+    id: "records-add"
+    optional: true
+- takeScreenshot: ar-01
+- runFlow:
+    file: end.yaml
+    env:
+      P: ar-01
+- back
+- takeScreenshot: ar-02-after-back

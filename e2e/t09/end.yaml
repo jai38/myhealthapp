@@ -1,0 +1,8 @@
+appId: com.ayoreni.app.dev
+---
+- scroll
+- takeScreenshot: ${P}-b
+- scroll
+- scroll
+- scroll
+- takeScreenshot: ${P}-end

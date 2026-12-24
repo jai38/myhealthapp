@@ -1,0 +1,32 @@
+appId: com.ayoreni.app.dev
+---
+- runFlow: relaunch.yaml
+- tapOn:
+    id: "tab-bar-records"
+- scrollUntilVisible:
+    element:
+      id: "r00-row-documents"
+- tapOn:
+    id: "r00-row-documents"
+- extendedWaitUntil:
+    visible:
+      id: "rdoc-list|rdoc"
+    timeout: 30000
+- takeScreenshot: dl-01
+- runFlow:
+    file: end.yaml
+    env:
+      P: dl-01
+- scrollUntilVisible:
+    element:
+      id: "rdoc-search"
+    direction: UP
+    optional: true
+- tapOn:
+    id: "rdoc-search"
+    optional: true
+- inputText: "Testmed"
+- takeScreenshot: dl-02-search-kb
+- hideKeyboard
+- back
+- takeScreenshot: dl-03-after-back

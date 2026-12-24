@@ -1,0 +1,51 @@
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "s01-number"
+    timeout: 60000
+- tapOn:
+    id: "s01-number"
+- inputText: "9999904300"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "s01-terms"
+- tapOn:
+    id: "s01-terms"
+- tapOn:
+    id: "s01-continue"
+- extendedWaitUntil:
+    visible: "Enter verification code"
+    timeout: 30000
+- inputText: ${OTP}
+- runFlow:
+    when:
+      visible:
+        id: "s02-verify"
+    commands:
+      - tapOn:
+          id: "s02-verify"
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar|reconsent-agree|allow-reminders-allow|a01-not-now"
+    timeout: 45000
+- repeat:
+    times: 6
+    while:
+      visible:
+        id: "reconsent-agree|allow-reminders-allow|a01-not-now"
+    commands:
+      - runFlow: ../maestro/onboarding-prompts.yaml
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- runFlow: ../maestro/allow-screenshots.yaml

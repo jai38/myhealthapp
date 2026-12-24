@@ -1,0 +1,35 @@
+appId: com.ayoreni.app.dev
+---
+- runFlow: relaunch.yaml
+- tapOn:
+    id: "tab-bar-records"
+- scrollUntilVisible:
+    element:
+      id: "r00-row-documents"
+- tapOn:
+    id: "r00-row-documents"
+- extendedWaitUntil:
+    visible:
+      id: "rdoc-list|rdoc"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Health record.*"
+- tapOn: "Health record.*"
+- scrollUntilVisible:
+    element:
+      id: "rec02-page-1|rec02-original-page-1|srx.*page.*"
+    optional: true
+- tapOn:
+    id: "rec02-page-1|rec02-original-page-1"
+    optional: true
+- tapOn:
+    text: ".*[Pp]age 1.*"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "viewer"
+    timeout: 10000
+    optional: true
+- takeScreenshot: rv-01
+- back
+- takeScreenshot: rv-02-after-back

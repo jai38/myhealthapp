@@ -1,0 +1,48 @@
+appId: com.ayoreni.app.dev
+---
+- runFlow: relaunch.yaml
+- tapOn:
+    id: "tab-bar-medicines"
+- extendedWaitUntil:
+    visible: "Testmed.*"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Testmed Extra.*"
+- tapOn: "Testmed Extra.*"
+- extendedWaitUntil:
+    visible:
+      id: "med-detail-header|med-detail"
+    timeout: 30000
+- takeScreenshot: md-01
+- tapOn:
+    id: "med-detail-menu"
+    optional: true
+- takeScreenshot: md-02-menu
+- back
+- takeScreenshot: md-02-menu-after-back
+- scrollUntilVisible:
+    element:
+      id: "med-detail-manage"
+    optional: true
+- takeScreenshot: md-03-manage
+- tapOn:
+    text: "Pause.*"
+    optional: true
+- takeScreenshot: md-04-pause-sheet
+- back
+- takeScreenshot: md-04-after-back
+- tapOn:
+    text: "Stop.*"
+    optional: true
+- takeScreenshot: md-05-stop-sheet
+- back
+- tapOn:
+    text: "Delete.*"
+    optional: true
+- takeScreenshot: md-06-delete-dialog
+- back
+- takeScreenshot: md-06-after-back
+- runFlow:
+    file: end.yaml
+    env:
+      P: md-07

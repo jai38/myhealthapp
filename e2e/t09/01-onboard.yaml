@@ -1,0 +1,105 @@
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - tapOn: "Wait"
+- extendedWaitUntil:
+    visible:
+      id: "s01-number"
+    timeout: 60000
+- takeScreenshot: on-01-s01
+- tapOn:
+    id: "s01-number"
+- inputText: "9999904302"
+- takeScreenshot: on-01-s01-kb
+- hideKeyboard
+- runFlow:
+    file: end.yaml
+    env:
+      P: on-01-s01
+- scrollUntilVisible:
+    element:
+      id: "s01-terms"
+- tapOn:
+    id: "s01-terms"
+- tapOn:
+    id: "s01-continue"
+- extendedWaitUntil:
+    visible: "Enter verification code"
+    timeout: 30000
+- takeScreenshot: on-02-s02-kb
+- hideKeyboard
+- takeScreenshot: on-02-s02
+- back
+- takeScreenshot: on-02-s02-after-back
+- runFlow:
+    when:
+      visible: "Enter verification code"
+    commands:
+      - back
+      - takeScreenshot: on-02-s02-after-back2
+- extendedWaitUntil:
+    visible:
+      id: "s01-continue"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "wait-out-the-throttle"
+    timeout: 33000
+    optional: true
+- tapOn:
+    id: "s01-continue"
+- extendedWaitUntil:
+    visible: "Enter verification code"
+    timeout: 30000
+- inputText: ${OTP}
+- runFlow:
+    when:
+      visible:
+        id: "s02-verify"
+    commands:
+      - tapOn:
+          id: "s02-verify"
+- extendedWaitUntil:
+    visible:
+      id: "allow-reminders-allow|s03-name|s03-continue"
+    timeout: 45000
+- extendedWaitUntil:
+    visible:
+      id: "allow-reminders-allow"
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: "allow-reminders-allow"
+    commands:
+      - takeScreenshot: on-03-reminders
+      - back
+      - takeScreenshot: on-03-reminders-after-back
+      - runFlow:
+          when:
+            visible:
+              id: "allow-reminders-allow"
+          commands:
+            - tapOn:
+                id: "allow-reminders-allow"
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+- extendedWaitUntil:
+    visible:
+      id: "s03"
+    timeout: 30000
+- takeScreenshot: on-04-s03
+- runFlow:
+    file: end.yaml
+    env:
+      P: on-04-s03
+- back
+- takeScreenshot: on-04-s03-after-back
