@@ -487,11 +487,14 @@ describe('Documents, record detail and Today', () => {
     expect(id('doc-row-st-restricted')).toBeTruthy();
   });
 
-  it('Pending Verification lists saved records that are not Verified, with a count; Continue opens the review', async () => {
+  it('Pending Verification lists records that are not Verified, with a count; Continue opens the review', async () => {
     await render(online(<DocumentsScreen nav={dnav} api={api()} store={quiet()} initialFilter="pending" />));
     expect(await find('rdoc-pending-note')).toBeTruthy();
     absent('doc-row-st-verified');
-    absent('doc-row-st-notsaved');
+    // DA-19: a record left before it was saved is still to check, so it is listed here, with a way on.
+    expect(id('doc-row-st-notsaved')).toBeTruthy();
+    expect(id('doc-row-st-notsaved-continue')).toBeTruthy();
+    absent('doc-row-st-reading');
     await fireEvent.press(id('doc-row-st-partial-continue'));
     expect(dnav.openReview).toHaveBeenCalledWith('st-partial');
   });

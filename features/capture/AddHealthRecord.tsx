@@ -15,6 +15,7 @@ import { Text } from '../../design/components/Foundations/Text';
 import { radius, size, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
+import { SHOW_AI_READING_SWITCH } from '../../services/config/features';
 import type { StringKey } from '../../design/strings';
 import { HeaderIcon } from '../recordsLibrary/RecordsParts';
 import { canAddPhotos, canContinue, countsText, formatSize, isPdf, pageTotal, type CaptureCounts, type CapturedPage, type Selection } from './captureModel';
@@ -245,9 +246,13 @@ export function AddHealthRecord(p: AddHealthRecordProps) {
             <Text variant="caption" style={{ color: c.text.secondary }} testID="srx01-ai-line">
               {p.aiReading === false ? t('srx01.aiOffLine') : t('srx01.aiOnLine')}
             </Text>
-            <Text variant="caption" style={{ color: c.text.secondary }} testID="srx01-noai-line">
-              {t('srx01.noAiLine')}
-            </Text>
+            {/* DA-01: there is no per-document "Save without AI" yet (the server reads every new record while AI reading is
+                on), so nothing here promises one. The line comes back with the switch, or with the button once the API has it. */}
+            {SHOW_AI_READING_SWITCH ? (
+              <Text variant="caption" style={{ color: c.text.secondary }} testID="srx01-noai-line">
+                {t('srx01.noAiLine')}
+              </Text>
+            ) : null}
           </View>
         ) : null}
         {p.upload.kind === 'failed' ? (

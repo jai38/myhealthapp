@@ -29,6 +29,8 @@ import { RefusedItem, UnsentLine } from './OfflineParts';
 import {
   allDoses,
   canOpenDoseUpdate,
+  canRecordEarly,
+  pickTodayNotice,
   clockIn,
   dayGroups,
   doseKey,
@@ -189,6 +191,26 @@ export default function HomeScreen({
   const hour = Number(hhmmInZone(nowMs, zone).slice(0, 2));
   const greeting = greetingFor(hour, session?.fullName);
 
+  // DA-09: Today answers "what do I take now?" first. One notice card at a time, the most urgent first (reminders that
+  // can't reach the phone, then reminders to turn back on, then the recovery code), and on a day with doses it sits
+  // under them, never above the next dose.
+  const noticeKind = pickTodayNotice({ reminders: remindersCard.reason != null, scheduleBack: Boolean(scheduleBack.item), recovery: recoveryReminder.show });
+  const noticeCard = noticeKind === 'reminders' && remindersCard.reason ? (
+    <TodayReminderCardView reason={remindersCard.reason} onFix={() => (remindersCard.reason === 'not_allowed' ? openAllowStep() : router.push('/reminders-help'))} onNotNow={() => void remindersCard.dismiss()} />
+  ) : noticeKind === 'scheduleBack' ? (
+    <ScheduleBackCardView
+      busy={scheduleBack.busy}
+      failed={scheduleBack.failed}
+      onCheck={() => {
+        void scheduleBack.finish();
+        router.push('/medications');
+      }}
+      onTurnOnAll={() => void scheduleBack.turnOnAll()}
+    />
+  ) : noticeKind === 'recovery' ? (
+    <RecoveryReminderCard onSetUp={() => router.push('/privacy-security?screen=recovery')} onNotNow={recoveryReminder.dismiss} />
+  ) : null;
+
   return (
     <Screen
       testID="today-screen"
@@ -210,7 +232,8 @@ export default function HomeScreen({
         ) : null}
         <FamilyTodayNotes />
         {welcome ? null : <TodayGreetingV4 text={t(greeting.key, greeting.params)} />}
-        {recoveryReminder.show ? (
+        {/* DA-09: on a day with doses, the one notice card sits under the doses (below). */}
+        {showDay && today ? null : recoveryReminder.show ? (
           <RecoveryReminderCard onSetUp={() => router.push('/privacy-security?screen=recovery')} onNotNow={recoveryReminder.dismiss} />
         ) : null}
 
@@ -260,21 +283,6 @@ export default function HomeScreen({
                 />
               );
             })}
-            {scheduleBack.item ? (
-              <ScheduleBackCardView
-                busy={scheduleBack.busy}
-                failed={scheduleBack.failed}
-                onCheck={() => {
-                  void scheduleBack.finish();
-                  router.push('/medications');
-                }}
-                onTurnOnAll={() => void scheduleBack.turnOnAll()}
-              />
-            ) : null}
-            {remindersCard.reason ? (
-              <TodayReminderCardView reason={remindersCard.reason} onFix={() => (remindersCard.reason === 'not_allowed' ? openAllowStep() : router.push('/reminders-help'))} onNotNow={() => void remindersCard.dismiss()} />
-            ) : null}
-            <ReviewRow count={toReview} offline={isOffline} onPress={openReviewList} />
             <ZoneNote show={anyZoneDiffers(allDoses(today).map((d) => shownDoseTime(d, zone)))} testID="today-zone-note" />
             {dayGroups(today).map((group) => (
               <TodayGroupCard
@@ -293,6 +301,8 @@ export default function HomeScreen({
                 zone={zone}
               />
             ))}
+            {noticeCard}
+            <ReviewRow count={toReview} offline={isOffline} onPress={openReviewList} />
             {today.compact.length > 0 ? (
               <View style={styles.group} testID="today-compact">
                 <GroupHeader title={t('today.compactTitle')} />
@@ -325,6 +335,17 @@ export default function HomeScreen({
                 setUpdating(dose);
               }}
               testID="today-row-menu-update"
+            />
+          ) : null}
+          {menuFor && canWrite && canRecordEarly(menuFor, nowMs) ? (
+            <Button
+              label={t('today.recordEarly')}
+              onPress={() => {
+                const dose = menuFor;
+                setMenuFor(null);
+                setUpdating(dose);
+              }}
+              testID="today-row-menu-early"
             />
           ) : null}
           {menuFor ? (

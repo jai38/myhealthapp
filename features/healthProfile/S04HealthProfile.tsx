@@ -79,6 +79,8 @@ export interface S04Props {
   allergySave: AllergySaveStatus;
   /** Continue was pressed with an allergy typed but not saved. */
   unsavedAllergy: boolean;
+  /** DA-04: "Yes, I have known allergies" was chosen and Continue tapped with no allergy saved. */
+  needAllergy?: boolean;
   onEditAllergy: (allergy: Allergy) => void;
   /** The allergy whose "Remove …?" question is showing. */
   confirmingRemoveId: string | null;
@@ -608,7 +610,7 @@ function AllergyForm(props: S04Props) {
           autoCapitalize="words"
           autoCorrect={false}
           maxLength={100}
-          error={props.unsavedAllergy ? t('s04.unsavedAllergy') : null}
+          error={props.unsavedAllergy ? t('s04.unsavedAllergy') : props.needAllergy ? t('s04.needAllergy') : null}
         />
         {draft.match ? (
           <Text variant="caption" style={{ color: c.text.secondary }} testID="s04-allergen-category">

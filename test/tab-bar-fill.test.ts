@@ -10,8 +10,9 @@ describe('tab bar fill', () => {
     expect(tabBarFill('android', light)).toBe('#FFFFFF');
     expect(tabBarFill('ios', light)).toBe('#FFFFFF');
   });
-  it('stays frosted on web, where blur is drawn', () => {
-    expect(tabBarFill('web', light)).toBe(light.bg.tabBar);
+  // DA-09: content showed through the frosted bar on web; it is solid there too.
+  it('is solid on web too', () => {
+    expect(tabBarFill('web', light)).toBe('#FFFFFF');
   });
 });
 
@@ -21,7 +22,7 @@ describe('tab bar floor', () => {
     expect(tabBarFloorHeight('android', 0)).toBe(tabBarLayout.bottom + tabBarLayout.height);
     expect(tabBarFloorHeight('ios', 48)).toBe(Math.max(tabBarLayout.bottom, 48) + tabBarLayout.height);
   });
-  it('is not drawn on web, where the bar blurs what is behind it', () => {
-    expect(tabBarFloorHeight('web', 0)).toBe(0);
+  it('is drawn on web too (DA-09)', () => {
+    expect(tabBarFloorHeight('web', 0)).toBe(tabBarLayout.bottom + tabBarLayout.height);
   });
 });

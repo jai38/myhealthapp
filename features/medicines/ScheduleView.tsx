@@ -567,6 +567,13 @@ function Page3(p: ScheduleViewProps) {
   const instructions = instructionsText(d);
   return (
     <>
+      {/* DA-14: a recorded reaction is the first thing on Review, above the summary and the duplicate note, with its tick. */}
+      {p.reactionSlot || p.reactionTick ? (
+        <View testID="med-reaction-top" style={styles.gap2}>
+          {p.reactionSlot ?? null}
+          {p.reactionTick ? <Checkbox testID="med-reaction-tick" label={t('med.m03.reactionTick')} checked={p.reactionTick.checked} onChange={p.reactionTick.onChange} /> : null}
+        </View>
+      ) : null}
       <GlassCard testID="med-summary" padding={0}>
         <View style={styles.sumHead}>
           <View style={[styles.sumTile, { backgroundColor: d.kind === 'supplement' ? c.bg.tintTeal : c.bg.tintBlue }]}>
@@ -598,7 +605,7 @@ function Page3(p: ScheduleViewProps) {
 
       {p.mode === 'add' ? (
         p.duplicate.kind === 'none' ? (
-          <NoteCard testID="med-dup-none" tone="success" icon="shield-checkmark-outline" title={t('med.m03.dup.none')} body={t('med.m03.dup.noneBody')} />
+          <NoteCard testID="med-dup-none" tone="plain" icon="information-circle-outline" title={t('med.m03.dup.none')} body={t('med.m03.dup.noneBody')} />
         ) : p.duplicate.kind === 'found' ? (
           <NoteCard
             testID="med-dup-found"
@@ -621,8 +628,6 @@ function Page3(p: ScheduleViewProps) {
       ) : null}
 
       {p.changedSlot ?? null}
-      {p.reactionSlot ?? null}
-      {p.reactionTick ? <Checkbox testID="med-reaction-tick" label={t('med.m03.reactionTick')} checked={p.reactionTick.checked} onChange={p.reactionTick.onChange} /> : null}
 
       {p.mode === 'edit' || p.mode === 'start' ? null : (
         <Accordion testID="med-additional" title={t('med.m03.details')}>
@@ -662,10 +667,20 @@ function Page3(p: ScheduleViewProps) {
   );
 }
 
+/** DA-14: why Confirm is off, said beside the button. Null when nothing blocks it (or only saving/offline, said elsewhere). */
+export function confirmBlockedReason(p: Pick<ScheduleViewProps, 'mode' | 'reactionTick' | 'duplicate' | 'dupGate'>): string | null {
+  if (p.reactionTick && !p.reactionTick.checked) return t('med.m03.reactionTickFirst');
+  if (p.mode !== 'add') return null;
+  if (p.duplicate.kind === 'checking') return t('med.m03.dup.checking');
+  if (p.duplicate.kind === 'match' && (!p.dupGate || p.dupGate.choice === null)) return t('med.m03.dup.chooseFirst');
+  if (p.duplicate.kind === 'failed' && (!p.dupGate || !p.dupGate.ack)) return t('med.m03.dup.failedTickFirst');
+  return null;
+}
+
 function Page3Footer(p: ScheduleViewProps) {
   const confirmLabel = p.mode === 'edit' ? t('med.m03.confirmEdit') : p.mode === 'start' ? t('med.m03.confirmStart') : p.mode === 'new' ? t('med.m03.confirmNew') : t('med.m03.confirm');
   return (
-    <PinnedFooter back={{ label: t('med.m03.back'), onPress: () => p.onPage(2), testID: 'med-m03-back' }}>
+    <PinnedFooter back={{ label: t('med.m03.back'), onPress: () => p.onPage(2), testID: 'med-m03-back' }} hint={p.saving ? null : confirmBlockedReason(p)} hintTestID="med-m03-blocked">
       <PrimaryButton testID="med-m03-confirm" label={p.saving ? t('med.m03.saving') : p.mode === 'add' && p.dupGate?.choice === 'addTime' ? t('med.m03.dup.addTimeGo') : confirmLabel} onPress={p.onConfirm} disabled={p.saving || p.offline || (p.reactionTick ? !p.reactionTick.checked : false) || dupBlocked(p)} />
     </PinnedFooter>
   );

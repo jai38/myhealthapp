@@ -2,8 +2,9 @@
 // frozen clock at 10:30, fake backend. Clinical rules: Save is off until a choice; nothing is
 // recorded until Save; Missed only from "No, I missed it"; other time never in the future;
 // the sheet never opens for an upcoming dose.
-import { describe, expect, it } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import React from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { t } from '../../design/strings';
 import { renderPreview } from './support/renderPreview';
 
@@ -183,5 +184,49 @@ describe('S07 preview states', () => {
     await screen.findByTestId('dose-update');
     expect(screen.getByTestId('dose-update-offline')).toHaveTextContent(t('edge.offlineSaved'));
     expect(saveDisabled()).toBe(false);
+  });
+});
+
+// DA-11: an Upcoming dose taken early (the 9:00 tablet at 8:40) can be recorded. Only the person's Save records it
+// (rule 14); Taken is logged at the time of the tap, never the scheduled time still ahead; Missed is not offered.
+describe('DA-11: recording an Upcoming dose early', () => {
+  const NOW_EARLY = Date.parse('2026-11-07T01:30:00.000Z'); // 7:00 AM IST
+  const upcoming = {
+    courseId: 'c1', nameAsWritten: 'Testmed D', kind: 'medicine', strength: '500 mg', form: 'Tablet', amountPerDose: '1 tablet', amount: '1 tablet',
+    scheduledDate: '2026-11-07', scheduledTime: '08:00', scheduledAt: '2026-11-07T02:30:00.000Z', displayTime: '08:00', group: 'morning', status: 'UPCOMING', entry: null,
+  } as const;
+
+  async function mount(onSave = vi.fn(async (_dose: unknown, _body: unknown) => undefined)) {
+    const { ThemeProvider } = await import('../../design/theme');
+    const { DoseUpdateSheet } = await import('../../features/today/DoseUpdateSheet');
+    const { clockIn } = await import('../../features/today/todayModel');
+    await render(
+      <ThemeProvider scheme="light">
+        <DoseUpdateSheet dose={upcoming as never} nowMs={NOW_EARLY} offline={false} formatTime={clockIn('Asia/Kolkata')} zone="Asia/Kolkata" onClose={vi.fn()} onSave={onSave} />
+      </ThemeProvider>,
+    );
+    return onSave;
+  }
+
+  it('says it is not due yet, offers Taken and Skipped but not Missed, and saves Taken at now', async () => {
+    const onSave = await mount();
+    expect(screen.getByTestId('dose-update-early-note')).toHaveTextContent(/due at 8:00 AM/);
+    expect(screen.queryByTestId('dose-update-missed')).toBeNull();
+    expect(saveDisabled()).toBe(true);
+    expect(onSave).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('dose-update-took'));
+    expect(screen.queryByTestId('dose-update-when')).toBeNull();
+    expect(screen.getByTestId('dose-update-early-now')).toHaveTextContent(/7:00 AM/);
+    await fireEvent.press(screen.getByTestId('dose-update-confirm'));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0]![1]).toEqual({ status: 'taken', scheduledDate: '2026-11-07', scheduledTime: '08:00', actualAt: new Date(NOW_EARLY).toISOString() });
+  });
+
+  it('Skipped on purpose names the dose and no time', async () => {
+    const onSave = await mount();
+    await fireEvent.press(screen.getByTestId('dose-update-skipped'));
+    await fireEvent.press(screen.getByTestId('dose-update-confirm'));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0]![1]).toEqual({ status: 'skipped', scheduledDate: '2026-11-07', scheduledTime: '08:00' });
   });
 });

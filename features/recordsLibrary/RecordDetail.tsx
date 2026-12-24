@@ -39,7 +39,7 @@ import {
   type Tracking,
   type TrackingNote,
 } from './recordDetailModel';
-import { recordStatus, rowAction, verifyActionLabel, type RecordStatusView } from '../reading/readingModel';
+import { recordStatus, rowAction, rowActionLabel, verifyActionLabel, type RecordStatusView } from '../reading/readingModel';
 
 export type DetailLoad = 'loading' | 'ready' | 'failed' | 'notFound';
 export type ThumbState = { state: 'loading' } | { state: 'ready'; uri: string } | { state: 'failed' };
@@ -224,7 +224,7 @@ export function RecordDetail(p: RecordDetailProps) {
             <StatusCard
               view={status}
               detail={statusDetail(status, r.saved, r.progress?.needAttention ?? 0)}
-              actionLabel={action && p.onContinue ? (r.saved ? verifyActionLabel(r.verificationStatus) : t('rstatus.continue')) : null}
+              actionLabel={action && p.onContinue ? (r.saved ? verifyActionLabel(r.verificationStatus) : rowActionLabel(action)) : null}
               onAction={p.onContinue}
               reminder={p.reminder}
               showRemind={pending && !!p.reminder}

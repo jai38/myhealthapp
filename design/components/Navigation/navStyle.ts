@@ -79,17 +79,16 @@ export function initials(name: string): string {
   return (first + last).toUpperCase();
 }
 
-// Native apps draw no blur behind the floating tab bar, so the translucent fill would let the
-// scrolling content show through. Solid there; frosted glass on web, where blur is drawn.
-export function tabBarFill(os: string, c: { bg: { tabBar: string; surface: string } }): string {
-  return os === 'web' ? c.bg.tabBar : c.bg.surface;
+// The floating tab bar is solid everywhere (DA-09): a translucent or frosted fill let the scrolling content show
+// through it, so a heading could sit half under the bar. `os` stays in the signature for callers.
+export function tabBarFill(_os: string, c: { bg: { tabBar: string; surface: string } }): string {
+  return c.bg.surface;
 }
 
 /**
- * Height of the solid floor drawn under the floating bar on native, from the screen's bottom
- * edge to the bar's top, so scrolling content never shows in the gap below or beside the bar.
- * Web draws blur instead and needs no floor (0).
+ * Height of the solid floor drawn under the floating bar, from the screen's bottom edge to the bar's top, so
+ * scrolling content never shows in the gap below or beside the bar. Drawn on every platform, web too (DA-09).
  */
-export function tabBarFloorHeight(os: string, safeAreaBottom: number): number {
-  return os === 'web' ? 0 : tabBarBottom(safeAreaBottom) + tabBarLayout.height;
+export function tabBarFloorHeight(_os: string, safeAreaBottom: number): number {
+  return tabBarBottom(safeAreaBottom) + tabBarLayout.height;
 }
