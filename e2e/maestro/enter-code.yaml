@@ -1,0 +1,15 @@
+# Types the sign-in code on S02, and only there: typed anywhere else it could land in another app (the launcher's
+# search box). Fails unless the code boxes are showing; a tap on them focuses the hidden input. No screenshot here
+# or anywhere else while a code is being entered: the captures are uploaded from a public repository.
+appId: com.ayoreni.app.dev
+---
+- assertVisible:
+    id: "s02-box-0"
+- tapOn:
+    id: "s02-box-0"
+- runFlow:
+    when:
+      visible:
+        id: "s02-box-0"
+    commands:
+      - inputText: ${OTP}

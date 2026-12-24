@@ -14,7 +14,8 @@ scrub() {
 }
 drop_code_lines() { grep -viE 'otp|passcode|verification code|inputText' ; }
 
-adb exec-out screencap -p > "screens/99-failure-$label.png"
+# No picture while a code is being entered.
+bash "$(dirname "$0")/safe-screencap.sh" "screens/99-failure-$label.png"
 # The app's own errors first (small), then the whole log's tail without the tag filter.
 adb logcat -d -s ReactNativeJS:V AndroidRuntime:E ReactNative:E | drop_code_lines | scrub > screens/crash-log.txt
 adb logcat -d -v threadtime -t 15000 | grep -v 'Maestro' | drop_code_lines | scrub > "$out/logcat-tail.txt"
