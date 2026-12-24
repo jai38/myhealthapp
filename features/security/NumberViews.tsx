@@ -15,6 +15,7 @@ import { DialCodeChip } from '../signin/DialCodeChip';
 import { countryName, countryShortName, dialCode } from '../signin/countries';
 import type { Region } from '../signin/countries';
 import { formatNational } from '../signin/phoneNumber';
+import { usePhoneCaret } from '../signin/usePhoneCaret';
 import { BackBar, CautionNote, ErrorNote, Field, HeroIcon, InfoNote, Lead, LinkButton, SigninLayout, StepLabel, Title } from '../signin/SigninParts';
 
 export type NumberStatus =
@@ -56,6 +57,7 @@ export interface NumberEntryProps {
 /** The new number: the S01 country field and its states, without the brand block or the Terms tick. */
 export function NumberEntry(p: NumberEntryProps) {
   const { color: c } = useTheme();
+  const caret = usePhoneCaret(formatNational(p.region, p.phone), p.onPhoneChange);
   const sending = p.status === 'sending';
   const showSms = p.status === 'noWhatsapp' && p.smsOffered === true;
   const enabled = canContinueS01(p.phone, true) && !sending && (p.status !== 'noWhatsapp' || showSms);
@@ -80,8 +82,7 @@ export function NumberEntry(p: NumberEntryProps) {
           testID={`${p.testID}-number`}
           label={t('s01.numberLabel')}
           hideLabel
-          value={formatNational(p.region, p.phone)}
-          onChangeText={p.onPhoneChange}
+          {...caret}
           placeholder={t('s01.numberPlaceholder')}
           keyboardType="phone-pad"
           textContentType="telephoneNumber"

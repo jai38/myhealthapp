@@ -35,6 +35,13 @@ function cacheKey(): Promise<AESEncryptionKey> {
   return keyPromise;
 }
 
+function base64Bytes(base64: string): Uint8Array {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
 /** True where the cache is encrypted (the phone apps); false on the web preview. */
 export function cacheIsEncrypted(): boolean {
   return usesSecureHardwareStore();
@@ -57,7 +64,9 @@ export async function openFromStorage(stored: string): Promise<OpenResult> {
   if (!stored.startsWith(AT_REST_PREFIX)) return { kind: 'plain', text: stored };
   if (!cacheIsEncrypted()) return { kind: 'unreadable' };
   try {
-    const sealed = AESSealedData.fromCombined(stored.slice(AT_REST_PREFIX.length));
+    // T02-26: the bytes, never the base64 string. On Android `fromCombined` takes a byte array only, so a string threw
+    // and every sealed cache read as unreadable (no saved Today after an offline restart).
+    const sealed = AESSealedData.fromCombined(base64Bytes(stored.slice(AT_REST_PREFIX.length)));
     const bytes = await aesDecryptAsync(sealed, await cacheKey());
     return { kind: 'decrypted', text: new TextDecoder().decode(bytes) };
   } catch {

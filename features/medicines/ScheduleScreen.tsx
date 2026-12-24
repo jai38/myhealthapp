@@ -99,8 +99,9 @@ export function ScheduleContainer({
   const [draft, setDraft] = useState<ScheduleDraft | null>(initialDraft ?? (mode === 'add' ? emptyDraft(today) : null));
   const [loadFailed, setLoadFailed] = useState(false);
   const [page, setPage] = useState<SchedulePage>(initialPage ?? (mode === 'add' ? 1 : 2));
-  // Asked only for the review page, after the person pauses typing. An allergy or "not sure" match asks for the tick (M03-OD-1 v1.1); a side effect only informs.
-  const reactionMatches = useAllergyMatches(page === 3 ? (draft?.name ?? '') : '', allergyApi, allergyDelayMs);
+  // Asked after the person pauses typing: the note shows under the name on page 1 and first on Review (DA-14). On
+  // Review an allergy or "not sure" match asks for the tick (M03-OD-1 v1.1); a side effect only informs.
+  const reactionMatches = useAllergyMatches(draft?.name ?? '', allergyApi, allergyDelayMs);
   const tickRequired = mode !== 'edit' && noticeTone(reactionMatches) === 'caution';
   const [checkedWithDoctor, setCheckedWithDoctor] = useState(false);
   const typedName = draft?.name ?? '';

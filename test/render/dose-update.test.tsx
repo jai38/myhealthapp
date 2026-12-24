@@ -196,13 +196,13 @@ describe('DA-11: recording an Upcoming dose early', () => {
     scheduledDate: '2026-11-07', scheduledTime: '08:00', scheduledAt: '2026-11-07T02:30:00.000Z', displayTime: '08:00', group: 'morning', status: 'UPCOMING', entry: null,
   } as const;
 
-  async function mount(onSave = vi.fn(async (_dose: unknown, _body: unknown) => undefined)) {
+  async function mount(onSave = vi.fn(async (_dose: unknown, _body: unknown) => undefined), dose: unknown = upcoming) {
     const { ThemeProvider } = await import('../../design/theme');
     const { DoseUpdateSheet } = await import('../../features/today/DoseUpdateSheet');
     const { clockIn } = await import('../../features/today/todayModel');
     await render(
       <ThemeProvider scheme="light">
-        <DoseUpdateSheet dose={upcoming as never} nowMs={NOW_EARLY} offline={false} formatTime={clockIn('Asia/Kolkata')} zone="Asia/Kolkata" onClose={vi.fn()} onSave={onSave} />
+        <DoseUpdateSheet dose={dose as never} nowMs={NOW_EARLY} offline={false} formatTime={clockIn('Asia/Kolkata')} zone="Asia/Kolkata" onClose={vi.fn()} onSave={onSave} />
       </ThemeProvider>,
     );
     return onSave;
@@ -220,6 +220,15 @@ describe('DA-11: recording an Upcoming dose early', () => {
     await fireEvent.press(screen.getByTestId('dose-update-confirm'));
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     expect(onSave.mock.calls[0]![1]).toEqual({ status: 'taken', scheduledDate: '2026-11-07', scheduledTime: '08:00', scheduledAt: expect.any(String), actualAt: new Date(NOW_EARLY).toISOString() });
+  });
+
+  it('R2-N2: changing a dose already recorded as taken says it keeps that time, and saves that time', async () => {
+    const taken = '2026-11-07T01:00:00.000Z'; // 6:30 AM IST
+    const onSave = await mount(undefined, { ...upcoming, status: 'TAKEN', entry: { id: 'e1', status: 'taken', actualAt: taken, skipReason: null, recordedByUserId: null } });
+    expect(screen.getByTestId('dose-update-early-now')).toHaveTextContent(/Stays recorded as taken at 6:30 AM/);
+    await fireEvent.press(screen.getByTestId('dose-update-confirm'));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect((onSave.mock.calls[0]![1] as { actualAt: string }).actualAt).toBe(taken);
   });
 
   it('Skipped on purpose names the dose and no time', async () => {

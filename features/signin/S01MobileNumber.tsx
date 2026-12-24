@@ -6,6 +6,7 @@ import { GlassCard, PrimaryButton } from '../../design/components/Glass';
 import { Text } from '../../design/components/Foundations/Text';
 import { space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
+import { useFontScale } from '../../design/useFontScale';
 import { t } from '../../design/strings';
 import { SUPPORT_EMAIL } from '../../services/config/support';
 import { canContinueS01 } from './signinModel';
@@ -13,6 +14,7 @@ import { DialCodeChip } from './DialCodeChip';
 import { countryShortName } from './countries';
 import type { Region } from './countries';
 import { formatNational } from './phoneNumber';
+import { usePhoneCaret } from './usePhoneCaret';
 import { BrandBlock, CheckRow, ErrorNote, Field, InfoNote, Lead, LinkButton, LinkedSentence, SigninLayout } from './SigninParts';
 import { S01Illustration, useKeyboardOpen } from './S01Illustration';
 import { LegalPrivacySheet } from '../legal/LegalPrivacyView';
@@ -23,6 +25,8 @@ export type S01Status = 'idle' | 'sending' | 'invalid' | 'noInternet' | 'rateLim
 
 /** Below this window height (dp) the illustration is left out, so Continue stays on screen (T01-14). */
 export const ILLUSTRATION_MIN_HEIGHT = 820;
+/** From this text size Continue is pinned under the scrolling content (R2-N4). */
+export const PIN_CONTINUE_FONT_SCALE = 1.5;
 
 export interface S01Props {
   /** What the server said about a rate limit, with its real wait (T3-15). */
@@ -71,6 +75,10 @@ export function S01MobileNumber({
   const [legal, setLegal] = useState<LegalDocumentId | null>(legalDoc ?? null);
   const keyboardOpen = useKeyboardOpen();
   const { height } = useWindowDimensions();
+  const fontScale = useFontScale();
+  // R2-N4: at large text Continue would start below the fold inside the scrolling content, so it is pinned there.
+  const pinContinue = fontScale >= PIN_CONTINUE_FONT_SCALE;
+  const caret = usePhoneCaret(formatNational(region, phone), onPhoneChange);
   const sending = status === 'sending';
   const outage = status === 'unavailable';
   const showSms = (status === 'noWhatsapp' || outage) && smsOffered;
@@ -97,7 +105,7 @@ export function S01MobileNumber({
     <SigninLayout
       testID="s01"
       footer={footer}
-      inlineFooter
+      inlineFooter={!pinContinue}
     >
       {notice}
       <BrandBlock tagline={t('s01.tagline')} compact={keyboardOpen} />
@@ -124,8 +132,7 @@ export function S01MobileNumber({
           testID="s01-number"
           label={t('s01.numberLabel')}
           hideLabel
-          value={formatNational(region, phone)}
-          onChangeText={onPhoneChange}
+          {...caret}
           placeholder={t('s01.numberPlaceholder')}
           keyboardType="phone-pad"
           textContentType="telephoneNumber"

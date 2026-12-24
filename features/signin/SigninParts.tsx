@@ -110,8 +110,9 @@ export function BackBar({ onBack, testID, title }: { onBack?: () => void; testID
       ) : (
         <View style={styles.backButton} />
       )}
+      {/* T11-10: the title takes the room between the circle and the spacer and wraps there, never cut at the edge. */}
       {title ? (
-        <Text variant="bodyStrong" accessibilityRole="header" style={{ color: c.text.primary }} testID={testID && `${testID}-title`}>
+        <Text variant="bodyStrong" accessibilityRole="header" style={[styles.barTitle, { color: c.text.primary }]} testID={testID && `${testID}-title`}>
           {title}
         </Text>
       ) : (
@@ -477,6 +478,7 @@ const styles = StyleSheet.create({
   brand: { alignItems: 'center', gap: 2, marginTop: space.md },
   backBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
   backButton: { width: 44, height: 44, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
+  barTitle: { flex: 1, textAlign: 'center', paddingHorizontal: space.sm },
   lockup: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   heroIcon: { alignSelf: 'flex-start', width: 56, height: 56, borderRadius: 18, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginTop: space.sm },
   labelRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.sm },

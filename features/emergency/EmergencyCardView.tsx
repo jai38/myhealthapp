@@ -122,7 +122,7 @@ function CardBody(p: EmergencyCardViewProps) {
         <View testID="ecard-card" style={styles.card}>
           <View testID="ecard-header" accessible accessibilityLabel={[card.person.name, born, bloodGroupLine(card)].filter(Boolean).join(', ')} style={styles.header}>
             {card.person.name ? (
-              <CardText variant="title1" style={{ color: c.text.primary }} testID="ecard-name">
+              <CardText variant="title1" style={[styles.name, { color: c.text.primary }]} testID="ecard-name">
                 {card.person.name}
               </CardText>
             ) : null}
@@ -428,6 +428,9 @@ const styles = StyleSheet.create({
   card: { gap: space.lg },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   header: { gap: space.xs, alignItems: 'flex-start' },
+  // T02-16: the header's flex-start sizes a line to its longest word. The name takes the card's width and breaks
+  // inside a word too long for it (Android does by default; the web needs to be told).
+  name: { alignSelf: 'stretch', ...({ overflowWrap: 'anywhere' } as object) },
   bloodPill: { flexDirection: 'row', alignItems: 'center', gap: space.xs, borderRadius: radius.full, paddingHorizontal: space.md, paddingVertical: space.xs, marginTop: space.xs },
   section: { borderTopWidth: 1, paddingTop: space.lg, gap: space.xs },
   items: { gap: space.md, marginTop: space.sm },

@@ -83,6 +83,17 @@ describe('M6: cached medicines and doses are encrypted at rest', () => {
     expect(await openFromStorage(sealed)).toEqual({ kind: 'decrypted', text: 'Testmed A 500 mg' });
   });
 
+  it('T02-26: the saved Today is read back on a phone (sealed, then opened)', async () => {
+    const signIn = async () =>
+      (await import('../services/profile/acting-profile')).setActingProfile({ userId: 'u1', ownProfileId: 'p1', profileId: 'p1', kind: 'self', accessLevel: 'OWNER', name: null, grantId: null });
+    await signIn();
+    const today = { date: '2026-11-06', timeZone: 'Asia/Kolkata', hero: { taken: 0, total: 0, dueNow: 0, needsConfirming: 0, nextDose: null, allDone: false }, groups: [], compact: [] };
+    const first = await import('../services/medications/today-cache-store');
+    await first.saveToday({ today: today as never, at: 5, hasCourses: true });
+    expect(asyncStore.get(`${first.TODAY_KEY_PREFIX}u1:p1`)).toMatch(/^enc1:/);
+    expect(await first.loadToday()).toMatchObject({ at: 5, today: { date: '2026-11-06' } });
+  });
+
   it('a tampered value or a lost key reads as unreadable, never as data', async () => {
     const mod = await import('../services/security/at-rest');
     const sealed = await mod.sealForStorage('Testmed A 500 mg');

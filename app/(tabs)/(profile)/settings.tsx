@@ -5,10 +5,11 @@ import { authService } from '../../../services/auth/auth-service';
 import { isPhoneSignInEnabled } from '../../../services/config/phoneSignIn';
 
 // Settings (T5, T9), from the Profile tab's ACCOUNT group. Units, notifications and appearance stay on this phone.
-// YOUR DATA and CLOSE ACCOUNT show for phone sessions only. ?section=data opens scrolled to YOUR DATA.
+// YOUR DATA and CLOSE ACCOUNT show for phone sessions only. ?section=data opens scrolled to YOUR DATA;
+// ?action=delete (from the account deletion information page) starts Delete account.
 export default function SettingsRoute() {
   const router = useRouter();
-  const { section } = useLocalSearchParams<{ section?: string }>();
+  const { section, action } = useLocalSearchParams<{ section?: string; action?: string }>();
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const phone = isPhoneSignInEnabled() && authService.getSession()?.kind === 'phone';
   return (
@@ -18,7 +19,8 @@ export default function SettingsRoute() {
       onDownload={phone ? () => router.push('/download-data') : undefined}
       onNotifications={() => router.push('/notifications')}
       onUnits={() => router.push('/units')}
-      initialSection={section === 'data' ? 'data' : undefined}
+      initialSection={section === 'data' || action === 'delete' ? 'data' : undefined}
+      initialRequest={action === 'delete' ? 'delete' : undefined}
     />
   );
 }
