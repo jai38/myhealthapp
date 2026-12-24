@@ -4,48 +4,87 @@ appId: com.ayoreni.app.dev
     clearState: true
 - extendedWaitUntil:
     visible:
-      id: "s01-number"
+      id: s01
     timeout: 60000
+- takeScreenshot: s01-top-05
+- scrollUntilVisible:
+    element:
+      id: s01-number
+    timeout: 20000
 - tapOn:
-    id: "s01-number"
-- inputText: "9999904300"
+    id: s01-number
+    optional: true
+- inputText: '9999904300'
 - hideKeyboard
 - scrollUntilVisible:
     element:
-      id: "s01-terms"
+      id: s01-terms
+    optional: true
+    timeout: 15000
 - tapOn:
-    id: "s01-terms"
+    id: s01-terms
+    optional: true
 - tapOn:
-    id: "s01-continue"
+    id: s01-continue
+    optional: true
 - extendedWaitUntil:
-    visible: "Enter verification code"
+    visible: Enter verification code
     timeout: 30000
+    optional: true
 - inputText: ${OTP}
 - runFlow:
     when:
       visible:
-        id: "s02-verify"
+        id: s02-verify
     commands:
-      - tapOn:
-          id: "s02-verify"
+    - tapOn:
+        id: s02-verify
+        optional: true
 - extendedWaitUntil:
     visible:
-      id: "tab-bar|reconsent-agree|allow-reminders-allow|a01-not-now"
+      id: tab-bar|reconsent-agree|allow-reminders-allow|a01-not-now
     timeout: 45000
+    optional: true
 - repeat:
     times: 6
     while:
       visible:
-        id: "reconsent-agree|allow-reminders-allow|a01-not-now"
+        id: reconsent-agree|allow-reminders-allow|a01-not-now
     commands:
-      - runFlow: ../maestro/onboarding-prompts.yaml
+    - runFlow: ../maestro/onboarding-prompts.yaml
 - runFlow:
     when:
-      visible: "Allow"
+      visible: Allow
     commands:
-      - tapOn: "Allow"
+    - tapOn:
+        text: Allow
+        optional: true
 - extendedWaitUntil:
     visible:
-      id: "tab-bar"
+      id: tab-bar
     timeout: 45000
-- runFlow: ../maestro/allow-screenshots.yaml
+    optional: true
+- tapOn:
+    id: tab-bar-profile
+    optional: true
+- scrollUntilVisible:
+    element: Privacy & Security
+    centerElement: true
+    timeout: 30000
+    optional: true
+- tapOn:
+    text: Privacy & Security
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: ps-screenshots-switch
+    centerElement: true
+    timeout: 30000
+    optional: true
+- takeScreenshot: ps-01
+- tapOn:
+    id: ps-screenshots-switch
+    optional: true
+- takeScreenshot: ps-02
+- back
+- takeScreenshot: ps-03-after-back

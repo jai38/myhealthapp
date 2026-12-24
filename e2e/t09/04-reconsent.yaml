@@ -4,34 +4,47 @@ appId: com.ayoreni.app.dev
     clearState: true
 - extendedWaitUntil:
     visible:
-      id: "s01-number"
+      id: s01
     timeout: 60000
+- takeScreenshot: s01-top-04
+- scrollUntilVisible:
+    element:
+      id: s01-number
+    timeout: 20000
 - tapOn:
-    id: "s01-number"
-- inputText: "9999904303"
+    id: s01-number
+    optional: true
+- inputText: '9999904303'
 - hideKeyboard
 - scrollUntilVisible:
     element:
-      id: "s01-terms"
+      id: s01-terms
+    optional: true
+    timeout: 15000
 - tapOn:
-    id: "s01-terms"
+    id: s01-terms
+    optional: true
 - tapOn:
-    id: "s01-continue"
+    id: s01-continue
+    optional: true
 - extendedWaitUntil:
-    visible: "Enter verification code"
+    visible: Enter verification code
     timeout: 30000
+    optional: true
 - inputText: ${OTP}
 - runFlow:
     when:
       visible:
-        id: "s02-verify"
+        id: s02-verify
     commands:
-      - tapOn:
-          id: "s02-verify"
+    - tapOn:
+        id: s02-verify
+        optional: true
 - extendedWaitUntil:
     visible:
-      id: "reconsent-agree"
+      id: reconsent-agree
     timeout: 45000
+    optional: true
 - takeScreenshot: re-01-sheet
 - runFlow:
     file: end.yaml

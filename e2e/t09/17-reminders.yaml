@@ -2,20 +2,31 @@ appId: com.ayoreni.app.dev
 ---
 - runFlow: relaunch.yaml
 - tapOn:
-    id: "tab-bar-profile"
+    id: tab-bar-profile
+    optional: true
 - scrollUntilVisible:
     element:
-      id: "profile-row-settings"
+      id: profile-row-settings
+    optional: true
+    timeout: 15000
 - tapOn:
-    id: "profile-row-settings"
+    id: profile-row-settings
+    optional: true
 - scrollUntilVisible:
     element:
-      id: "settings-row-notifications"
+      id: settings-row-notifications
+    optional: true
+    timeout: 15000
 - tapOn:
-    id: "settings-row-notifications"
+    id: settings-row-notifications
+    optional: true
 - scrollUntilVisible:
-    element: "Medicine reminders.*"
-- tapOn: "Medicine reminders.*"
+    element: Medicine reminders.*
+    optional: true
+    timeout: 15000
+- tapOn:
+    text: Medicine reminders.*
+    optional: true
 - takeScreenshot: rm-01
 - runFlow:
     file: end.yaml

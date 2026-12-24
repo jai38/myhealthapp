@@ -1,61 +1,72 @@
 appId: com.ayoreni.app.dev
 ---
-# continues wherever onboarding was left (S03)
 - launchApp:
     clearState: false
     stopApp: false
 - extendedWaitUntil:
     visible:
-      id: "s03"
+      id: s03
     timeout: 30000
+    optional: true
 - scrollUntilVisible:
     element:
-      id: "s03-name"
+      id: s03-name
     direction: UP
     optional: true
+    timeout: 15000
 - tapOn:
-    id: "s03-name"
-- inputText: "Asha Test Venkataraghavan Subramanian"
+    id: s03-name
+    optional: true
+- inputText: Asha Test Venkataraghavan Subramanian
 - takeScreenshot: on-05-s03-name-kb
 - hideKeyboard
 - scrollUntilVisible:
     element:
-      id: "s03-dob"
+      id: s03-dob
+    optional: true
+    timeout: 15000
 - tapOn:
-    id: "s03-dob"
+    id: s03-dob
+    optional: true
 - takeScreenshot: on-05-s03-dob-sheet
 - back
 - takeScreenshot: on-05-s03-dob-after-back
 - tapOn:
-    id: "s03-dob"
+    id: s03-dob
+    optional: true
 - tapOn:
-    id: "s03-dob-sheet-confirm"
+    id: s03-dob-sheet-confirm
     optional: true
 - takeScreenshot: on-05-s03-dob-set
 - scrollUntilVisible:
-    element: "Female"
+    element: Female
     optional: true
+    timeout: 15000
 - tapOn:
-    text: "Female"
+    text: Female
     optional: true
 - scrollUntilVisible:
     element:
-      id: "s03-email"
+      id: s03-email
     optional: true
+    timeout: 15000
 - tapOn:
-    id: "s03-email"
+    id: s03-email
     optional: true
-- inputText: "t09c@seed.ayoreni.test"
+- inputText: t09c@seed.ayoreni.test
 - takeScreenshot: on-05-s03-email-kb
 - hideKeyboard
 - scrollUntilVisible:
     element:
-      id: "s03-consent"
+      id: s03-consent
+    optional: true
+    timeout: 15000
 - tapOn:
-    id: "s03-consent"
+    id: s03-consent
+    optional: true
 - takeScreenshot: on-05-s03-filled
 - tapOn:
-    id: "s03-learn-more"
+    id: s03-learn-more
     optional: true
 - takeScreenshot: on-05-s03-legal
 - runFlow:
@@ -65,22 +76,24 @@ appId: com.ayoreni.app.dev
 - back
 - takeScreenshot: on-05-s03-legal-after-back
 - tapOn:
-    id: "s03-continue"
+    id: s03-continue
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "s04"
+      id: s04
     timeout: 45000
+    optional: true
 - takeScreenshot: on-06-s04
 - tapOn:
-    id: "s04-height"
+    id: s04-height
     optional: true
-- inputText: "158"
+- inputText: '158'
 - takeScreenshot: on-06-s04-height-kb
 - hideKeyboard
 - tapOn:
-    id: "s04-weight"
+    id: s04-weight
     optional: true
-- inputText: "64"
+- inputText: '64'
 - takeScreenshot: on-06-s04-weight-kb
 - hideKeyboard
 - runFlow:

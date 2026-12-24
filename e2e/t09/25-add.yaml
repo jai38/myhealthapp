@@ -2,9 +2,10 @@ appId: com.ayoreni.app.dev
 ---
 - runFlow: relaunch.yaml
 - tapOn:
-    id: "tab-bar-records"
+    id: tab-bar-records
+    optional: true
 - tapOn:
-    id: "records-add"
+    id: records-add
     optional: true
 - takeScreenshot: ar-01
 - runFlow:

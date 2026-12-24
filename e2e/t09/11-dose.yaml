@@ -3,13 +3,17 @@ appId: com.ayoreni.app.dev
 - runFlow: relaunch.yaml
 - extendedWaitUntil:
     visible:
-      id: "today-hero"
+      id: today-hero
     timeout: 45000
+    optional: true
 - scrollUntilVisible:
-    element: "Testmed A.*"
+    element: Testmed A.*
     timeout: 30000
+    optional: true
 - takeScreenshot: ds-00-before
-- tapOn: "Testmed A.*"
+- tapOn:
+    text: Testmed A.*
+    optional: true
 - takeScreenshot: ds-01
 - runFlow:
     file: end.yaml

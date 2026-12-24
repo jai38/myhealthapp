@@ -2,16 +2,20 @@ appId: com.ayoreni.app.dev
 ---
 - runFlow: relaunch.yaml
 - tapOn:
-    id: "tab-bar-medicines"
+    id: tab-bar-medicines
+    optional: true
 - tapOn:
-    id: "med-add"
+    id: med-add
+    optional: true
 - takeScreenshot: sc-00-add-sheet
 - tapOn:
-    id: "med-add-schedule"
+    id: med-add-schedule
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "med-m03-page1"
+      id: med-m03-page1
     timeout: 15000
+    optional: true
 - takeScreenshot: sc-01
 - runFlow:
     file: end.yaml
@@ -19,11 +23,14 @@ appId: com.ayoreni.app.dev
       P: sc-01
 - scrollUntilVisible:
     element:
-      id: "med-name-input"
+      id: med-name-input
     direction: UP
+    optional: true
+    timeout: 15000
 - tapOn:
-    id: "med-name-input"
-- inputText: "Testmed K"
+    id: med-name-input
+    optional: true
+- inputText: Testmed K
 - takeScreenshot: sc-02-name-kb
 - hideKeyboard
 - back

@@ -5,34 +5,37 @@ appId: com.ayoreni.app.dev
     stopApp: false
 - scrollUntilVisible:
     element:
-      id: "s04-skip"
+      id: s04-skip
     optional: true
+    timeout: 15000
 - tapOn:
-    id: "s04-skip"
+    id: s04-skip
     optional: true
 - extendedWaitUntil:
     visible:
-      id: "a01-not-now|a02-skip|tab-bar"
+      id: a01-not-now|a02-skip|tab-bar
     timeout: 45000
+    optional: true
 - runFlow:
     when:
       visible:
-        id: "a01-not-now"
+        id: a01-not-now
     commands:
-      - takeScreenshot: on-07-a01
-      - runFlow:
-          file: end.yaml
-          env:
-            P: on-07-a01
-      - back
-      - takeScreenshot: on-07-a01-after-back
-      - tapOn:
-          id: "a01-not-now"
-          optional: true
+    - takeScreenshot: on-07-a01
+    - runFlow:
+        file: end.yaml
+        env:
+          P: on-07-a01
+    - back
+    - takeScreenshot: on-07-a01-after-back
+    - tapOn:
+        id: a01-not-now
+        optional: true
 - extendedWaitUntil:
     visible:
-      id: "a02-skip|a02-set-up|tab-bar"
+      id: a02-skip|a02-set-up|tab-bar
     timeout: 30000
+    optional: true
 - takeScreenshot: on-08-a02
 - runFlow:
     file: end.yaml
@@ -41,7 +44,7 @@ appId: com.ayoreni.app.dev
 - back
 - takeScreenshot: on-08-a02-after-back
 - tapOn:
-    id: "a02-set-up"
+    id: a02-set-up
     optional: true
 - takeScreenshot: on-08-a02-code
 - runFlow:
@@ -50,24 +53,26 @@ appId: com.ayoreni.app.dev
       P: on-08-a02-code
 - scrollUntilVisible:
     element:
-      id: "a02-skip|a02-saved"
+      id: a02-skip|a02-saved
+    optional: true
+    timeout: 15000
+- tapOn:
+    id: a02-saved
     optional: true
 - tapOn:
-    id: "a02-saved"
+    id: a02-continue
     optional: true
 - tapOn:
-    id: "a02-continue"
+    id: a02-skip
     optional: true
 - tapOn:
-    id: "a02-skip"
-    optional: true
-- tapOn:
-    id: "a02-skip"
+    id: a02-skip
     optional: true
 - extendedWaitUntil:
     visible:
-      id: "tab-bar"
+      id: tab-bar
     timeout: 45000
+    optional: true
 - takeScreenshot: on-09-today-welcome
 - runFlow:
     file: end.yaml

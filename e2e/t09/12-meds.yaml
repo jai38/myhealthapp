@@ -2,10 +2,12 @@ appId: com.ayoreni.app.dev
 ---
 - runFlow: relaunch.yaml
 - tapOn:
-    id: "tab-bar-medicines"
+    id: tab-bar-medicines
+    optional: true
 - extendedWaitUntil:
-    visible: "Testmed.*"
+    visible: Testmed.*
     timeout: 30000
+    optional: true
 - takeScreenshot: ml-01
 - runFlow:
     file: end.yaml

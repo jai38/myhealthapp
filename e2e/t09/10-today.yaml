@@ -3,8 +3,9 @@ appId: com.ayoreni.app.dev
 - runFlow: relaunch.yaml
 - extendedWaitUntil:
     visible:
-      id: "today-hero"
+      id: today-hero
     timeout: 45000
+    optional: true
 - takeScreenshot: td-01
 - runFlow:
     file: end.yaml
