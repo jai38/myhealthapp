@@ -1,0 +1,40 @@
+# Tapping a dose that is already recorded on Today: where it leads, and what can be changed there.
+appId: com.ayoreni.app.dev
+---
+- runFlow: relaunch.yaml
+- runFlow: today.yaml
+- scrollUntilVisible:
+    element: "Testmed Hourly.*Taken.*"
+    timeout: 30000
+    centerElement: true
+- takeScreenshot: "20-taken-row"
+- tapOn: "Testmed Hourly.*Taken.*"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 800
+- takeScreenshot: "20-after-tap-1s"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 4000
+- takeScreenshot: "20-after-tap-5s"
+- tapOn:
+    id: "tab-bar-today"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 600
+- takeScreenshot: "20-back-on-today-1s"
+- tapOn:
+    id: "tab-bar-records"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 600
+- takeScreenshot: "20-records-1s"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 3000
+- takeScreenshot: "20-records-4s"

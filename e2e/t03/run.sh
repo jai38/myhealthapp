@@ -32,10 +32,12 @@ flow e2e/t03/05b-reminders-on.yaml
 alarms on
 flow e2e/t03/06-taken.yaml
 flow e2e/t03/07-undo.yaml
+flow e2e/t03/20-open-taken.yaml
 adb shell cmd uimode night yes
 flow e2e/t03/08-dark.yaml
 adb shell cmd uimode night no
 flow e2e/t03/09-notconfirmed.yaml
+flow e2e/t03/19-help.yaml
 adb shell dumpsys gfxinfo $PKG reset > /dev/null
 flow e2e/t03/10-scroll.yaml
 adb shell dumpsys gfxinfo $PKG | grep -E "Total frames|Janky frames|percentile|Number (Missed|Slow)|Frame deadline" > screens/gfxinfo-scroll.txt

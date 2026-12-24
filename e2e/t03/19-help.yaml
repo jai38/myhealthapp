@@ -1,0 +1,53 @@
+# DOSE-095 the reminders help screen, and Settings > Notifications > Medicine reminders (DOSE-096 on the phone).
+appId: com.ayoreni.app.dev
+---
+- runFlow: relaunch.yaml
+- tapOn:
+    id: "tab-bar-profile"
+- scrollUntilVisible:
+    element:
+      id: "profile-row-settings"
+    timeout: 30000
+    centerElement: true
+- takeScreenshot: "19-profile"
+- tapOn:
+    id: "profile-row-settings"
+- tapOn:
+    id: "settings-row-notifications"
+- extendedWaitUntil:
+    visible:
+      id: "pn"
+    timeout: 30000
+- takeScreenshot: "19-notifications-1"
+- scrollUntilVisible:
+    element:
+      id: "pn-help"
+    timeout: 20000
+    centerElement: true
+- takeScreenshot: "19-notifications-2"
+- tapOn:
+    id: "pn-help"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 4000
+- takeScreenshot: "19-help-1"
+- scroll
+- takeScreenshot: "19-help-2"
+- scroll
+- takeScreenshot: "19-help-3"
+- back
+- scrollUntilVisible:
+    element:
+      id: "pn-medicines"
+    direction: UP
+    timeout: 15000
+    optional: true
+- tapOn:
+    id: "pn-medicines"
+    optional: true
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 4000
+- takeScreenshot: "19-medicine-reminders"
