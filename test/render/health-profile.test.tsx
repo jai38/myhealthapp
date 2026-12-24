@@ -145,6 +145,33 @@ describe('S04 in sign-up', () => {
     expect(onDone).not.toHaveBeenCalled();
   });
 
+  // DA-04: "Yes, I have known allergies" + Continue with nothing typed used to save nothing and say nothing; Profile then
+  // showed "Not answered yet". A safety answer is never dropped silently.
+  it('DA-04: "Yes, I have known allergies" with none saved: Continue asks for one and does not move on', async () => {
+    const { api, onDone } = await open('onboarding');
+    await fireEvent.press(screen.getByTestId('s04-allergy-HAS_ALLERGIES'));
+    await fireEvent.press(screen.getByTestId('s04-continue'));
+    expect(screen.getByTestId('s04-allergen-error')).toHaveTextContent(/Type at least one allergy and tap Save Allergy, or choose “I’m not sure”/);
+    expect(onDone).not.toHaveBeenCalled();
+    expect(api.save).not.toHaveBeenCalled();
+    // Saving one answers it: Continue then goes on.
+    await fireEvent.changeText(screen.getByTestId('s04-allergen'), 'Testnut');
+    await fireEvent.press(screen.getByTestId('s04-save-allergy'));
+    await screen.findByTestId('s04-allergy-a1');
+    await fireEvent.press(screen.getByTestId('s04-continue'));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+  });
+
+  it('DA-04: choosing "I’m not sure" instead clears the ask and Continue goes on', async () => {
+    const { onDone } = await open('onboarding');
+    await fireEvent.press(screen.getByTestId('s04-allergy-HAS_ALLERGIES'));
+    await fireEvent.press(screen.getByTestId('s04-continue'));
+    expect(onDone).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('s04-allergy-NOT_SURE'));
+    await fireEvent.press(screen.getByTestId('s04-continue'));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+  });
+
   it('No known allergies and Not sure show their notes', async () => {
     await open('onboarding');
     await fireEvent.press(screen.getByTestId('s04-allergy-NONE_KNOWN'));

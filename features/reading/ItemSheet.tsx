@@ -28,6 +28,7 @@ import {
   fieldOf,
   fieldSourceView,
   isNotOnDocumentDraft,
+  isUnsure,
   isSettled,
   isValidDateInput,
   itemChip,
@@ -193,7 +194,8 @@ function FieldRow(p: {
   const { color: c } = useTheme();
   const { def, field, draft } = p;
   const source = fieldSourceView(p.item, field, draft);
-  const unclear = !!field?.unclear && !isSettled(draft);
+  // DA-17: the same per-field doubt the card shows (isUnsure), not only the server's unclear mark.
+  const unclear = isUnsure(field) && field?.source !== 'unable' && !isSettled(draft);
   const typed = typeof draft === 'string' ? draft : null;
   const shown = isNotOnDocumentDraft(draft) ? t('reading.sheet.notOnDoc') : typed !== null && typed.trim() !== '' ? typed : unclear ? (field?.asWritten ? `“${field.asWritten}”` : null) : (field?.value ?? null);
   const dateBad = !!def.date && typed !== null && typed !== '' && !isValidDateInput(typed);

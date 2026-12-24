@@ -14,7 +14,7 @@ import { t } from '../../design/strings';
 import type { HealthRecord } from '../../services/records/health-records-service';
 import { GlassCircleButton } from '../../design/components/Actions/GlassCircleButton';
 import { recordTitle, recordTypeIcon, rowA11y, rowLine2 } from './recordsModel';
-import { recordStatus, recordStatusWords, rowAction, showsReadingMarker, type RecordStatusView } from '../reading/readingModel';
+import { recordStatus, recordStatusWords, rowAction, rowActionLabel, showsReadingMarker, type RecordStatusView } from '../reading/readingModel';
 
 const STATUS_ICON: Record<RecordStatusView['kind'], IconName> = {
   reading: 'time-outline',
@@ -124,13 +124,13 @@ export function RecordRow({
         <Pressable
           testID={`${id}-continue`}
           accessibilityRole="button"
-          accessibilityLabel={action === 'continue' ? t('rstatus.continue') : t('rstatus.verify')}
+          accessibilityLabel={rowActionLabel(action)}
           onPress={() => onContinue(record)}
           hitSlop={8}
           style={({ pressed }) => [styles.pill, stacked && styles.pillStacked, { backgroundColor: c.bg.tintBlue }, pressed && styles.dim]}
         >
           <Text variant="chip" align="center" style={{ color: c.text.link }}>
-            {action === 'continue' ? t('rstatus.continue') : t('rstatus.verify')}
+            {rowActionLabel(action)}
           </Text>
         </Pressable>
       ) : null}

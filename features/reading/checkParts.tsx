@@ -14,7 +14,7 @@ import { t } from '../../design/strings';
 import type { StringKey } from '../../design/strings';
 import type { ReadingItem } from '../../services/records/reading-types';
 import { Chip, InlineNote, ItemChip, QuietConfirm } from './ReadingParts';
-import { fieldOf, formatDocumentDate, hasUnclear, isChecked, isUnresolved, itemChip, itemSubtitle, itemTitle, valueOf } from './readingModel';
+import { fieldFlags, fieldOf, formatDocumentDate, hasUnclear, isChecked, isUnresolved, itemChip, itemSubtitle, itemTitle, valueOf } from './readingModel';
 import { doseFlags, hasCriticalNote, maskedValue, printedFlag, safePaymentMode } from './typedModel';
 import type { FieldDef, GroupDef } from './typeRegistry';
 import type { SectionView } from './readingModel';
@@ -176,6 +176,7 @@ export function ItemCard({ item, onOpen, caption }: { item: ReadingItem; onOpen:
             {subtitle}
           </Text>
         ) : null}
+        <FieldFlags item={item} />
         <View style={styles.cardFoot}>
           <ItemChip kind={chip} testID={`item-${item.id}-chip`} />
           {item.sourcePage ? (
@@ -186,6 +187,35 @@ export function ItemCard({ item, onOpen, caption }: { item: ReadingItem; onOpen:
         </View>
       </GlassCard>
     </Pressable>
+  );
+}
+
+const FLAG_LABEL: Record<string, StringKey> = {
+  medicineName: 'field.medicineName',
+  strength: 'field.strength',
+  amount: 'field.amount',
+  frequency: 'field.frequency',
+};
+
+/**
+ * DA-17 (rule 13): each key field the reading was unsure of, or did not read, on its own line, in amber with an icon and
+ * words: "Strength: 675 mg · Unsure — check this", "Amount each time: Not read — check this".
+ */
+function FieldFlags({ item }: { item: ReadingItem }) {
+  const { color: c } = useTheme();
+  const flags = fieldFlags(item);
+  if (flags.length === 0) return null;
+  return (
+    <View style={styles.itemCard} testID={`item-${item.id}-flags`}>
+      {flags.map((f) => (
+        <View key={f.key} style={styles.unclearLine} testID={`item-${item.id}-flag-${f.key}`}>
+          <Icon name="alert-circle-outline" size="sm" color={c.dose.notConfirmed.fg} />
+          <Text variant="caption" style={[styles.flex, { color: c.dose.notConfirmed.fg }]}>
+            {t(f.flag === 'unsure' ? 'reading.flag.unsure' : 'reading.flag.notRead', { field: t(FLAG_LABEL[f.key] ?? 'field.medicineName'), value: f.value ?? '—' })}
+          </Text>
+        </View>
+      ))}
+    </View>
   );
 }
 

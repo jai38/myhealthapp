@@ -159,6 +159,7 @@ export const en = {
   'dose.supplement': 'Supplement',
   // S07 Dose update sheet (04b task 14), copy from the S07 canvas source.
   'today.updateDose': 'Update dose',
+  'today.recordEarly': 'Taken or skipped already? Record it',
   'doseUpdate.timeAhead': 'That time is later than this phone’s clock. Check the phone’s date and time.',
   'doseUpdate.title': 'Update dose',
   'doseUpdate.save': 'Save',
@@ -167,6 +168,9 @@ export const en = {
   'doseUpdate.scheduledNoDose': 'Scheduled {time}',
   'doseUpdate.question': 'Did you take this dose?',
   'doseUpdate.took': 'Yes, I took it',
+  'doseUpdate.earlyNote': 'This dose is due at {time}. You can record it now if you’ve already taken it or are skipping it.',
+  'doseUpdate.earlyNowAt': 'Recorded as taken at {time}, the time you save.',
+  'doseUpdate.earlyNow': 'Recorded as taken now, the time you save.',
   'doseUpdate.skipped': 'No, I skipped it',
   'doseUpdate.skippedDetail': "On purpose, e.g. doctor's advice",
   'doseUpdate.missed': 'No, I missed it',
@@ -418,6 +422,7 @@ export const en = {
   's04.allergySaveFailed': 'Couldn’t save this allergy. Check your connection and try again.',
   's04.allergyRemoveFailed': 'Couldn’t remove this allergy. Check your connection and try again.',
   's04.unsavedAllergy': 'Save this allergy first, or clear it.',
+  's04.needAllergy': 'Type at least one allergy and tap Save Allergy, or choose “I’m not sure”.',
   's04.continue': 'Continue',
   's04.saving': 'Saving…',
   's04.save': 'Save',
@@ -1070,6 +1075,7 @@ export const en = {
   'srx01.aiOffLine': SHOW_AI_READING_SWITCH
     ? 'AI reading is off, so the pages are not sent to Google. To have them read, switch it on in Settings, under Consent & permissions.'
     : 'AI reading is off for your account, so the pages are not sent to Google.',
+  // DA-01: shown only with the AI reading switch; without it there is no per-document choice to promise.
   'srx01.noAiLine': SHOW_AI_READING_SWITCH
     ? 'Save without AI: kept in your account only. You can turn AI reading on or off in Settings, under Consent & permissions.'
     : 'Save without AI: kept in your account only.',
@@ -1567,6 +1573,8 @@ export const en = {
   'rstatus.restricted': 'Restricted record',
   'rstatus.notSaved': 'Not saved yet',
   'rstatus.continue': 'Continue Verification',
+  'rstatus.continueChecking': 'Continue checking',
+  'rstatus.readAgain': 'Read again',
   'rstatus.verify': 'Verify Record',
 
   'documents.filterAll': 'All',
@@ -1698,6 +1706,8 @@ export const en = {
   'reading.item.page': 'Page {page}',
   'reading.item.a11y': '{title}. {status}. Opens the details.',
   'reading.chip.needsCheck': 'Needs check',
+  'reading.flag.unsure': '{field}: {value} · Unsure — check this',
+  'reading.flag.notRead': '{field}: Not read — check this',
   'reading.chip.needsAttention': 'Needs attention',
   'reading.chip.confirmed': 'Confirmed',
   'reading.chip.edited': 'Edited',

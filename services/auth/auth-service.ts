@@ -28,6 +28,8 @@ export interface UserSession {
   profileComplete?: boolean;
   /** Phone sessions: 'pending' until S03, A01 and A02 are finished (the gate keeps the flow up). */
   onboarding?: 'pending' | 'done';
+  /** DA-04: a new phone account is on S04 (health profile) and hasn't answered it yet; a reload comes back to it. */
+  onboardingStep?: 'S04';
   fullName?: string;
   patientProfileId: string;
   accessToken: string;
@@ -385,6 +387,14 @@ class AuthService {
     const current = this.currentSession;
     if (!current) return;
     await this.saveSession({ ...current, onboarding: 'done' });
+  }
+
+  /** DA-04: marks (or clears) the sign-up step still to answer, so reopening the app comes back to it. */
+  async setOnboardingStep(step: 'S04' | null): Promise<void> {
+    const current = this.currentSession;
+    if (!current) return;
+    const { onboardingStep: _old, ...rest } = current;
+    await this.saveSession(step ? { ...rest, onboardingStep: step } : rest);
   }
 
   /** P01: the number changed on the server; this phone stays signed in on the new one. */

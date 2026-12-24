@@ -98,4 +98,20 @@ describe('secure session storage on a phone', () => {
     await auth.markProfileComplete('Asha Test');
     expect(auth.getSession()).toMatchObject({ profileComplete: true, fullName: 'Asha Test' });
   });
+
+  // DA-04: the S04 step survives a reload with the session, and is cleared once answered.
+  it('keeps and clears the sign-up step still to answer', async () => {
+    const auth = await freshAuth();
+    await auth.waitForInitialization();
+    await auth.signInWithPhone({
+      accessToken: 'p-access', refreshToken: 'p-refresh', expiresAt: Date.now() + 900_000,
+      userId: 'usr_3', patientProfileId: 'pat_3', phone: '+919876543210', profileComplete: true, onboarding: 'pending',
+    });
+    await auth.setOnboardingStep('S04');
+    expect(auth.getSession()).toMatchObject({ onboarding: 'pending', onboardingStep: 'S04' });
+    // Saved with the session (the part kept in plain storage), so a reload reads it back.
+    expect([...plain.values()].join('\n')).toContain('"onboardingStep":"S04"');
+    await auth.setOnboardingStep(null);
+    expect(auth.getSession()?.onboardingStep).toBeUndefined();
+  });
 });

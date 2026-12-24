@@ -59,7 +59,7 @@ import type { HealthProfileStore } from '../../services/profile/health-profile-s
 
 export interface SigninDeps {
   client: typeof phoneAuthClient;
-  auth: Pick<typeof authService, 'signInWithPhone' | 'markProfileComplete' | 'finishOnboarding' | 'getSession' | 'logout'>;
+  auth: Pick<typeof authService, 'signInWithPhone' | 'markProfileComplete' | 'finishOnboarding' | 'getSession' | 'logout'> & Partial<Pick<typeof authService, 'setOnboardingStep'>>;
   installId: () => Promise<string>;
   readClipboard: () => Promise<string>;
   writeClipboard: (text: string) => Promise<unknown>;
@@ -125,6 +125,8 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
     const region = split?.region ?? DEFAULT_REGION;
     // Profile not finished: back to S03, then A01 and A02 as for a new account.
     if (s && s.profileComplete === false) return { ...INITIAL_SIGNIN, step: 'S03', phone, region, isNewUser: true };
+    // DA-04: closed on S04 before answering it: back to S04, not past it.
+    if (s?.onboarding === 'pending' && s.onboardingStep === 'S04') return { ...INITIAL_SIGNIN, step: 'S04', phone, region, isNewUser: true };
     // Closed during the steps after S03 (T3-27): the lock offer and recovery code are still to do.
     if (s?.onboarding === 'pending') return { ...INITIAL_SIGNIN, step: 'A01_OFFER', phone, region, isNewUser: true };
     return { ...INITIAL_SIGNIN, step: 'DONE', phone, region };
@@ -482,6 +484,8 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
     try {
       await d.client.saveAccount(token, accountBody(form));
       await d.auth.markProfileComplete(form.fullName.trim());
+      // DA-04: a new account goes on to S04; remember it so a reload doesn't skip the health profile.
+      if (state.isNewUser) await d.auth.setOnboardingStep?.('S04');
       setS03('idle');
       dispatch({ type: 'ACCOUNT_SAVED' });
     } catch (e) {
@@ -729,7 +733,10 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
         <HealthProfileFlow
           mode="onboarding"
           store={deps.healthProfileStore}
-          onDone={() => dispatch({ type: 'HEALTH_PROFILE_DONE' })}
+          onDone={() => {
+            void depsRef.current.auth.setOnboardingStep?.(null);
+            dispatch({ type: 'HEALTH_PROFILE_DONE' });
+          }}
         />
       );
     case 'A04':

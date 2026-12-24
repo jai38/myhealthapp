@@ -367,6 +367,23 @@ describe('M03 asks the server for matches', () => {
 });
 
 describe('M03: the reaction note and the tick (M03-OD-1 v1.1)', () => {
+  // DA-14: at 360×800 the reaction note was under the next doses and a green "No similar medicine found", and Confirm
+  // & Add was grey with no reason in view.
+  it('DA-14: the reaction note and its tick come first on Review, the duplicate note is neutral, and the footer says why Confirm is off', async () => {
+    await render(wrap(<MedicineFlowPreview state="schedule-reaction" />, 'light'));
+    expect(await screen.findByTestId('med-reaction-notice')).toBeTruthy();
+    const tree = JSON.stringify(screen.toJSON());
+    const at = (testID: string) => tree.indexOf(`"testID":"${testID}"`);
+    expect(at('med-reaction-top')).toBeGreaterThan(-1);
+    expect(at('med-reaction-notice')).toBeLessThan(at('med-summary'));
+    expect(at('med-reaction-tick')).toBeLessThan(at('med-summary'));
+    const dup = screen.queryByTestId('med-dup-none');
+    if (dup) expect(at('med-reaction-notice')).toBeLessThan(at('med-dup-none'));
+    expect(screen.getByTestId('med-m03-blocked')).toHaveTextContent(/Tick .I’ve checked with my doctor or pharmacist./);
+    await press('med-reaction-tick');
+    await waitFor(() => expect(screen.queryByTestId('med-m03-blocked')).toBeNull());
+  });
+
   for (const scheme of ['light', 'dark'] as const) {
     it(`${scheme}: an allergy match shows the amber note and an unticked box; Confirm & Add waits for the tick`, async () => {
       await render(wrap(<MedicineFlowPreview state="schedule-reaction" />, scheme));

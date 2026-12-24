@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createHealthRecordsApi } from '../services/records/health-records-service';
 import type { ApiClient } from '../services/api/client';
 import { ReadingSchema, DOCUMENT_TYPES } from '../services/records/reading-types';
-import { cropLayout, flowStage, isValidDateInput, rowAction, typeHint, unresolvedFields, sectionView, recordStatus, recordStatusWords, isSettled, cleanDrafts } from '../features/reading/readingModel';
+import { cropLayout, flowStage, isPending, isValidDateInput, rowAction, rowActionLabel, typeHint, unresolvedFields, sectionView, recordStatus, recordStatusWords, isSettled, cleanDrafts } from '../features/reading/readingModel';
 import { filterByStatus } from '../features/recordsLibrary/recordsModel';
 import { FULL_REVIEW_TYPES, DETAILS_FIELDS, TYPE_META } from '../features/reading/typeRegistry';
 import { RECORDS_BY_STATUS, fakeReadingApi } from '../features/dev-preview/readingFixtures';
@@ -116,7 +116,8 @@ describe('status and the Documents filter (ST-01, D3)', () => {
   });
 
   it('Pending Verification is saved and not verified; Verified is saved and verified', () => {
-    expect(filterByStatus(RECORDS_BY_STATUS, 'pending').map((r) => r.id)).toEqual(['st-unverified', 'st-partial', 'st-restricted']);
+    // DA-19: an unfinished record (left before saving, reading over) is in Needs checking too; one still reading is not.
+    expect(filterByStatus(RECORDS_BY_STATUS, 'pending').map((r) => r.id)).toEqual(['st-unverified', 'st-partial', 'st-restricted', 'st-notsaved']);
     expect(filterByStatus(RECORDS_BY_STATUS, 'verified').map((r) => r.id)).toEqual(['st-verified']);
     expect(filterByStatus(RECORDS_BY_STATUS, 'all')).toHaveLength(RECORDS_BY_STATUS.length);
   });
@@ -127,6 +128,21 @@ describe('status and the Documents filter (ST-01, D3)', () => {
     expect(rowAction(by('st-verified'))).toBeNull();
     expect(rowAction(by('st-reading'))).toBeNull();
     expect(rowAction(by('st-notsaved'))).toBe('continue');
+  });
+
+  // DA-19: leaving during "Reading your document…" left a record with no way on and outside "Needs checking".
+  it('DA-19: an unfinished record always has a way on, and counts under Needs checking', () => {
+    const left = { ...by('st-reading'), readingStatus: 'read' as const };
+    expect(rowAction(left)).toBe('check');
+    expect(rowActionLabel('check')).toBe('Continue checking');
+    const failed = { ...by('st-reading'), readingStatus: 'failed' as const };
+    expect(rowAction(failed)).toBe('reread');
+    expect(rowActionLabel('reread')).toBe('Read again');
+    expect(isPending(left)).toBe(true);
+    expect(isPending(failed)).toBe(true);
+    expect(isPending(by('st-reading'))).toBe(false);
+    expect(isPending(by('st-verified'))).toBe(false);
+    expect(filterByStatus([left, failed, by('st-reading')], 'pending')).toHaveLength(2);
   });
 });
 

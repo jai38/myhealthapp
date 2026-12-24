@@ -151,3 +151,34 @@ describe('Legal & privacy replaces the old Legal & Compliance copy (B-PR01-01)',
     expect(await screen.findByTestId('legal-document')).toBeTruthy();
   });
 });
+
+// DA-02: "Learn how we use it" (S03) opens the health data consent page, which a person reads before agreeing. It was
+// past tense ("the consent you gave"), showed internal bracketed notes, and said "Nothing is deleted when you withdraw"
+// while the withdraw sheet says the data is deleted after 30 days.
+// DA-01: no page promises a per-document "Save without AI" choice the app doesn't have.
+describe('DA-02 and DA-01: the health data consent page', () => {
+  const doc = LEGAL_DOCUMENTS.find((d) => d.id === 'health-data-consent')!;
+  const words = doc.blocks.map((b) => (b.kind === 'list' ? b.items.join('\n') : b.text)).join('\n');
+
+  it('is written for before you agree, with no bracketed internal notes', () => {
+    expect(words).not.toMatch(/\[|\]/);
+    expect(words).not.toMatch(/consent you gave/i);
+    expect(words).toMatch(/Read it before you agree/);
+  });
+
+  it('quotes the S03 consent word for word', () => {
+    expect(words).toContain(`“${en['s03.consent']}”`);
+  });
+
+  it('says what withdrawing does the same way the withdraw sheet does: deleted after 30 days', () => {
+    expect(words).not.toMatch(/Nothing is deleted/i);
+    expect(words).toMatch(/deleted after 30 days unless you give consent again/);
+    expect(en['consentPrefs.healthWithdrawBody']).toMatch(/deleted after 30 days unless you give consent again/);
+  });
+
+  it('promises no "Save without AI" choice on the consent page, the AI reading page or the FAQ', () => {
+    const all = (blocks: readonly { kind: string; text?: string; items?: readonly string[] }[]) => blocks.map((b) => b.text ?? (b.items ?? []).join('\n')).join('\n');
+    for (const d of LEGAL_DOCUMENTS) expect(all(d.blocks)).not.toMatch(/choose Save without AI/i);
+    for (const a of FAQ_ARTICLES) expect(all(a.blocks)).not.toMatch(/Save without AI/i);
+  });
+});

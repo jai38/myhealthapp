@@ -8,6 +8,9 @@ import {
   EMPTY_DRAFT,
   buildDoseUpdate,
   canOpenDoseUpdate,
+  canRecordEarly,
+  pickTodayNotice,
+  EARLY_RECORD_WINDOW_MS,
   canSave,
   doseKey,
   doseState,
@@ -149,5 +152,35 @@ describe('what reaches Today', () => {
     expect(today.groups.flatMap((g) => g.doses).some((d) => d.courseId === 'tm-h')).toBe(false);
     expect(today.hero.total).toBe(1 + 4 + 1);
     expect(doseKey(today.compact[0]!.doses[0]!)).toBe('tm-h-2026-11-06-0600');
+  });
+});
+
+// DA-11 (rules 14 and 15): an Upcoming dose can be recorded early, only within the window, and only as the person says.
+describe('DA-11: early recording of an Upcoming dose', () => {
+  const at = Date.parse('2026-11-06T13:00:00+05:30');
+  const up = { courseId: 'c', scheduledDate: '2026-11-06', scheduledTime: '13:00', scheduledAt: new Date(at).toISOString(), status: 'UPCOMING', entry: null } as unknown as Dose;
+  it('is allowed within the window before the dose, never further ahead, never for a recorded or due dose', () => {
+    expect(canRecordEarly(up, at - 20 * 60_000)).toBe(true);
+    expect(canRecordEarly(up, at - EARLY_RECORD_WINDOW_MS)).toBe(true);
+    expect(canRecordEarly(up, at - EARLY_RECORD_WINDOW_MS - 60_000)).toBe(false);
+    expect(canRecordEarly({ ...up, status: 'DUE_NOW' } as Dose, at - 60_000)).toBe(false);
+    expect(canRecordEarly({ ...up, entry: { id: 'e', status: 'taken', actualAt: null, skipReason: null } } as unknown as Dose, at - 60_000)).toBe(false);
+  });
+  it('records Taken at now (never the scheduled time ahead), Skipped without a time, and never Missed', () => {
+    const now = at - 20 * 60_000;
+    expect(buildDoseUpdate({ ...EMPTY_DRAFT, choice: 'took' }, up, now)).toEqual({ status: 'taken', scheduledDate: '2026-11-06', scheduledTime: '13:00', actualAt: new Date(now).toISOString() });
+    expect(buildDoseUpdate({ ...EMPTY_DRAFT, choice: 'skipped' }, up, now)).toEqual({ status: 'skipped', scheduledDate: '2026-11-06', scheduledTime: '13:00' });
+    expect(buildDoseUpdate({ ...EMPTY_DRAFT, choice: 'missed' }, up, now)).toBeNull();
+    expect(buildDoseUpdate(EMPTY_DRAFT, up, now)).toBeNull();
+  });
+});
+
+// DA-09: Today shows at most one notice card, under the doses; the most urgent wins.
+describe('DA-09: one notice card at a time', () => {
+  it('reminders that cannot reach the phone, then reminders to turn back on, then the recovery code', () => {
+    expect(pickTodayNotice({ reminders: true, scheduleBack: true, recovery: true })).toBe('reminders');
+    expect(pickTodayNotice({ reminders: false, scheduleBack: true, recovery: true })).toBe('scheduleBack');
+    expect(pickTodayNotice({ reminders: false, scheduleBack: false, recovery: true })).toBe('recovery');
+    expect(pickTodayNotice({ reminders: false, scheduleBack: false, recovery: false })).toBeNull();
   });
 });

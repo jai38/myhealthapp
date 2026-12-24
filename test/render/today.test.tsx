@@ -217,3 +217,21 @@ describe('S06 Today', () => {
     expect(screen.getByTestId(`today-row-tm-c-${DAY}-1300`)).not.toHaveTextContent(/Tap to update/);
   });
 });
+
+// DA-09: at 360×800 the next dose sat below a recovery card, the hero and a reminders card. The doses now come straight
+// after the hero, and any notice card (one at most) and the records-to-review row sit under them.
+describe('DA-09: doses first on Today', () => {
+  it('the first dose group comes before the review row and any notice card, and at most one notice card shows', async () => {
+    await renderPreview('today', 'returning');
+    await screen.findByTestId('today-hero');
+    const tree = JSON.stringify(screen.toJSON());
+    const at = (id: string) => tree.indexOf(`"testID":"${id}"`);
+    const firstGroup = Math.min(...['morning', 'afternoon', 'evening'].map((p) => at(`today-group-${p}`)).filter((i) => i >= 0));
+    expect(firstGroup).toBeGreaterThan(at('today-hero'));
+    for (const id of ['today-review-row', 'today-reminders-card', 'today-schedule-back', 'today-recovery-card']) {
+      if (at(id) >= 0) expect(at(id)).toBeGreaterThan(firstGroup);
+    }
+    const cards = ['today-reminders-card', 'today-schedule-back', 'today-recovery-card'].filter((id) => at(id) >= 0);
+    expect(cards.length).toBeLessThanOrEqual(1);
+  });
+});
