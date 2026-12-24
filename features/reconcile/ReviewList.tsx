@@ -91,7 +91,8 @@ function MedicineCard({ line, p }: { line: Line; p: ReviewListProps }) {
   const recordedOnly = line.decision?.decision === 'record_only';
   const labels = labelViews(line.labels, { maybeSame: p.sameAs[line.lineId] !== undefined });
   const now = primaryCourse(line);
-  const actions = lineActions(line);
+  // With the person's own pick, Same and Different answer it (T04-14).
+  const actions = lineActions(line).filter((a) => !(a.decision === 'link' && p.sameAs[line.lineId] !== undefined));
   const meta = lineMeta(line);
   const reaction = line.reaction;
   const paused = line.labels.find((l) => l.code === 'paused_earlier');

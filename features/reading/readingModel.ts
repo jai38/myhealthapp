@@ -280,6 +280,8 @@ export function sectionView(reading: Reading, group: string): SectionView {
   if (reading.items.some((i) => i.group === group && isRemoved(i))) return { kind: 'removedAll' };
   // Nothing was read, so nothing "couldn't be read": the section is just empty, waiting to be typed.
   if (reading.readingStatus === 'failed' && !reading.failureCode) return { kind: 'notRead' };
+  // A restricted record is never sent for reading: 'read' with no content read is never "there are none".
+  if (reading.readingStatus === 'read' && !reading.contentRead) return { kind: 'notRead' };
   if (section?.found === 'none') return { kind: 'none' };
   if (section?.found === 'unreadable') return { kind: 'unreadable' };
   return { kind: 'empty' };

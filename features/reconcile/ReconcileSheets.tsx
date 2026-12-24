@@ -67,7 +67,7 @@ export function CompareSheet(p: CompareSheetProps) {
   const { color: c } = useTheme();
   const name = p.line ? lineTitle(p.line) : '';
   const rows = p.comparison ? compareRows(p.comparison, p.documentDate, p.today) : [];
-  const actions = p.line ? lineActions(p.line) : [];
+  const actions = p.line ? lineActions(p.line).filter((a) => !(p.onSame && a.decision === 'link')) : [];
   return (
     <BottomSheet visible={p.visible} onClose={p.onClose} title={t('rx4.c.title', { name })} testID="rx4-compare-sheet">
       <View style={styles.body}>

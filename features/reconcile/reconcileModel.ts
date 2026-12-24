@@ -216,7 +216,7 @@ export function lineActions(line: Line): LineAction[] {
   const recordedOnly = line.decision?.decision === 'record_only';
   // A changing dose can't be held by one schedule: no course is offered, only Record Only and Decide Later (M01).
   const noCourse = dayPattern(line.fields) === 'unsupported' ? new Set<Decision>(['track', 'change', 'restart', 'new_course']) : null;
-  return ORDER.filter((d) => line.allowedDecisions.includes(d) && !(recordedOnly && d === 'record_only') && !noCourse?.has(d)).map((decision) => ({ decision, label: actionLabel(decision, line) }));
+  return ORDER.filter((d) => line.allowedDecisions.includes(d) && !(recordedOnly && d === 'record_only') && !(d === 'link' && !primaryCourse(line)) && !noCourse?.has(d)).map((decision) => ({ decision, label: actionLabel(decision, line) }));
 }
 
 /** Why a line offers no Track: its dose or pattern changes over time. */

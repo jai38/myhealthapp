@@ -7,12 +7,17 @@ import { createFakeReconcile, fakeChange, fakeComparison, fakeCourseRef, fakeLin
 import { createFakeMedicines, fakeSeed } from '../../features/dev-preview/medicinesFake';
 import { buildDecisions, resultView } from '../../features/reconcile/reconcileModel';
 import { RecordDetail } from '../../features/recordsLibrary/RecordDetail';
-import { DETAIL_ONE_PAGE } from '../../features/dev-preview/recordsFixtures';
+import { DETAIL_ONE_PAGE, fixtureHealthRecordsApi } from '../../features/dev-preview/recordsFixtures';
 import { filterByTitle } from '../../features/recordsLibrary/recordsModel';
 import { runOriginal, type OriginalDeps } from '../../services/records/original-file';
 import { healthUrl } from '../../services/network/connectivity';
 import { NotificationsView } from '../../features/notifications/NotificationsView';
 import { ApiError } from '../../services/api/client';
+import ReadingFlow from '../../features/reading/ReadingFlow';
+import { sectionView } from '../../features/reading/readingModel';
+import { fakeReadingApi } from '../../features/dev-preview/readingFixtures';
+import type { Reading } from '../../services/records/reading-types';
+import type { HealthRecordsApi } from '../../services/records/health-records-service';
 import type { HealthRecord } from '../../services/records/health-records-service';
 
 const NOW = Date.parse('2026-11-06T10:30:00+05:30');
@@ -127,6 +132,22 @@ describe('T04-14: "This is the same as…" ends in Same or Different', () => {
     expect(screen.getByTestId('rx4-same-cannot-m1')).toBeTruthy();
     expect(screen.queryByTestId('rx4-act-m1-track')).toBeNull();
   });
+  it('Same sends link with the picked medicine and the line’s basis when the server offers it', async () => {
+    const api = createFakeReconcile(fakeReconcile({ medicines: [fakeLine({ lineId: 'm1', allowedDecisions: ['track', 'link', 'record_only', 'decide_later'] })] }));
+    api.compare = async (_r, _l, courseId) => fakeComparison(fakeCourseRef({ courseId }));
+    await flow(api);
+    await screen.findByTestId('rx4-card-m1');
+    // Nothing to link to until the person picks.
+    expect(screen.queryByTestId('rx4-act-m1-link')).toBeNull();
+    await press('rx4-sameas-btn-m1');
+    await fireEvent.press((await screen.findAllByTestId(/^rx4-same-pick-/))[0]!);
+    await screen.findByTestId('rx4-compare-same');
+    await press('rx4-compare-same-yes');
+    await press('rx4-review-changes');
+    await press('rx4-confirm-button');
+    await waitFor(() => expect(api.calls.some((c) => c.method === 'confirm')).toBe(true));
+    expect(api.calls.find((c) => c.method === 'confirm')!.decisions).toEqual([expect.objectContaining({ lineId: 'm1', decision: 'link', courseId: expect.any(String), basis: 'basis-m1' })]);
+  });
   it('Different puts the line back as it was', async () => {
     await pick(prepared());
     await press('rx4-compare-same-no');
@@ -180,5 +201,29 @@ describe('T04-04: instructions that disagree', () => {
     const d = data();
     const view = resultView(d, {}, [{ lineId: 'm1', decision: 'track', status: 'rejected', code: 'INSTRUCTIONS_DISAGREE', message: 'server words' }], '2026-11-06');
     expect(view.failed[0]!.what).toMatch(/also says to stop or hold it/);
+  });
+});
+
+describe('a restricted record reads nothing, whatever its type', () => {
+  const withheld = (type: 'prescription' | 'laboratory_report') => ({ readingStatus: 'read', contentRead: false, documentType: type, items: [], sections: {} }) as unknown as Reading;
+  it('a section is never "there are none": it is waiting to be typed', () => {
+    for (const [type, group] of [['prescription', 'medicines'], ['laboratory_report', 'results']] as const) {
+      const reading = { ...withheld(type), sections: { [group]: { found: 'none' } } } as unknown as Reading;
+      expect(sectionView(reading, group)).toEqual({ kind: 'notRead' });
+    }
+  });
+  it('the flow offers Add details yourself, and no Read this document or empty result', async () => {
+    const reading = { ...(await fakeReadingApi('failed').getReading('rec-new'))!, readingStatus: 'read', contentRead: false, documentType: 'prescription', typeConfirmed: true, items: [], sections: { medicines: { found: 'none' } } } as unknown as Reading;
+    const record = { ...DETAIL_ONE_PAGE, isRestricted: true, documentType: 'prescription', typeConfirmed: true, readingStatus: 'read' };
+    const api = { ...fixtureHealthRecordsApi(), getRecord: async () => record, getReading: async () => reading } as unknown as HealthRecordsApi;
+    await render(<ReadingFlow id={record.id} nav={{ back: noop, goHome: noop, openRecord: noop, openReview: noop }} api={api} />);
+    expect(await screen.findByTestId('reading-notRead')).toBeTruthy();
+    expect(screen.getByText(/This is a restricted record/)).toBeTruthy();
+    expect(screen.queryByTestId('reading-read')).toBeNull();
+    expect(screen.queryByText(/No medicines/)).toBeNull();
+    await fireEvent.press(screen.getByText('Add details yourself'));
+    expect(await screen.findByTestId('check-screen')).toBeTruthy();
+    expect(screen.queryByText(/No medicines/)).toBeNull();
+    expect(screen.queryByTestId('check-read-document')).toBeNull();
   });
 });

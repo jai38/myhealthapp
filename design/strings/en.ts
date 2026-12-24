@@ -1621,6 +1621,7 @@ export const en = {
   // A record saved without AI reading (or never read): not a failure, so no "couldn't read" and no Try Again.
   'notread.title': 'Not read',
   'notread.body': 'This document hasn’t been read with AI. You can have it read now, or add the details yourself.',
+  'notread.restrictedBody': 'This is a restricted record, so Ayoreni doesn’t read it. Add the details yourself.',
   'notread.read': 'Read this document',
   'notread.add': 'Add details yourself',
   'notread.checkLead': 'Type the details from your document. It hasn’t been read with AI.',
