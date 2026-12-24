@@ -1,0 +1,21 @@
+# Offline with two changes queued. DOSE-113 sign-out says how many were not sent. Cancelled, so the session stays.
+appId: com.ayoreni.app.dev
+---
+- tapOn:
+    id: "tab-bar-profile"
+- scrollUntilVisible:
+    element:
+      id: "profile-sign-out"
+    direction: DOWN
+    timeout: 40000
+    centerElement: true
+- tapOn:
+    id: "profile-sign-out"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 2000
+- takeScreenshot: "38-sign-out-confirm"
+- tapOn: "Cancel"
+- tapOn:
+    id: "tab-bar-today"

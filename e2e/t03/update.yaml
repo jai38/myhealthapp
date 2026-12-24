@@ -1,10 +1,12 @@
 # Opens Update dose for ${NAME} and answers ${ANSWER} (took | skipped | missed), then saves.
 appId: com.ayoreni.app.dev
 ---
-- runFlow:
-    file: find.yaml
-    env:
-      NAME: ${NAME}
+- runFlow: today.yaml
+- scrollUntilVisible:
+    element: "${NAME}.*"
+    direction: DOWN
+    timeout: 40000
+    centerElement: true
 - tapOn: "${NAME}.*"
 - extendedWaitUntil:
     visible:
@@ -20,3 +22,8 @@ appId: com.ayoreni.app.dev
       id: "dose-update-took"
     timeout: 20000
     optional: true
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 1500
+- takeScreenshot: "${SHOT}-after"

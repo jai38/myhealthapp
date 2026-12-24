@@ -1,0 +1,17 @@
+# Airplane mode off again. DOSE-101 the queue is sent and "Not sent yet" clears.
+appId: com.ayoreni.app.dev
+---
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 30000
+- runFlow: today.yaml
+- takeScreenshot: "35-after-reconnect-top"
+- scrollUntilVisible:
+    element: "Testmed Skip.*"
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+    optional: true
+- takeScreenshot: "35-after-reconnect-rows"
+- assertNotVisible: "Not sent yet"

@@ -1,0 +1,98 @@
+# Still offline. DOSE-116 Add Medication and Add Record, DOSE-115 the banner on Records.
+appId: com.ayoreni.app.dev
+---
+- tapOn:
+    id: "tab-bar-medicines"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 3000
+- takeScreenshot: "34-medications-offline"
+- tapOn:
+    id: "med-add"
+- takeScreenshot: "34-add-sheet"
+- tapOn:
+    id: "med-add-schedule"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 3000
+- takeScreenshot: "34-schedule-offline"
+- runFlow:
+    when:
+      visible:
+        id: "med-m03-page1"
+    commands:
+      - tapOn:
+          id: "med-kind-medicine"
+      - tapOn:
+          id: "med-name-input"
+      - inputText: "Testmed Offline"
+      - hideKeyboard
+      - tapOn:
+          id: "med-form"
+      - tapOn:
+          id: "med-form-option-tablet"
+      - scrollUntilVisible:
+          element:
+            id: "med-amount-field-input"
+          timeout: 10000
+      - tapOn:
+          id: "med-amount-field-input"
+      - inputText: "1"
+      - hideKeyboard
+      - tapOn:
+          id: "med-m03-next"
+      - tapOn:
+          id: "med-time-0"
+      - tapOn:
+          id: "med-time-0-done"
+      - tapOn:
+          id: "med-m03-next"
+      - runFlow:
+          file: wait.yaml
+          env:
+            MS: 4000
+      - takeScreenshot: "34-review-offline"
+      - scrollUntilVisible:
+          element:
+            id: "med-m03-offline"
+          timeout: 10000
+          optional: true
+      - takeScreenshot: "34-review-offline-2"
+      - tapOn:
+          id: "med-m03-confirm"
+          optional: true
+      - runFlow:
+          file: wait.yaml
+          env:
+            MS: 4000
+      - takeScreenshot: "34-confirm-offline"
+      - back
+      - back
+      - back
+      - tapOn:
+          id: "med-m03-discard-primary"
+          optional: true
+- tapOn:
+    id: "med-add-cancel"
+    optional: true
+- tapOn:
+    id: "tab-bar-records"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 3000
+- takeScreenshot: "34-records-offline"
+- tapOn:
+    text: "Add Health Record"
+    optional: true
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 3000
+- takeScreenshot: "34-add-record-offline"
+- back
+- tapOn:
+    id: "tab-bar-today"
+    optional: true

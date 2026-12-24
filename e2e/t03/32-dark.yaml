@@ -1,0 +1,15 @@
+# DOSE-004 the toast in the dark theme.
+appId: com.ayoreni.app.dev
+---
+- runFlow: relaunch.yaml
+- runFlow:
+    file: mark.yaml
+    env:
+      SHOT: "32"
+- takeScreenshot: "32-toast-dark"
+- tapOn: "Undo"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 3000
+- takeScreenshot: "32-after-undo-dark"

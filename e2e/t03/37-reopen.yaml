@@ -1,0 +1,11 @@
+# The app was killed with two changes queued; airplane mode is still on.
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 12000
+- takeScreenshot: "37-reopened-offline"

@@ -1,0 +1,33 @@
+# DOSE-002 Undo in the toast; DOSE-003 the toast at about 3 and 5 seconds.
+appId: com.ayoreni.app.dev
+---
+- runFlow: relaunch.yaml
+- runFlow:
+    file: mark.yaml
+    env:
+      SHOT: "31"
+- takeScreenshot: "31-toast-0s"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 1500
+- takeScreenshot: "31-toast-3s"
+- extendedWaitUntil:
+    notVisible:
+      id: "today-undo-toast"
+    timeout: 30000
+- takeScreenshot: "31-toast-gone"
+- runFlow:
+    file: mark.yaml
+    env:
+      SHOT: "31b"
+- extendedWaitUntil:
+    visible:
+      id: "today-undo-toast"
+    timeout: 8000
+- tapOn: "Undo"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 4000
+- takeScreenshot: "31-after-undo"

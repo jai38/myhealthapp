@@ -1,0 +1,17 @@
+# Offline. Two changes: Mark as Taken, and ${NAME} answered ${ANSWER}.
+appId: com.ayoreni.app.dev
+---
+- runFlow:
+    file: mark.yaml
+    env:
+      SHOT: "${SHOT}-mark"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 7000
+- runFlow:
+    file: update.yaml
+    env:
+      NAME: ${NAME}
+      ANSWER: ${ANSWER}
+      SHOT: "${SHOT}"

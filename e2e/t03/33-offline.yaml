@@ -1,0 +1,44 @@
+# Airplane mode on. DOSE-097 Mark as Taken, DOSE-098 skip and missed, DOSE-099 Undo before sending.
+appId: com.ayoreni.app.dev
+---
+- runFlow: today.yaml
+- takeScreenshot: "33-today-offline"
+- runFlow:
+    file: mark.yaml
+    env:
+      SHOT: "33"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 7000
+- takeScreenshot: "33-taken-offline"
+- runFlow:
+    file: update.yaml
+    env:
+      NAME: "Testmed Skip"
+      ANSWER: "skipped"
+      SHOT: "33-skip"
+- runFlow:
+    file: update.yaml
+    env:
+      NAME: "Testmed Miss"
+      ANSWER: "missed"
+      SHOT: "33-miss"
+- runFlow:
+    file: mark.yaml
+    env:
+      SHOT: "33-undo"
+- takeScreenshot: "33-undo-toast"
+- tapOn: "Undo"
+- runFlow:
+    file: wait.yaml
+    env:
+      MS: 3000
+- takeScreenshot: "33-after-undo"
+- scrollUntilVisible:
+    element:
+      id: "today-hero"
+    direction: UP
+    timeout: 15000
+    optional: true
+- takeScreenshot: "33-hero-waiting"

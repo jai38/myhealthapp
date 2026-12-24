@@ -1,4 +1,4 @@
-# Opens Today and shows every row (groups show five rows until "show all").
+# Opens Today with every row shown (a group shows five rows until "Show all").
 appId: com.ayoreni.app.dev
 ---
 - tapOn:
@@ -9,19 +9,17 @@ appId: com.ayoreni.app.dev
       id: "today-hero"
     timeout: 45000
     optional: true
-- runFlow:
-    when:
-      visible:
-        id: "today-recovery-card-secondary"
-    commands:
-      - tapOn:
-          id: "today-recovery-card-secondary"
-          optional: true
-- runFlow:
-    when:
-      visible:
-        id: "today-reminders-card-secondary"
-    commands:
-      - tapOn:
-          id: "today-reminders-card-secondary"
-          optional: true
+- scrollUntilVisible:
+    element: "Show all"
+    direction: DOWN
+    timeout: 15000
+    optional: true
+- tapOn:
+    text: "Show all"
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: "today-hero"
+    direction: UP
+    timeout: 15000
+    optional: true

@@ -1,0 +1,13 @@
+# Taps Mark as Taken on the Due now dose that has the button.
+appId: com.ayoreni.app.dev
+---
+- runFlow: today.yaml
+- scrollUntilVisible:
+    element:
+      id: "today-mark-taken"
+    direction: DOWN
+    timeout: 40000
+    centerElement: true
+- takeScreenshot: "${SHOT}-before"
+- tapOn:
+    id: "today-mark-taken"
