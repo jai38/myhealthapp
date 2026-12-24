@@ -31,7 +31,7 @@ import type { S03Form } from './signinModel';
 import { DEFAULT_REGION, countryOf, deviceRegion } from './countries';
 import type { Region } from './countries';
 import { waitWords } from './signinModel';
-import { fieldDigits, maskMobile, parseMobile, splitE164 } from './phoneNumber';
+import { fieldDigits, maskMobile, splitE164, parseFieldNumber } from './phoneNumber';
 import type { PhoneNumber } from './phoneNumber';
 import { S01MobileNumber } from './S01MobileNumber';
 import type { S01Status } from './S01MobileNumber';
@@ -357,7 +357,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
   const fieldKey = `${region}:${phoneField}`;
   /** A01: ask the server again with the number that is typed. */
   const onS01CheckAgain = () => {
-    const phone = parseMobile(phoneField, region);
+    const phone = parseFieldNumber(phoneField, region);
     if (!phone || !terms) {
       setS01('idle');
       return;
@@ -368,7 +368,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
 
   /** S01 Continue: the number is checked now, not while typing. WhatsApp is always tried first. */
   const onS01Continue = () => {
-    const phone = parseMobile(phoneField, region);
+    const phone = parseFieldNumber(phoneField, region);
     if (!phone) {
       setS01('invalid');
       return;
@@ -379,7 +379,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
 
   /** S01 "Send Code by SMS": only offered after WhatsApp could not deliver to this number. */
   const onS01Sms = () => {
-    const phone = parseMobile(phoneField, region);
+    const phone = parseFieldNumber(phoneField, region);
     const offered = (noWhatsappHere && noWhatsappFor?.sms === true) || (s01 === 'unavailable' && outageSms);
     if (!phone || !terms || !offered) return;
     void sendCode(phone, 'SMS', 'S01');
@@ -690,7 +690,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
           region={region}
           phone={phoneField}
           onPhoneChange={(text) => {
-            const next = fieldDigits(text, region);
+            const next = fieldDigits(text, region, phoneField);
             if (next.region !== region) setRegion(next.region);
             setPhoneField(next.digits);
             // A sign-in outage is the server's: typing doesn't clear it, Check Again does.

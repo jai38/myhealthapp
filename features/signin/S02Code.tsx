@@ -3,7 +3,7 @@
 // Six boxes are drawn over one hidden input, so a screen reader hears one field.
 import { STACK_AT_FONT_SCALE, useFontScale } from '../../design/useFontScale';
 import { maxFontScaleFor } from '../../design/typography';
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { PrimaryButton } from '../../design/components/Glass';
 import { Icon } from '../../design/components/Foundations/Icon';
@@ -97,6 +97,17 @@ export function S02Code({
   const compact = useKeyboardOpen() && fontScale >= STACK_AT_FONT_SCALE;
   const { color: c } = useTheme();
   const input = useRef<TextInput>(null);
+  // T01-08: the box tapped to be corrected. Its digit is selected, and the next one typed replaces only it.
+  const [editing, setEditing] = useState<number | null>(null);
+  const editAt = editing !== null && editing < code.length ? editing : null;
+  const tapBox = (i: number) => {
+    setEditing(i < code.length ? i : null);
+    input.current?.focus();
+  };
+  const onType = (text: string) => {
+    onCodeChange(editAt === null ? codeFromTyped(text) : codeFromBoxEdit(code, text, editAt));
+    setEditing(null);
+  };
   const sendingNow = status.kind === 'sending';
   const busy = status.kind === 'verifying' || status.kind === 'verified' || sendingNow;
   const noWhatsapp = status.kind === 'noWhatsapp';
@@ -182,22 +193,25 @@ export function S02Code({
             style={styles.boxes}
           >
             {Array.from({ length: CODE_LENGTH }, (_, i) => (
-              <View
+              <Pressable
                 key={i}
                 testID={`s02-box-${i}`}
+                accessible={false}
+                disabled={busy}
+                onPress={() => tapBox(i)}
                 style={[
                   styles.box,
                   i === 3 ? styles.gap : null,
                   {
                     backgroundColor: c.bg.surface,
-                    borderColor: wrong ? c.text.error : i === digits.length && !busy ? c.action.blue : c.bg.divider,
+                    borderColor: i === editAt ? c.action.blue : wrong ? c.text.error : i === digits.length && !busy ? c.action.blue : c.bg.divider,
                   },
                 ]}
               >
                 <Text variant="title1" tabular style={{ color: c.text.primary }}>
                   {digits[i] ?? ''}
                 </Text>
-              </View>
+              </Pressable>
             ))}
             <TextInput
               maxFontSizeMultiplier={maxFontScaleFor('body')}
@@ -205,7 +219,8 @@ export function S02Code({
               testID="s02-code"
               accessibilityLabel={t('s02.title')}
               value={code}
-              onChangeText={(text) => onCodeChange(codeFromTyped(text))}
+              onChangeText={onType}
+              selection={editAt === null ? { start: code.length, end: code.length } : { start: editAt, end: editAt + 1 }}
               keyboardType="number-pad"
               textContentType="oneTimeCode"
               autoComplete="sms-otp"
@@ -318,6 +333,20 @@ export function codeFromTyped(text: string): string {
   const digits = text.replace(/\D/g, '');
   if (digits.length <= CODE_LENGTH) return digits;
   return codeFromPaste(text) ?? digits.slice(0, CODE_LENGTH);
+}
+
+/**
+ * A keystroke while box `index` is being corrected: the typed digit replaces that box only, wherever the platform
+ * put the caret. A deletion or a pasted message is read as usual.
+ */
+export function codeFromBoxEdit(code: string, text: string, index: number): string {
+  const digits = text.replace(/\D/g, '');
+  const extra = digits.length - code.length;
+  if (extra !== 0 && extra !== 1) return codeFromTyped(text);
+  let at = 0;
+  while (at < code.length && digits[at] === code[at]) at++;
+  const typed = digits[at];
+  return typed === undefined ? code : code.slice(0, index) + typed + code.slice(index + 1);
 }
 
 /** The text with `part` in bold (the phone number on the subtitle). */

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import Constants from 'expo-constants';
 import { Text } from '../../design/components';
@@ -35,6 +35,7 @@ export interface AccountContentProps {
 // The Profile tab (PR-01): the header, YOUR HEALTH, ACCOUNT, HELP & LEGAL and Sign Out.
 export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSignedOut }) => {
   const clearance = useTabBarClearance();
+  const scroller = useRef<ScrollView>(null);
   const router = useRouter();
   // Phase 12: on someone else's profile the header names them, and the account's own sign-in settings stay out of sight.
   const { isManaged, current, familyEnabled, managed } = useCurrentProfile();
@@ -99,7 +100,16 @@ export const AccountContent: React.FC<AccountContentProps> = ({ resetKey, onSign
 
   return (
     <>
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: clearance }]}>
+      <ScrollView
+        ref={scroller}
+        testID="account-scroll"
+        contentContainerStyle={[styles.content, { paddingBottom: clearance }]}
+        // T01-15: the sign-out question is drawn at the end of the page, so bring the end into view as it opens
+        // (and again when the unsent-updates warning makes it taller).
+        onContentSizeChange={() => {
+          if (isConfirmingSignOut) scroller.current?.scrollToEnd({ animated: true });
+        }}
+      >
         {session ? (
           <ProfileTabView
             initials={isManaged ? initialsOf(current?.name) : initialsOf(session.fullName ?? session.email)}

@@ -9,6 +9,7 @@ import { Text } from '../../design/components/Foundations/Text';
 import { radius, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
+import { rateLimitMessage } from '../signin/signinModel';
 import { BackBar, ErrorNote, HeroIcon, InfoNote, Lead, PillButton, SigninLayout, StepLabel, Title } from '../signin/SigninParts';
 
 export type VerifyStatus = 'idle' | 'sending' | 'failed' | 'noInternet' | 'rateLimited' | 'unavailable';
@@ -18,6 +19,7 @@ export function VerifyCurrent({
   masked,
   status,
   noLockTip,
+  rateLimitText,
   expired = false,
   onSend,
   onDontHave,
@@ -27,6 +29,8 @@ export function VerifyCurrent({
   status: VerifyStatus;
   /** The phone has no screen lock, so C0 was skipped (P01 §2). */
   noLockTip: boolean;
+  /** What the server said about a rate limit, with its real wait. */
+  rateLimitText?: string;
   /** The earlier attempt timed out; nothing changed. */
   expired?: boolean;
   onSend: () => void;
@@ -63,7 +67,7 @@ export function VerifyCurrent({
       {expired ? <InfoNote testID="cn-expired" body={t('cn.expired')} /> : null}
       {status === 'failed' ? <ErrorNote testID="cn-failed" body={t('cn.failed')} /> : null}
       {status === 'noInternet' ? <ErrorNote testID="cn-no-internet" body={t('s01.noInternet')} /> : null}
-      {status === 'rateLimited' ? <ErrorNote testID="cn-rate-limited" body={t('s01.rateLimited')} /> : null}
+      {status === 'rateLimited' ? <ErrorNote testID="cn-rate-limited" body={rateLimitText ?? rateLimitMessage()} /> : null}
       {status === 'unavailable' ? <InfoNote testID="cn-unavailable" body={t('cn.unavailable')} /> : null}
     </SigninLayout>
   );

@@ -55,9 +55,12 @@ function withStickyHeaders(children: React.ReactNode, sticky: unknown): React.Re
   });
 }
 
-export const ScrollView = React.forwardRef<unknown, AnyProps>(({ refreshControl, stickyHeaderIndices, ...props }, ref) =>
-  React.createElement('RCTScrollView', { ...props, stickyHeaderIndices, ref }, refreshControl as React.ReactNode, withStickyHeaders(props.children as React.ReactNode, stickyHeaderIndices)),
-);
+/** A test sets globalThis.__rnScrollToEnd to hear a ScrollView's scrollToEnd (the stand-in has no layout). */
+export const ScrollView = React.forwardRef<unknown, AnyProps>(({ refreshControl, stickyHeaderIndices, ...props }, ref) => {
+  const scrollToEnd = (globalThis as { __rnScrollToEnd?: () => void }).__rnScrollToEnd;
+  if (scrollToEnd && ref && typeof ref === 'object') (ref as { current: unknown }).current = { scrollToEnd };
+  return React.createElement('RCTScrollView', { ...props, stickyHeaderIndices, ref: scrollToEnd ? undefined : ref }, refreshControl as React.ReactNode, withStickyHeaders(props.children as React.ReactNode, stickyHeaderIndices));
+});
 ScrollView.displayName = 'ScrollView';
 
 export function Modal({ visible = true, children, ...props }: AnyProps & { visible?: boolean }) {

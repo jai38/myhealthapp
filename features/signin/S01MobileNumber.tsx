@@ -1,7 +1,7 @@
 // S01 Mobile Number (LOCKED 2026-11-16, WhatsApp update LOCKED 2026-11-21; screens.md).
 // A view: the flow container owns the number, the box and the status.
 import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GlassCard, PrimaryButton } from '../../design/components/Glass';
 import { Text } from '../../design/components/Foundations/Text';
 import { space } from '../../design/tokens';
@@ -20,6 +20,9 @@ import { waitWords } from './signinModel';
 import type { LegalDocumentId } from '../legal/LegalPrivacyView';
 
 export type S01Status = 'idle' | 'sending' | 'invalid' | 'noInternet' | 'rateLimited' | 'unavailable' | 'countryUnsupported' | 'noWhatsapp' | 'failed';
+
+/** Below this window height (dp) the illustration is left out, so Continue stays on screen (T01-14). */
+export const ILLUSTRATION_MIN_HEIGHT = 820;
 
 export interface S01Props {
   /** What the server said about a rate limit, with its real wait (T3-15). */
@@ -67,6 +70,7 @@ export function S01MobileNumber({
   const { color: c } = useTheme();
   const [legal, setLegal] = useState<LegalDocumentId | null>(legalDoc ?? null);
   const keyboardOpen = useKeyboardOpen();
+  const { height } = useWindowDimensions();
   const sending = status === 'sending';
   const outage = status === 'unavailable';
   const showSms = (status === 'noWhatsapp' || outage) && smsOffered;
@@ -97,7 +101,7 @@ export function S01MobileNumber({
     >
       {notice}
       <BrandBlock tagline={t('s01.tagline')} compact={keyboardOpen} />
-      {keyboardOpen ? null : <S01Illustration />}
+      {keyboardOpen || height < ILLUSTRATION_MIN_HEIGHT ? null : <S01Illustration />}
       {keyboardOpen ? null : (
         <View style={styles.heading} testID="s01-heading">
           <Text variant="display" align="center" style={{ color: c.text.primary }}>
@@ -126,7 +130,7 @@ export function S01MobileNumber({
           keyboardType="phone-pad"
           textContentType="telephoneNumber"
           autoComplete="tel"
-          maxLength={20}
+          maxLength={40}
           editable={!sending}
           error={status === 'invalid' ? invalidText : null}
           leading={<DialCodeChip testID="s01-country" codeTestID="s01-country-code" region={region} />}

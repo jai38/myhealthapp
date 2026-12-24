@@ -344,6 +344,8 @@ export const en = {
   's03.errorDob': 'Please enter your date of birth.',
   's03.errorGender': 'Please choose an option.',
   's03.errorEmail': 'Enter a valid email address, or leave it empty.',
+  's03.stillNeeded': 'Still needed: {fields}',
+  's03.missingConsent': 'your consent',
   's03.errorConsent': 'Please agree so we can keep your health information.',
   'a04.title': 'Ayoreni is for adults for now',
   'a04.body': 'You need to be 18 or older to create an account.',

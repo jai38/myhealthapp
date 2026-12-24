@@ -40,23 +40,28 @@ export function isValidMobile(input: string, region: Region): boolean {
   return parseMobile(input, region) !== null;
 }
 
+/** Room for an over-long entry: it is shown whole and refused on Continue, never cut to a different, valid number. */
+const FIELD_MAX_DIGITS = 15;
+
 /**
  * The field's digits as the user types or pastes: only digits, a pasted "+44…" or leading 0
- * removed, at most as many as a number can have. Never judges the number (S01 v1.1: checked on
- * Continue, not while typing).
+ * removed. Never judges the number (S01 v1.1: checked on Continue, not while typing) and never
+ * shortens it to fit (T01-05). `previous` is what the field held: a bare "91" is read as the
+ * country code only in pasted text, never when one more digit is typed.
  */
-export function fieldDigits(input: string, region: Region): { region: Region; digits: string } {
+export function fieldDigits(input: string, region: Region, previous?: string): { region: Region; digits: string } {
   const text = input ?? '';
   if (region === 'IN') {
     // India first (T3-09, T3-10): "+91 0…", "0091 …", "(+91) …" are one number, and nothing switches the country.
-    const clean = normalizeIndianMobile(text);
-    if (clean) return { region, digits: clean };
     let n = text.replace(/\D/g, '');
-    if (/^\s*\(?\+\s*91/.test(text)) n = n.slice(2);
-    // An 11th digit typed by mistake is ignored, not read as a "91" prefix.
-    else if (n.length >= 12 && n.startsWith('91')) n = n.slice(2);
+    const plus = /^\s*\(?\+\s*91/.test(text);
+    const typed = previous !== undefined && n.length === previous.length + 1;
+    const extraTyped = typed && !plus && n.length >= 12 && n.startsWith('91');
+    const clean = extraTyped ? null : normalizeIndianMobile(text);
+    if (clean) return { region, digits: clean };
+    if (plus || (!extraTyped && n.length >= 12 && n.startsWith('91'))) n = n.slice(2);
     if (n.length > 10 && n.startsWith('0')) n = n.slice(1);
-    return { region, digits: n.slice(0, 10) };
+    return { region, digits: n.slice(0, FIELD_MAX_DIGITS) };
   }
   const pasted = regionFromInternational(text);
   const target = pasted ?? region;
@@ -70,11 +75,17 @@ export function fieldDigits(input: string, region: Region): { region: Region; di
     if (clean) return { region: target, digits: clean };
     if (d.length > 10 && d.startsWith('91')) d = d.slice(2);
     if (d.length > 10 && d.startsWith('0')) d = d.slice(1);
-    return { region: target, digits: d.slice(0, 10) };
+    return { region: target, digits: d.slice(0, FIELD_MAX_DIGITS) };
   } else if (d.startsWith('0')) {
     d = d.slice(1);
   }
-  return { region: target, digits: d.slice(0, target === 'IN' ? 10 : 12) };
+  return { region: target, digits: d.slice(0, FIELD_MAX_DIGITS) };
+}
+
+/** The number in the field, ready to send, or null. On +91 it must be exactly 10 digits (T01-05). */
+export function parseFieldNumber(digits: string, region: Region): PhoneNumber | null {
+  if (region === 'IN' && digits.length > 10) return null;
+  return parseMobile(digits, region);
 }
 
 /** The number as the field shows it: "98765 43210", "7911 123456". */

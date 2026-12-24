@@ -1,5 +1,6 @@
 // S03 Create Your Account (LOCKED 2026-11-16; screens.md). A view: the flow container owns
-// the form, the status and the PUT /auth/account call. Errors show only after Continue.
+// the form, the status and the PUT /auth/account call. Continue stays tappable: a tap with something missing sends
+// nothing and points at it (T01-09).
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
@@ -11,7 +12,7 @@ import { radius, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { StringKey } from '../../design/strings';
-import { canContinueS03, validateS03 } from './signinModel';
+import { validateS03 } from './signinModel';
 import { maskMobile } from './phoneNumber';
 import type { Region } from './countries';
 import { genderFromChoice, genderToChoice, isOtherGender, otherGenderFor, OTHER_CHOICE, type GenderChoice, type S03Field, type S03Form } from './signinModel';
@@ -42,6 +43,15 @@ const GENDERS: { value: GenderChoice; label: StringKey }[] = [
   { value: OTHER_CHOICE, label: 's03.genderOther' },
   { value: 'PREFER_NOT_TO_SAY', label: 's03.genderNone' },
 ];
+
+/** How each field is named in the "Still needed" line by the button, in screen order. */
+const MISSING: Record<S03Field, StringKey> = {
+  fullName: 's03.fullName',
+  dateOfBirth: 's03.dob',
+  gender: 's03.gender',
+  email: 's03.email',
+  healthDataConsent: 's03.missingConsent',
+};
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
@@ -86,12 +96,12 @@ export function S03CreateAccount({ region = 'IN', phone, form, onChange, showErr
   const [touched, setTouched] = useState<Partial<Record<S03Field, boolean>>>({});
   const touch = (f: S03Field) => setTouched((cur) => (cur[f] ? cur : { ...cur, [f]: true }));
   const [draftDob, setDraftDob] = useState(form.dateOfBirth ?? { year: today.year - 30, month: 1, day: 1 });
-  // Continue is off until the form is valid. A field's message appears once it has been touched (name and email when
+  // A field's message appears once it has been touched (name and email when
   // the person leaves them, date of birth after the wheel), or for everything after a Continue (showErrors).
   const allErrors = validateS03(form, today);
   const errors: Partial<Record<S03Field, StringKey>> = {};
   for (const f of Object.keys(allErrors) as S03Field[]) if (showErrors || touched[f]) errors[f] = allErrors[f];
-  const valid = canContinueS03(form, today);
+  const missing = (Object.keys(MISSING) as S03Field[]).filter((f) => allErrors[f]).map((f) => t(MISSING[f]));
   const err = (f: S03Field) => (errors[f] ? t(errors[f]!) : null);
   const saving = status === 'saving';
   const dob = form.dateOfBirth;
@@ -100,12 +110,15 @@ export function S03CreateAccount({ region = 'IN', phone, form, onChange, showErr
     <SigninLayout
       testID="s03"
       footer={
-        <PrimaryButton
-          testID="s03-continue"
-          label={saving ? t('s03.saving') : t('s03.continue')}
-          onPress={onContinue}
-          disabled={saving || !valid}
-        />
+        <>
+          {showErrors && missing.length > 0 ? <FieldError testID="s03-missing" message={t('s03.stillNeeded', { fields: missing.join(', ') })} /> : null}
+          <PrimaryButton
+            testID="s03-continue"
+            label={saving ? t('s03.saving') : t('s03.continue')}
+            onPress={onContinue}
+            disabled={saving}
+          />
+        </>
       }
     >
       <StepBar step={1} of={2} testID="s03-step" />

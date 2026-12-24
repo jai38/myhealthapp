@@ -9,6 +9,7 @@ import { Toast } from '../../design/components/Feedback/Toast';
 import { radius, space } from '../../design/tokens';
 import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
+import { rateLimitMessage } from '../signin/signinModel';
 import { canContinueS01 } from '../signin/signinModel';
 import { DialCodeChip } from '../signin/DialCodeChip';
 import { countryName, countryShortName, dialCode } from '../signin/countries';
@@ -40,6 +41,8 @@ export interface NumberEntryProps {
   phone: string;
   onPhoneChange: (text: string) => void;
   status: NumberStatus;
+  /** What the server said about a rate limit, with its real wait. */
+  rateLimitText?: string;
   smsOffered?: boolean;
   sendingBy?: 'WHATSAPP' | 'SMS';
   /** The main button; "Send Code" unless the flow says otherwise (R2: Verify). */
@@ -83,7 +86,7 @@ export function NumberEntry(p: NumberEntryProps) {
           keyboardType="phone-pad"
           textContentType="telephoneNumber"
           autoComplete="tel"
-          maxLength={20}
+          maxLength={40}
           editable={!sending}
           error={error}
           leading={<DialCodeChip testID={`${p.testID}-country`} region={p.region} />}
@@ -100,7 +103,7 @@ export function NumberEntry(p: NumberEntryProps) {
         ) : null}
         {p.status === 'rateLimited' ? (
           <View style={styles.note}>
-            <ErrorNote testID={`${p.testID}-rate-limited`} body={t('s01.rateLimited')} />
+            <ErrorNote testID={`${p.testID}-rate-limited`} body={p.rateLimitText ?? rateLimitMessage()} />
           </View>
         ) : null}
         {p.status === 'countryUnsupported' ? (

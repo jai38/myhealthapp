@@ -4,10 +4,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppHeader } from '../../design/components/Glass/AppHeader';
 import { Text } from '../../design/components/Foundations/Text';
 import { layout, space } from '../../design/tokens';
-import { shouldShowOfflineBanner } from '../../services/network/connectivity';
-import { useConnectivity } from '../../services/network/useConnectivity';
 import { HeaderSwitcher } from '../family/HeaderSwitcher';
 import { TodayBell } from '../notificationCentre/TodayBell';
+import { useOfflineBannerShown } from '../system/ConnectivityBanner';
 
 export interface ScreenHeaderProps {
   title: string;
@@ -23,8 +22,7 @@ export interface ScreenHeaderProps {
 /** The status-bar space a screen's own header must leave: none while the offline banner covers it. */
 export function useHeaderTopInset(): number {
   const insets = useSafeAreaInsets();
-  const { status } = useConnectivity();
-  return shouldShowOfflineBanner(status) ? 0 : insets.top;
+  return useOfflineBannerShown() ? 0 : insets.top;
 }
 
 // Shared header for every tab, and the only place a tab screen pads the status bar (the Screen under it
