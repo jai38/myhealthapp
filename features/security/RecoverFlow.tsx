@@ -19,8 +19,8 @@ import { A02Enter } from '../signin/SecurityScreens';
 import { S02Code } from '../signin/S02Code';
 import { DEFAULT_REGION } from '../signin/countries';
 import type { Region } from '../signin/countries';
-import { fieldDigits, maskMobile, parseMobile } from '../signin/phoneNumber';
-import { CODE_LENGTH, codeFromPaste, formatRecoveryCode } from '../signin/signinModel';
+import { fieldDigits, maskMobile, parseFieldNumber } from '../signin/phoneNumber';
+import { CODE_LENGTH, codeFromPaste, formatRecoveryCode, rateLimitMessage } from '../signin/signinModel';
 import { PillButton } from '../signin/SigninParts';
 import { MoveConfirm, NumberEntry } from './NumberViews';
 import type { NumberStatus } from './NumberViews';
@@ -103,6 +103,7 @@ export function RecoverFlow({ oldPhone, onBack, onCreateNew, onMoved, deps: over
   const [phoneField, setPhoneField] = useState('');
   const [numberStatus, setNumberStatus] = useState<NumberStatus>('idle');
   const [sendingBy, setSendingBy] = useState<OtpChannel>('WHATSAPP');
+  const [rateLimitText, setRateLimitText] = useState<string | undefined>(undefined);
   const [noWhatsappSms, setNoWhatsappSms] = useState<{ key: string; sms: boolean } | null>(null);
   const [newPhone, setNewPhone] = useState<{ region: Region; national: string; e164: string } | null>(null);
   const [moving, setMoving] = useState(false);
@@ -141,7 +142,7 @@ export function RecoverFlow({ oldPhone, onBack, onCreateNew, onMoved, deps: over
   const sendNew = useCallback(
     async (channel: OtpChannel, from: 'new' | 'code', target?: { region: Region; national: string; e164: string }) => {
       const dep = d.current;
-      const parsed = target ?? parseMobile(phoneField, region);
+      const parsed = target ?? parseFieldNumber(phoneField, region);
       if (!parsed) {
         setNumberStatus('invalid');
         return;
@@ -171,6 +172,7 @@ export function RecoverFlow({ oldPhone, onBack, onCreateNew, onMoved, deps: over
         }
         if (from === 'code' && err?.code !== 'SAME_NUMBER' && err?.code !== 'PHONE_IN_USE') otp.onSendError(e);
         else {
+          if (err?.code === 'RATE_LIMITED') setRateLimitText(rateLimitMessage(err.details));
           setNumberStatus(numberStatusOf(e));
           if (from === 'code') setStep('new');
         }
@@ -268,11 +270,12 @@ export function RecoverFlow({ oldPhone, onBack, onCreateNew, onMoved, deps: over
           region={region}
           phone={phoneField}
           onPhoneChange={(text) => {
-            const next = fieldDigits(text, region);
+            const next = fieldDigits(text, region, phoneField);
             if (next.region !== region) setRegion(next.region);
             setPhoneField(next.digits);
             if (numberStatus !== 'sending') setNumberStatus('idle');
           }}
+          rateLimitText={rateLimitText}
           status={noWhatsappHere && numberStatus === 'idle' ? 'noWhatsapp' : numberStatus}
           smsOffered={noWhatsappHere && noWhatsappSms?.sms === true}
           sendingBy={sendingBy}

@@ -11,13 +11,14 @@
 import type { DoseDisplayState } from '../../design/status';
 import { t } from '../../design/strings';
 import type { StringKey } from '../../design/strings';
-import type { Dose, IntakeBody, SkipReason, Today, TodayCompact } from '../../services/medicines/medicine-types';
+import type { Dose, IntakeBody, IntakeEntry, IntakePatch, SkipReason, Today, TodayCompact } from '../../services/medicines/medicine-types';
 import { clock, hhmmInZone, shownDoseTime } from '../medicines/medicineFormat';
 import type { QueuedDose } from '../../services/offline/dose-queue';
 
-export type DayPart = 'morning' | 'afternoon' | 'evening';
+export type DayPart = 'night' | 'morning' | 'afternoon' | 'evening';
 
 export const DAY_PART_TITLE: Record<DayPart, StringKey> = {
+  night: 'today.night',
   morning: 'today.morning',
   afternoon: 'today.afternoon',
   evening: 'today.evening',
@@ -77,6 +78,41 @@ export function canOpenDoseUpdate(d: Dose): boolean {
   return (d.status === 'DUE_NOW' || d.status === 'NOT_CONFIRMED') && d.entry === null;
 }
 
+/** T03-01: a dose already answered can be changed by the person (Taken, Skipped or Missed). */
+export function canChangeDose(d: Dose): boolean {
+  return d.entry != null && (d.status === 'TAKEN' || d.status === 'SKIPPED' || d.status === 'MISSED');
+}
+
+/** T02-07: an Upcoming dose still outside the early window. It can't be recorded yet. */
+export function notDueYet(d: Dose, nowMs: number): boolean {
+  return d.status === 'UPCOMING' && d.entry === null && !canRecordEarly(d, nowMs);
+}
+
+/** The sheet's answer when it opens on a recorded dose: what was recorded, never a guess. */
+export function draftForDose(d: Dose): DoseUpdateDraft {
+  const e = d.entry;
+  if (!e) return EMPTY_DRAFT;
+  if (e.status === 'skipped') return { ...EMPTY_DRAFT, choice: 'skipped', reason: e.skipReason };
+  if (e.status === 'missed') return { ...EMPTY_DRAFT, choice: 'missed' };
+  const at = e.actualAt ? new Date(e.actualAt) : null;
+  if (!at || at.getTime() === Date.parse(d.scheduledAt)) return { ...EMPTY_DRAFT, choice: 'took' };
+  return { ...EMPTY_DRAFT, choice: 'took', when: 'other', otherTime: at };
+}
+
+/** The `PATCH /intakes/:id` body for a change: the same answer, without the dose's name. */
+export function patchFrom(body: IntakeBody): IntakePatch {
+  return { status: body.status, ...(body.actualAt ? { actualAt: body.actualAt } : {}), ...(body.skipReason ? { skipReason: body.skipReason } : {}) };
+}
+
+/** The patch that puts an entry back as it was (Undo of a change). */
+export function restorePatch(e: Pick<IntakeEntry, 'status' | 'actualAt' | 'skipReason'>): IntakePatch {
+  return {
+    status: e.status,
+    ...(e.status === 'taken' && e.actualAt ? { actualAt: e.actualAt } : {}),
+    ...(e.status === 'skipped' && e.skipReason ? { skipReason: e.skipReason } : {}),
+  };
+}
+
 /**
  * DA-11: how long before its time an Upcoming dose can be recorded (taken early, or skipped on purpose).
  * Two hours, as the devil's-advocate review suggested; the clinician sets the final window.
@@ -96,7 +132,7 @@ export function canRecordEarly(d: Dose, nowMs: number): boolean {
 
 /** The body for Mark as Taken: the dose, and no time, so the server logs now. */
 export function markTakenBody(d: Dose): IntakeBody {
-  return { status: 'taken', scheduledDate: d.scheduledDate, scheduledTime: d.scheduledTime };
+  return { status: 'taken', scheduledDate: d.scheduledDate, scheduledTime: d.scheduledTime, scheduledAt: d.scheduledAt };
 }
 
 /** The hero and ring numbers, worked out again from the doses after one changed (the server's rules). */
@@ -199,7 +235,7 @@ export function heroModel(state: TodayScreenState, today: Today | null): HeroMod
   };
 }
 
-const partOf = (hour: number): DayPart => (hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening');
+const partOf = (hour: number): Today['groups'][number]['group'] => (hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening');
 
 /**
  * Morning, Afternoon and Evening as the server grouped them. Empty groups are left out. When a dose's zone differs from
@@ -207,9 +243,17 @@ const partOf = (hour: number): DayPart => (hour < 12 ? 'morning' : hour < 17 ? '
  * the row shows, with the same boundaries (api.md: before 12:00, 12:00-16:59, from 17:00). Display only.
  */
 export function dayGroups(today: Today): { part: DayPart; doses: Dose[]; taken: number }[] {
-  return groupsAsShown(today)
+  return withNight(groupsAsShown(today), today.timeZone)
     .filter((g) => g.doses.length > 0)
     .map((g) => ({ part: g.group, doses: g.doses, taken: g.doses.filter((d) => d.status === 'TAKEN').length }));
+}
+
+/** T02-06: a dose shown before 5 AM is not "Morning": it goes under Night, first on the list. Display only. */
+function withNight(groups: Today['groups'], timeZone: string): { group: DayPart; doses: Dose[] }[] {
+  const small = (d: Dose) => Number(hhmmInZone(Date.parse(d.scheduledAt), timeZone).slice(0, 2)) < 5;
+  const night = groups.flatMap((g) => (g.group === 'morning' ? g.doses.filter(small) : []));
+  if (night.length === 0) return groups;
+  return [{ group: 'night', doses: night }, ...groups.map((g) => (g.group === 'morning' ? { ...g, doses: g.doses.filter((d) => !small(d)) } : g))];
 }
 
 function groupsAsShown(today: Today): Today['groups'] {
@@ -217,7 +261,7 @@ function groupsAsShown(today: Today): Today['groups'] {
   if (!doses.some((d) => shownDoseTime(d, today.timeZone).differs)) return today.groups;
   const due = [...doses].sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
   const partFor = (d: Dose) => partOf(Number(hhmmInZone(Date.parse(d.scheduledAt), today.timeZone).slice(0, 2)));
-  return (['morning', 'afternoon', 'evening'] as DayPart[]).map((group) => ({ group, doses: due.filter((d) => partFor(d) === group) }));
+  return (['morning', 'afternoon', 'evening'] as const).map((group) => ({ group, doses: due.filter((d) => partFor(d) === group) }));
 }
 
 /**
@@ -283,11 +327,12 @@ export function latestTakenTime(nowMs: number): Date {
  */
 export function buildDoseUpdate(draft: DoseUpdateDraft, dose: Dose, nowMs: number): IntakeBody | null {
   if (!canSave(draft)) return null;
-  const named = { scheduledDate: dose.scheduledDate, scheduledTime: dose.scheduledTime };
+  if (notDueYet(dose, nowMs)) return null; // T02-07
+  const named = { scheduledDate: dose.scheduledDate, scheduledTime: dose.scheduledTime, scheduledAt: dose.scheduledAt };
   // DA-11: an Upcoming dose recorded early. Taken is logged at the time of the tap (now), never the scheduled time,
   // which is still ahead; a dose not yet due can't be Missed.
-  if (dose.status === 'UPCOMING') {
-    if (draft.choice === 'took') return { status: 'taken', ...named, actualAt: new Date(nowMs).toISOString() };
+  if (isAhead(dose, nowMs)) {
+    if (draft.choice === 'took') return { status: 'taken', ...named, actualAt: dose.entry?.actualAt ?? new Date(nowMs).toISOString() };
     if (draft.choice === 'skipped') return draft.reason ? { status: 'skipped', ...named, skipReason: draft.reason } : { status: 'skipped', ...named };
     return null;
   }
@@ -299,7 +344,7 @@ export function buildDoseUpdate(draft: DoseUpdateDraft, dose: Dose, nowMs: numbe
           : draft.when === 'scheduled'
             ? Date.parse(dose.scheduledAt)
             : (draft.otherTime as Date).getTime();
-      if (Number.isNaN(chosenMs) || chosenMs > nowMs) return null;
+      if (Number.isNaN(chosenMs) || chosenMs > nowMs || tooEarly(chosenMs, dose)) return null;
       return { status: 'taken', ...named, actualAt: new Date(chosenMs).toISOString() };
     }
     case 'skipped':
@@ -309,6 +354,16 @@ export function buildDoseUpdate(draft: DoseUpdateDraft, dose: Dose, nowMs: numbe
     default:
       return null;
   }
+}
+
+/** T03-13: the server refuses a taken time more than the early window before the dose. */
+export function tooEarly(takenMs: number, dose: Pick<Dose, 'scheduledAt'>): boolean {
+  return takenMs < Date.parse(dose.scheduledAt) - EARLY_RECORD_WINDOW_MS;
+}
+
+/** True while the dose's time is still to come: recorded early or about to be, so no "As scheduled" time and no Missed. */
+export function isAhead(dose: Dose, nowMs: number): boolean {
+  return dose.status === 'UPCOMING' || (dose.entry != null && Date.parse(dose.scheduledAt) > nowMs);
 }
 
 // ---- Greeting ----------------------------------------------------------------------------------

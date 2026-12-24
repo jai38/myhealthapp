@@ -404,6 +404,16 @@ class AuthService {
     await this.saveSession({ ...current, phone });
   }
 
+  /**
+   * T01-23: the server says the details are not finished (403 ACCOUNT_INCOMPLETE; an email sign-in on dev too). The
+   * sign-up flow opens at "Create Your Account"; nothing is signed out.
+   */
+  async markProfileIncomplete(): Promise<void> {
+    const current = this.currentSession;
+    if (!current || current.onboarding === 'pending') return;
+    await this.saveSession({ ...current, profileComplete: false, onboarding: 'pending' });
+  }
+
   /** Phase 5: S03 is done, so the account may use the health-data routes. */
   async markProfileComplete(fullName?: string): Promise<void> {
     const current = this.currentSession;

@@ -16,11 +16,11 @@ import { useTheme } from '../../design/theme';
 import { t } from '../../design/strings';
 import type { Dose, IntakeBody, SkipReason } from '../../services/medicines/medicine-types';
 import { clock, shownDoseTime } from '../medicines/medicineFormat';
-import { EMPTY_DRAFT, SKIP_REASONS, buildDoseUpdate, canSave, latestTakenTime, medicineFormFor } from './todayModel';
+import { EMPTY_DRAFT, SKIP_REASONS, buildDoseUpdate, draftForDose, isAhead, tooEarly, canSave, latestTakenTime, medicineFormFor } from './todayModel';
 import type { DoseChoice, DoseUpdateDraft, TakenWhen } from './todayModel';
 
 export interface DoseUpdateSheetProps {
-  /** The dose to update, or null when the sheet is closed. Only canOpenDoseUpdate or canRecordEarly doses. */
+  /** The dose to update, or null when the sheet is closed. Only canOpenDoseUpdate, canRecordEarly or canChangeDose doses. */
   dose: Dose | null;
   nowMs: number;
   offline: boolean;
@@ -118,7 +118,7 @@ export function DoseUpdateSheet({
 
   // A new dose starts from an empty answer.
   useEffect(() => {
-    setDraft({ ...EMPTY_DRAFT, ...(initialDraft ?? {}) });
+    setDraft({ ...(dose ? draftForDose(dose) : EMPTY_DRAFT), ...(initialDraft ?? {}) });
     setSaving(false);
     setFailed(false);
     // Only a new dose resets the answer.
@@ -135,7 +135,7 @@ export function DoseUpdateSheet({
   const strength = (dose.strength ?? '').trim();
   const supplement = dose.kind === 'supplement';
   // DA-11: an Upcoming dose recorded early: taken now or skipped; no "As scheduled" time (it is still ahead), no Missed.
-  const early = dose.status === 'UPCOMING';
+  const early = isAhead(dose, nowMs);
 
   const choose = (choice: DoseChoice) => {
     setFailed(false);
@@ -154,6 +154,8 @@ export function DoseUpdateSheet({
   const ready = canSave(draft) && buildDoseUpdate(draft, dose, nowMs) !== null && !saving;
   // T3-29: a time after the phone's clock can't be saved; say so instead of a silent, disabled Save.
   const clockBehind = draft.choice === 'took' && canSave(draft) && buildDoseUpdate(draft, dose, nowMs) === null;
+  // The wheel can't know the early window, so a time before it is said, not just refused.
+  const beforeWindow = draft.choice === 'took' && draft.when === 'other' && draft.otherTime !== null && tooEarly(draft.otherTime.getTime(), dose);
   const save = async () => {
     const request = buildDoseUpdate(draft, dose, nowMs);
     if (!request) return;
@@ -184,7 +186,7 @@ export function DoseUpdateSheet({
       <View style={styles.body}>
         {clockBehind ? (
           <Text variant="callout" style={{ color: c.text.error }} testID="dose-update-clock" accessibilityRole="alert">
-            {t('doseUpdate.timeAhead')}
+            {t(beforeWindow ? 'doseUpdate.tooEarly' : 'doseUpdate.timeAhead')}
           </Text>
         ) : null}
         <GlassCard testID="dose-update-medicine">

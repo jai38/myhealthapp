@@ -1,6 +1,9 @@
 // M02 container: loads one course, runs Pause, Resume, Stop, Complete, Extend, Edit Details, Log a
 // Dose and Delete, and sends Edit Schedule, New course and Record Another Dose to their routes.
 // Every change is one explicit tap on a button; none is made by loading, reading or a notification.
+import { DoseUpdateSheet } from '../today/DoseUpdateSheet';
+import { clockIn, patchFrom, restorePatch } from '../today/todayModel';
+import type { Dose, IntakeBody, IntakePatch } from '../../services/medicines/medicine-types';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { UndoToast } from '../../design/components/Actions/UndoToast';
@@ -40,10 +43,10 @@ export function useDetailNav(): DetailNav {
 
 type Api = Pick<
   MedicinesApi,
-  'getCourse' | 'editSchedule' | 'setReminders' | 'editDetails' | 'pause' | 'resume' | 'stop' | 'complete' | 'extend' | 'deleteCourse' | 'recordIntake' | 'deleteIntake' | 'listIntakes'
+  'getCourse' | 'editSchedule' | 'setReminders' | 'editDetails' | 'pause' | 'resume' | 'stop' | 'complete' | 'extend' | 'deleteCourse' | 'recordIntake' | 'updateIntake' | 'deleteIntake' | 'listIntakes'
 >;
 
-type Toasted = { message: string; undoEntryId?: string };
+type Toasted = { message: string; undoEntryId?: string; restore?: () => Promise<void> };
 
 export function MedicineDetailContainer({
   id,
@@ -63,11 +66,12 @@ export function MedicineDetailContainer({
   initialSheet?: DetailSheet | null;
   initialMenu?: boolean;
 }) {
-  const offline = useConnectivity().status === 'offline';
   const timeZone = deviceTimeZone();
   const [load, setLoad] = useState<DetailLoad>('loading');
   const [course, setCourse] = useState<CourseDetail | null>(null);
   const [more, setMore] = useState<IntakeEntry[]>([]);
+  const [changing, setChanging] = useState<Dose | null>(null);
+  const offline = useConnectivity().status === 'offline';
   const [loadingMore, setLoadingMore] = useState(false);
   const [sheet, setSheet] = useState<DetailSheet | null>(initialSheet);
   const [working, setWorking] = useState(false);
@@ -188,6 +192,24 @@ export function MedicineDetailContainer({
         return unhandled;
       }
     }
+  };
+
+  // T03-01: a recorded dose is changed only by the person's own Save here. Throws when not saved, so the sheet
+  // offers Retry.
+  const onSaveChange = async (dose: Dose, body: IntakeBody) => {
+    const entry = dose.entry;
+    if (!entry) return;
+    const change = async (patch: IntakePatch) => {
+      const res = await api.updateIntake(entry.id, patch);
+      setMore((m) => m.map((e) => (e.id === res.entry.id ? res.entry : e)));
+      await fetchCourse();
+    };
+    await change(patchFrom(body));
+    setChanging(null);
+    setToast({
+      message: t('doseUpdate.saved', { name: dose.nameAsWritten || t('today.unknownMedicine') }),
+      restore: () => change(restorePatch(entry)),
+    });
   };
 
   const doEdit = (body: EditDetailsBody) =>
@@ -323,20 +345,28 @@ export function MedicineDetailContainer({
             await fetchCourse();
           })
         }
+        onChangeDose={setChanging}
         onViewReaction={() => nav.viewReaction(course?.reactionDetails.length === 1 ? course.reactionDetails[0]!.allergyId : undefined)}
       />
       {sheetsProps ? <DetailSheets {...sheetsProps} /> : null}
-      {toast?.undoEntryId ? (
+      <DoseUpdateSheet
+        dose={changing}
+        nowMs={now()}
+        offline={offline}
+        formatTime={clockIn(timeZone)}
+        zone={timeZone}
+        onClose={() => setChanging(null)}
+        onSave={onSaveChange}
+      />
+      {toast?.undoEntryId || toast?.restore ? (
         <UndoToast
           testID="med-detail-toast"
           visible
           message={toast.message}
           onUndo={() => {
-            const entryId = toast.undoEntryId as string;
+            const { undoEntryId, restore } = toast;
             setToast(null);
-            void api
-              .deleteIntake(entryId)
-              .then(() => fetchCourse())
+            void (restore ? restore() : api.deleteIntake(undoEntryId as string).then(() => fetchCourse()))
               .then(() => setToast({ message: t('med.detail.doseUndone') }))
               .catch(() => setFailed(true));
           }}

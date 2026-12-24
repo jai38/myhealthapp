@@ -18,8 +18,8 @@ import { A02Enter, A02Show } from '../signin/SecurityScreens';
 import { S02Code } from '../signin/S02Code';
 import { DEFAULT_REGION } from '../signin/countries';
 import type { Region } from '../signin/countries';
-import { fieldDigits, formatInternational, maskMobile, parseMobile, splitE164 } from '../signin/phoneNumber';
-import { CODE_LENGTH, codeFromPaste, formatRecoveryCode } from '../signin/signinModel';
+import { fieldDigits, formatInternational, maskMobile, splitE164, parseFieldNumber } from '../signin/phoneNumber';
+import { CODE_LENGTH, codeFromPaste, formatRecoveryCode, rateLimitMessage } from '../signin/signinModel';
 import { deviceRecheck } from './PrivacySecurityFlow';
 import type { RecheckResult } from './PrivacySecurityFlow';
 import { CantChange, MoveConfirm, NumberEntry } from './NumberViews';
@@ -114,6 +114,7 @@ export function ChangeNumberFlow({ deps: overrides, onExit }: ChangeNumberFlowPr
   const [phoneField, setPhoneField] = useState('');
   const [numberStatus, setNumberStatus] = useState<NumberStatus>('idle');
   const [sendingBy, setSendingBy] = useState<OtpChannel>('WHATSAPP');
+  const [rateLimitText, setRateLimitText] = useState<string | undefined>(undefined);
   const [noWhatsappSms, setNoWhatsappSms] = useState<{ key: string; sms: boolean } | null>(null);
   const [newPhone, setNewPhone] = useState<{ region: Region; national: string; e164: string } | null>(null);
   // C3 and after
@@ -173,10 +174,12 @@ export function ChangeNumberFlow({ deps: overrides, onExit }: ChangeNumberFlowPr
       } catch (e) {
         const err = e instanceof PhoneAuthError ? e : null;
         if (from === 'code') current.onSendError(e);
-        else
+        else {
+          if (err?.code === 'RATE_LIMITED') setRateLimitText(rateLimitMessage(err.details));
           setVerifyStatus(
             err?.code === 'NETWORK' ? 'noInternet' : err?.code === 'RATE_LIMITED' ? 'rateLimited' : err?.code === 'OTP_UNAVAILABLE' ? 'unavailable' : 'failed',
           );
+        }
       }
     },
     [current],
@@ -233,7 +236,7 @@ export function ChangeNumberFlow({ deps: overrides, onExit }: ChangeNumberFlowPr
   const sendNew = useCallback(
     async (channel: OtpChannel, from: 'new' | 'code', target?: { region: Region; national: string; e164: string }) => {
       const dep = d.current;
-      const parsed = target ?? parseMobile(phoneField, region);
+      const parsed = target ?? parseFieldNumber(phoneField, region);
       if (!parsed) {
         setNumberStatus('invalid');
         return;
@@ -267,6 +270,7 @@ export function ChangeNumberFlow({ deps: overrides, onExit }: ChangeNumberFlowPr
         }
         if (from === 'code' && err?.code !== 'SAME_NUMBER' && err?.code !== 'PHONE_IN_USE') fresh.onSendError(e);
         else {
+          if (err?.code === 'RATE_LIMITED') setRateLimitText(rateLimitMessage(err.details));
           setNumberStatus(statusOfSend(e));
           if (from === 'code') setStep('new');
         }
@@ -360,6 +364,7 @@ export function ChangeNumberFlow({ deps: overrides, onExit }: ChangeNumberFlowPr
         <VerifyCurrent
           masked={maskedCurrent}
           status={verifyStatus}
+          rateLimitText={rateLimitText}
           noLockTip={noLockTip}
           expired={expired}
           onSend={() => void sendCurrent('WHATSAPP', 'verify')}
@@ -432,11 +437,12 @@ export function ChangeNumberFlow({ deps: overrides, onExit }: ChangeNumberFlowPr
           region={region}
           phone={phoneField}
           onPhoneChange={(text) => {
-            const next = fieldDigits(text, region);
+            const next = fieldDigits(text, region, phoneField);
             if (next.region !== region) setRegion(next.region);
             setPhoneField(next.digits);
             if (numberStatus !== 'sending') setNumberStatus('idle');
           }}
+          rateLimitText={rateLimitText}
           status={noWhatsappHere && numberStatus === 'idle' ? 'noWhatsapp' : numberStatus}
           smsOffered={noWhatsappHere && noWhatsappSms?.sms === true}
           sendingBy={sendingBy}

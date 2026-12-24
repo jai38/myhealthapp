@@ -20,13 +20,13 @@ describe('sign-in flow', () => {
     expect(run([{ type: 'RECOVERY_CODE_SAVED' }], s).step).toBe('DONE');
   });
 
-  it('a new account goes S03 → S04 → A01; a returning one skips S04', () => {
+  it('a new account goes S03 → S04 → A01, and so does one that never finished S03 (T02-22)', () => {
     const s = run([sent, { type: 'SIGNED_IN', isNewUser: true, profileComplete: false }, { type: 'ACCOUNT_SAVED' }]);
     expect(s.step).toBe('S04');
     expect(run([{ type: 'APP_LOCK_DECIDED' }], s).step).toBe('S04');
     expect(run([{ type: 'HEALTH_PROFILE_DONE' }], s).step).toBe('A01_OFFER');
     const back = run([sent, { type: 'SIGNED_IN', isNewUser: false, profileComplete: false }, { type: 'ACCOUNT_SAVED' }]);
-    expect(back.step).toBe('DONE');
+    expect(back.step).toBe('S04');
   });
 
   it('under 18 on S03 goes to A04 and stops; Check Date of Birth returns to S03', () => {
@@ -41,9 +41,9 @@ describe('sign-in flow', () => {
     expect(run([sent, { type: 'SIGNED_IN', isNewUser: false, profileComplete: true }]).step).toBe('DONE');
   });
 
-  it('a returning user who never finished S03 finishes it, with no app lock offer or new code', () => {
+  it('a returning user who never finished S03 finishes it, then the remaining steps follow (T02-22)', () => {
     const s = run([sent, { type: 'SIGNED_IN', isNewUser: false, profileComplete: false }, { type: 'ACCOUNT_SAVED' }]);
-    expect(s.step).toBe('DONE');
+    expect(s.step).toBe('S04');
   });
 
   it('new phone with a recovery code: A03 check → A02 enter → a used-up code means a new one (A02 show)', () => {

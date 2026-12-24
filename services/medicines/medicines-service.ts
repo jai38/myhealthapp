@@ -18,6 +18,7 @@ import {
   type CreateCourseBody,
   type EditDetailsBody,
   type IntakeBody,
+  type IntakePatch,
   type IntakePage,
   type IntakeResult,
   type KindFilter,
@@ -67,6 +68,8 @@ export interface MedicinesApi {
   listIntakes(id: string, opts?: { limit?: number; before?: string }): Promise<IntakePage>;
   /** POST /courses/:id/intakes: only an explicit action by the person calls this. */
   recordIntake(id: string, body: IntakeBody): Promise<IntakeResult>;
+  /** PATCH /intakes/:id: the person changes a dose they already recorded. */
+  updateIntake(entryId: string, patch: IntakePatch): Promise<IntakeResult>;
   /** DELETE /intakes/:id (Undo): the dose goes back to its time-based word with no trace of Taken. */
   deleteIntake(entryId: string): Promise<void>;
   /** POST /medicine-records (M04). */
@@ -102,6 +105,7 @@ export function createMedicinesApi(client: ApiClient = api): MedicinesApi {
       return data(client.get(`/courses/${enc(id)}/intakes${qs ? `?${qs}` : ''}`), IntakePageSchema);
     },
     recordIntake: (id, body) => data(client.post(`/courses/${enc(id)}/intakes`, body), IntakeResultSchema),
+    updateIntake: (entryId, patch) => data(client.patch(`/intakes/${enc(entryId)}`, patch), IntakeResultSchema),
     async deleteIntake(entryId) {
       await client.delete(`/intakes/${enc(entryId)}`);
     },

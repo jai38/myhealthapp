@@ -41,7 +41,7 @@ export function mobileFieldDigits(input: string): string {
 
 /** "98765 43210" (5 + 5), as S01 and S02 show it. */
 export function formatIndianMobile(digits: string): string {
-  const d = digits.replace(/\D/g, '').slice(0, 10);
+  const d = digits.replace(/\D/g, '');
   return d.length > 5 ? `${d.slice(0, 5)} ${d.slice(5)}` : d;
 }
 
@@ -225,4 +225,9 @@ export function waitWords(seconds: number | undefined): string {
   const s = seconds && seconds > 0 ? Math.ceil(seconds) : 600;
   const [n, unit] = s < 60 ? [s, 'second' as const] : s < 3600 ? [Math.ceil(s / 60), 'minute' as const] : [Math.ceil(s / 3600), 'hour' as const];
   return n === 1 ? t(`wait.${unit}`) : t(`wait.${unit}s`, { count: n });
+}
+
+/** The line for a 429, with the server's real wait (T3-15); never the bare "{wait}" placeholder. */
+export function rateLimitMessage(details?: { reason?: string; retryAfterSeconds?: number }): string {
+  return t(details?.reason === 'RESEND_TOO_SOON' ? 's01.tooSoon' : 's01.rateLimited', { wait: waitWords(details?.retryAfterSeconds) });
 }

@@ -61,7 +61,7 @@ export interface SigninState {
   /** A03 / A02 enter, on a new phone. */
   secondFactorToken: string | null;
   withoutCode: WithoutCode | null;
-  /** A new account: after S03 the app lock offer and a recovery code follow. */
+  /** A new account, or one whose profile was never finished: after S03 the health profile, app lock offer and recovery code follow (T02-22). */
   isNewUser: boolean;
   /** The recovery code was used to sign in, so A02 shows a new one. */
   recoveryCodeUsed: boolean;
@@ -137,7 +137,7 @@ export type SigninEvent =
 
 /** Where a signed-in user goes next. */
 function afterSignIn(state: SigninState, e: Extract<SigninEvent, { type: 'SIGNED_IN' }>): SigninState {
-  const base = { ...state, secondFactorToken: null, isNewUser: e.isNewUser, recoveryCodeUsed: Boolean(e.recoveryCodeUsed), recovered: Boolean(e.recovered), claimNext: null };
+  const base = { ...state, secondFactorToken: null, isNewUser: e.isNewUser || !e.profileComplete, recoveryCodeUsed: Boolean(e.recoveryCodeUsed), recovered: Boolean(e.recovered), claimNext: null };
   const next: SigninStep = !e.profileComplete ? 'S03' : e.recoveryCodeUsed ? 'A02_SHOW' : 'DONE';
   // A handover waits for this number: the claim comes first. It also works for a finished account with no health
   // records (R3-03); the server refuses one that has them.

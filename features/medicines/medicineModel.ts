@@ -24,6 +24,7 @@ import {
   shownTimesLine,
   weekdayName,
   whenWord,
+  wallClockToMs,
 } from './medicineFormat';
 
 export const SEE_ALL_LIMIT = 3;
@@ -173,6 +174,36 @@ export function doseChipDisplay(dose: Dose, formatTime: (d: Date) => string): St
 /** Whether today's dose chips show: only an active, scheduled course (ST-01, AT-ST-08). */
 export function showsTodaysDoses(c: Pick<CourseDetail, 'status' | 'whenNeeded' | 'schedule'>): boolean {
   return c.status === 'ACTIVE' && !c.whenNeeded && c.schedule !== null;
+}
+
+/**
+ * T03-01: the dose a history entry answers, so it can be changed. Only a scheduled entry with an exact time:
+ * a dose with no time of its own, or one the person gave only roughly, gets no made-up time (rule 13).
+ */
+export function doseFromEntry(
+  course: { id: string; nameAsWritten: string; kind: Dose['kind']; strength: string | null; form: string | null; amountPerDose: string | null },
+  e: IntakeEntry,
+  zone: string,
+): Dose | null {
+  if (!e.scheduledDate || !e.scheduledTime || e.precision !== 'exact') return null;
+  const at = e.scheduledAt ? Date.parse(e.scheduledAt) : wallClockToMs(e.scheduledDate, e.scheduledTime, zone);
+  if (at === null) return null;
+  const hour = Number(e.scheduledTime.slice(0, 2));
+  return {
+    courseId: course.id,
+    nameAsWritten: course.nameAsWritten,
+    kind: course.kind,
+    strength: course.strength,
+    form: course.form,
+    amountPerDose: course.amountPerDose,
+    scheduledDate: e.scheduledDate,
+    scheduledTime: e.scheduledTime,
+    scheduledAt: new Date(at).toISOString(),
+    displayTime: e.scheduledTime,
+    group: hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening',
+    status: e.status === 'taken' ? 'TAKEN' : e.status === 'skipped' ? 'SKIPPED' : 'MISSED',
+    entry: { id: e.id, status: e.status, actualAt: e.actualAt, skipReason: e.skipReason },
+  };
 }
 
 export interface EntryRow {

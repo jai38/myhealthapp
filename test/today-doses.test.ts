@@ -61,7 +61,7 @@ describe('Mark as Taken and S07 only act on a dose waiting for an answer', () =>
     const today = await get();
     const d = markTakenDose(today)!;
     expect(d.status).toBe('DUE_NOW');
-    expect(markTakenBody(d)).toEqual({ status: 'taken', scheduledDate: d.scheduledDate, scheduledTime: d.scheduledTime });
+    expect(markTakenBody(d)).toEqual({ status: 'taken', scheduledDate: d.scheduledDate, scheduledTime: d.scheduledTime, scheduledAt: d.scheduledAt });
     expect(Object.keys(markTakenBody(d))).not.toContain('actualAt');
     expect(markTakenDose({ ...today, groups: [] })).toBeNull();
   });
@@ -89,8 +89,8 @@ describe('S07 save', () => {
   });
 
   it('skipped carries the reason; missed only from "No, I missed it"', () => {
-    expect(buildDoseUpdate({ ...EMPTY_DRAFT, choice: 'skipped', reason: 'RAN_OUT' }, dose, NOW)).toEqual({ status: 'skipped', scheduledDate: '2026-11-06', scheduledTime: '08:00', skipReason: 'RAN_OUT' });
-    expect(buildDoseUpdate({ ...EMPTY_DRAFT, choice: 'skipped' }, dose, NOW)).toEqual({ status: 'skipped', scheduledDate: '2026-11-06', scheduledTime: '08:00' });
+    expect(buildDoseUpdate({ ...EMPTY_DRAFT, choice: 'skipped', reason: 'RAN_OUT' }, dose, NOW)).toEqual({ status: 'skipped', scheduledDate: '2026-11-06', scheduledTime: '08:00', scheduledAt: dose.scheduledAt, skipReason: 'RAN_OUT' });
+    expect(buildDoseUpdate({ ...EMPTY_DRAFT, choice: 'skipped' }, dose, NOW)).toEqual({ status: 'skipped', scheduledDate: '2026-11-06', scheduledTime: '08:00', scheduledAt: dose.scheduledAt });
     expect(buildDoseUpdate({ ...EMPTY_DRAFT, choice: 'missed' }, dose, NOW)).toMatchObject({ status: 'missed' });
     expect(buildDoseUpdate({ ...EMPTY_DRAFT, choice: 'took' }, dose, NOW)).toMatchObject({ status: 'taken' });
   });
@@ -168,8 +168,8 @@ describe('DA-11: early recording of an Upcoming dose', () => {
   });
   it('records Taken at now (never the scheduled time ahead), Skipped without a time, and never Missed', () => {
     const now = at - 20 * 60_000;
-    expect(buildDoseUpdate({ ...EMPTY_DRAFT, choice: 'took' }, up, now)).toEqual({ status: 'taken', scheduledDate: '2026-11-06', scheduledTime: '13:00', actualAt: new Date(now).toISOString() });
-    expect(buildDoseUpdate({ ...EMPTY_DRAFT, choice: 'skipped' }, up, now)).toEqual({ status: 'skipped', scheduledDate: '2026-11-06', scheduledTime: '13:00' });
+    expect(buildDoseUpdate({ ...EMPTY_DRAFT, choice: 'took' }, up, now)).toEqual({ status: 'taken', scheduledDate: '2026-11-06', scheduledTime: '13:00', scheduledAt: up.scheduledAt, actualAt: new Date(now).toISOString() });
+    expect(buildDoseUpdate({ ...EMPTY_DRAFT, choice: 'skipped' }, up, now)).toEqual({ status: 'skipped', scheduledDate: '2026-11-06', scheduledTime: '13:00', scheduledAt: up.scheduledAt });
     expect(buildDoseUpdate({ ...EMPTY_DRAFT, choice: 'missed' }, up, now)).toBeNull();
     expect(buildDoseUpdate(EMPTY_DRAFT, up, now)).toBeNull();
   });

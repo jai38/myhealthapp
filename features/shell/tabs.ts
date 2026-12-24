@@ -45,10 +45,7 @@ export function routeNameForTab(key: TabKey): string {
   return ROUTE_NAMES[key].routeName;
 }
 
-/** Where a medication reminder tap goes. It only opens the medicine; it records nothing. */
-export function medicineOpenTarget(medicationId: string, stamp: string) {
-  return {
-    pathname: '/(tabs)/medications' as const,
-    params: { openMedicationId: medicationId, t: stamp },
-  };
+/** "Open medicine" goes to that medicine's own screen (T03-08), not to the list. */
+export function medicineOpenTarget(medicationId: string) {
+  return { pathname: '/medicine/[id]' as const, params: { id: medicationId } };
 }

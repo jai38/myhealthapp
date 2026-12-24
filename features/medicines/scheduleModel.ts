@@ -241,9 +241,17 @@ export function normalizeAmount(raw: string): string {
 }
 
 /** "1", "½", "1½", "0.5", ".5", "1,5", "1/2", "1 1/2": what a person writes for an amount. */
+/** "0", "0.0", "0/2 tablet": the number at the start is nothing (T03-05). */
+function isZeroAmount(v: string): boolean {
+  const number = /^[\d.,\s/½¼¾⅓⅔]+/.exec(v)?.[0] ?? '';
+  if (/[½¼¾⅓⅔]/.test(number)) return false;
+  const top = number.trim().split('/')[0] ?? '';
+  return /\d/.test(top) && !/[1-9]/.test(top);
+}
+
 export function amountIsValid(raw: string): boolean {
   const v = normalizeAmount(raw);
-  if (v.length === 0 || v.length > 12) return false;
+  if (v.length === 0 || v.length > 12 || isZeroAmount(v)) return false;
   return /^(\d+([.,]\d*)?|[.,]\d+|\d*\s?[½¼¾⅓⅔]|(\d+\s)?\d+\/\d+)$/.test(v);
 }
 
@@ -251,7 +259,7 @@ export function amountIsValid(raw: string): boolean {
 const AMOUNT_WITH_UNIT = /^(\d+([.,]\d+)?|\d*\s?[½¼¾⅓⅔]|\d+\/\d+)\s*\p{L}[\p{L}\s./-]{0,30}$/u;
 
 function carriesUnit(v: string): boolean {
-  return v.length <= 40 && AMOUNT_WITH_UNIT.test(v);
+  return v.length <= 40 && AMOUNT_WITH_UNIT.test(v) && !isZeroAmount(v);
 }
 
 export function amountText(d: Pick<ScheduleDraft, 'amount' | 'unit'>): string {

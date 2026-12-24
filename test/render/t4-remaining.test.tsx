@@ -30,7 +30,8 @@ describe('T4-27: day parts follow the time the row shows', () => {
     // 07:30 in India is 11:00 in Tokyo; 20:00 is 23:30.
     expect(groups.map((g) => [g.part, g.doses.length, g.taken])).toEqual([['morning', 1, 0], ['evening', 1, 1]]);
     const utc = dayGroups(today('UTC'));
-    expect(utc.map((g) => g.part)).toEqual(['morning', 'afternoon']);
+    // 2:00 AM is Night, not Morning (T02-06).
+    expect(utc.map((g) => g.part)).toEqual(['night', 'afternoon']);
     expect(utc[1].doses[0]).toBe(evening);
   });
 });

@@ -363,7 +363,7 @@ describe('S03 → S04 → A01', () => {
     await fireEvent.press(screen.getByTestId('s04-blood-AB_NEG'));
     await fireEvent.press(screen.getByTestId('s04-continue'));
     await screen.findByTestId('a01-offer');
-    expect(healthApi.save).toHaveBeenCalledWith({ bloodGroup: 'AB_NEG' });
+    expect(healthApi.save).toHaveBeenCalledWith({ bloodGroup: 'AB_NEG' }, null);
   });
 
   it('Skip for Now saves nothing, even what was filled in', async () => {
@@ -458,10 +458,10 @@ describe('S03 consent record', () => {
     await fireEvent.press(screen.getByTestId('s03-dob'));
     await fireEvent.press(screen.getByTestId('s03-dob-sheet-confirm'));
     await fireEvent.press(screen.getByTestId('s03-gender-FEMALE'));
-    // Consent unticked: Continue is off (A-S03-02), and nothing is sent.
-    expect(screen.getByTestId('s03-continue').props.accessibilityState?.disabled).toBe(true);
+    // Consent unticked: a tap on Continue sends nothing and points at the box (T01-09).
     await fireEvent.press(screen.getByTestId('s03-continue'));
     expect(client.saveAccount).not.toHaveBeenCalled();
+    expect(screen.getByTestId('s03-consent-error')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('s03-consent'));
     await fireEvent.press(screen.getByTestId('s03-continue'));
     await waitFor(() => expect(client.saveAccount).toHaveBeenCalled());
@@ -503,11 +503,9 @@ describe('new user: S03 → S04 → A01 → A02', () => {
     await screen.findByTestId('s03', {}, { timeout: 3000 });
     expect(auth.signInWithPhone).toHaveBeenCalledWith(expect.objectContaining({ onboarding: 'pending', profileComplete: false, userId: 'u1' }));
 
-    // Nothing filled: Continue is off and sends nothing; leaving the empty name shows its message.
-    expect(screen.getByTestId('s03-continue').props.accessibilityState?.disabled).toBe(true);
+    // Nothing filled: a tap on Continue sends nothing and shows what is missing.
     await fireEvent.press(screen.getByTestId('s03-continue'));
     expect(client.saveAccount).not.toHaveBeenCalled();
-    await fireEvent(screen.getByTestId('s03-name'), 'blur');
     expect(screen.getByTestId('s03-name-error')).toHaveTextContent('Please enter your full name.');
 
     await fireEvent.changeText(screen.getByTestId('s03-name'), 'Asha Test');
@@ -665,6 +663,7 @@ describe('sign-in preview states', () => {
 describe('D2: sign-in and onboarding back on the design', () => {
   it('S01: the illustration, the placeholder with no label, and Terms and Privacy as links to the legal documents (A-S01-01..03)', async () => {
     const { deps } = makeDeps();
+    (globalThis as { __rnWindow?: { height: number } }).__rnWindow = { height: 900 };
     await render(<SigninFlow deps={deps} />);
     // Decorative: drawn, but hidden from screen readers.
     expect(screen.getByTestId('s01-illustration', { includeHiddenElements: true })).toBeTruthy();
@@ -678,6 +677,7 @@ describe('D2: sign-in and onboarding back on the design', () => {
     await render(<SigninFlow deps={deps} />);
     await fireEvent.press(screen.getByTestId('s01-privacy-link'));
     expect(await screen.findByTestId('legal-document')).toBeTruthy();
+    (globalThis as { __rnWindow?: unknown }).__rnWindow = undefined;
   });
 
   it('S01: tapping the links does not tick the Terms box', async () => {
@@ -695,13 +695,13 @@ describe('D2: sign-in and onboarding back on the design', () => {
     expect(screen.getByTestId('s02-contact-support')).toBeTruthy();
   });
 
-  it('S03: a step bar, labels with placeholders, Continue off until valid, and the consent link (A-S03-*)', async () => {
+  it('S03: a step bar, labels with placeholders, Continue, and the consent link (A-S03-*)', async () => {
     const { SigninPreview } = await import('../../features/dev-preview/SigninPreview');
     await render(<SigninPreview state="s03-default" theme="light" />);
     expect(screen.getByTestId('s03-step').props.accessibilityLabel).toBe('Step 1 of 2');
     expect(screen.getByTestId('s03-name').props.placeholder).toBe('Enter your full name');
     expect(screen.getByTestId('s03-email').props.placeholder).toBe('name@example.com');
-    expect(screen.getByTestId('s03-continue').props.accessibilityState?.disabled).toBe(true);
+    expect(screen.getByTestId('s03-continue').props.accessibilityState?.disabled).toBeFalsy();
     await fireEvent.press(screen.getByTestId('s03-learn-more'));
     expect(await screen.findByTestId('legal-document')).toBeTruthy();
     await cleanup();

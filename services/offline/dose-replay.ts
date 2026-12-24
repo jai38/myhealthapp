@@ -28,6 +28,7 @@ export function bodyFor(item: QueuedDose): IntakeBody {
     status: item.status as NonNullable<QueuedDose['status']>,
     scheduledDate: item.scheduledDate,
     scheduledTime: item.scheduledTime,
+    ...(item.scheduledAt ? { scheduledAt: item.scheduledAt } : {}),
     ...(item.actualAt ? { actualAt: item.actualAt } : {}),
     ...(item.skipReason ? { skipReason: item.skipReason as IntakeBody['skipReason'] } : {}),
     clientEntryId: item.id,

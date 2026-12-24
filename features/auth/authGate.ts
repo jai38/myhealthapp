@@ -49,7 +49,7 @@ export interface AuthGateInput {
 export function authGateState({ initialized, session, endReason }: AuthGateInput): AuthGateState {
   if (!initialized) return 'restoring';
   if (!session) return endReason === 'expired' ? 'expired' : 'signedOut';
-  if (session.kind === 'phone' && session.onboarding === 'pending') return 'onboarding';
+  if (session.onboarding === 'pending') return 'onboarding';
   return 'signedIn';
 }
 

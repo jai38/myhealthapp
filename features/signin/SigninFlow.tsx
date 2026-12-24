@@ -31,7 +31,7 @@ import type { S03Form } from './signinModel';
 import { DEFAULT_REGION, countryOf, deviceRegion } from './countries';
 import type { Region } from './countries';
 import { waitWords } from './signinModel';
-import { fieldDigits, maskMobile, parseMobile, splitE164 } from './phoneNumber';
+import { fieldDigits, maskMobile, splitE164, parseFieldNumber } from './phoneNumber';
 import type { PhoneNumber } from './phoneNumber';
 import { S01MobileNumber } from './S01MobileNumber';
 import type { S01Status } from './S01MobileNumber';
@@ -124,7 +124,8 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
     const phone = split?.national ?? null;
     const region = split?.region ?? DEFAULT_REGION;
     // Profile not finished: back to S03, then A01 and A02 as for a new account.
-    if (s && s.profileComplete === false) return { ...INITIAL_SIGNIN, step: 'S03', phone, region, isNewUser: true };
+    // An email account (T01-23) has only its details to finish: no health profile step or recovery code.
+    if (s && s.profileComplete === false) return { ...INITIAL_SIGNIN, step: 'S03', phone, region, isNewUser: s.kind === 'phone' || Boolean(phone) };
     // DA-04: closed on S04 before answering it: back to S04, not past it.
     if (s?.onboarding === 'pending' && s.onboardingStep === 'S04') return { ...INITIAL_SIGNIN, step: 'S04', phone, region, isNewUser: true };
     // Closed during the steps after S03 (T3-27): the lock offer and recovery code are still to do.
@@ -357,7 +358,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
   const fieldKey = `${region}:${phoneField}`;
   /** A01: ask the server again with the number that is typed. */
   const onS01CheckAgain = () => {
-    const phone = parseMobile(phoneField, region);
+    const phone = parseFieldNumber(phoneField, region);
     if (!phone || !terms) {
       setS01('idle');
       return;
@@ -368,7 +369,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
 
   /** S01 Continue: the number is checked now, not while typing. WhatsApp is always tried first. */
   const onS01Continue = () => {
-    const phone = parseMobile(phoneField, region);
+    const phone = parseFieldNumber(phoneField, region);
     if (!phone) {
       setS01('invalid');
       return;
@@ -379,7 +380,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
 
   /** S01 "Send Code by SMS": only offered after WhatsApp could not deliver to this number. */
   const onS01Sms = () => {
-    const phone = parseMobile(phoneField, region);
+    const phone = parseFieldNumber(phoneField, region);
     const offered = (noWhatsappHere && noWhatsappFor?.sms === true) || (s01 === 'unavailable' && outageSms);
     if (!phone || !terms || !offered) return;
     void sendCode(phone, 'SMS', 'S01');
@@ -483,9 +484,10 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
     setS03('saving');
     try {
       await d.client.saveAccount(token, accountBody(form));
-      await d.auth.markProfileComplete(form.fullName.trim());
-      // DA-04: a new account goes on to S04; remember it so a reload doesn't skip the health profile.
+      // DA-04, T02-22: remember that S04 is still to answer BEFORE the profile counts as complete, so reopening or
+      // remounting between the two never skips it.
       if (state.isNewUser) await d.auth.setOnboardingStep?.('S04');
+      await d.auth.markProfileComplete(form.fullName.trim());
       setS03('idle');
       dispatch({ type: 'ACCOUNT_SAVED' });
     } catch (e) {
@@ -690,7 +692,7 @@ export function SigninFlow({ deps: overrides, resume = false, onExit, notice }: 
           region={region}
           phone={phoneField}
           onPhoneChange={(text) => {
-            const next = fieldDigits(text, region);
+            const next = fieldDigits(text, region, phoneField);
             if (next.region !== region) setRegion(next.region);
             setPhoneField(next.digits);
             // A sign-in outage is the server's: typing doesn't clear it, Check Again does.

@@ -27,6 +27,7 @@ import type {
   Severity,
   WeightUnit,
 } from '../../services/profile/health-profile-types';
+import { ChangedElsewhereBanner } from '../system/ChangedElsewhere';
 import { ErrorNote, Field, InfoNote, LinkButton, SigninLayout } from '../signin/SigninParts';
 import {
   BLOOD_GROUPS,
@@ -69,6 +70,8 @@ export interface S04Props {
   /** Range errors show once the person tried to continue. */
   showErrors: boolean;
   status: S04Status;
+  /** The save was refused because the details changed on another device (D15). */
+  changed?: { onRefresh: () => void };
   allergies: readonly Allergy[];
   draft: AllergyDraft;
   onDraftChange: (draft: AllergyDraft) => void;
@@ -108,6 +111,7 @@ export function S04HealthProfile(props: S04Props) {
       testID="s04"
       footer={
         <View style={styles.footer}>
+          {props.changed ? <ChangedElsewhereBanner prefix="s04" onRefresh={props.changed.onRefresh} /> : null}
           {status === 'saveFailed' ? <ErrorNote testID="s04-save-failed" body={saveErrorText('s04.saveFailed')} /> : null}
           <PrimaryButton
             testID="s04-continue"
@@ -366,7 +370,14 @@ function FeetInches({ testID, text, onText, invalid, stacked }: { testID: string
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text]);
   const push = (nextFt: string, nextInch: string) => {
-    onText(totalInchesText(nextFt, nextInch));
+    const total = totalInchesText(nextFt, nextInch);
+    // T02-09: 5 ft 12 in is 6 ft 0 in, shown that way as it is typed.
+    if (Number(nextInch) >= 12 && total !== '') {
+      const whole = splitFeetInches(total);
+      setFt(whole.feet);
+      setInch(whole.inches);
+    }
+    onText(total);
   };
   const box = [styles.ftBox, { backgroundColor: c.bg.surface, borderColor: invalid ? c.text.error : c.bg.divider }];
   return (

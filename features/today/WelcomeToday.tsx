@@ -6,7 +6,7 @@
 // Quick Actions and Get Started show with just that action. Passing `onAddMedication` draws
 // that Quick Action tile when medicines are live; Search and Notifications stay hidden. The profile card hides when the profile is complete, and opens only the missing items.
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { BottomSheet } from '../../design/components/Containers/BottomSheet';
 import { GlassCard, GradientFill, ProgressRing, QuickActionTile } from '../../design/components/Glass';
 import { heroEndColor } from '../../design/components/Glass/HeroCard';
@@ -51,6 +51,9 @@ export function WelcomeToday({
   // At large text, one tile per row so each label keeps one line (as on the day view).
   // One per row at large text and at 320 dp, where "Add Medication" runs past a half tile (T09-06).
   const stacked = useCrampedRow();
+  // T02-25: under 400 dp the icon goes above the words in a half-width tile, so "Medication" stays whole.
+  const { width } = useWindowDimensions();
+  const tileLayout = !stacked && width < 400 ? 'stack' : 'row';
   return (
     <View style={styles.page} testID="s05">
       <View style={styles.greeting} testID="s05-greeting">
@@ -75,17 +78,17 @@ export function WelcomeToday({
           <View style={[styles.tiles, stacked && styles.tilesStacked]}>
             {onUpload ? (
               <View style={stacked ? styles.tileFull : styles.tileHalf}>
-                <QuickActionTile layout="row" testID="s05-upload" label={t('today.uploadRecord')} icon="cloud-upload-outline" onPress={onUpload} disabled={uploadDisabled} />
+                <QuickActionTile layout={tileLayout} testID="s05-upload" label={t('today.uploadRecord')} icon="cloud-upload-outline" onPress={onUpload} disabled={uploadDisabled} />
               </View>
             ) : null}
             {onAddMedication ? (
               <View style={stacked ? styles.tileFull : styles.tileHalf}>
-                <QuickActionTile layout="row" testID="s05-add-medication" label={t('today.addMedication')} icon="add-circle-outline" tone="teal" onPress={onAddMedication} />
+                <QuickActionTile layout={tileLayout} testID="s05-add-medication" label={t('today.addMedication')} icon="add-circle-outline" tone="teal" onPress={onAddMedication} />
               </View>
             ) : null}
             {onAddReading ? (
               <View style={stacked ? styles.tileFull : styles.tileHalf}>
-                <QuickActionTile layout="row" testID="s05-add-reading" label={t('hm.quickAdd')} icon="pulse-outline" tone="teal" onPress={onAddReading} />
+                <QuickActionTile layout={tileLayout} testID="s05-add-reading" label={t('hm.quickAdd')} icon="pulse-outline" tone="teal" onPress={onAddReading} />
               </View>
             ) : null}
           </View>

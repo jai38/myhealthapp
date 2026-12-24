@@ -21,6 +21,7 @@ import { t } from '../../design/strings';
 import type { Dose, TodayCompact } from '../../services/medicines/medicine-types';
 import type { IntakeBody } from '../../services/medicines/medicine-types';
 import { medicineOpenTarget } from '../shell/tabs';
+import { medicinesApi } from '../../services/medicines/medicines-service';
 import { initialProcessingStatus, previewDoseUpdate, previewGetStarted } from '../dev-preview/previewSeam';
 import { useToday, type TodayApi, type TodayOfflineDeps } from './useToday';
 import { RecoveryReminderCard, useRecoveryReminder } from '../security/RecoveryReminder';
@@ -28,7 +29,9 @@ import { ZoneNote } from '../medicines/ZoneNote';
 import { RefusedItem, UnsentLine } from './OfflineParts';
 import {
   allDoses,
+  canChangeDose,
   canOpenDoseUpdate,
+  notDueYet,
   canRecordEarly,
   pickTodayNotice,
   clockIn,
@@ -57,7 +60,7 @@ import {
   TodayQuickActionsV4,
   TodaySkeleton,
 } from './TodayParts';
-import { anyZoneDiffers, clock, dateInZone, shortDate, hhmmInZone, shownDoseTime } from '../medicines/medicineFormat';
+import { anyZoneDiffers, clock, dateInZone, deviceTimeZone, shortDate, hhmmInZone, shownDoseTime } from '../medicines/medicineFormat';
 import { TodayReminderCardView, useTodayReminderCard } from '../notifications/TodayReminderCard';
 import { openAllowStep } from '../../services/reminders/allowStep';
 import { refreshBell } from '../notificationCentre/useBell';
@@ -76,7 +79,10 @@ export default function HomeScreen({
 }: { api?: TodayApi; now?: () => number; notifications?: Pick<NotificationsApi, 'list' | 'dismiss'>; offlineQueue?: TodayOfflineDeps; accountApi?: Parameters<typeof useRecoveryReminder>[0] } = {}) {
   const router = useRouter();
   const [expanded, setExpanded] = useState<ReadonlySet<DayPart>>(new Set());
-  const [undo, setUndo] = useState<{ entryId: string; before: Dose; message: string } | null>(null);
+  const [undo, setUndo] = useState<{ run: () => Promise<void>; message: string } | null>(null);
+  const [notDue, setNotDue] = useState<Dose | null>(null);
+  // T03-12: the medicine behind a refused update, which may no longer be on Today.
+  const [refusedCourses, setRefusedCourses] = useState<Record<string, { nameAsWritten: string; status: string }>>({});
   const [menuFor, setMenuFor] = useState<Dose | null>(null);
   const [updating, setUpdating] = useState<Dose | null>(null);
   const [listFor, setListFor] = useState<string | null>(null);
@@ -105,6 +111,22 @@ export default function HomeScreen({
   const { screenState, today, staleDay, failed, isOffline, lastUpdatedAt, nowMs, retry, markTaken, undoTaken, saveUpdate, unsentKeys, unsentCount, refused, dismissRefused } =
     useToday(api, now, offlineQueue);
   const uploading = initialProcessingStatus();
+  const refusedIds = refused.map((r) => r.courseId).join(' ');
+  useEffect(() => {
+    const getCourse = (api ?? medicinesApi).getCourse;
+    if (!refusedIds || isOffline || !getCourse) return;
+    let alive = true;
+    for (const id of new Set(refusedIds.split(' '))) {
+      void getCourse(id, today?.timeZone ?? deviceTimeZone())
+        .then((c) => alive && setRefusedCourses((cur) => ({ ...cur, [id]: { nameAsWritten: c.nameAsWritten, status: c.status } })))
+        .catch(() => undefined);
+    }
+    return () => {
+      alive = false;
+    };
+    // The zone does not change what a course is called.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refusedIds, isOffline, api]);
   const isProcessing = uploading !== null;
 
   // Dev preview only (null in release): open S07 for one dose once it has loaded.
@@ -136,20 +158,28 @@ export default function HomeScreen({
   const openUpload = () => router.push('/add-record');
   const openManualAdd = () => router.push('/medicine/schedule');
   const openAddReading = () => router.push('/measurements/add');
-  const openMedicine = (dose: Dose) => router.push(medicineOpenTarget(dose.courseId, Date.now().toString()));
+  const openMedicine = (dose: Dose) => router.push(medicineOpenTarget(dose.courseId));
   // S07 opens only for a Due now or Not confirmed dose; other rows open the medicine.
-  const openRow = (dose: Dose) => (canWrite && canOpenDoseUpdate(dose) ? (setListFor(null), setUpdating(dose)) : openMedicine(dose));
-
-  const flashSaved = (dose: Dose) => {
-    setSavedNotice(t('doseUpdate.saved', { name: dose.nameAsWritten || t('today.unknownMedicine') }));
-    setTimeout(() => setSavedNotice(null), SAVED_NOTICE_MS);
+  const openRow = (dose: Dose) => {
+    if (canWrite && (canOpenDoseUpdate(dose) || canChangeDose(dose))) {
+      setListFor(null);
+      setUpdating(dose);
+    } else if (canWrite && notDueYet(dose, nowMs)) {
+      setListFor(null);
+      setNotDue(dose);
+    } else openMedicine(dose);
   };
 
-  // S07 Save: records exactly what the person chose. Throws when not saved, so the sheet offers Retry.
+  // S07 Save: records exactly what the person chose, then offers Undo. Throws when not saved, so the sheet offers Retry.
   const onSave = async (dose: Dose, body: IntakeBody) => {
-    await saveUpdate(dose, body);
+    const run = await saveUpdate(dose, body);
     setUpdating(null);
-    flashSaved(dose);
+    const message = t('doseUpdate.saved', { name: dose.nameAsWritten || t('today.unknownMedicine') });
+    if (run) setUndo({ run, message });
+    else {
+      setSavedNotice(message);
+      setTimeout(() => setSavedNotice(null), SAVED_NOTICE_MS);
+    }
   };
 
   // Mark as Taken: the person's explicit tap logs the current time, then offers Undo.
@@ -158,7 +188,7 @@ export default function HomeScreen({
     try {
       const saved = await markTaken(dose);
       const time = formatTime(new Date((now ?? Date.now)()));
-      setUndo({ entryId: saved.entryId, before: saved.before, message: t('today.markedTaken', { name: dose.nameAsWritten, time }) });
+      setUndo({ run: () => undoTaken(saved.entryId, saved.before), message: t('today.markedTaken', { name: dose.nameAsWritten, time }) });
     } catch (e) {
       const notStarted = e instanceof ApiError && e.code === 'COURSE_NOT_STARTED';
       Alert.alert(t('status.doseActionFailedTitle'), t(notStarted ? 'med.err.notStarted' : 'status.doseActionFailedBody'));
@@ -170,7 +200,7 @@ export default function HomeScreen({
     setUndo(null);
     if (!current) return;
     try {
-      await undoTaken(current.entryId, current.before);
+      await current.run();
     } catch {
       Alert.alert(t('status.doseActionFailedTitle'), t('status.doseActionFailedBody'));
     }
@@ -269,6 +299,7 @@ export default function HomeScreen({
             <TodayHero model={hero} label={staleDay ? t('today.staleHeroLabel', { date: shortDate(staleDay, dateInZone(nowMs, zone)) }) : undefined} />
             <UnsentLine count={unsentCount} />
             {refused.map((r) => {
+              const course = refusedCourses[r.courseId];
               const doses = allDoses(today);
               const dose = doses.find((d) => d.courseId === r.courseId && d.scheduledDate === r.scheduledDate && d.scheduledTime === r.scheduledTime) ?? doses.find((d) => d.courseId === r.courseId);
               const shown = dose && dose.scheduledDate === r.scheduledDate && dose.scheduledTime === r.scheduledTime ? shownDoseTime(dose, zone).time : clock(r.scheduledTime);
@@ -276,7 +307,9 @@ export default function HomeScreen({
                 <RefusedItem
                   key={r.id}
                   id={r.id}
-                  name={dose?.nameAsWritten || t('today.unknownMedicine')}
+                  name={dose?.nameAsWritten || course?.nameAsWritten || t('today.unknownMedicine')}
+                  stopped={r.reason !== 'exists' && course?.status === 'DISCONTINUED'}
+                  paused={r.reason !== 'exists' && course?.status === 'PAUSED'}
                   time={shown}
                   notStarted={r.reason === 'notStarted'}
                   onOk={() => void dismissRefused(r.id)}
@@ -326,7 +359,7 @@ export default function HomeScreen({
         testID="today-row-menu"
       >
         <View style={styles.menu}>
-          {menuFor && canWrite && canOpenDoseUpdate(menuFor) ? (
+          {menuFor && canWrite && (canOpenDoseUpdate(menuFor) || canChangeDose(menuFor)) ? (
             <Button
               label={t('today.updateDose')}
               onPress={() => {
@@ -368,6 +401,27 @@ export default function HomeScreen({
           {listRow?.doses.map((dose) => (
             <DoseRow key={doseKey(dose)} dose={dose} formatTime={formatTime} zone={zone} onOpen={openRow} unsent={unsentKeys.has(doseKey(dose))} testID={`today-list-row-${doseKey(dose)}`} />
           ))}
+        </View>
+      </BottomSheet>
+
+      <BottomSheet visible={notDue !== null} onClose={() => setNotDue(null)} title={t('today.notDueTitle')} testID="today-not-due">
+        <View style={styles.menu}>
+          {notDue ? (
+            <>
+              <Text variant="callout">
+                {t('today.notDueBody', { name: notDue.nameAsWritten || t('today.unknownMedicine'), time: shownDoseTime(notDue, zone).time })}
+              </Text>
+              <Button
+                label={t('today.openMedicine')}
+                variant="secondary"
+                onPress={() => {
+                  setNotDue(null);
+                  openMedicine(notDue);
+                }}
+                testID="today-not-due-open"
+              />
+            </>
+          ) : null}
         </View>
       </BottomSheet>
 
