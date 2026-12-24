@@ -1,0 +1,41 @@
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- openLink: "ayoreni-dev://review/e2d3fcfe-86e4-4a35-a648-6c7f5d99f4d6"
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    visible:
+      id: "reading-confirm-type"
+    timeout: 20000
+    optional: true
+- takeScreenshot: type_confirm-a-open
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 30%"
+    duration: 500
+- takeScreenshot: type_confirm-a-s1
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 30%"
+    duration: 500
+- takeScreenshot: type_confirm-a-s2
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 30%"
+    duration: 500
+- takeScreenshot: type_confirm-a-s3
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 20%"
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 20%"
+- waitForAnimationToEnd
+- takeScreenshot: type_confirm-a-end

@@ -1,0 +1,47 @@
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- openLink: "ayoreni-dev://review/6b027124-eaaa-470a-b4bb-a28c1edd0b99"
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    visible:
+      id: "check-screen"
+    timeout: 20000
+    optional: true
+- takeScreenshot: save_sheet-a-open
+- tapOn:
+    id: "check-save"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: save_sheet-a-acted
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 30%"
+    duration: 500
+- takeScreenshot: save_sheet-a-s1
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 30%"
+    duration: 500
+- takeScreenshot: save_sheet-a-s2
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 30%"
+    duration: 500
+- takeScreenshot: save_sheet-a-s3
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 20%"
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 20%"
+- waitForAnimationToEnd
+- takeScreenshot: save_sheet-a-end

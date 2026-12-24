@@ -1,0 +1,40 @@
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- tapOn:
+    id: "tab-bar-records"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "r00-row-measurements"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: "hm-list"
+    timeout: 20000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: "lab-test-hba1c-name"
+    direction: DOWN
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: "lab-test-hba1c-name"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lab-before
+- back
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lab-back

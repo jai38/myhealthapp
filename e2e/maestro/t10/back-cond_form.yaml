@@ -1,0 +1,50 @@
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- tapOn:
+    id: "tab-bar-records"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "r00-row-conditions"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: "con-list"
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: "con-add"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: "con-name"
+    direction: DOWN
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: "con-name"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- inputText: "Unsaved T10"
+- hideKeyboard
+- back
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: cond_form-back
+- back
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: cond_form-back2

@@ -1,0 +1,47 @@
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- openLink: "ayoreni-dev://personal-details"
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    visible:
+      id: "personal"
+    timeout: 20000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: "personal-name"
+    direction: DOWN
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: "personal-name"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- inputText: "Testvalue 12"
+- waitForAnimationToEnd
+- takeScreenshot: personal-kb0
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "personal-email"
+    direction: DOWN
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: "personal-email"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- inputText: "Testvalue 12"
+- waitForAnimationToEnd
+- takeScreenshot: personal-kb1
+- hideKeyboard

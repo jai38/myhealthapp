@@ -1,0 +1,60 @@
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - tapOn: "Wait"
+- extendedWaitUntil:
+    visible:
+      id: "s01-number"
+    timeout: 90000
+- tapOn:
+    id: "s01-number"
+- inputText: "9999905100"
+- hideKeyboard
+- tapOn:
+    id: "s01-terms"
+- tapOn:
+    id: "s01-continue"
+- extendedWaitUntil:
+    visible: "Enter verification code"
+    timeout: 40000
+- inputText: ${OTP}
+- runFlow:
+    when:
+      visible:
+        id: "s02-verify"
+    commands:
+      - tapOn:
+          id: "s02-verify"
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar|reconsent-agree|allow-reminders-allow|a01-not-now|a02-skip"
+    timeout: 60000
+- repeat:
+    times: 6
+    commands:
+      - runFlow: ../onboarding-prompts.yaml
+      - runFlow:
+          when:
+            visible:
+              id: "a02-skip"
+          commands:
+            - tapOn:
+                id: "a02-skip"
+            - tapOn:
+                id: "a02-skip"
+                optional: true
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- runFlow: ../allow-screenshots.yaml

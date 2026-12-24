@@ -1,0 +1,97 @@
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- openLink: "ayoreni-dev://allergies"
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    visible:
+      id: "allergies"
+    timeout: 20000
+    optional: true
+- takeScreenshot: allergy_form-a-open
+- tapOn:
+    id: "allergies-add"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: allergy_form-a-acted
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 30%"
+    duration: 500
+- takeScreenshot: allergy_form-a-s1
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 30%"
+    duration: 500
+- takeScreenshot: allergy_form-a-s2
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 30%"
+    duration: 500
+- takeScreenshot: allergy_form-a-s3
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 20%"
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 20%"
+- waitForAnimationToEnd
+- takeScreenshot: allergy_form-a-end
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- openLink: "ayoreni-dev://allergies"
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    visible:
+      id: "allergies"
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: "allergies-add"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: "allergy-allergen"
+    direction: DOWN
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: "allergy-allergen"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- inputText: "Testvalue 12"
+- waitForAnimationToEnd
+- takeScreenshot: allergy_form-a-kb0
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "allergy-notes"
+    direction: DOWN
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: "allergy-notes"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- inputText: "Testvalue 12"
+- waitForAnimationToEnd
+- takeScreenshot: allergy_form-a-kb1
+- hideKeyboard

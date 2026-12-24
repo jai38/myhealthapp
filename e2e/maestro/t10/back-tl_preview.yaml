@@ -1,0 +1,44 @@
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- tapOn:
+    id: "tab-bar-records"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "r00-row-timeline"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: "tl"
+    timeout: 20000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: "tl-entry-r_.*-open"
+    direction: DOWN
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: "tl-entry-r_.*-open"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: tl_preview-before
+- back
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: tl_preview-back
+- back
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: tl_preview-back2

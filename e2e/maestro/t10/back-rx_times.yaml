@@ -1,0 +1,53 @@
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- tapOn:
+    id: "tab-bar-records"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- openLink: "ayoreni-dev://reconcile/a8edd148-c38b-475d-bad4-34a9ddd7f1b4"
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    visible:
+      id: "rx4-list"
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: "rx4-act-.*-track"
+    optional: true
+- waitForAnimationToEnd
+- tapOn:
+    id: "rx4-u-yes"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: "rx4-time-amount-0-input"
+    direction: DOWN
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: "rx4-time-amount-0-input"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- inputText: "Unsaved T10"
+- hideKeyboard
+- takeScreenshot: rx_times-before
+- back
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: rx_times-back
+- back
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: rx_times-back2

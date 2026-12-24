@@ -1,0 +1,41 @@
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- openLink: "ayoreni-dev://health-details"
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    visible:
+      id: "health-details"
+    timeout: 20000
+    optional: true
+- takeScreenshot: health-a-open
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 30%"
+    duration: 500
+- takeScreenshot: health-a-s1
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 30%"
+    duration: 500
+- takeScreenshot: health-a-s2
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 30%"
+    duration: 500
+- takeScreenshot: health-a-s3
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 20%"
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 20%"
+- waitForAnimationToEnd
+- takeScreenshot: health-a-end

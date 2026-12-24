@@ -1,0 +1,53 @@
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- openLink: "ayoreni-dev://conditions"
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    visible:
+      id: "con-list"
+    timeout: 20000
+    optional: true
+- takeScreenshot: cond_detail-a-open
+- scrollUntilVisible:
+    element:
+      id: "con-row-84095789-082a-4018-b4ea-8cf212fbf6f6-title"
+    direction: DOWN
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: "con-row-84095789-082a-4018-b4ea-8cf212fbf6f6-title"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: cond_detail-a-acted
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 30%"
+    duration: 500
+- takeScreenshot: cond_detail-a-s1
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 30%"
+    duration: 500
+- takeScreenshot: cond_detail-a-s2
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 30%"
+    duration: 500
+- takeScreenshot: cond_detail-a-s3
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 20%"
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 20%"
+- waitForAnimationToEnd
+- takeScreenshot: cond_detail-a-end

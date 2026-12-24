@@ -1,0 +1,52 @@
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- openLink: "ayoreni-dev://allergies"
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    visible:
+      id: "allergies"
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: "allergies-add"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: "allergy-allergen"
+    direction: DOWN
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: "allergy-allergen"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- inputText: "Testvalue 12"
+- waitForAnimationToEnd
+- takeScreenshot: allergy_form-kb0
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "allergy-notes"
+    direction: DOWN
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: "allergy-notes"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- inputText: "Testvalue 12"
+- waitForAnimationToEnd
+- takeScreenshot: allergy_form-kb1
+- hideKeyboard

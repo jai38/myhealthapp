@@ -1,0 +1,67 @@
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- openLink: "ayoreni-dev://implants"
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    visible:
+      id: "implants"
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: "implants-add"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: "implant-name"
+    direction: DOWN
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: "implant-name"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- inputText: "Testvalue 12"
+- waitForAnimationToEnd
+- takeScreenshot: implants-kb0
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "implant-serial"
+    direction: DOWN
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: "implant-serial"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- inputText: "Testvalue 12"
+- waitForAnimationToEnd
+- takeScreenshot: implants-kb1
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "implant-notes"
+    direction: DOWN
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: "implant-notes"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- inputText: "Testvalue 12"
+- waitForAnimationToEnd
+- takeScreenshot: implants-kb2
+- hideKeyboard

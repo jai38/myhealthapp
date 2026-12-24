@@ -1,0 +1,40 @@
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- tapOn:
+    id: "tab-bar-records"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "r00-row-conditions"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: "con-list"
+    timeout: 20000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: "con-row-84095789-082a-4018-b4ea-8cf212fbf6f6-title"
+    direction: DOWN
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: "con-row-84095789-082a-4018-b4ea-8cf212fbf6f6-title"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: cond_detail-before
+- back
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: cond_detail-back

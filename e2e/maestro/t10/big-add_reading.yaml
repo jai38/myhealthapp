@@ -1,0 +1,112 @@
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- openLink: "ayoreni-dev://measurements/add"
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    visible:
+      id: "hm-add"
+    timeout: 20000
+    optional: true
+- takeScreenshot: add_reading-a-open
+- tapOn:
+    id: "hm-add-type-BLOOD_PRESSURE"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: add_reading-a-acted
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 30%"
+    duration: 500
+- takeScreenshot: add_reading-a-s1
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 30%"
+    duration: 500
+- takeScreenshot: add_reading-a-s2
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 30%"
+    duration: 500
+- takeScreenshot: add_reading-a-s3
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 20%"
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 20%"
+- waitForAnimationToEnd
+- takeScreenshot: add_reading-a-end
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- openLink: "ayoreni-dev://measurements/add"
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    visible:
+      id: "hm-add"
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: "hm-add-type-BLOOD_PRESSURE"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: "hm-add-systolic"
+    direction: DOWN
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: "hm-add-systolic"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- inputText: "Testvalue 12"
+- waitForAnimationToEnd
+- takeScreenshot: add_reading-a-kb0
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "hm-add-pulse"
+    direction: DOWN
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: "hm-add-pulse"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- inputText: "Testvalue 12"
+- waitForAnimationToEnd
+- takeScreenshot: add_reading-a-kb1
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "hm-add-notes"
+    direction: DOWN
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: "hm-add-notes"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- inputText: "Testvalue 12"
+- waitForAnimationToEnd
+- takeScreenshot: add_reading-a-kb2
+- hideKeyboard

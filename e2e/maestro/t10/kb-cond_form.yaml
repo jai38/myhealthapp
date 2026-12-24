@@ -1,0 +1,67 @@
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- openLink: "ayoreni-dev://conditions"
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    visible:
+      id: "con-list"
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: "con-add"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: "con-name"
+    direction: DOWN
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: "con-name"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- inputText: "Testvalue 12"
+- waitForAnimationToEnd
+- takeScreenshot: cond_form-kb0
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "con-since-year"
+    direction: DOWN
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: "con-since-year"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- inputText: "Testvalue 12"
+- waitForAnimationToEnd
+- takeScreenshot: cond_form-kb1
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "con-notes"
+    direction: DOWN
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: "con-notes"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- inputText: "Testvalue 12"
+- waitForAnimationToEnd
+- takeScreenshot: cond_form-kb2
+- hideKeyboard

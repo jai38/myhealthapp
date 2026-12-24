@@ -1,0 +1,34 @@
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- openLink: "ayoreni-dev://health-details"
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    visible:
+      id: "health-details"
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: "health-height"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: "height-cm"
+    timeout: 10000
+    optional: true
+- tapOn:
+    id: "height-cm"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- inputText: "170"
+- takeScreenshot: health-kb0

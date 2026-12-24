@@ -1,0 +1,43 @@
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- tapOn:
+    id: "tab-bar-records"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: "records-add"
+    direction: DOWN
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: "records-add"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: review_doc-before
+- tapOn:
+    id: "srx01-file"
+    optional: true
+- waitForAnimationToEnd
+- tapOn:
+    text: "t10rx.*"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: review_doc-picked
+- back
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: review_doc-back
+- back
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: review_doc-back2

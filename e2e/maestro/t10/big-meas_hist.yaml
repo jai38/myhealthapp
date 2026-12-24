@@ -1,0 +1,53 @@
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- openLink: "ayoreni-dev://measurements"
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    visible:
+      id: "hm-list"
+    timeout: 20000
+    optional: true
+- takeScreenshot: meas_hist-a-open
+- scrollUntilVisible:
+    element:
+      id: "hm-type-BLOOD_SUGAR"
+    direction: DOWN
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: "hm-type-BLOOD_SUGAR"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: meas_hist-a-acted
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 30%"
+    duration: 500
+- takeScreenshot: meas_hist-a-s1
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 30%"
+    duration: 500
+- takeScreenshot: meas_hist-a-s2
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 30%"
+    duration: 500
+- takeScreenshot: meas_hist-a-s3
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 20%"
+- swipe:
+    start: "50%, 68%"
+    end: "50%, 20%"
+- waitForAnimationToEnd
+- takeScreenshot: meas_hist-a-end

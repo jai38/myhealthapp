@@ -1,0 +1,30 @@
+appId: com.ayoreni.app.dev
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bar"
+    timeout: 45000
+- tapOn:
+    id: "tab-bar-profile"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: "profile-row-allergies"
+    direction: DOWN
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: "profile-row-allergies"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: allergies-before
+- back
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: allergies-back
