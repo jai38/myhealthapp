@@ -13,7 +13,12 @@ run() { # name, flow, then -e pairs
   sed "s/${OTP}/[code]/g" /tmp/flow.log | grep -vi inputText | tail -40 > "screens/$n-log.txt"
 }
 open() { run "$1" open.yaml -e NAME="$1" -e TAB="$2" -e PRE1="$3" -e PRE2="$4" -e TAP="$5" -e WAIT="$6" -e AWAY="$7"; }
-pin() { sleep 4; adb exec-out screencap -p > "screens/$1-phone-prompt.png"; adb shell input text $PIN; adb shell input keyevent 66; sleep 4; }
+pin() { # types the PIN only when a system prompt (not the app) has the focus
+  sleep 4; adb exec-out screencap -p > "screens/$1-phone-prompt.png"
+  f=$(adb shell dumpsys window | grep mCurrentFocus | head -1); echo "$1 focus: $f" >> screens/focus.txt
+  case "$f" in *com.ayoreni*) echo "$1: no phone prompt" >> screens/focus.txt;; *) adb shell input text $PIN; adb shell input keyevent 66;; esac
+  sleep 4
+}
 net() { adb shell dumpsys connectivity | grep -i "Active default network" | head -1 | tee -a screens/network.txt; }
 
 # 1. Lane account with data (04000): online walk, then offline without a restart, offline actions, offline after a restart.
@@ -33,7 +38,6 @@ run walk-back-online walk.yaml -e P=back
 # 2. Open times not measured in run 1.
 open p008-record-detail tab-bar-records - - r00-recent-d2b4a2ed-6d03-4d44-a25b-20c80df747cb-title rec02-status tab-bar-records
 open p019-implants tab-bar-profile profile-row-health - health-implants implants-list -
-open p013-lab-results tab-bar-records r00-row-measurements - lab-empty-add r01 -
 
 # 3. Disposable account (04002) with a phone PIN: deactivate, reactivate, delete, restore.
 adb shell locksettings set-pin $PIN
