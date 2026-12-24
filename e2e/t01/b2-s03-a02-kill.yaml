@@ -99,8 +99,20 @@ env:
           id: "today-recovery-card-action"
 - extendedWaitUntil:
     visible:
-      id: "a02-set-up|ps-recovery-make|a02-code"
+      id: "a02-set-up|ps-recovery-make|a02-code|ps-row-recovery"
     timeout: 30000
+- takeScreenshot: b2-after-set-it-up
+- runFlow:
+    when:
+      visible:
+        id: "ps-row-recovery"
+    commands:
+      - tapOn:
+          id: "ps-row-recovery"
+      - extendedWaitUntil:
+          visible:
+            id: "a02-set-up|ps-recovery-make|a02-code"
+          timeout: 20000
 - tapOn:
     id: "a02-set-up|ps-recovery-make"
     optional: true
