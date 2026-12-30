@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router';
 import { t } from '../../design/strings';
 import { TabBarClearanceProvider } from '../../design/components/Navigation/TabBarClearance';
 import { AppReconsentGate } from '../../features/consent/ReconsentGate';
+import { TabsNavigatorLayout } from '../../features/shell/leaveTab';
 import { RouterTabBar } from '../../features/shell/RouterTabBar';
 import type { RouterTabBarProps } from '../../features/shell/RouterTabBar';
 import { shellTabs } from '../../features/shell/tabs';
@@ -13,6 +14,9 @@ export default function TabLayout() {
   return (
     <TabBarClearanceProvider>
     <Tabs
+      // Leaving a tab, by a tap or by a jump from code, closes the screens pushed in it (owner's phone feedback,
+      // 30 Dec 2026: Profile kept showing Notification settings after a trip to Today).
+      layout={(props) => <TabsNavigatorLayout {...(props as unknown as React.ComponentProps<typeof TabsNavigatorLayout>)} />}
       tabBar={(props) => <RouterTabBar {...(props as unknown as RouterTabBarProps)} />}
       screenOptions={({ route, navigation }) => ({
         // The mesh is drawn behind the whole tab stack screen; the scene and header leave it showing.
@@ -29,9 +33,6 @@ export default function TabLayout() {
           name={tab.routeName}
           options={{
             title: t(tab.titleKey),
-            // Tapping a tab shows that tab's first screen: the screens you had pushed in the tab you leave are closed
-            // (owner's phone feedback, 30 Dec 2026: Profile kept showing Notification settings after a trip to Today).
-            popToTopOnBlur: true,
           }}
         />
       ))}

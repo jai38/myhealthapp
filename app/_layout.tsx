@@ -245,6 +245,8 @@ function RootLayoutContent() {
                   <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                   <Stack.Screen name="health-profile" options={{ headerShown: false }} />
                   <Stack.Screen name="measurements/add" options={{ headerShown: false, gestureEnabled: false }} />
+                  {/* Change units, over Add Reading: Back returns to the form. */}
+                  <Stack.Screen name="measurements/units" options={{ headerShown: false }} />
                   <Stack.Screen name="emergency-card" options={{ headerShown: false }} />
                   <Stack.Screen name="emergency-card-edit" options={{ headerShown: false }} />
                   <Stack.Screen name="emergency-medical-id" options={{ headerShown: false }} />

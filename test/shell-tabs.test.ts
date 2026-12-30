@@ -128,7 +128,7 @@ describe('every tab is a stack; nothing that should keep the tab bar is pushed o
       [
         'add-record', 'change-number', 'emergency-card', 'emergency-card-edit', 'emergency-medical-id',
         'family-add-adult', 'family-add-child', 'family-handover', 'family-keep', 'family-link', 'family-request', 'family-who',
-        'health-profile', 'manage-profiles', 'measurements/add', 'medicine/record', 'medicine/schedule', 'personal-details',
+        'health-profile', 'manage-profiles', 'measurements/add', 'measurements/units', 'medicine/record', 'medicine/schedule', 'personal-details',
         'reconcile/[id]', 'review/[id]',
       ].sort(),
     );
