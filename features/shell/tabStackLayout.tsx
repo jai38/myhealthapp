@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect } from 'react';
 import { MeshSurface } from '../../design/components/Foundations/MeshBackground';
 
 /**
@@ -36,5 +36,43 @@ export function tabStackLayout(rootName: string) {
   return function TabStackScreenLayout({ route, children }: { route: { name: string }; children: React.ReactElement }) {
     if (!isPushedScreen(route.name, rootName)) return children;
     return <MeshSurface testID="tab-stack-mesh">{children}</MeshSurface>;
+  };
+}
+
+/** The RESET that puts the stack's first screen under the others, or null when it is already there. */
+export function rootFirstReset(
+  state: { key: string; index: number; routeNames: string[]; routes: { name: string; key: string; params?: object }[] },
+  rootName: string,
+): { type: 'RESET'; target: string; payload: object } | null {
+  if (state.routes.length === 0 || state.routes[0]!.name === rootName || !state.routeNames.includes(rootName)) return null;
+  return {
+    type: 'RESET',
+    target: state.key,
+    payload: { ...state, index: state.index + 1, routes: [{ name: rootName, key: `${rootName}-root-${state.key}` }, ...state.routes] },
+  };
+}
+
+/**
+ * NAV-03 (30 Dec 2026): a link from another tab (Today's "Records to review" to Documents, the bell's items to a record
+ * or a medicine) opened the tab's stack with only that screen in it: the router skips the stack's first screen when a
+ * screen inside is named. Back then left the tab, and tapping the tab (or leaving it) could not return to its first
+ * screen, because there was none under it. This navigator layout puts the first screen under it as soon as the stack
+ * opens that way. (Expo Router replaces a stack's own router, so this is done from the layout.)
+ */
+export function tabStackNavigatorLayout(rootName: string) {
+  return function TabStackNavigatorLayout({
+    state,
+    navigation,
+    children,
+  }: {
+    state: Parameters<typeof rootFirstReset>[0];
+    navigation: { dispatch: (action: { type: string; target?: string; payload?: object }) => void };
+    children: React.ReactNode;
+  }) {
+    useLayoutEffect(() => {
+      const reset = rootFirstReset(state, rootName);
+      if (reset) navigation.dispatch(reset);
+    }, [state, navigation]);
+    return <>{children}</>;
   };
 }

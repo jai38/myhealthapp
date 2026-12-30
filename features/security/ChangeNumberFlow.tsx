@@ -3,6 +3,7 @@
 //   → C2 new number + code → C3 confirm → [new recovery code, if the old one was used] → C4 done.
 // Nothing changes on the server until "Change Number". Numbers, codes and recovery codes never
 // reach a log (rule 8), and nothing sends a patientProfileId.
+import { useSubviewBack } from '../shell/useSubviewBack';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
@@ -356,6 +357,20 @@ export function ChangeNumberFlow({ deps: overrides, onExit }: ChangeNumberFlowPr
   };
 
   // ---- render ----
+  // NAV-08: the steps of this flow are one screen; Back (Android, browser) goes one step back, as each step's own back
+  // button does, instead of leaving the flow. The confirm, new-code and done steps keep their own way out.
+  const stepBack: Partial<Record<Step, () => void>> = {
+    codeCurrent: () => {
+      current.reset();
+      setStep('verify');
+    },
+    other: () => setStep('verify'),
+    recovery: () => setStep('other'),
+    new: () => setStep(usedRecovery ? 'other' : 'verify'),
+    codeNew: () => setStep('new'),
+  };
+  useSubviewBack(stepBack[step] !== undefined, () => stepBack[step]?.());
+
   switch (step) {
     case 'check':
       return null;

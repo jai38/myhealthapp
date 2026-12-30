@@ -1,4 +1,5 @@
 // Where the family screens go. The routes are flat files in `app/`; the preview and tests pass their own.
+import { toTabs } from '../shell/tabsNav';
 import { useMemo } from 'react';
 import { useRouter } from 'expo-router';
 
@@ -22,7 +23,7 @@ export function useFamilyNav(): FamilyNav {
   const router = useRouter();
   return useMemo<FamilyNav>(
     () => ({
-      back: () => (router.canGoBack() ? router.back() : router.replace('/')),
+      back: () => (router.canGoBack() ? router.back() : toTabs('/')),
       toManage: () => router.push('/manage-profiles'),
       toAddAdult: () => router.push('/family-add-adult'),
       toAddChild: () => router.push('/family-add-child'),
@@ -31,9 +32,10 @@ export function useFamilyNav(): FamilyNav {
       toLink: (profileId) => router.push({ pathname: '/family-link', params: { profileId } }),
       toHandover: (profileId) => router.push({ pathname: '/family-handover', params: { profileId } }),
       toKeep: () => router.push('/family-keep'),
-      toToday: () => router.navigate('/'),
-      toNotifications: () => router.push('/notifications'),
-      toDownload: () => router.push('/download-data'),
+      // NAV-02: these family screens are full screen; Today, Notification settings and Download are inside the tabs.
+      toToday: () => toTabs('/'),
+      toNotifications: () => toTabs('/notifications'),
+      toDownload: () => toTabs('/download-data'),
     }),
     [router],
   );

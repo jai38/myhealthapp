@@ -6,7 +6,7 @@ import { AppReconsentGate } from '../../features/consent/ReconsentGate';
 import { RouterTabBar } from '../../features/shell/RouterTabBar';
 import type { RouterTabBarProps } from '../../features/shell/RouterTabBar';
 import { shellTabs } from '../../features/shell/tabs';
-import { sceneStyleFor } from '../../features/shell/sceneStyle';
+import { isFrontTab, sceneStyleFor } from '../../features/shell/sceneStyle';
 import { Platform } from 'react-native';
 
 export default function TabLayout() {
@@ -14,9 +14,11 @@ export default function TabLayout() {
     <TabBarClearanceProvider>
     <Tabs
       tabBar={(props) => <RouterTabBar {...(props as unknown as RouterTabBarProps)} />}
-      screenOptions={({ navigation }) => ({
+      screenOptions={({ route, navigation }) => ({
         // The mesh is drawn behind the whole tab stack screen; the scene and header leave it showing.
-        sceneStyle: sceneStyleFor(Platform.OS, navigation.isFocused()),
+        // NAV-04: "in front" is read from this tab navigator's own state, not navigation.isFocused(), which is false for
+        // every tab while a full-screen page covers the tabs; options read then went stale and Today came back blank.
+        sceneStyle: sceneStyleFor(Platform.OS, isFrontTab(navigation.getState(), route.key)),
         // Each tab's own stack draws its headers (the root its title or Today's logo, pushed screens their own).
         headerShown: false,
       })}

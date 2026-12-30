@@ -6,6 +6,7 @@
 // no condition name is ever logged or sent anywhere but the person's own API (rule 8); the person's
 // id is never sent (the token is the identity, rule 3). The list is kept in memory for one signed-in
 // person only, so offline shows what was loaded and a change of person shows nothing of the last one.
+import { useSubviewBack } from '../shell/useSubviewBack';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChangedElsewhereBanner, RefreshLoseSheet, isChangedElsewhere, useChangedElsewhere } from '../system/ChangedElsewhere';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -308,6 +309,18 @@ export function ConditionsScreen({
       onBack();
     } else toList();
   };
+
+  // NAV-08: an open form or detail is a step inside this screen; Back closes it, not the whole screen.
+  const innerOpen = screen.name === 'form' ? !(screen.back.name === 'list' && initialAdd) : screen.name === 'detail' && !screen.direct;
+  useSubviewBack(innerOpen, () => {
+    if (screen.name === 'form') {
+      if (isDirty(screen.draft, screen.original)) setDiscardOpen(true);
+      else leaveForm();
+    } else if (screen.name === 'detail') {
+      resetDetailState();
+      toList();
+    }
+  });
 
   // ---- List screen
   if (screen.name === 'list') {

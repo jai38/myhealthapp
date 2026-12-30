@@ -47,14 +47,23 @@ import { allowExactAlarms } from './ExactAlarmPrompt';
 const openPhoneSettings = () => void withAyoreniOpenedUi(() => Linking.openSettings()).catch(() => {});
 const platformOf = (): 'ios' | 'android' => (Platform.OS === 'android' ? 'android' : 'ios');
 
-/** Reloads when the screen comes back into focus (after Screen B or M02), but not on the first focus. */
-function useReloadOnFocus(reload: () => void | Promise<void>) {
+/**
+ * Reloads when the screen comes back into focus (after Screen B or M02), but not on the first focus.
+ *
+ * NAV-01 (30 Dec 2026): the focus effect must not depend on `reload`. Screen A passed a new arrow on every render, so
+ * the effect ran again after every render while focused, reloaded, set state, rendered, and ran again: the page froze
+ * as soon as it was focused a second time (opening it by a push, or coming back to it). The latest `reload` is kept in
+ * a ref and the effect runs only on focus.
+ */
+export function useReloadOnFocus(reload: () => void | Promise<void>) {
   const first = useRef(true);
+  const latest = useRef(reload);
+  latest.current = reload;
   useFocusEffect(
     useCallback(() => {
-      if (!first.current) void reload();
+      if (!first.current) void latest.current();
       first.current = false;
-    }, [reload]),
+    }, []),
   );
 }
 

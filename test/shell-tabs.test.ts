@@ -121,7 +121,7 @@ describe('every tab is a stack; nothing that should keep the tab bar is pushed o
 
   it('only forms, flows and the emergency card stay at the root, over the tabs', () => {
     const root = files(appDir)
-      .filter((f) => !f.startsWith('(tabs)/') && !f.startsWith('dev/') && f !== '_layout.tsx')
+      .filter((f) => !f.startsWith('(tabs)/') && !f.startsWith('dev/') && f !== '_layout.tsx' && f !== '+not-found.tsx')
       .map((f) => f.replace(/\.tsx$/, ''))
       .sort();
     expect(root).toEqual(

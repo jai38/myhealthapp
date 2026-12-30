@@ -70,6 +70,8 @@ export function TabBar({ active, onSelect, testID }: TabBarProps) {
               accessibilityRole="tab"
               accessibilityLabel={t(tab.labelKey)}
               accessibilityState={{ selected }}
+              // The web build does not turn accessibilityState into aria-selected for a tab (navigation audit).
+              aria-selected={selected}
               onPress={() => onSelect(tab.key)}
               style={({ pressed }) => [styles.item, pressed && styles.pressed]}
             >

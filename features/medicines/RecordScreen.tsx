@@ -1,6 +1,7 @@
 // M04 container: the draft and the save. POST /medicine-records makes a course with its dose
 // entries and no schedule. Nothing is sent until Save; a second tap while saving is ignored.
 // Undo (on the tab) deletes the course just made, so no entry is left behind.
+import { toTabs } from '../shell/tabsNav';
 import { useUnsaved } from '../shell/useUnsaved';
 import { useHardwareBack } from '../shell/useHardwareBack';
 import React, { useEffect, useRef, useState } from 'react';
@@ -30,8 +31,9 @@ export interface RecordNav {
 export function useRecordNav(): RecordNav {
   const router = useRouter();
   return {
-    leave: () => (router.canGoBack() ? router.back() : router.replace('/medications')),
-    viewReaction: (id) => router.push({ pathname: '/allergies', params: { id } }),
+    leave: () => (router.canGoBack() ? router.back() : toTabs('/medications')),
+    // NAV-02: Allergies is in the Profile tab, under this form.
+    viewReaction: (id) => toTabs({ pathname: '/allergies', params: { id } }, { askIfUnsaved: true }),
   };
 }
 

@@ -2,6 +2,7 @@
 // the Removed section, one entry's page, add and edit, one reaction, Remove with a reason, and Restore.
 // Allergies are the person's own record. Every warning built on them is information only (D8): this
 // screen never says a medicine is safe, and nothing here is added without the person's own action.
+import { useSubviewBack } from '../shell/useSubviewBack';
 import { saveErrorText } from '../../services/api/save-error';
 import { useCanWrite } from '../family/CurrentProfileProvider';
 import { ViewOnlyNote } from '../family/ViewOnlyGate';
@@ -383,6 +384,25 @@ export function AllergiesScreen({
   const reloadAll = async () => {
     await Promise.all([store.load().catch(() => undefined), loadRemoved()]);
   };
+
+  // NAV-08: an open detail, form or reaction is a step inside this screen; Back closes it, not the whole screen.
+  const innerOpen = screen.name === 'form' || screen.name === 'reaction' || (screen.name === 'detail' && !screen.direct);
+  useSubviewBack(innerOpen, () => {
+    if (screen.name === 'detail') {
+      setNotice(null);
+      toList();
+    } else if (screen.name === 'reaction') {
+      if (JSON.stringify(screen.draft) !== JSON.stringify(screen.original)) setDiscardOpen(true);
+      else {
+        setDiscardOpen(false);
+        setScreen({ name: 'detail', id: screen.allergyId, direct: screen.direct });
+      }
+    } else if (screen.name === 'form') {
+      if (entryIsDirty(screen.draft, screen.original)) setDiscardOpen(true);
+      else if (screen.back.name === 'detail') setScreen({ name: 'detail', id: screen.back.id, direct: screen.back.direct });
+      else toList();
+    }
+  });
 
   // ---- List
   if (screen.name === 'list') {

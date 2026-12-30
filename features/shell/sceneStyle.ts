@@ -7,3 +7,9 @@
 export function sceneStyleFor(_os: string, focused: boolean) {
   return { backgroundColor: 'transparent', ...(!focused ? { display: 'none' as const } : null) };
 }
+
+/** Whether a tab is the one in front of its own tab navigator (whatever covers the navigator). */
+export function isFrontTab(state: { index: number; routes: { key: string }[] } | undefined, routeKey: string): boolean {
+  if (!state) return true;
+  return state.routes[state.index]?.key === routeKey;
+}

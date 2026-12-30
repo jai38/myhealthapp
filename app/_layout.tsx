@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { TabsLeaveHost, toTabs } from '../features/shell/tabsNav';
 import { View, StyleSheet, Platform } from 'react-native';
 import { Stack, router, usePathname, useGlobalSearchParams, DarkTheme, DefaultTheme, ThemeProvider as NavigationThemeProvider } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -119,16 +120,17 @@ function RootLayoutContent() {
     // A tap on a reminder opens Today (D3). Nothing is recorded by it.
     const unsubNotification = registerReminderResponses(
       () => {
-        setTimeout(() => runWhenUnlocked(() => router.navigate('/')), 100);
+        setTimeout(() => runWhenUnlocked(() => toTabs('/')), 100);
       },
       // D13: a record-checking reminder opens that record.
       (recordId) => {
-        setTimeout(() => runWhenUnlocked(() => router.navigate({ pathname: '/records/[id]', params: { id: recordId } })), 100);
+        setTimeout(() => runWhenUnlocked(() => toTabs({ pathname: '/records/[id]', params: { id: recordId } })), 100);
       },
       // AT-NB-14: a tap on a server push marks its bell item read, then opens its place.
       {
-        phones: () => setTimeout(() => runWhenUnlocked(() => router.navigate({ pathname: '/privacy-security', params: { view: 'phones' } })), 100),
-        centre: () => setTimeout(() => runWhenUnlocked(() => router.navigate('/notification-centre')), 100),
+        // NAV-02: a tap can come while a full-screen page is open; the place opens inside the one copy of the tabs.
+        phones: () => setTimeout(() => runWhenUnlocked(() => toTabs({ pathname: '/privacy-security', params: { view: 'phones' } })), 100),
+        centre: () => setTimeout(() => runWhenUnlocked(() => toTabs('/notification-centre')), 100),
         // Phase 12: a push about another profile switches to it first (only while the access is still active).
         switchProfile: (profileId) => currentProfile.switchTo(profileId),
       },
@@ -261,6 +263,7 @@ function RootLayoutContent() {
                   <Stack.Screen name="family-link" options={{ headerShown: false }} />
                   <Stack.Screen name="family-handover" options={{ headerShown: false }} />
                   <Stack.Screen name="family-keep" options={{ headerShown: false }} />
+                  <Stack.Screen name="+not-found" options={{ headerShown: false }} />
                 </Stack>
                 </SeeThroughOnWeb>
                 </React.Fragment>
@@ -271,6 +274,8 @@ function RootLayoutContent() {
                     tree above, so it stays up while the claim changes the profile. */}
                 <SignedInClaim />
                 <ExactAlarmPrompt />
+                {/* "Discard changes?" before a full-screen form opens a tab's screen (NAV-02). */}
+                <TabsLeaveHost />
                 {/* Shown once to someone already signed in whose phone has not allowed reminders, after any consent sheet. */}
                 <AllowRemindersGate userId={session?.userId ?? null} afterConsent />
               </AppLockGate>

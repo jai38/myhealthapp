@@ -2,6 +2,7 @@
 // stateless. The risky actions (turn app lock off, make a new recovery code, sign out phones)
 // ask first, then re-check with the phone's own prompt (PR-04 §6: choose, then prove). Nothing
 // here logs: the recovery code is held in memory only until the person has saved it (rule 8).
+import { useSubviewBack } from '../shell/useSubviewBack';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
@@ -191,6 +192,15 @@ export function PrivacySecurityFlow({ deps: overrides, onExit, onChangeNumber, o
     setNote(null);
     setScreen('home');
   };
+  // NAV-08: App lock, Recovery code and Signed-in phones are steps inside this screen; Back returns to its first view.
+  // The code check goes back to Recovery code; the new code has no way back (the old one is already replaced).
+  useSubviewBack(screen !== 'home', () => {
+    if (screen === 'newcode') return;
+    if (screen === 'proof') {
+      otp.reset();
+      setScreen('recovery');
+    } else goHome();
+  });
 
   // ---- B: app lock ----
   const onToggleLock = async (on: boolean) => {

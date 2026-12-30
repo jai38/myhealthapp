@@ -1,6 +1,7 @@
 // Legal & privacy (Plan v2 Phase 10 T8, PR-01 §7). The list of eight documents, one document at a time,
 // and the "We've updated our Privacy Policy" notice. The documents are bundled in the app (D18), so this
 // opens offline and before sign-in. Every document is marked as a draft until the lawyer's review.
+import { useSubviewBack } from '../shell/useSubviewBack';
 import { LockAware } from '../../design/components/Containers/LockAware';
 import React, { useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
@@ -49,11 +50,15 @@ export function legalDocTitle(doc: LegalDocument): string {
 export function LegalPrivacyView({ onBack, initialDocumentId, showUpdatedNotice = false, onDeleteAccount }: LegalPrivacyViewProps) {
   const { color: c } = useTheme();
   const [openId, setOpenId] = useState<string | null>(initialDocumentId ?? null);
+  // NAV-12: a document opened first (from S01/S03 before sign-in) closes the whole view on Back: the person came for
+  // that document, not the list. NAV-08: a document opened from the list is a step inside this screen.
+  const closeDoc = () => (openId !== null && openId === initialDocumentId ? onBack() : setOpenId(null));
+  useSubviewBack(openId !== null && openId !== initialDocumentId, () => setOpenId(null));
   const open = ALL_DOCUMENTS.find((d) => d.id === openId) ?? null;
 
   if (open) {
     return (
-      <DetailLayout title={legalDocTitle(open)} onBack={() => setOpenId(null)} testID="legal-document">
+      <DetailLayout title={legalDocTitle(open)} onBack={closeDoc} testID="legal-document">
         <View style={styles.stack} testID="legal-document-meta">
           <Text variant="caption" style={{ color: c.text.secondary }} testID="legal-document-draft">
             {t('legalPrivacy.draft')}

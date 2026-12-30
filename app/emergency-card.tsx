@@ -1,4 +1,5 @@
 import React from 'react';
+import { toTabs } from '../features/shell/tabsNav';
 import { useRouter } from 'expo-router';
 import { EmergencyCardScreen } from '../features/emergency/EmergencyCardScreen';
 
@@ -6,6 +7,6 @@ import { EmergencyCardScreen } from '../features/emergency/EmergencyCardScreen';
 // Both arrive here only inside the app lock gate, so the card never shows ahead of the lock (D15).
 export default function EmergencyCardRoute() {
   const router = useRouter();
-  const leave = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
+  const leave = () => (router.canGoBack() ? router.back() : toTabs('/profile'));
   return <EmergencyCardScreen onClose={leave} />;
 }

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Stack } from 'expo-router';
-import { rootScreenOptions, tabStackLayout, tabStackScreenOptions } from '../../../features/shell/tabStackLayout';
+import { rootScreenOptions, tabStackLayout, tabStackNavigatorLayout, tabStackScreenOptions } from '../../../features/shell/tabStackLayout';
 import { t } from '../../../design/strings';
 import { useTheme } from '../../../design/theme';
 import { ScreenHeader } from '../../../features/shell/ScreenHeader';
@@ -16,11 +16,13 @@ export const unstable_settings = { initialRouteName: 'index' };
 
 // A pushed screen is opaque (its own mesh), so the screen under it never shows through the transition.
 const screenLayout = tabStackLayout('index');
+// NAV-03: a link from another tab opens this stack with its first screen under the linked one.
+const navigatorLayout = tabStackNavigatorLayout('index');
 
 export default function TodayStack() {
   const { color } = useTheme();
   return (
-    <Stack screenLayout={screenLayout} screenOptions={tabStackScreenOptions(color.bg.screen)}>
+    <Stack screenLayout={screenLayout} screenOptions={tabStackScreenOptions(color.bg.screen)} layout={navigatorLayout}>
       {/* S06: Today's header is the logo lockup. */}
       <Stack.Screen name="index" options={{ ...rootScreenOptions, headerShown: true, header: () => <ScreenHeader title={t('nav.today')} variant="brand" /> }} />
     </Stack>
