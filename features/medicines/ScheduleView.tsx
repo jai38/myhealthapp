@@ -399,7 +399,7 @@ function Page2(p: ScheduleViewProps) {
                   value={tm}
                   onChange={(v) => set({ times: d.times.map((x, j) => (j === i ? v : x)) })}
                 />
-                <TimeAmountField testID={`med-time-amount-${i}`} n={i + 1} value={amountAt(d, i)} onChange={(text) => set({ amounts: withAmount(d, i, text) })} />
+                <TimeAmountField testID={`med-time-amount-${i}`} n={i + 1} value={amountAt(d, i)} fallback={amountOk(d) ? amountText(d) : undefined} onChange={(text) => set({ amounts: withAmount(d, i, text) })} />
               </View>
               {d.times.length > 1 ? (
                 <Pressable

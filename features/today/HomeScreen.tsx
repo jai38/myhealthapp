@@ -67,6 +67,7 @@ import { refreshBell } from '../notificationCentre/useBell';
 import { ScheduleBackCardView, useScheduleBack } from './ScheduleBackCard';
 import type { NotificationsApi } from '../../services/notifications/notifications-client';
 import type { MedicinesApi } from '../../services/medicines/medicines-service';
+import { MedicineAddSheet, useAddChoiceNav } from '../medicines/MedicineAddSheet';
 
 const SAVED_NOTICE_MS = 4000;
 
@@ -87,6 +88,7 @@ export default function HomeScreen({
   const [updating, setUpdating] = useState<Dose | null>(null);
   const [listFor, setListFor] = useState<string | null>(null);
   const [getStartedOpen, setGetStartedOpen] = useState(previewGetStarted());
+  const [addOpen, setAddOpen] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   // Phase 12: a profile that is View only records and confirms nothing, even before the new screens exist.
   const canWrite = useCanWrite();
@@ -157,6 +159,10 @@ export default function HomeScreen({
 
   const openUpload = () => router.push('/add-record');
   const openManualAdd = () => router.push('/medicine/schedule');
+  // Owner's phone feedback (30 Dec 2026): the "Add Medication" Quick Action offers the Medications tab's three choices
+  // (Scan a Prescription, Schedule, Record a Medicine Taken), not Schedule straight away.
+  const openAddChoice = useAddChoiceNav();
+  const openAddMedication = () => setAddOpen(true);
   const openAddReading = () => router.push('/measurements/add');
   const openMedicine = (dose: Dose) => router.push(medicineOpenTarget(dose.courseId));
   // S07 opens only for a Due now or Not confirmed dose; other rows open the medicine.
@@ -283,7 +289,7 @@ export default function HomeScreen({
             onOpenProfileCard={openProfileCard}
             onGetStarted={() => setGetStartedOpen(true)}
             onUpload={openUpload}
-            onAddMedication={openManualAdd}
+            onAddMedication={openAddMedication}
             onAddReading={openAddReading}
             reviewRow={<ReviewRow count={toReview} offline={isOffline} onPress={openReviewList} />}
           />
@@ -346,7 +352,7 @@ export default function HomeScreen({
                 </GlassCard>
               </View>
             ) : null}
-            <TodayQuickActionsV4 onUpload={openUpload} onAdd={openManualAdd} onAddReading={openAddReading} disabled={isProcessing || !canWrite} />
+            <TodayQuickActionsV4 onUpload={openUpload} onAdd={openAddMedication} onAddReading={openAddReading} disabled={isProcessing || !canWrite} />
             {card ? <ProfileCompletionCard model={card} onPress={openProfileCard} /> : null}
           </>
         ) : null}
@@ -434,6 +440,17 @@ export default function HomeScreen({
         onClose={() => setUpdating(null)}
         onSave={onSave}
         initialDraft={previewSheet && updating && doseKey(updating) === previewSheet.doseId ? previewSheet.draft : undefined}
+      />
+
+      <MedicineAddSheet
+        visible={addOpen}
+        onClose={() => setAddOpen(false)}
+        onChoose={(choice) => {
+          setAddOpen(false);
+          openAddChoice(choice);
+        }}
+        testID="today-add-sheet"
+        idPrefix="today-add"
       />
 
       <GetStartedSheet

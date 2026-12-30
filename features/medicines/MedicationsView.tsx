@@ -4,7 +4,6 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Button } from '../../design/components/Actions/Button';
-import { BottomSheet } from '../../design/components/Containers/BottomSheet';
 import { SegmentedControl } from '../../design/components/Containers/SegmentedControl';
 import { GlassCircleButton } from '../../design/components/Actions/GlassCircleButton';
 import { ScreenHeader } from '../shell/ScreenHeader';
@@ -12,7 +11,6 @@ import { EmptyState } from '../../design/components/Feedback/EmptyState';
 import { Skeleton } from '../../design/components/Feedback/Skeleton';
 import { Icon } from '../../design/components/Foundations/Icon';
 import { MedicineIcon } from '../../design/components/Foundations/MedicineIcon';
-import type { IconName } from '../../design/components/Foundations/iconNames';
 import { Text } from '../../design/components/Foundations/Text';
 import { SearchField } from '../../design/components/Inputs/SearchField';
 import { GlassCard } from '../../design/components/Glass';
@@ -27,7 +25,8 @@ import { ZoneNote } from './ZoneNote';
 import { courseZoneDiffers, endsLine, historyLine, matchesSearch, notStartedLine, nextLine, pausedLine, SEE_ALL_LIMIT, splitHistory } from './medicineModel';
 import { CourseRow, NoteCard, RowsCard, SectionTitle } from './MedicineParts';
 
-export type AddChoice = 'scan' | 'schedule' | 'record';
+import { MedicineAddSheet, type AddChoice } from './MedicineAddSheet';
+export type { AddChoice };
 
 export interface MedicationsViewProps {
   tab: CourseTab;
@@ -186,14 +185,7 @@ export function MedicationsView(p: MedicationsViewProps) {
         </Pressable>
       )}
 
-      <BottomSheet visible={p.addOpen} onClose={p.onCloseAdd} title={t('med.add.title')} testID="med-add-sheet">
-        <View style={styles.choices}>
-          <Choice testID="med-add-scan" icon="scan-outline" title={t('med.add.scan')} help={t('med.add.scanHelp')} onPress={() => p.onChoose('scan')} />
-          <Choice testID="med-add-schedule" icon="calendar-outline" title={t('med.add.schedule')} help={t('med.add.scheduleHelp')} onPress={() => p.onChoose('schedule')} />
-          <Choice testID="med-add-record" icon="checkmark-circle-outline" title={t('med.add.record')} help={t('med.add.recordHelp')} onPress={() => p.onChoose('record')} />
-          <Button testID="med-add-cancel" label={t('common.cancel')} variant="text" fullWidth onPress={p.onCloseAdd} />
-        </View>
-      </BottomSheet>
+      <MedicineAddSheet visible={p.addOpen} onClose={p.onCloseAdd} onChoose={p.onChoose} />
     </View>
   );
 }
@@ -228,25 +220,6 @@ function FilterPills({ value, onChange }: { value: KindFilter; onChange: (k: Kin
         );
       })}
     </View>
-  );
-}
-
-function Choice({ icon, title, help, onPress, testID }: { icon: IconName; title: string; help: string; onPress: () => void; testID: string }) {
-  const { color: c } = useTheme();
-  return (
-    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={title} accessibilityHint={help} onPress={onPress} style={({ pressed }) => [styles.choice, pressed && styles.dim]}>
-      <View style={[styles.choiceIcon, { backgroundColor: c.bg.tintBlue }]}>
-        <Icon name={icon} size="md" color={c.action.blue} />
-      </View>
-      <View style={styles.fill}>
-        <Text variant="bodyStrong" style={{ color: c.text.primary }}>
-          {title}
-        </Text>
-        <Text variant="callout" style={{ color: c.text.secondary }}>
-          {help}
-        </Text>
-      </View>
-    </Pressable>
   );
 }
 
@@ -391,8 +364,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     borderRadius: radius.full,
   },
-  choices: { gap: space.md, paddingBottom: space.lg },
-  choice: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 68 },
-  choiceIcon: { width: 44, height: 44, borderRadius: radius.iconChip, alignItems: 'center', justifyContent: 'center' },
   dim: { opacity: 0.7 },
 });

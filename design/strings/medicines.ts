@@ -347,7 +347,7 @@ export const medicineStrings = {
   'med.m03.timeN': 'Dose {n}',
   'med.m03.addTime': '+ Add another time',
   'med.m03.timeAmount': 'Amount at this time (optional)',
-  'med.m03.timeAmountHelper': "Only if this dose is different, like ½ tablet. Left empty, the medicine's amount applies.",
+  'med.m03.timeAmountHelper': "Filled in with the medicine's amount. Change it only if this dose is different, like ½ tablet.",
   'med.detail.amountsTitle': 'Amount at each time',
   'med.m03.removeTime': 'Remove dose {n}',
   'med.m03.food': 'Food timing',

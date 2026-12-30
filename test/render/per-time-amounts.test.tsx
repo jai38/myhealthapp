@@ -80,16 +80,17 @@ afterEach(() => {
 describe.each(THEMES)('M03 per-time amounts (%s)', (theme) => {
   const show = async (state: string) => await render(wrap(theme, <MedicineFlowPreview state={state} />));
 
-  it('Edit Schedule: each time has an optional amount field, filled from what is stored and empty otherwise', async () => {
+  it('Edit Schedule: each time has an optional amount field, filled from what is stored, else with the medicine\'s amount', async () => {
     await show('schedule-amounts');
     await screen.findByTestId('med-m03-page2');
-    expect(screen.getByTestId('med-time-amount-0-input').props.value).toBe('');
+    // Owner's phone feedback: never empty when the medicine has an amount; 8:00 has none of its own.
+    expect(screen.getByTestId('med-time-amount-0-input').props.value).toBe('1 tablet');
     expect(screen.getByTestId('med-time-amount-1-input').props.value).toBe('½ tablet');
     expect(screen.getByTestId('med-time-amount-0')).toHaveTextContent(re(t('med.m03.timeAmount', { n: 1 })));
     expect(screen.getByTestId('med-time-amount-0')).toHaveTextContent(re(t('med.m03.timeAmountHelper')));
   });
 
-  it('a new schedule starts with no amounts and nothing filled in', async () => {
+  it('a new schedule opened on page 2 with no amount typed yet leaves the time amount empty', async () => {
     await show('schedule-2');
     await screen.findByTestId('med-m03-page2');
     expect(screen.getByTestId('med-time-amount-0-input').props.value).toBe('');
@@ -132,7 +133,8 @@ describe('M03 saves per-time amounts', () => {
     await waitFor(() => expect(nv.leave).toHaveBeenCalled());
     const sent = f.scheduleBodies.at(-1)!;
     expect(sent.times).toEqual(['08:00', '20:00']);
-    expect(sent.amounts).toEqual({ '08:00': '1 tablet', '20:00': '½ tablet' });
+    // '1 tablet' is the medicine's own amount, so it is not sent again as an amount for 8:00.
+    expect(sent.amounts).toEqual({ '20:00': '½ tablet' });
     expect(f.courses.find((c) => c.id === 'c1')!.amountPerDose).toBe('1 tablet');
     noIntakeCalls(f);
   });
@@ -147,14 +149,52 @@ describe('M03 saves per-time amounts', () => {
     expect('amounts' in f.scheduleBodies.at(-1)!).toBe(false);
   });
 
-  it('removing a time takes its amount with it, and adding one starts empty', async () => {
+  it('removing a time takes its amount with it, and adding one shows the medicine\'s amount', async () => {
     const f = createFakeMedicines([fakeCourse({ id: 'c8', nameAsWritten: 'Testmed F', amountPerDose: '1 tablet', schedule: sched({ amounts: { '08:00': '1 tablet', '21:00': '½ tablet' } }) as never })]);
     const nv = await edit(f, 'c8');
     await press('med-time-remove-0');
     expect(screen.getByTestId('med-time-amount-0-input').props.value).toBe('½ tablet');
     await press('med-time-add');
-    expect(screen.getByTestId('med-time-amount-1-input').props.value).toBe('');
+    expect(screen.getByTestId('med-time-amount-1-input').props.value).toBe('1 tablet');
     expect(nv.leave).not.toHaveBeenCalled();
+  });
+
+  it('owner feedback: Add pre-fills every time with the amount from page 1, follows a change to it, and clearing keeps the medicine\'s amount', async () => {
+    const f = createFakeMedicines([]);
+    const nv = m03nav();
+    await render(wrap('light', <ScheduleContainer mode="add" nav={nv} api={f.api} notices={new MedicineNoticeStore()} now={now} firstName="Asha" />));
+    await screen.findByTestId('med-m03-page1');
+    await press('med-kind-medicine');
+    await fireEvent.changeText(screen.getByTestId('med-name'), 'Testmed A 500 mg');
+    await fireEvent.changeText(screen.getByTestId('med-amount-field'), '1 tablet');
+    await press('med-m03-next');
+    await screen.findByTestId('med-m03-page2');
+    expect(screen.getByTestId('med-time-amount-0-input').props.value).toBe('1 tablet');
+    await press('med-time-add');
+    expect(screen.getByTestId('med-time-amount-1-input').props.value).toBe('1 tablet');
+    // Clearing while typing shows the empty field; once the field is left, the medicine's amount shows again.
+    await fireEvent.changeText(screen.getByTestId('med-time-amount-1-input'), '');
+    expect(screen.getByTestId('med-time-amount-1-input').props.value).toBe('');
+    await fireEvent(screen.getByTestId('med-time-amount-1-input'), 'blur');
+    expect(screen.getByTestId('med-time-amount-1-input').props.value).toBe('1 tablet');
+    await pickTime('med-time-0', 8, 0, false);
+    await pickTime('med-time-1', 9, 0, true);
+    await press('med-m03-next');
+    await screen.findByTestId('med-m03-page3');
+    await press('med-m03-confirm');
+    await waitFor(() => expect(f.calls.filter((c) => c.method === 'createCourse')).toHaveLength(1));
+    const sent = f.scheduleBodies.at(-1)!;
+    expect(sent.times).toEqual(['08:00', '21:00']);
+    // Both times take the medicine's own amount: nothing per time is stored.
+    expect('amounts' in sent).toBe(false);
+    expect(f.courses[0]!.amountPerDose).toBe('1 tablet');
+    noIntakeCalls(f);
+  });
+
+  it('owner feedback: with no amount on page 1, the time amount stays empty (nothing is guessed)', async () => {
+    const f = createFakeMedicines([fakeCourse({ id: 'z', nameAsWritten: 'Testmed Z', amountPerDose: null, schedule: sched() as never })]);
+    await edit(f, 'z');
+    expect(screen.getByTestId('med-time-amount-0-input').props.value).toBe('');
   });
 
   it('a when-needed medicine has no reminders switch, and sends no amounts and remindersOn false', async () => {
@@ -199,7 +239,7 @@ describe('M03 saves per-time amounts', () => {
     await waitFor(() => expect(f.calls.filter((c) => c.method === 'createCourse')).toHaveLength(1));
     const sent = f.scheduleBodies.at(-1)!;
     expect(sent.times).toEqual(['08:30', '21:00']);
-    expect(sent.amounts).toEqual({ '08:30': '1 tablet', '21:00': '½ tablet' });
+    expect(sent.amounts).toEqual({ '21:00': '½ tablet' });
     expect(Object.keys(f.courses[0]!)).not.toContain('patientProfileId');
   });
 });

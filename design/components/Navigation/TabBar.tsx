@@ -13,6 +13,7 @@ import {
   tabBarFloorHeight,
   tabBarLayout,
   pillTab,
+  tabPillLayout,
   tabs,
 } from "./navStyle";
 import type { TabKey } from "./navStyle";
@@ -73,6 +74,7 @@ export function TabBar({ active, onSelect, testID }: TabBarProps) {
               style={({ pressed }) => [styles.item, pressed && styles.pressed]}
             >
               <View
+                testID={testID && `${testID}-${tab.key}-pill`}
                 style={[
                   styles.pill,
                   selected ? { backgroundColor: c.bg.tintBlue } : null,
@@ -128,9 +130,13 @@ const styles = StyleSheet.create({
     paddingVertical: space.xs,
   },
   pill: {
+    height: tabPillLayout.height,
+    minWidth: tabPillLayout.minWidth,
     paddingHorizontal: space.md,
-    paddingVertical: space.xxs,
-    borderRadius: 9999,
+    borderRadius: tabPillLayout.radius,
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
   },
   pressed: {
     opacity: 0.7,
