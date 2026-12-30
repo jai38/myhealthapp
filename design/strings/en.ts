@@ -545,6 +545,10 @@ export const en = {
   'password.ruleNumber': 'At least 1 number',
   'password.ruleLetter': 'At least 1 letter',
 
+  // NAV-06: a link to a place that does not exist (the router's own page showed a Sitemap link).
+  'nav.notFound.title': 'This page isn\'t here',
+  'nav.notFound.body': 'The link may be old. Your records and medicines are safe.',
+  'nav.notFound.home': 'Go to Today',
   'nav.today': 'Today',
   'nav.records': 'Records',
   'nav.medicines': 'Medications',

@@ -2,6 +2,7 @@
 // reached), keeps the screen on while it is open, and calls the emergency contact. Screen B is Edit Card.
 // Nothing here writes the card anywhere but the person's own secure copy (card-snapshot.ts), and nothing
 // reaches a log or a notification (rule 8, D15). Identity is the token's: no patient id is ever sent.
+import { toTabs } from '../shell/tabsNav';
 import { ChangedElsewhereBanner, isChangedElsewhere, useChangedElsewhere } from '../system/ChangedElsewhere';
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
@@ -40,10 +41,11 @@ export interface CardNav {
 export function useCardNav(): CardNav {
   const router = useRouter();
   return {
-    openSetup: (key) => router.push(CHECKLIST_ROUTE[key] as never),
-    openContact: () => router.push('/emergency-contact'),
+    // NAV-02: these live in the Profile tab, under the full-screen card.
+    openSetup: (key) => toTabs(CHECKLIST_ROUTE[key] as never),
+    openContact: () => toTabs('/emergency-contact'),
     openEdit: () => router.push('/emergency-card-edit'),
-    openHealthDetails: () => router.push('/health-details'),
+    openHealthDetails: () => toTabs('/health-details'),
     openMedicalId: () => router.push('/emergency-medical-id'),
   };
 }

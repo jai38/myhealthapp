@@ -16,11 +16,13 @@ export interface ShellTab {
 }
 
 const ROUTE_NAMES: Record<TabKey, { routeName: string; href: string }> = {
-  today: { routeName: 'index', href: '/' },
+  // Every tab is a group with its own stack, so the screens pushed inside it keep the tab bar under them, and tapping
+  // the tab you are on returns to its first screen (owner's phone feedback, 30 Dec 2026).
+  today: { routeName: '(today)', href: '/' },
   // The Records tab is a group with its own stack (app/(tabs)/(records)), so Documents, Record detail, Conditions,
   // Timeline and Measurements keep the tab bar under them.
   records: { routeName: '(records)', href: '/records' },
-  medicines: { routeName: 'medications', href: '/medications' },
+  medicines: { routeName: '(medications)', href: '/medications' },
   profile: { routeName: '(profile)', href: '/profile' },
 };
 

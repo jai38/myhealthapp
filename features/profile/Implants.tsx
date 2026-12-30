@@ -8,6 +8,7 @@
 // says, as written, each with Add or This Isn't an Implant. Nothing is added without a tap (rule 10); where in
 // the body and the date are never prefilled (rule 13). Taking one out asks "When?", optional.
 import { useHardwareBack } from '../shell/useHardwareBack';
+import { useSubviewBack } from '../shell/useSubviewBack';
 import { saveErrorText } from '../../services/api/save-error';
 import { useCanWrite } from '../family/CurrentProfileProvider';
 import { ViewOnlyNote } from '../family/ViewOnlyGate';
@@ -201,6 +202,8 @@ export interface ImplantFormViewProps {
 
 export function ImplantFormView(p: ImplantFormViewProps) {
   useHardwareBack(p.onBack);
+  // NAV-08: the iOS swipe and the browser's Back close the form, not the whole Implants screen.
+  useSubviewBack(true, p.onBack);
   const { color: c } = useTheme();
   const { draft } = p;
   const editing = draft.editingId !== null;
@@ -421,6 +424,7 @@ function SuggestionCard({ s, busy, children }: { s: ImplantSuggestion; busy: boo
 
 export function ImplantSuggestionsView(p: ImplantSuggestionsViewProps) {
   useHardwareBack(p.onBack);
+  useSubviewBack(true, p.onBack);
   const waiting = p.data?.suggestions ?? [];
   const dismissed = p.data?.dismissed ?? [];
   return (

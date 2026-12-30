@@ -2,6 +2,7 @@
 // only), history chips and the Manage actions. A view: the container owns the data.
 // There is no Taken or Skip here: a dose is recorded only on Today (T3) or by Log a Dose, and only by
 // an explicit tap. Paused, stopped, finished and not-started courses show no dose chips at all (ST-01).
+import { useTabBarClearance } from '../../design/components/Navigation/TabBarClearance';
 import { useBottomInset } from '../../design/useBottomInset';
 import { ReminderStateLine } from '../notifications/ReminderStateLine';
 import { canChangeDose } from '../today/todayModel';
@@ -106,7 +107,9 @@ const BOARD_ACTIONS = new Set<DetailAction>(['editSchedule', 'pause', 'resume', 
 
 export function MedicineDetailView(p: MedicineDetailViewProps) {
   const { color: c } = useTheme();
-  const bottom = useBottomInset(space.xxxl);
+  // Inside the Medications tab's stack the floating tab bar sits over the bottom: the last card clears it.
+  const clearance = useTabBarClearance();
+  const bottom = Math.max(useBottomInset(space.xxxl), clearance);
   const top = useHeaderTopInset();
   const [everyOpen, setEveryOpen] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(Boolean(p.initialMenu));

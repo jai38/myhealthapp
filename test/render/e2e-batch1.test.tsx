@@ -167,7 +167,7 @@ describe('T05-19: unchecked values are not under "What you checked"', () => {
 
 describe('T07-25: a pushed screen slides in opaque', () => {
   it('only the root is see-through', () => {
-    expect(tabStackScreenOptions('#FFFFFF')).toEqual({ headerShown: false, contentStyle: { backgroundColor: '#FFFFFF' }, animation: 'slide_from_right' });
+    expect(tabStackScreenOptions('#FFFFFF')).toEqual({ headerShown: false, contentStyle: { backgroundColor: '#FFFFFF' }, animation: 'ios_from_right' });
     expect(rootScreenOptions.contentStyle.backgroundColor).toBe('transparent');
   });
 });

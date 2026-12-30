@@ -124,10 +124,12 @@ describe('Back with typed words (T11-21)', () => {
 });
 
 describe('web (T11-20, reminder ownership)', () => {
-  it('hides the tabs that are not in front on web only', () => {
+  it('hides the tabs that are not in front, on web and on phones (owner, 30 Dec 2026: no tab shows through another)', () => {
     expect(sceneStyleFor('web', false)).toMatchObject({ display: 'none' });
     expect(sceneStyleFor('web', true)).not.toHaveProperty('display');
-    expect(sceneStyleFor('android', false)).not.toHaveProperty('display');
+    expect(sceneStyleFor('android', false)).toMatchObject({ display: 'none' });
+    expect(sceneStyleFor('ios', false)).toMatchObject({ display: 'none' });
+    expect(sceneStyleFor('android', true)).not.toHaveProperty('display');
   });
 
   it('a browser never writes the "reminders ring here" setting; a phone still claims it', async () => {

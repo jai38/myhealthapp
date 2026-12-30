@@ -2,6 +2,7 @@
 // Schedule (PUT /courses/:id/schedule, a new version from now) and Start a New Course (POST
 // /courses/:id/new-course). Confirm is one tap and idempotent: a second tap while saving is ignored.
 // Nothing is sent until Confirm, and no time is ever filled in for the person (B1, D5).
+import { toTabs } from '../shell/tabsNav';
 import { useUnsaved } from '../shell/useUnsaved';
 import { useHardwareBack } from '../shell/useHardwareBack';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -44,12 +45,13 @@ export interface ScheduleNav {
 
 export function useScheduleNav(): ScheduleNav {
   const router = useRouter();
-  const leave = () => (router.canGoBack() ? router.back() : router.replace('/medications'));
+  const leave = () => (router.canGoBack() ? router.back() : toTabs('/medications'));
+  // NAV-02: the medicine's screen (Medications tab) and Allergies (Profile tab) are inside the tabs, under this form.
   return {
     leave,
-    openCourse: (id) => router.replace({ pathname: '/medicine/[id]', params: { id } }),
-    viewCourse: (id) => router.push({ pathname: '/medicine/[id]', params: { id } }),
-    viewReaction: (id) => router.push({ pathname: '/allergies', params: { id } }),
+    openCourse: (id) => toTabs({ pathname: '/medicine/[id]', params: { id } }),
+    viewCourse: (id) => toTabs({ pathname: '/medicine/[id]', params: { id } }, { askIfUnsaved: true }),
+    viewReaction: (id) => toTabs({ pathname: '/allergies', params: { id } }, { askIfUnsaved: true }),
   };
 }
 

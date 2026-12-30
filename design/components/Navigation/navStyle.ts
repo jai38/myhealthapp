@@ -61,6 +61,13 @@ export const tabBarLayout = {
   radius: layout.tabBar.radius,
 } as const;
 
+/**
+ * The selected tab's pill (owner's phone feedback, 30 Dec 2026: it drew as a rectangle on Android). A fixed height
+ * with a radius of exactly half of it, not radius.full (9999): Android does not always round a radius that large, so
+ * the pill is a true capsule on every platform, and it clips what is inside it.
+ */
+export const tabPillLayout = { height: 32, minWidth: 56, radius: 16 } as const;
+
 /** Distance from the bar's bottom edge to the screen's: the spec's 30, or more over a taller home indicator. */
 export function tabBarBottom(safeAreaBottom: number): number {
   return Math.max(tabBarLayout.bottom, safeAreaBottom);

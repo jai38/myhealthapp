@@ -1,4 +1,5 @@
 import React from 'react';
+import { toTabs } from '../../features/shell/tabsNav';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import ReconcileFlow from '../../features/reconcile/ReconcileFlow';
 import { RecordsFrame } from '../../features/recordsLibrary/RecordsContainers';
@@ -9,7 +10,7 @@ export default function ReconcileRoute() {
   const { id, start } = useLocalSearchParams<{ id?: string; start?: string }>();
   const router = useRouter();
   if (typeof id !== 'string') return <Redirect href="/" />;
-  const leave = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/records/[id]', params: { id } }));
+  const leave = () => (router.canGoBack() ? router.back() : toTabs({ pathname: '/records/[id]', params: { id } }));
   return (
     <RecordsFrame edges={['top', 'bottom']}>
       <ReconcileFlow
@@ -17,11 +18,13 @@ export default function ReconcileRoute() {
         start={start === 'tests' ? 'tests' : undefined}
         nav={{
           back: leave,
-          done: () => router.replace({ pathname: '/records/[id]', params: { id } }),
-          viewMedicines: () => router.replace('/medicines'),
-          viewCourse: (courseId) => router.push({ pathname: '/medicine/[id]', params: { id: courseId } }),
-          viewRecord: (rid) => router.replace({ pathname: '/records/[id]', params: { id: rid } }),
-          viewReaction: (id) => (id ? router.push({ pathname: '/allergies', params: { id } }) : router.push('/allergies')),
+          // NAV-02, NAV-06: the record, Medications (not /medicines, which does not exist), a medicine and Allergies are
+          // inside the tabs, under this full-screen flow.
+          done: () => toTabs({ pathname: '/records/[id]', params: { id } }),
+          viewMedicines: () => toTabs('/medications'),
+          viewCourse: (courseId) => toTabs({ pathname: '/medicine/[id]', params: { id: courseId } }, { askIfUnsaved: true }),
+          viewRecord: (rid) => toTabs({ pathname: '/records/[id]', params: { id: rid } }),
+          viewReaction: (id) => toTabs(id ? { pathname: '/allergies', params: { id } } : '/allergies', { askIfUnsaved: true }),
         }}
       />
     </RecordsFrame>

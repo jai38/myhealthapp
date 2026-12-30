@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBottomInset } from '../../useBottomInset';
 import { getActingProfile, subscribeActingProfile } from '../../../services/profile/acting-profile';
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Button } from '../Actions/Button';
 import { IconButton } from '../Actions/IconButton';
 import { Text } from '../Foundations/Text';
 import { elevation, radius, space, viewingBar } from '../../tokens';
@@ -62,8 +63,8 @@ export function BottomSheet({ visible, onClose, title, children, confirm, dismis
   const insets = useSafeAreaInsets();
   const bottom = useBottomInset(space.xl);
   const viewing = acting?.kind === 'managed';
-  // T4-09: Cancel, title and a long action don't fit on one line at large text.
-  const stackHeader = useFontScale() >= STACK_AT_FONT_SCALE || (confirm?.label.length ?? 0) > 12;
+  // T4-09: at large text or with a long label, Save and Cancel don't fit side by side, so they stack.
+  const stackActions = useFontScale() >= STACK_AT_FONT_SCALE || (confirm?.label.length ?? 0) > 16;
 
   return (
     <Modal
@@ -98,63 +99,56 @@ export function BottomSheet({ visible, onClose, title, children, confirm, dismis
             importantForAccessibility="no"
             style={[styles.grabHandle, { backgroundColor: c.bg.divider }]}
           />
-          {confirm && stackHeader ? (
-            <Text variant="title3" align="center" accessibilityRole="header" style={{ color: c.text.primary }} testID={testID && `${testID}-title`}>
-              {title ?? ''}
-            </Text>
-          ) : null}
-          {confirm ? (
-            <View style={styles.header}>
-              <HeaderAction label={t('common.cancel')} onPress={onClose} color={c.text.secondary} testID={testID && `${testID}-cancel`} />
-              {stackHeader ? null : (
-                <Text
-                  variant="title3"
-                  align="center"
-                  accessibilityRole="header"
-                  style={[styles.title, { color: c.text.primary }]}
-                  testID={testID && `${testID}-title`}
-                >
-                  {title ?? ''}
-                </Text>
-              )}
-              <HeaderAction
-                label={confirm.label}
-                onPress={confirm.onPress}
-                disabled={confirm.disabled}
-                // A disabled text link uses tertiary text (designer, 19 November 2026).
-                color={confirm.disabled ? c.text.tertiary : c.text.link}
-                strong
-                testID={testID && `${testID}-confirm`}
+          <View style={styles.header}>
+            {title !== undefined ? (
+              <Text
+                variant="title2"
+                accessibilityRole="header"
+                style={[styles.title, { color: c.text.primary }]}
+                testID={testID && `${testID}-title`}
+              >
+                {title}
+              </Text>
+            ) : (
+              <View style={styles.title} />
+            )}
+            {/* A sheet with Save and Cancel has them at the bottom, so it needs no close button of its own. */}
+            {dismissable && !confirm ? (
+              <IconButton
+                icon="close"
+                accessibilityLabel={t('common.close')}
+                onPress={onClose}
+                testID={testID && `${testID}-close`}
               />
-            </View>
-          ) : (
-            <View style={styles.header}>
-              {title !== undefined ? (
-                <Text
-                  variant="title2"
-                  style={[styles.title, { color: c.text.primary }]}
-                  testID={testID && `${testID}-title`}
-                >
-                  {title}
-                </Text>
-              ) : (
-                <View style={styles.title} />
-              )}
-              {dismissable ? (
-                <IconButton
-                  icon="close"
-                  accessibilityLabel={t('common.close')}
-                  onPress={onClose}
-                  testID={testID && `${testID}-close`}
-                />
-              ) : null}
-            </View>
-          )}
+            ) : null}
+          </View>
           <ScrollView bounces={false} style={styles.body} keyboardShouldPersistTaps="handled">
             <PinSlot.Provider value={setPinned}>{children}</PinSlot.Provider>
           </ScrollView>
           {pinned ? <View style={styles.pinned} testID={testID && `${testID}-pinned`}>{pinned}</View> : null}
           {footer}
+          {confirm ? (
+            // Owner's phone feedback (30 Dec 2026): Save and Cancel as text in the top corners were not seen. They are
+            // the design system's buttons now, pinned under the body, above the keyboard and the safe area: Save
+            // primary, Cancel secondary. Side by side; stacked (Save first) at large text or with a long label.
+            <View style={[styles.actions, stackActions && styles.actionsStacked]} testID={testID && `${testID}-actions`}>
+              {stackActions ? (
+                <>
+                  <Button label={confirm.label} onPress={confirm.onPress} disabled={confirm.disabled} fullWidth testID={testID && `${testID}-confirm`} />
+                  <Button label={t('common.cancel')} variant="secondary" onPress={onClose} fullWidth testID={testID && `${testID}-cancel`} />
+                </>
+              ) : (
+                <>
+                  <View style={styles.action}>
+                    <Button label={t('common.cancel')} variant="secondary" onPress={onClose} fullWidth testID={testID && `${testID}-cancel`} />
+                  </View>
+                  <View style={styles.action}>
+                    <Button label={confirm.label} onPress={confirm.onPress} disabled={confirm.disabled} fullWidth testID={testID && `${testID}-confirm`} />
+                  </View>
+                </>
+              )}
+            </View>
+          ) : null}
         </View>
       </KeyboardAvoider>
     </LockAware>
@@ -162,43 +156,18 @@ export function BottomSheet({ visible, onClose, title, children, confirm, dismis
   );
 }
 
-function HeaderAction({
-  label,
-  onPress,
-  disabled = false,
-  color,
-  strong = false,
-  testID,
-}: {
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-  color: string;
-  strong?: boolean;
-  testID?: string;
-}) {
-  return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={styles.headerAction}
-    >
-      <Text variant={strong ? 'bodyStrong' : 'body'} numberOfLines={1} style={{ color }}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  headerAction: {
-    minHeight: 48,
-    minWidth: 64,
-    justifyContent: 'center',
+  actions: {
+    flexDirection: 'row',
+    gap: space.md,
+    paddingTop: space.md,
+  },
+  actionsStacked: {
+    flexDirection: 'column',
+    gap: space.sm,
+  },
+  action: {
+    flex: 1,
   },
   root: {
     flex: 1,

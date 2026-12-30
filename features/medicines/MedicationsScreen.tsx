@@ -1,5 +1,6 @@
 // M01 container: loads the tab from GET /courses, keeps the filter, tab and search, and sends each
 // row and Add choice to its route. Writes nothing. Nothing here logs medicine names (rule 8).
+import { onTabReselect } from '../shell/tabReselect';
 import { profilePauses } from '../../services/account/pauses';
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -78,6 +79,17 @@ export function MedicationsContainer({
   const [addOpen, setAddOpen] = useState(false);
   const [nowMs, setNowMs] = useState(now);
   const [pauses, setPauses] = useState<AccountPause[]>([]);
+  // NAV-10: tapping Medications while on it returns to its first view: the Scheduled list, all kinds, no search.
+  useEffect(
+    () =>
+      onTabReselect('medicines', () => {
+        setTab('scheduled');
+        setKind('all');
+        setSearch(null);
+        setAddOpen(false);
+      }),
+    [],
+  );
   const seq = useRef(0);
   const notice = useNotice(notices);
 

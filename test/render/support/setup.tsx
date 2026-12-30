@@ -25,7 +25,8 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
 
 vi.mock('expo-router', async () => {
   const { searchParams } = await import('./router');
-  const router = { push: () => {}, replace: () => {}, back: () => {}, navigate: () => {}, setParams: () => {} };
+  const navigationStub = { addListener: () => () => {}, setOptions: () => {} };
+  const router = { push: () => {}, replace: () => {}, back: () => {}, navigate: () => {}, setParams: () => {}, dismissTo: () => {}, canGoBack: () => false };
   return {
     router,
     useRouter: () => router,
@@ -34,6 +35,7 @@ vi.mock('expo-router', async () => {
     usePathname: () => '/',
     useSegments: () => [],
     useFocusEffect: () => {},
+    useNavigation: () => navigationStub,
     Redirect: () => null,
     Link: ({ children }: { children?: React.ReactNode }) => children ?? null,
     Stack: Object.assign(() => null, { Screen: () => null }),

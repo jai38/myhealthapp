@@ -3,6 +3,7 @@
 // identity). The server may ask for a second look first: 409 CHECK_THIS_NUMBER shows "Check this number."
 // and Save Anyway sends it again with saveAnyway; 409 ALREADY_ADDED shows Add Anyway. Nothing is saved
 // until the person taps. A failed save keeps what was typed. No value is logged (rule 8).
+import { toTabs } from '../shell/tabsNav';
 import { useUnsaved } from '../shell/useUnsaved';
 import { useHardwareBack } from '../shell/useHardwareBack';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -183,11 +184,12 @@ export function AddReadingScreen({ onClose, onOpenUnits, api = measurementsApi, 
 export default function AddReadingRouteScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ type?: string; edit?: string }>();
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/records'));
+  const close = () => (router.canGoBack() ? router.back() : toTabs('/records'));
   return (
     <AddReadingScreen
       onClose={close}
-      onOpenUnits={() => router.push('/units')}
+      // NAV-02: Units is in the Profile tab; this form closes on the way (it asks first when something is typed).
+      onOpenUnits={() => toTabs('/units', { askIfUnsaved: true })}
       initialType={isReadingType(params.type) ? params.type : null}
       editId={typeof params.edit === 'string' && params.edit !== '' ? params.edit : undefined}
     />

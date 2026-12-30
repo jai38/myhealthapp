@@ -1,6 +1,6 @@
 import React from 'react';
 import { Stack } from 'expo-router';
-import { rootScreenOptions, tabStackLayout, tabStackScreenOptions } from '../../../features/shell/tabStackLayout';
+import { rootScreenOptions, tabStackLayout, tabStackNavigatorLayout, tabStackScreenOptions } from '../../../features/shell/tabStackLayout';
 import { useTheme } from '../../../design/theme';
 import { ProfileHeader } from '../../../features/profile/ProfileHeader';
 
@@ -13,11 +13,13 @@ export const unstable_settings = { initialRouteName: 'profile' };
 
 // A pushed screen is opaque (its own mesh), so the screen under it never shows through the transition.
 const screenLayout = tabStackLayout('profile');
+// NAV-03: a link from another tab opens this stack with its first screen under the linked one.
+const navigatorLayout = tabStackNavigatorLayout('profile');
 
 export default function ProfileStack() {
   const { color } = useTheme();
   return (
-    <Stack screenLayout={screenLayout} screenOptions={tabStackScreenOptions(color.bg.screen)}>
+    <Stack screenLayout={screenLayout} screenOptions={tabStackScreenOptions(color.bg.screen)} layout={navigatorLayout}>
       <Stack.Screen name="profile" options={{ ...rootScreenOptions, headerShown: true, header: () => <ProfileHeader /> }} />
     </Stack>
   );

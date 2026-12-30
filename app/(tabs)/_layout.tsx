@@ -5,9 +5,8 @@ import { TabBarClearanceProvider } from '../../design/components/Navigation/TabB
 import { AppReconsentGate } from '../../features/consent/ReconsentGate';
 import { RouterTabBar } from '../../features/shell/RouterTabBar';
 import type { RouterTabBarProps } from '../../features/shell/RouterTabBar';
-import { ScreenHeader } from '../../features/shell/ScreenHeader';
 import { shellTabs } from '../../features/shell/tabs';
-import { sceneStyleFor } from '../../features/shell/sceneStyle';
+import { isFrontTab, sceneStyleFor } from '../../features/shell/sceneStyle';
 import { Platform } from 'react-native';
 
 export default function TabLayout() {
@@ -15,10 +14,13 @@ export default function TabLayout() {
     <TabBarClearanceProvider>
     <Tabs
       tabBar={(props) => <RouterTabBar {...(props as unknown as RouterTabBarProps)} />}
-      screenOptions={({ navigation }) => ({
+      screenOptions={({ route, navigation }) => ({
         // The mesh is drawn behind the whole tab stack screen; the scene and header leave it showing.
-        sceneStyle: sceneStyleFor(Platform.OS, navigation.isFocused()),
-        header: ({ options }) => <ScreenHeader title={String(options.title ?? '')} />,
+        // NAV-04: "in front" is read from this tab navigator's own state, not navigation.isFocused(), which is false for
+        // every tab while a full-screen page covers the tabs; options read then went stale and Today came back blank.
+        sceneStyle: sceneStyleFor(Platform.OS, isFrontTab(navigation.getState(), route.key)),
+        // Each tab's own stack draws its headers (the root its title or Today's logo, pushed screens their own).
+        headerShown: false,
       })}
     >
       {shellTabs.map((tab) => (
@@ -27,17 +29,9 @@ export default function TabLayout() {
           name={tab.routeName}
           options={{
             title: t(tab.titleKey),
-            // S06: Today's header is the logo lockup; the other tabs keep their title.
-            header:
-              tab.key === 'today'
-                ? () => <ScreenHeader title={t(tab.titleKey)} variant="brand" />
-                : // M01: the Large Title and its search circle are drawn by the screen, which owns the search.
-                  tab.key === 'medicines'
-                  ? () => null
-                  : // Records: its own stack draws the headers (the root has the Large Title, pushed screens their own).
-                    tab.key === 'records' || tab.key === 'profile'
-                    ? () => null
-                  : ({ options }) => <ScreenHeader title={String(options.title ?? '')} />,
+            // Tapping a tab shows that tab's first screen: the screens you had pushed in the tab you leave are closed
+            // (owner's phone feedback, 30 Dec 2026: Profile kept showing Notification settings after a trip to Today).
+            popToTopOnBlur: true,
           }}
         />
       ))}
