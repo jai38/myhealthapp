@@ -20,7 +20,7 @@ export interface RouterTabBarProps {
 
 /**
  * What a tap on a tab does (NAV-03, NAV-09, NAV-10; owner's phone feedback, 30 Dec 2026). Pure, so it is unit-tested.
- * - Another tab: go to it, by name only. Its stack was closed when it was left (popToTopOnBlur), so it opens at its
+ * - Another tab: go to it, by name only. Its stack was closed when it was left (leaveTab.tsx), so it opens at its
  *   first screen. The tab's old params are never passed: after a link into the tab they held that screen, which opened
  *   it again.
  * - The tab you are on: no navigation at all. The tabPress event makes the tab's stack go back to its first screen, and

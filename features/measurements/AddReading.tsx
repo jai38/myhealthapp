@@ -7,7 +7,7 @@ import { toTabs } from '../shell/tabsNav';
 import { useUnsaved } from '../shell/useUnsaved';
 import { useHardwareBack } from '../shell/useHardwareBack';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { measurementsApi, refusalOf, type MeasurementsApi } from '../../services/measurements/measurements-service';
 import type { Reading, ReadingType, Units } from '../../services/measurements/measurements-types';
 import { AddReadingView, type Notice } from './AddReadingView';
@@ -70,6 +70,19 @@ export function AddReadingScreen({ onClose, onOpenUnits, api = measurementsApi, 
   useEffect(() => {
     void loadUnits();
   }, [loadUnits]);
+  // Back from Change units: read the person's units again. Until they arrive a unit reading cannot be saved, so the
+  // old unit is never sent with the typed number.
+  const shown = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (shown.current) {
+        setUnits(null);
+        setNotice(null);
+        void loadUnits();
+      }
+      shown.current = true;
+    }, [loadUnits]),
+  );
 
   const loadReading = useCallback(async () => {
     if (!editId) return;
@@ -188,8 +201,8 @@ export default function AddReadingRouteScreen() {
   return (
     <AddReadingScreen
       onClose={close}
-      // NAV-02: Units is in the Profile tab; this form closes on the way (it asks first when something is typed).
-      onOpenUnits={() => toTabs('/units', { askIfUnsaved: true })}
+      // Units opens over this form, not in the Profile tab, so Back returns here with what was typed.
+      onOpenUnits={() => router.push('/measurements/units')}
       initialType={isReadingType(params.type) ? params.type : null}
       editId={typeof params.edit === 'string' && params.edit !== '' ? params.edit : undefined}
     />
