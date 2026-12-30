@@ -1,6 +1,7 @@
 // NB-01 Screen A, Notifications (Phase 8 T4). A view only: the container owns the reads, the writes and the
 // navigation. Two groups: NEEDS YOUR ATTENTION (newest first, the phone-side item on top) and UPDATES (Today, This
 // week, Earlier). Item text is shown as the server sent it. Nothing on this screen marks a dose (rules 14 and 15).
+import { useTabBarClearance } from '../../design/components/Navigation/TabBarClearance';
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -185,6 +186,7 @@ function Entries({ entries, rowProps, startOpen }: { entries: UpdateEntry[]; row
 export function CentreView(p: CentreViewProps) {
   const { color: c } = useTheme();
   const insets = useSafeAreaInsets();
+  const clearance = useTabBarClearance();
   const hasAttention = p.phoneRow !== null || p.attention.length > 0;
   const hasUpdates = !updatesIsEmpty(p.updates);
   const caughtUp = !hasAttention && !hasUpdates;
@@ -208,7 +210,7 @@ export function CentreView(p: CentreViewProps) {
         <GlassCircleButton icon="settings-outline" accessibilityLabel={t('nb.settings')} onPress={p.onSettings} testID="nb-settings" />
       </View>
 
-      <RefreshScroll testID="nb-scroll" onRefresh={p.onRefresh} contentContainerStyle={styles.content}>
+      <RefreshScroll testID="nb-scroll" onRefresh={p.onRefresh} contentContainerStyle={[styles.content, { paddingBottom: Math.max(space.xxxl, clearance) }]}>
         <Text variant="callout" style={{ color: c.text.secondary }} testID="nb-subtitle">
           {t('nb.subtitle')}
         </Text>

@@ -37,6 +37,7 @@ import { loadPreferences } from '../services/settings/preferences';
 import { useAppStatus } from '../features/app-status/useAppStatus';
 import { isGalleryEnabled, isGalleryPath } from '../design/gallery/galleryGuard';
 import { isPreviewEnabled, isPreviewPath, parsePreviewTheme } from '../features/dev-preview/previewGuard';
+import { STACK_ANIMATION } from '../features/shell/tabStackLayout';
 import { EmergencyShortcut } from '../features/emergency/EmergencyShortcut';
 import { startCardSnapshotCleanup } from '../services/emergency/card-snapshot';
 import { connectReminderServer, registerReminderResponses, startReminders } from '../services/reminders';
@@ -233,8 +234,9 @@ function RootLayoutContent() {
                     headerTintColor: color.text.primary,
                     headerTitleStyle: { fontWeight: '600' },
                     contentStyle: { backgroundColor: color.bg.screen },
-                    // T07-25: slide in opaque; Android's default fade draws both screens at once.
-                    animation: 'slide_from_right',
+                    // T07-25: slide in opaque; Android's default fade draws both screens at once. The same slide as
+                    // every tab's stack (owner's phone feedback, 30 Dec 2026).
+                    animation: STACK_ANIMATION,
                     headerShadowVisible: false,
                   }}
                 >
@@ -245,13 +247,9 @@ function RootLayoutContent() {
                   <Stack.Screen name="emergency-card-edit" options={{ headerShown: false }} />
                   <Stack.Screen name="emergency-medical-id" options={{ headerShown: false }} />
                   <Stack.Screen name="add-record" options={{ headerShown: false }} />
-                  <Stack.Screen name="medicine/[id]" options={{ headerShown: false }} />
                   <Stack.Screen name="medicine/schedule" options={{ headerShown: false, gestureEnabled: false }} />
                   <Stack.Screen name="medicine/record" options={{ headerShown: false, gestureEnabled: false }} />
                   <Stack.Screen name="review/[id]" options={{ headerShown: false, gestureEnabled: false }} />
-                  <Stack.Screen name="notification-centre" options={{ headerShown: false }} />
-                  <Stack.Screen name="medicine-reminders" options={{ headerShown: false }} />
-                  <Stack.Screen name="reminders-help" options={{ headerShown: false }} />
                   <Stack.Screen name="personal-details" options={{ headerShown: false }} />
                   <Stack.Screen name="reconcile/[id]" options={{ headerShown: false }} />
                   <Stack.Screen name="change-number" options={{ headerShown: false }} />

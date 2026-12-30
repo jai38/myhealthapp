@@ -51,7 +51,7 @@ export function TimeAmountField({
         onChange(storedTimeAmount(text, own));
       }}
       onBlur={() => setEditing(null)}
-      helper={helper ?? t('med.m03.timeAmountHelper')}
+      helper={helper ?? t(own === undefined ? 'med.m03.timeAmountEmptyHelper' : value !== '' ? 'med.m03.timeAmountOwnHelper' : 'med.m03.timeAmountHelper')}
       maxLength={100}
       autoCorrect={false}
     />

@@ -88,6 +88,8 @@ describe.each(THEMES)('M03 per-time amounts (%s)', (theme) => {
     expect(screen.getByTestId('med-time-amount-1-input').props.value).toBe('½ tablet');
     expect(screen.getByTestId('med-time-amount-0')).toHaveTextContent(re(t('med.m03.timeAmount', { n: 1 })));
     expect(screen.getByTestId('med-time-amount-0')).toHaveTextContent(re(t('med.m03.timeAmountHelper')));
+    // A time with its own amount says so, and how to go back to the medicine's.
+    expect(screen.getByTestId('med-time-amount-1')).toHaveTextContent(re(t('med.m03.timeAmountOwnHelper')));
   });
 
   it('a new schedule opened on page 2 with no amount typed yet leaves the time amount empty', async () => {
@@ -195,6 +197,7 @@ describe('M03 saves per-time amounts', () => {
     const f = createFakeMedicines([fakeCourse({ id: 'z', nameAsWritten: 'Testmed Z', amountPerDose: null, schedule: sched() as never })]);
     await edit(f, 'z');
     expect(screen.getByTestId('med-time-amount-0-input').props.value).toBe('');
+    expect(screen.getByTestId('med-time-amount-0')).toHaveTextContent(re(t('med.m03.timeAmountEmptyHelper')));
   });
 
   it('a when-needed medicine has no reminders switch, and sends no amounts and remindersOn false', async () => {
